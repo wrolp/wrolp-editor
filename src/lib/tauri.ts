@@ -668,6 +668,13 @@ export interface GitLogEntry {
   refs: GitRefLabel[];
 }
 
+/** Whether a repository has git hooks, and which ones. */
+export interface GitHooksInfo {
+  enabled: boolean;
+  dir: string | null;
+  names: string[];
+}
+
 /** How many files a commit touched, by kind, as the history table's change column shows it. */
 export interface CommitStats {
   oid: string;
@@ -1557,6 +1564,10 @@ export const api = {
   /** Change counts for a page of commits; one tree diff per entry, so ask only for rows shown. */
   gitCommitStats: (root: string, oids: string[]) =>
     invoke<CommitStats[]>("git_commit_stats", { root, oids }),
+  /** Which hooks a repository has; a commit with any of them goes through the system git. */
+  gitHooks: (root: string) => invoke<GitHooksInfo>("git_hooks", { root }),
+  /** The user's first `~/.ssh/id_*`, for prefilling the private-key dialog. */
+  gitDefaultSshKey: () => invoke<string | null>("git_default_ssh_key"),
   gitBranches: (root: string) => invoke<GitBranchInfo[]>("git_branches", { root }),
   gitCreateBranch: (root: string, name: string, checkout: boolean) =>
     invoke<void>("git_create_branch", { root, name, checkout }),

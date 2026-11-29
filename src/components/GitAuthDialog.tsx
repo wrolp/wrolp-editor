@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import type { GitAuthAsk } from "../hooks/useGit";
 import { t } from "../lib/i18n";
+import { api } from "../lib/tauri";
 import { useModalDrag } from "../hooks/useModalDrag";
 
 interface Props {
@@ -43,6 +44,24 @@ export default function GitAuthDialog({
   const [remember, setRemember] = useState(false);
   const [busy, setBusy] = useState(false);
   const drag = useModalDrag<HTMLDivElement>();
+
+  // The dialog is the fallback after `~/.ssh` has been tried, so the first key found there is
+  // filled in: the usual answer is one click on "Save and retry", not a file picker.
+  useEffect(() => {
+    if (ask.kind !== "ssh") return;
+    let cancelled = false;
+    void api
+      .gitDefaultSshKey()
+      .then((path) => {
+        if (!cancelled && path) setKeyPath((current) => current || path);
+      })
+      .catch(() => {
+        // No home directory or no keys: the field stays empty for the picker.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [ask.kind]);
 
   const pickKey = async () => {
     const picked = await open({ multiple: false, directory: false });
@@ -131,6 +150,7 @@ export default function GitAuthDialog({
             <p className="git-auth-hint">
               {ask.failed ? t("git.authFailed") : t("git.authSshHint")}
             </p>
+            {ask.failed && <p className="git-auth-hint">{t("git.authSshTried")}</p>}
             <label className="git-auth-field">
               <span>{t("git.authKeyPath")}</span>
               <span className="git-auth-secret">

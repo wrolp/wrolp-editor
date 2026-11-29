@@ -13,6 +13,7 @@ import { pathKey } from "../lib/types";
 import type {
   FolderHistoryEntry,
   GitCommitFile,
+  GitHooksInfo,
   GitLocalPathState,
   GitLogEntry,
   GitProgress,
@@ -265,6 +266,12 @@ export default function GitPanel({
    * this reading, not a preference of theirs.
    */
   const [collapsedDirs, setCollapsedDirs] = useState<Record<string, boolean>>({});
+  /**
+   * Whether this repository has hooks. A commit with any of them is made by the system `git`
+   * (libgit2 never runs hooks), so the box says so instead of letting the user wonder why a
+   * formatter did or did not touch the staged files.
+   */
+  const [hooks, setHooks] = useState<GitHooksInfo | null>(null);
   const [amend, setAmend] = useState(false);
   /** The message HEAD had when amend was turned on, so switching it off can drop just that text. */
   const [amendBase, setAmendBase] = useState("");
@@ -390,6 +397,28 @@ export default function GitPanel({
     setRemote(null);
     setRemotesOpen(false);
   }, [repoRoot]);
+
+  // Hooks belong to the repository: re-read them when the panel switches to another one, and
+  // again when the panel is shown, since a hook may have been added by another tool meanwhile.
+  useEffect(() => {
+    if (!repoRoot || !active) {
+      setHooks(null);
+      return;
+    }
+    let cancelled = false;
+    void api
+      .gitHooks(repoRoot)
+      .then((info) => {
+        if (!cancelled) setHooks(info);
+      })
+      .catch(() => {
+        // A repository that cannot be read has no hooks to honour; the commit itself will say.
+        if (!cancelled) setHooks(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [repoRoot, active]);
 
   useEffect(() => {
     // A list already in hand is left as it is: the panel is remounted whenever its view is
@@ -1728,6 +1757,14 @@ export default function GitPanel({
                       : t("git.commit")}
               </button>
             </div>
+            {hooks?.enabled && (
+              <div
+                className="git-hooks"
+                title={`${hooks.dir ?? ""}\n${hooks.names.join(", ")}`}
+              >
+                {t("git.hooksActive", { names: hooks.names.join(", ") })}
+              </div>
+            )}
           </div>
 
           {git.identityAsk && (

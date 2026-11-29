@@ -15,6 +15,7 @@ import {
   copyText,
   type CommitStats,
   type GitCommitFile,
+  type GitHooksInfo,
   type GitLogEntry,
 } from "../lib/tauri";
 import GraphCell from "./GitGraphRow";
@@ -36,6 +37,22 @@ function commitTooltip(entry: GitLogEntry): string {
   const message = (entry.message || entry.summary).trim();
   return `${entry.oid}\n${entry.author} <${entry.email}>\n${formatWhen(entry.time)}\n\n${message}`;
 }
+
+/**
+ * The hooks this app actually invokes, and through what: a commit and a push leave libgit2 for
+ * the system `git`; a branch switch and a pull keep libgit2 and run the post hook afterwards.
+ * Anything else in the hooks directory is listed too, marked as not triggered here — a reader
+ * seeing `pre-rebase` deserves to know the page does not run it.
+ */
+const HOOKS_WE_RUN = new Set([
+  "pre-commit",
+  "prepare-commit-msg",
+  "commit-msg",
+  "post-commit",
+  "pre-push",
+  "post-checkout",
+  "post-merge",
+]);
 
 /** The class a file's status letter takes: the same four colours as the change badges. */
 const FILE_TONE: Record<string, string> = {
@@ -228,6 +245,28 @@ export default function GitPage({
   const NAV_DEFAULT = 220;
   const [navWidth, setNavWidth] = useState(() => readStore().navWidth ?? NAV_DEFAULT);
 
+  /** The hooks this repository has, listed in the nav so they are known before a commit. */
+  const [hooks, setHooks] = useState<GitHooksInfo | null>(null);
+  useEffect(() => {
+    if (!repoRoot) {
+      setHooks(null);
+      return;
+    }
+    let cancelled = false;
+    void api
+      .gitHooks(repoRoot)
+      .then((info) => {
+        if (!cancelled) setHooks(info);
+      })
+      .catch(() => {
+        // A repository the page cannot read has nothing to list; the table will say why.
+        if (!cancelled) setHooks(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [repoRoot]);
+
   useEffect(() => {
     writeStore({ ...readStore(), view });
   }, [view]);
@@ -293,6 +332,7 @@ export default function GitPage({
     setWidths({ ...COLUMN_START, ...readStore().widths });
     pendingScroll.current = saved?.scrollTop ?? 0;
     restoredScroll.current = false;
+    setBranchAsk(null);
   }, [repoRoot]);
 
   useEffect(() => {
@@ -398,6 +438,38 @@ export default function GitPage({
     document.body.classList.add("col-resizing");
   };
 
+  /**
+   * Which branch is waiting for a delete confirmation, and whether the "not merged" warning
+   * has been accepted. The warning is the same row shown a second time rather than a second
+   * dialog: the name is already on screen, which is the thing the reader has to be sure of.
+   */
+  const [branchAsk, setBranchAsk] = useState<{ name: string; force: boolean } | null>(null);
+  const [branchBusy, setBranchBusy] = useState<string | null>(null);
+
+  const switchToBranch = async (name: string) => {
+    if (branchBusy) return;
+    setBranchBusy(name);
+    try {
+      // Errors (dirty tree, unfinished operation) are reported by the controller itself.
+      await git.switchBranch(name);
+    } finally {
+      setBranchBusy(null);
+    }
+  };
+
+  const removeBranch = async (name: string, force: boolean) => {
+    if (branchBusy) return;
+    setBranchBusy(name);
+    try {
+      const result = await git.deleteBranch(name, force);
+      if (result.ok) setBranchAsk(null);
+      else if (result.unmerged && !force) setBranchAsk({ name, force: true });
+      else setBranchAsk(null);
+    } finally {
+      setBranchBusy(null);
+    }
+  };
+
   /** Totals for the commit whose files are open, which the status line reports. */
   const expandedFiles = expanded ? files[expanded] : undefined;
   const expandedTotals = expandedFiles?.reduce(
@@ -495,6 +567,32 @@ export default function GitPage({
               <span className="git-page-count">{git.branches.length}</span>
             </button>
             <span className="git-page-spacer" />
+            {/* Hooks are listed where the view is chosen: before a commit is written, the
+                reader should know which checks are about to run and which are not. */}
+            {hooks && hooks.names.length > 0 && (
+              <div className="git-page-hooks">
+                <div className="git-page-nav-title">
+                  {t("git.pageHooks")}
+                  <span className="git-page-count">{hooks.names.length}</span>
+                </div>
+                {hooks.names.map((name) => {
+                  const wired = HOOKS_WE_RUN.has(name);
+                  return (
+                    <div
+                      key={name}
+                      className={`git-page-hook${wired ? "" : " idle"}`}
+                      title={
+                        wired
+                          ? t("git.pageHookWired", { name })
+                          : t("git.pageHookIdle", { name })
+                      }
+                    >
+                      {name}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
             <button
               type="button"
               className="git-page-nav-row"
@@ -814,19 +912,79 @@ export default function GitPage({
               {git.branches.length === 0 && (
                 <div className="git-page-note">{t("git.pageEmptyBranches")}</div>
               )}
-              {git.branches.map((item) => (
-                <div
-                  // A local and a remote branch can share a name, so the pair is the key.
-                  key={`${item.remote ? "r" : "l"}:${item.name}`}
-                  className={`git-page-row${item.current ? " current" : ""}`}
-                >
-                  <span className="git-page-branch-name">
-                    {item.current ? "● " : ""}
-                    {item.name}
-                  </span>
-                  {item.upstream && <span className="git-page-upstream">{item.upstream}</span>}
-                </div>
-              ))}
+              {git.branches.map((item) => {
+                const busy = branchBusy === item.name;
+                const asking = branchAsk?.name === item.name ? branchAsk : null;
+                return (
+                  <div
+                    // A local and a remote branch can share a name, so the pair is the key.
+                    key={`${item.remote ? "r" : "l"}:${item.name}`}
+                    className={`git-page-row${item.current ? " current" : ""}${asking ? " asking" : ""}`}
+                  >
+                    {asking ? (
+                      <>
+                        <span className="git-page-branch-ask">
+                          {asking.force
+                            ? t("git.branchUnmergedAsk", { name: item.name })
+                            : t("git.deleteBranch", { name: item.name })}
+                        </span>
+                        <span className="git-page-branch-actions">
+                          <button
+                            type="button"
+                            className={asking.force ? "danger" : undefined}
+                            disabled={busy}
+                            onClick={() => void removeBranch(item.name, asking.force)}
+                          >
+                            {asking.force ? t("git.forceDelete") : t("git.confirmDelete")}
+                          </button>
+                          <button type="button" onClick={() => setBranchAsk(null)}>
+                            {t("git.cancel")}
+                          </button>
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="git-page-branch-name">
+                          {item.current ? "● " : ""}
+                          {item.name}
+                        </span>
+                        {item.upstream && (
+                          <span className="git-page-upstream">{item.upstream}</span>
+                        )}
+                        <span className="git-page-branch-actions">
+                          {!item.current && (
+                            <button
+                              type="button"
+                              title={
+                                item.remote
+                                  ? t("git.checkoutRemoteHint", { name: item.name })
+                                  : t("git.switchBranch")
+                              }
+                              disabled={busy}
+                              onClick={() => void switchToBranch(item.name)}
+                            >
+                              {t("git.switchBranch")}
+                            </button>
+                          )}
+                          {/* A remote-tracking name is a pointer to someone else's branch; this
+                              panel only deletes local ones. The current branch is refused by the
+                              backend too, so its button is offered disabled rather than hidden. */}
+                          {!item.remote && (
+                            <button
+                              type="button"
+                              title={t("git.deleteBranch", { name: item.name })}
+                              disabled={busy || item.current}
+                              onClick={() => setBranchAsk({ name: item.name, force: false })}
+                            >
+                              {t("git.delete")}
+                            </button>
+                          )}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>

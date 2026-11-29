@@ -4237,6 +4237,14 @@ body.tree-dragging * {
   font-size: 11px;
   cursor: pointer;
 }
+/* A note that the commit will leave libgit2 and go through the machine's own git. */
+.git-hooks {
+  margin-top: 6px;
+  padding: 0 2px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
 .git-commit {
   padding: 8px 10px;
   border-bottom: 1px solid var(--border-soft);
@@ -9797,6 +9805,38 @@ select {
 }
 /* The divider here is the shared `.sidebar-resizer` (SidebarResizer.tsx), not a local rule:
    the drag should look and behave exactly like the sidebar's. */
+/* The hook list at the bottom of the nav: names only, monospaced, with the ones this app does
+   not run in a fainter colour. */
+.git-page-nav-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 10px 4px 2px;
+  color: var(--text-faint);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+.git-page-hooks {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 0;
+  overflow-y: auto;
+  margin-bottom: 4px;
+}
+.git-page-hook {
+  padding: 2px 10px;
+  border-radius: 4px;
+  color: var(--text-dim);
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-size: 11px;
+}
+.git-page-hook:hover {
+  background: var(--surface-hover);
+}
+.git-page-hook.idle {
+  color: var(--text-faint);
+}
 .git-page-nav-row {
   display: flex;
   align-items: center;
@@ -10232,6 +10272,47 @@ body.col-resizing * {
   flex: 0 0 auto;
   color: var(--muted);
   font-size: 11px;
+}
+/* Branch actions: two small buttons that only take room at the end of the row, so the name
+   keeps the space it needs. */
+.git-page-branch-actions {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 6px;
+}
+.git-page-branch-actions button {
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text-dim);
+  font-size: 11px;
+  cursor: pointer;
+}
+.git-page-branch-actions button:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text-strong);
+}
+.git-page-branch-actions button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.git-page-branch-actions button.danger {
+  border-color: var(--danger-bg-2);
+  color: var(--del);
+}
+/* The delete question replaces the row's content in place, so the name being deleted stays
+   visible while the second click is asked for. */
+.git-page-row.asking {
+  background: var(--surface-2);
+}
+.git-page-branch-ask {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--warn-text);
+  font-size: 11px;
+  line-height: 1.4;
+  white-space: normal;
 }
 .git-page-branch-name {
   flex: 1 1 auto;
