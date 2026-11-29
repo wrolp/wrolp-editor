@@ -23,6 +23,7 @@ pub mod hooks;
 pub mod index;
 pub mod local;
 pub mod merge;
+pub mod refs;
 pub mod remote;
 pub mod repos;
 pub mod status;

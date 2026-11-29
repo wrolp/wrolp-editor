@@ -17,6 +17,7 @@ use super::remote::{
   clone_core, conflict_sides_of, delete_resolution, fetch_core, merge_abort, pull_core, push_core,
   remove_remote, resolve_conflict, save_remote, write_resolution, Sink,
 };
+use super::refs::{checkout_commit, delete_tag, reset_to};
 use super::repos::scan_repos;
 use super::status::{status_of, summary_of};
 use super::{discover, rel_of, GitLocks};
@@ -296,6 +297,76 @@ fn a_failing_pre_push_hook_stops_the_push() {
       .is_err(),
     "nothing may be pushed when the hook refuses"
   );
+}
+
+/// `soft` moves HEAD and leaves the files; `hard` also rewrites the working tree, so a commit
+/// dropped by the reset stops existing on disk.
+#[test]
+fn reset_moves_head_and_hard_discards() {
+  let fixture = fixture("reset");
+  let _repo = init(&fixture);
+  let a = write(&fixture, "a.txt", "one\n");
+  stage(&root(&fixture), &[a], &locks()).unwrap();
+  commit(&root(&fixture), "first", None, &locks()).unwrap();
+  let first = head_commit(&root(&fixture)).unwrap().expect("head commit").oid;
+  let b = write(&fixture, "b.txt", "two\n");
+  stage(&root(&fixture), &[b], &locks()).unwrap();
+  commit(&root(&fixture), "second", None, &locks()).unwrap();
+  let second = head_commit(&root(&fixture)).unwrap().expect("head commit").oid;
+
+  // `hard` from a clean tree discards the dropped commit's file.
+  reset_to(&root(&fixture), &first, "hard", &locks()).unwrap();
+  assert_eq!(
+    head_commit(&root(&fixture)).unwrap().expect("head commit").oid,
+    first
+  );
+  assert!(!fixture.dir.join("b.txt").exists(), "hard discards b.txt");
+
+  // `soft` only moves HEAD: build one more commit, then pull the branch back to it.
+  let c = write(&fixture, "c.txt", "three\n");
+  stage(&root(&fixture), &[c], &locks()).unwrap();
+  commit(&root(&fixture), "third", None, &locks()).unwrap();
+  reset_to(&root(&fixture), &second, "soft", &locks()).unwrap();
+  assert_eq!(
+    head_commit(&root(&fixture)).unwrap().expect("head commit").oid,
+    second
+  );
+  assert!(fixture.dir.join("c.txt").exists(), "soft keeps the files");
+}
+
+/// A tag is a name for a commit: checking that commit out is a detached HEAD, and deleting the
+/// tag removes only the name.
+#[test]
+fn checkout_commit_detaches_and_delete_tag_removes() {
+  let fixture = fixture("refs-ops");
+  let _repo = init(&fixture);
+  let a = write(&fixture, "a.txt", "one\n");
+  stage(&root(&fixture), &[a], &locks()).unwrap();
+  commit(&root(&fixture), "first", None, &locks()).unwrap();
+  let first = head_commit(&root(&fixture)).unwrap().expect("head commit").oid;
+  let b = write(&fixture, "b.txt", "two\n");
+  stage(&root(&fixture), &[b], &locks()).unwrap();
+  commit(&root(&fixture), "second", None, &locks()).unwrap();
+  let second = head_commit(&root(&fixture)).unwrap().expect("head commit").oid;
+
+  let repo = Repository::open(&root(&fixture)).unwrap();
+  let target = git2::Oid::from_str(&first).unwrap();
+  let object = repo.find_object(target, None).unwrap();
+  repo.tag_lightweight("v1", &object, false).unwrap();
+
+  checkout_commit(&root(&fixture), &first, &locks()).unwrap();
+  assert!(repo.head_detached().unwrap(), "checking out a tag detaches HEAD");
+  assert_eq!(
+    head_commit(&root(&fixture)).unwrap().expect("head commit").oid,
+    first
+  );
+
+  checkout_commit(&root(&fixture), &second, &locks()).unwrap();
+  delete_tag(&root(&fixture), "v1", &locks()).unwrap();
+  assert!(Repository::open(&root(&fixture))
+    .unwrap()
+    .find_reference("refs/tags/v1")
+    .is_err());
 }
 
 /// A linked worktree keeps no hooks of its own: they live in the common directory, which is
