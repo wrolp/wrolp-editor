@@ -2702,11 +2702,12 @@ export default function Sidebar(props: Props) {
                   </span>
                   {t("side.menuRefresh")}
                 </div>
-                <div className="ws-sep" />
                 {/* Everything below writes into the folder, so an unpacked archive offers
-                    none of it: the copy is a view, and "export" is how a file leaves it. */}
+                    none of it: the copy is a view, and "export" is how a file leaves it. The
+                    headings live inside the guard for the same reason. */}
                 {!readOnly && (
                   <>
+                    <div className="ctx-title">{t("menu.group.edit")}</div>
                     <div
                       className="ctx-item"
                       onClick={() => {
@@ -2743,7 +2744,6 @@ export default function Sidebar(props: Props) {
                       </span>
                       {t("side.menuNewFolder")}
                     </div>
-                    <div className="ws-sep" />
                     <div
                       className="ctx-item"
                       onClick={() => {
@@ -2762,6 +2762,7 @@ export default function Sidebar(props: Props) {
                         clipboard holds files is only knowable at paste time, and a row that
                         appears and disappears with another program's clipboard would be a menu
                         that changes under the cursor. */}
+                    <div className="ctx-title">{t("menu.group.clipboard")}</div>
                     <div
                       className="ctx-item"
                       onClick={() => {
@@ -2914,10 +2915,9 @@ export default function Sidebar(props: Props) {
                 </span>
                 {t("side.menuProperties")}
               </div>
-              <div className="ws-sep" />
-              {/* Both edits replace this menu, so the node they were aimed at is
-                  remembered first. A new entry goes *into* a folder, never out of a
-                  file, which is why these are offered on a folder only. */}
+              {/* Locating the folder is its own answer, like revealing a file is: it sits
+                  with the other "where is this" rows rather than beside delete, where it
+                  used to be. */}
               {menu.isDir && (
                 <>
                   <div
@@ -2947,6 +2947,28 @@ export default function Sidebar(props: Props) {
                     </span>
                     {t("side.menuRefresh")}
                   </div>
+                  <div
+                    className="ctx-item"
+                    onClick={() => {
+                      onSetRoot(menu.path);
+                      setMenu(null);
+                    }}
+                  >
+                    <span className="ctx-icon">
+                      <IconTarget size={14} />
+                    </span>
+                    {t("side.menuSetRoot")}
+                  </div>
+                </>
+              )}
+              {/* Nothing in this block is offered in a read-only view, so the heading goes
+                  with them rather than sitting over an empty stretch of menu. */}
+              {!readOnly && <div className="ctx-title">{t("menu.group.edit")}</div>}
+              {/* Both edits replace this menu, so the node they were aimed at is
+                  remembered first. A new entry goes *into* a folder, never out of a
+                  file, which is why these are offered on a folder only. */}
+              {menu.isDir && (
+                <>
                   {!readOnly && (
                     <>
                       <div
@@ -2987,7 +3009,6 @@ export default function Sidebar(props: Props) {
                       </div>
                     </>
                   )}
-                  <div className="ws-sep" />
                   {/* The same command as the selection's, aimed at everything the folder
                       holds: a folder is a unit of work, and picking its rows one by one to
                       say "all of them" is busywork. */}
@@ -3057,7 +3078,7 @@ export default function Sidebar(props: Props) {
                   {t("side.menuBatchFolder")}
                 </div>
               )}
-              <div className="ws-sep" />
+              <div className="ctx-title">{t("menu.group.clipboard")}</div>
               {/* A copy here and a paste there, so both are offered on every row: what is
                   taken is the path, not the bytes, which is what lets a folder be copied
                   whole and pasted somewhere the tree can then show it. */}
@@ -3107,7 +3128,6 @@ export default function Sidebar(props: Props) {
                   </div>
                 </>
               )}
-              <div className="ws-sep" />
               {/* All four put text on the clipboard, so all four carry the same shape:
                   what differs is the text, and that is what the label says. */}
               <div className="ctx-item" onClick={() => { void copy(menu.name); setMenu(null); }}>
@@ -3142,7 +3162,7 @@ export default function Sidebar(props: Props) {
               </div>
               {localGit && (
                 <>
-                  <div className="ws-sep" />
+                  <div className="ctx-title">{t("menu.group.git")}</div>
                   {localGitActions?.ignore && (
                     <div className="ctx-item" onClick={() => void runLocalGit("ignore")}>
                       <span className="ctx-icon">
@@ -3197,24 +3217,7 @@ export default function Sidebar(props: Props) {
                   </div>
                 </>
               )}
-              {menu.isDir && (
-                <>
-                  <div className="ws-sep" />
-                  <div
-                    className="ctx-item"
-                    onClick={() => {
-                      onSetRoot(menu.path);
-                      setMenu(null);
-                    }}
-                  >
-                    <span className="ctx-icon">
-                      <IconTarget size={14} />
-                    </span>
-                    {t("side.menuSetRoot")}
-                  </div>
-                </>
-              )}
-              <div className="ws-sep" />
+              {!readOnly && <div className="ctx-title">{t("menu.group.danger")}</div>}
               {/* Delete opens a prompt rather than acting, so the target is handed over
                   whole: it is the prompt that shows the name and calls the delete. */}
               {!readOnly && (

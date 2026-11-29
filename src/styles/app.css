@@ -1103,6 +1103,22 @@ textarea.ver-note-body {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   padding: 4px;
 }
+/* The line between one block of rows and the next. Every menu in the app names this class,
+   so the rule lives here rather than with the one menu that first needed it. */
+.ws-sep {
+  height: 1px;
+  margin: 4px 4px;
+  background: var(--border);
+}
+/* A group's name above its rows: small, faint and not clickable, so it reads as a heading
+   rather than as an action that happens to be disabled. */
+.ctx-title {
+  padding: 7px 12px 3px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--text-faint);
+  user-select: none;
+}
 .ctx-item {
   padding: 7px 12px;
   font-size: 13px;
