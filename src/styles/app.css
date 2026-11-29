@@ -9780,13 +9780,23 @@ select {
 }
 .git-page-nav {
   display: flex;
-  flex: 0 0 220px;
+  /* The width comes from the splitter drag, so the basis is the inline width rather than a
+     fixed 220 px. The bounds are repeated here so a restored width can never fight them.
+     Border-box: the 8 px padding is inside the dragged width, not added to it (without it the
+     default 220 rendered as 236 and the first drag jumped by 16 px). */
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  min-width: 132px;
+  max-width: 420px;
   flex-direction: column;
   gap: 2px;
   padding: 8px;
+  /* The sidebar's own edge line, which the shared resizer straddles with its -3 px margin. */
   border-right: 1px solid var(--border);
   background: var(--surface);
 }
+/* The divider here is the shared `.sidebar-resizer` (SidebarResizer.tsx), not a local rule:
+   the drag should look and behave exactly like the sidebar's. */
 .git-page-nav-row {
   display: flex;
   align-items: center;
@@ -9850,19 +9860,27 @@ select {
   gap: 1px;
   margin-bottom: 14px;
 }
-/* The branch list is secondary to the history: it scrolls inside its own share of the page
-   rather than pushing the table smaller one row at a time. */
-.git-page-main > .git-page-list {
-  flex: 0 1 auto;
+/* The nav is a switch, so the branch list gets the whole column while it is the view on
+   screen — no sharing height with the table, and no sliver shorter than one row. */
+.git-page-branch-list {
+  flex: 1 1 auto;
   min-height: 0;
-  max-height: 32%;
   overflow-y: auto;
+}
+/* A hidden view stays mounted: the table keeps its scroll position and the branch list its
+   place when the reader switches back. `display: none` is forced because `.git-page-list`
+   would otherwise win the display property as an author rule. */
+.git-page-hidden {
+  display: none !important;
 }
 .git-page-row {
   display: flex;
   align-items: center;
   gap: 10px;
   width: 100%;
+  /* Width 100 % plus the padding below would otherwise be 16 px wider than the list, which is
+     what cut the upstream name off at the right edge. */
+  box-sizing: border-box;
   padding: 5px 8px;
   border: none;
   border-radius: 5px;
@@ -9977,16 +9995,17 @@ select {
   color: var(--accent-soft);
   background: color-mix(in srgb, var(--accent-soft) 14%, transparent);
 }
-/* The resize handle lives inside the header cell, so the edge that is dragged is the edge that
-   is drawn. It overhangs by a few pixels: a 1 px border is not a draggable target. */
+/* The resize handle lives inside the header cell. It must not overhang: an absolutely
+   positioned child sticking a few pixels past the last column takes the scroll container's
+   scrollWidth with it and brings back the horizontal scrollbar (measured: 433 → 436). */
 .git-page-table th {
   position: relative;
 }
 .git-page-col-resize {
   position: absolute;
   top: 0;
-  right: -3px;
-  width: 7px;
+  right: 0;
+  width: 6px;
   height: 100%;
   cursor: col-resize;
 }
@@ -10075,6 +10094,7 @@ body.col-resizing * {
   display: flex;
   gap: 8px;
   width: 100%;
+  box-sizing: border-box;
   padding: 2px 6px;
   border: none;
   border-radius: 4px;
@@ -10106,10 +10126,28 @@ body.col-resizing * {
   color: var(--accent-soft);
 }
 .git-page-file-path {
+  /* A flex item's automatic minimum would keep the whole path wide and push it out of the
+     cell, where it becomes scroll width for the table. */
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: Consolas, "Cascadia Mono", monospace;
+}
+.git-page-file-lines {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 6px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.git-page-file-lines .added,
+.git-page-status .added {
+  color: var(--add);
+}
+.git-page-file-lines .deleted,
+.git-page-status .deleted {
+  color: var(--del);
 }
 .git-page-file-old {
   flex: 0 0 auto;
@@ -10124,22 +10162,22 @@ body.col-resizing * {
 /* The page's two scrollers — the history table and the branch list — use the same thin, themed
    bars as every other panel rather than the platform default inside a bordered box. */
 .git-page-table-wrap,
-.git-page-main > .git-page-list {
+.git-page-branch-list {
   scrollbar-width: thin;
   scrollbar-color: var(--scroll-thumb) transparent;
 }
 .git-page-table-wrap::-webkit-scrollbar,
-.git-page-main > .git-page-list::-webkit-scrollbar {
+.git-page-branch-list::-webkit-scrollbar {
   width: var(--scroll-size);
   height: var(--scroll-size);
 }
 .git-page-table-wrap::-webkit-scrollbar-track,
 .git-page-table-wrap::-webkit-scrollbar-corner,
-.git-page-main > .git-page-list::-webkit-scrollbar-track {
+.git-page-branch-list::-webkit-scrollbar-track {
   background: transparent;
 }
 .git-page-table-wrap::-webkit-scrollbar-thumb,
-.git-page-main > .git-page-list::-webkit-scrollbar-thumb {
+.git-page-branch-list::-webkit-scrollbar-thumb {
   background: var(--scroll-thumb);
   border: 2px solid transparent;
   background-clip: padding-box;
@@ -10147,7 +10185,7 @@ body.col-resizing * {
   transition: background-color 0.15s ease;
 }
 .git-page-table-wrap:hover::-webkit-scrollbar-thumb,
-.git-page-main > .git-page-list:hover::-webkit-scrollbar-thumb {
+.git-page-branch-list:hover::-webkit-scrollbar-thumb {
   background-color: var(--scroll-thumb-hover);
 }
 .git-page-table td.author,
@@ -10155,16 +10193,26 @@ body.col-resizing * {
 .git-page-table td.email {
   color: var(--muted);
 }
-/* The summary yields before the ref badges do: a hash or a tag name is short and fixed, while
-   a commit subject is the part that can afford to lose its tail. */
+/* Branches and tags lead the cell and never give up width; the subject line is the part that
+   ellipsizes when the column is narrow. A wrapper is needed because `display: flex` on the
+   `td` itself would stop it being a table cell. */
+.git-page-message {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
 .git-page-summary {
-  display: inline;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .git-page-refs {
   display: inline-flex;
+  flex: 0 0 auto;
   gap: 4px;
-  margin-left: 6px;
-  vertical-align: baseline;
 }
 .git-page-ref {
   padding: 0 5px;
@@ -10175,6 +10223,10 @@ body.col-resizing * {
 }
 .git-page-ref.head {
   color: var(--accent-soft);
+}
+/* Tags are the other kind worth spotting without reading the name. */
+.git-page-ref.tag {
+  color: var(--warn);
 }
 .git-page-upstream {
   flex: 0 0 auto;
@@ -10188,9 +10240,27 @@ body.col-resizing * {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* The history pager: page size, "load more" and "load all" on one line under the table. */
+.git-page-pager {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.git-page-page-size {
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text-dim);
+  font-size: 12px;
+}
+.git-page-pager .git-page-note {
+  padding: 0;
+}
 .git-page-more {
   flex: 0 0 auto;
-  align-self: flex-start;
   margin-top: 0;
   padding: 5px 10px;
   border: 1px solid var(--border);
@@ -10199,6 +10269,14 @@ body.col-resizing * {
   color: var(--text-dim);
   font-size: 12px;
   cursor: pointer;
+}
+.git-page-more:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text-strong);
+}
+.git-page-more:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 .git-page-note {
   padding: 6px 8px;
@@ -10218,10 +10296,30 @@ body.col-resizing * {
   font-size: 13px;
 }
 .git-page-status {
+  display: flex;
   flex: 0 0 auto;
+  align-items: center;
+  gap: 12px;
   padding: 5px 12px;
   border-top: 1px solid var(--border);
   background: var(--status);
   color: var(--muted);
   font-size: 11px;
+}
+/* The sentence can be long (an error string); the counts are short and structural, so they
+   keep their width and the sentence ellipsizes instead. */
+.git-page-status-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.git-page-status-counts {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.git-page-status-sep {
+  color: var(--text-faint);
 }

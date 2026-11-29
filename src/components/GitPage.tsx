@@ -1,12 +1,13 @@
 import {
   Fragment,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type MouseEvent as ReactMouseEvent,
 } from "react";
-import type { GitController } from "../hooks/useGit";
+import { LOG_PAGE_CHOICES, type GitController } from "../hooks/useGit";
 import { buildGraph } from "../lib/gitGraph";
 import { formatWhen, t } from "../lib/i18n";
 import {
@@ -17,6 +18,7 @@ import {
   type GitLogEntry,
 } from "../lib/tauri";
 import GraphCell from "./GitGraphRow";
+import SidebarResizer from "./SidebarResizer";
 
 /** The i18n key behind each change kind, for the badge's tooltip. */
 const CHANGE_LABEL: Record<string, string> = {
@@ -49,11 +51,11 @@ const FILE_TONE: Record<string, string> = {
 type ColumnKey = "graph" | "sha" | "changes" | "author" | "date" | "email";
 const COLUMN_MIN: Record<ColumnKey, number> = {
   graph: 40,
-  sha: 56,
-  changes: 72,
-  author: 60,
-  date: 84,
-  email: 100,
+  sha: 48,
+  changes: 56,
+  author: 48,
+  date: 64,
+  email: 80,
 };
 const COLUMN_START: Record<ColumnKey, number> = {
   graph: 40,
@@ -74,6 +76,12 @@ const STORE_KEY = "wrolp.gitPage";
 
 interface PageStore {
   widths?: Partial<Record<ColumnKey, number>>;
+  /** Set the first time a column is dragged: only then are the widths the reader's choice. */
+  customized?: boolean;
+  /** Width of the left column (the view list), dragged by the reader. */
+  navWidth?: number;
+  /** Which of the two lists the page last showed. */
+  view?: "history" | "branches";
   repos?: Record<string, { expanded?: string; scrollTop?: number }>;
 }
 
@@ -207,10 +215,70 @@ export default function GitPage({
   }));
   const drag = useRef<{ key: ColumnKey; startX: number; startWidth: number } | null>(null);
 
+  /** Which list the main column is showing. The nav is a switch, so one is on screen at a time. */
+  const [view, setView] = useState<"history" | "branches">(() =>
+    readStore().view === "branches" ? "branches" : "history"
+  );
+
+  /**
+   * The left column's width, dragged by the divider between it and the list. The bounds are
+   * the reader's side of the page: the list needs a name and a count, the table needs room for
+   * its five fixed columns, and neither may be squeezed out entirely.
+   */
+  const NAV_DEFAULT = 220;
+  const [navWidth, setNavWidth] = useState(() => readStore().navWidth ?? NAV_DEFAULT);
+
+  useEffect(() => {
+    writeStore({ ...readStore(), view });
+  }, [view]);
+
   /** The table's own scroller, so its position can be read and put back. */
   const tableRef = useRef<HTMLDivElement>(null);
   const pendingScroll = useRef<number>(readStore().repos?.[repoRoot ?? ""]?.scrollTop ?? 0);
   const restoredScroll = useRef(false);
+
+  /**
+   * True once the reader has dragged a column. Until then the columns shrink to fit the table,
+   * so a narrow window does not produce a horizontal scrollbar nobody asked for; after a drag
+   * the widths are the reader's own and may overflow, with the bar as the way back.
+   */
+  const [resized, setResized] = useState(() => readStore().customized === true);
+  const [wrapWidth, setWrapWidth] = useState(0);
+
+  useLayoutEffect(() => {
+    const element = tableRef.current;
+    if (!element) return;
+    setWrapWidth(element.clientWidth);
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) setWrapWidth(entry.contentRect.width);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  /** Room the message column keeps for itself when the columns are being fitted. */
+  const MESSAGE_MIN = 150;
+
+  /**
+   * The widths actually drawn: the stored ones, scaled down to the table's width while the
+   * reader has not customized anything. The graph column is left alone — the lanes need their
+   * pixels — so the other fixed columns give way first.
+   */
+  const tuned = useMemo(() => {
+    const graph = Math.max(widths.graph, graphWidth);
+    const keys: ColumnKey[] = ["sha", "changes", "author", "date", "email"];
+    const total = keys.reduce((sum, key) => sum + widths[key], 0);
+    const budget = wrapWidth - graph - MESSAGE_MIN;
+    if (resized || wrapWidth === 0 || budget <= 0 || total <= budget) {
+      return { ...widths, graph };
+    }
+    const factor = budget / total;
+    const next = { ...widths, graph };
+    for (const key of keys) {
+      next[key] = Math.max(COLUMN_MIN[key], Math.round(widths[key] * factor));
+    }
+    return next;
+  }, [widths, graphWidth, resized, wrapWidth]);
 
   /**
    * A different repository is a different history: counts, the open commit and the scroll
@@ -249,9 +317,12 @@ export default function GitPage({
   }, [repoRoot, expanded, files]);
 
   // Remember what changed, one entry at a time: the next mount reopens the page as it was left.
+  // Widths are only written once the reader has dragged something — the fitted defaults are a
+  // answer to this window's size, not a preference worth carrying to the next one.
   useEffect(() => {
-    writeStore({ ...readStore(), widths });
-  }, [widths]);
+    if (!resized) return;
+    writeStore({ ...readStore(), widths, customized: true });
+  }, [widths, resized]);
 
   useEffect(() => {
     if (!repoRoot) return;
@@ -315,13 +386,24 @@ export default function GitPage({
   const startResize = (key: ColumnKey) => (event: ReactMouseEvent) => {
     event.preventDefault();
     event.stopPropagation();
-    drag.current = { key, startX: event.clientX, startWidth: widths[key] };
+    // Adopt what is on screen before the first movement: an auto-fitted column would otherwise
+    // jump back to its stored width the moment the drag starts.
+    if (!resized) {
+      setWidths(tuned);
+      setResized(true);
+    }
+    drag.current = { key, startX: event.clientX, startWidth: tuned[key] };
     // The whole window follows the drag; the body class keeps the cursor consistent over cells
     // that would otherwise set their own.
     document.body.classList.add("col-resizing");
   };
 
-  const graphColumn = Math.max(widths.graph, graphWidth);
+  /** Totals for the commit whose files are open, which the status line reports. */
+  const expandedFiles = expanded ? files[expanded] : undefined;
+  const expandedTotals = expandedFiles?.reduce(
+    (sum, file) => ({ added: sum.added + file.added, deleted: sum.deleted + file.deleted }),
+    { added: 0, deleted: 0 }
+  );
 
   const copySha = (entry: GitLogEntry) => {
     void copyText(entry.oid).then((ok) =>
@@ -391,17 +473,27 @@ export default function GitPage({
         </div>
       ) : (
         <div className="git-page-body">
-          <div className="git-page-nav">
-            {/* Both lists are on screen at once, so the nav is a pair of counts rather than a
-                switch: nothing here can hide the other view without a reason to. */}
-            <div className="git-page-nav-row active">
+          <div className="git-page-nav" style={{ width: navWidth }}>
+            {/* A switch rather than two stacked lists: each view gets the whole height, which is
+                what the history table needs for its own scrollbar. */}
+            <button
+              type="button"
+              className={`git-page-nav-row${view === "history" ? " active" : ""}`}
+              aria-pressed={view === "history"}
+              onClick={() => setView("history")}
+            >
               {t("git.pageHistory")}
               <span className="git-page-count">{git.log.length}</span>
-            </div>
-            <div className="git-page-nav-row">
+            </button>
+            <button
+              type="button"
+              className={`git-page-nav-row${view === "branches" ? " active" : ""}`}
+              aria-pressed={view === "branches"}
+              onClick={() => setView("branches")}
+            >
               {t("git.pageBranches")}
               <span className="git-page-count">{git.branches.length}</span>
-            </div>
+            </button>
             <span className="git-page-spacer" />
             <button
               type="button"
@@ -411,19 +503,41 @@ export default function GitPage({
               {t("git.local.settings")}
             </button>
           </div>
+          {/* The app's own divider, so the drag feels like the sidebar's: same 5 px hit area,
+              same gradient on hover, same double-click to reset, same `body.resizing` cursor. */}
+          <SidebarResizer
+            value={navWidth}
+            defaultValue={NAV_DEFAULT}
+            min={132}
+            max={420}
+            reserve={320}
+            onChange={setNavWidth}
+            onCommit={(width) => {
+              // Persisted at the end of the drag, not on every pointer move.
+              writeStore({ ...readStore(), navWidth: width });
+            }}
+          />
 
           <div className="git-page-main">
-            <div className="git-page-section-title">{t("git.pageHistory")}</div>
-            <div className="git-page-table-wrap" ref={tableRef} onScroll={onTableScroll}>
+            <div
+              className={`git-page-section-title${view === "history" ? "" : " git-page-hidden"}`}
+            >
+              {t("git.pageHistory")}
+            </div>
+            <div
+              className={`git-page-table-wrap${view === "history" ? "" : " git-page-hidden"}`}
+              ref={tableRef}
+              onScroll={onTableScroll}
+            >
               <table className="git-page-table">
                 <colgroup>
-                  <col style={{ width: graphColumn }} />
-                  <col style={{ width: widths.sha }} />
-                  <col style={{ width: widths.changes }} />
+                  <col style={{ width: tuned.graph }} />
+                  <col style={{ width: tuned.sha }} />
+                  <col style={{ width: tuned.changes }} />
                   <col />
-                  <col style={{ width: widths.author }} />
-                  <col style={{ width: widths.date }} />
-                  <col style={{ width: widths.email }} />
+                  <col style={{ width: tuned.author }} />
+                  <col style={{ width: tuned.date }} />
+                  <col style={{ width: tuned.email }} />
                 </colgroup>
                 <thead>
                   <tr>
@@ -523,21 +637,26 @@ export default function GitPage({
                             ))}
                           </td>
                           <td className="message">
-                            <span className="git-page-summary">
-                              {entry.summary || t("git.noMessage")}
-                            </span>
-                            {entry.refs.length > 0 && (
-                              <span className="git-page-refs">
-                                {entry.refs.map((ref) => (
-                                  <span
-                                    key={`${ref.kind}:${ref.name}`}
-                                    className={`git-page-ref ${ref.kind}`}
-                                  >
-                                    {ref.name}
-                                  </span>
-                                ))}
+                            {/* The names lead: a branch or tag is what identifies the row at a
+                                glance, and it must survive the truncation that the subject
+                                line is there to absorb. */}
+                            <div className="git-page-message">
+                              {entry.refs.length > 0 && (
+                                <span className="git-page-refs">
+                                  {entry.refs.map((ref) => (
+                                    <span
+                                      key={`${ref.kind}:${ref.name}`}
+                                      className={`git-page-ref ${ref.kind}`}
+                                    >
+                                      {ref.name}
+                                    </span>
+                                  ))}
+                                </span>
+                              )}
+                              <span className="git-page-summary">
+                                {entry.summary || t("git.noMessage")}
                               </span>
-                            )}
+                            </div>
                           </td>
                           <td className="author">{entry.author}</td>
                           <td className="date">{formatWhen(entry.time)}</td>
@@ -612,6 +731,18 @@ export default function GitPage({
                                       {file.status}
                                     </span>
                                     <span className="git-page-file-path">{file.path}</span>
+                                    {(file.added > 0 || file.deleted > 0) && (
+                                      <span
+                                        className="git-page-file-lines"
+                                        title={t("git.pageFileLines", {
+                                          added: String(file.added),
+                                          deleted: String(file.deleted),
+                                        })}
+                                      >
+                                        <span className="added">+{file.added}</span>
+                                        <span className="deleted">−{file.deleted}</span>
+                                      </span>
+                                    )}
                                     {file.oldPath && (
                                       <span className="git-page-file-old">← {file.oldPath}</span>
                                     )}
@@ -627,19 +758,59 @@ export default function GitPage({
                 </tbody>
               </table>
             </div>
-            {git.logHasMore && (
-              <button
-                type="button"
-                className="git-page-more"
-                disabled={git.logLoading}
-                onClick={() => void git.loadLog(true)}
-              >
-                {t("git.pageLoadMore")}
-              </button>
+            {/* The pager sits outside the table's scroll box, so it stays reachable while the
+                history is long. The page size is offered even when the list has ended: it is
+                the setting for the next read, not a property of the current page. */}
+            {view === "history" && (
+              <div className="git-page-pager">
+                <select
+                  className="git-page-page-size"
+                  value={git.logPage}
+                  disabled={git.logLoading}
+                  title={t("git.pageSize")}
+                  aria-label={t("git.pageSize")}
+                  onChange={(event) => git.setLogPage(Number(event.target.value))}
+                >
+                  {LOG_PAGE_CHOICES.map((size) => (
+                    <option key={size} value={size}>
+                      {size}
+                    </option>
+                  ))}
+                </select>
+                {git.logHasMore && (
+                  <>
+                    <button
+                      type="button"
+                      className="git-page-more"
+                      disabled={git.logLoading}
+                      onClick={() => void git.loadLog(true)}
+                    >
+                      {git.logLoading ? t("git.loading") : t("git.loadMore")}
+                    </button>
+                    <button
+                      type="button"
+                      className="git-page-more"
+                      disabled={git.logLoading}
+                      onClick={() => void git.loadAllLog()}
+                    >
+                      {git.logLoading ? t("git.loading") : t("git.loadAll")}
+                    </button>
+                  </>
+                )}
+                {git.logCapped && (
+                  <span className="git-page-note">{t("git.logCapped")}</span>
+                )}
+              </div>
             )}
 
-            <div className="git-page-section-title">{t("git.pageBranches")}</div>
-            <div className="git-page-list">
+            <div
+              className={`git-page-section-title${view === "branches" ? "" : " git-page-hidden"}`}
+            >
+              {t("git.pageBranches")}
+            </div>
+            <div
+              className={`git-page-list git-page-branch-list${view === "branches" ? "" : " git-page-hidden"}`}
+            >
               {git.branches.length === 0 && (
                 <div className="git-page-note">{t("git.pageEmptyBranches")}</div>
               )}
@@ -662,7 +833,19 @@ export default function GitPage({
       )}
 
       <div className="git-page-status">
-        {git.error ?? (git.loading ? t("git.pageLoading") : t("git.pageReadOnlyNote"))}
+        <span className="git-page-status-text">
+          {git.error ?? (git.loading ? t("git.pageLoading") : t("git.pageReadOnlyNote"))}
+        </span>
+        <span className="git-page-status-counts">
+          {t("git.pageLoaded", { n: String(git.log.length) })}
+          {expandedTotals && (expandedTotals.added > 0 || expandedTotals.deleted > 0) && (
+            <>
+              <span className="git-page-status-sep">·</span>
+              <span className="added">+{expandedTotals.added}</span>
+              <span className="deleted">−{expandedTotals.deleted}</span>
+            </>
+          )}
+        </span>
       </div>
     </div>
   );
