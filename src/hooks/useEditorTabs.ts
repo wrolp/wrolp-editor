@@ -1565,6 +1565,34 @@ export function useEditorTabs({
     [editorRef]
   );
 
+  /**
+   * Open the full-width Git management page. One per group: the page follows the group's
+   * selected repository, so a second tab would be a second answer to the same question.
+   */
+  const openGitPage = useCallback(async () => {
+    const existing = tabsRef.current.find((t) => t.gitPage);
+    if (existing) {
+      await activate(existing.id);
+      return;
+    }
+    const tab: Tab = {
+      id: nextId(),
+      // A key, never a path: `isFileTab` keeps the page out of every file lookup.
+      path: "git://page",
+      name: t("git.page"),
+      language: "plaintext",
+      original: "",
+      dirty: false,
+      gitPage: true,
+      encoding: "UTF-8",
+      bom: false,
+      bytes: null,
+      fileSettings: EMPTY_FILE_SETTINGS,
+    };
+    setTabs((prev) => [...prev, tab]);
+    await activate(tab.id);
+  }, [activate]);
+
   const openSettings = useCallback(async () => {    const existing = tabsRef.current.find((t) => t.isSettings);
     if (existing) {
       await activate(existing.id);
@@ -3094,6 +3122,7 @@ export function useEditorTabs({
       /** A comparison side's text (a version no file holds) as a scratch buffer. */
       openSnapshotView,
       openSettings,
+      openGitPage,
       openGallery,
       openGalleryArchive,
       openMerge,
@@ -3157,6 +3186,7 @@ export function useEditorTabs({
       /** A comparison side's text (a version no file holds) as a scratch buffer. */
       openSnapshotView,
       openSettings,
+      openGitPage,
       openGallery,
       openGalleryArchive,
       openMerge,

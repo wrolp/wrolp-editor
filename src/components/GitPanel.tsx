@@ -94,6 +94,8 @@ interface Props {
   onNotice: (message: string) => void;
   /** Open the local Git settings dialog for one repository. */
   onOpenLocalSettings: (root: string) => void;
+  /** Open the full-width Git management page on this group's selected repository. */
+  onOpenPage: () => void;
   /** Open one commit's changed files as a new tab. */
   onOpenCommitTab: (entry: GitLogEntry, root: string | null) => void;
   /** Whether the file lists group their rows by folder instead of listing whole paths. */
@@ -249,6 +251,7 @@ export default function GitPanel({
   onError,
   onNotice,
   onOpenLocalSettings,
+  onOpenPage,
   onOpenCommitTab,
   treeView,
   onTreeViewChange,
@@ -761,6 +764,15 @@ export default function GitPanel({
    * panel into a wall of squeezed icons.
    */
   const headActions: HeadAction[] = [
+    {
+      key: "page",
+      // The page is the wide view of the same repository: history, branches and, later, the
+      // write operations the panel does not have room for.
+      label: t("git.pageOpen"),
+      icon: <IconBranch size={13} />,
+      disabled: !repoRoot,
+      run: onOpenPage,
+    },
     {
       key: "fetch",
       label: t("git.fetch"),

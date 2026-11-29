@@ -9578,3 +9578,223 @@ select {
     border-top: 1px solid #ccc;
   }
 }
+
+/* ---------- Git management page ---------- */
+/* A full-width tab: the page owns its own scrolling, so the bar and the status line stay
+   put while the two lists below move. */
+.git-page {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text-dim);
+}
+.git-page-bar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+  font-size: 12px;
+}
+.git-page-repo {
+  color: var(--text-strong);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.git-page-branch {
+  color: var(--accent-soft);
+}
+.git-page-sync,
+.git-page-state {
+  color: var(--muted);
+}
+.git-page-state {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.git-page-spacer {
+  flex: 1 1 auto;
+}
+.git-page-action {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-dim);
+  font-size: 12px;
+  cursor: pointer;
+}
+.git-page-action:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text-strong);
+}
+.git-page-action:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.git-page-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.git-page-nav {
+  display: flex;
+  flex: 0 0 220px;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+}
+.git-page-nav-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.git-page-nav-row:hover {
+  background: var(--surface-hover);
+  color: var(--text-strong);
+}
+.git-page-nav-row.active {
+  background: var(--accent-soft);
+  color: var(--on-accent);
+}
+.git-page-count {
+  color: var(--muted);
+  font-size: 11px;
+}
+.git-page-nav-row.active .git-page-count {
+  color: var(--on-accent);
+}
+.git-page-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 10px 14px 16px;
+}
+.git-page-section-title {
+  margin: 8px 0 6px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--text-faint);
+}
+.git-page-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin-bottom: 14px;
+}
+.git-page-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 5px 8px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 12px;
+  text-align: left;
+}
+.git-page-commit {
+  cursor: pointer;
+}
+.git-page-commit:hover,
+.git-page-row.current {
+  background: var(--surface-hover);
+  color: var(--text-strong);
+}
+.git-page-oid {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-family: Consolas, "Cascadia Mono", monospace;
+}
+.git-page-summary {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.git-page-refs {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+}
+.git-page-ref {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--chip);
+  color: var(--muted);
+  font-size: 10px;
+}
+.git-page-ref.head {
+  color: var(--accent-soft);
+}
+.git-page-author,
+.git-page-upstream {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 11px;
+}
+.git-page-branch-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.git-page-more {
+  margin-top: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-dim);
+  font-size: 12px;
+  cursor: pointer;
+}
+.git-page-note {
+  padding: 6px 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.git-page-empty {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.git-page-empty-title {
+  color: var(--text-faint);
+  font-size: 13px;
+}
+.git-page-status {
+  flex: 0 0 auto;
+  padding: 5px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--status);
+  color: var(--muted);
+  font-size: 11px;
+}

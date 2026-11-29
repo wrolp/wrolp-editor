@@ -37,6 +37,7 @@ import Toast from "./components/Toast";
 import GlobalTip from "./components/GlobalTip";
 import GroupChip from "./components/GroupChip";
 import GitPanel from "./components/GitPanel";
+import GitPage from "./components/GitPage";
 import GitLocalSettingsDialog from "./components/GitLocalSettingsDialog";
 import CommitTabView from "./components/CommitTabView";
 import DraftRestoreSummary from "./components/DraftRestoreSummary";
@@ -1023,12 +1024,15 @@ export default function App() {
     onSelect: (root) => groups.setGitSelected(groups.store.active, root),
   });
   const selectedRepo = repos.selectedRoot;
+  // The Git page reads the same controller as the sidebar: one poller, one answer, whichever
+  // surface is on screen.
+  const gitPageOpen = tabs.activeTab?.gitPage === true;
   const git = useGit({
     rootDir: selectedRepo,
     // The Explorer decorates rows with the selected repository's status, so it keeps this
     // controller polling too; the other repositories are read by useGitRepos.
     active:
-      sidebarVisible && (sidebarView === "git" || sidebarView === "explorer"),
+      (sidebarVisible && (sidebarView === "git" || sidebarView === "explorer")) || gitPageOpen,
     onError: toast,
     onFilesChanged: () => void tabs.checkDisk(),
   });
@@ -3116,6 +3120,10 @@ export default function App() {
       } else if (key === "b") {
         e.preventDefault();
         toggleSidebar();
+      } else if (key === "g" && e.shiftKey) {
+        // The full-width page, beside Ctrl+B for the sidebar and Ctrl+S for the file.
+        e.preventDefault();
+        void tabs.openGitPage();
       } else if (key === "w") {
         e.preventDefault();
         if (tabs.activeId !== null) requestClose(tabs.activeId);
@@ -3123,9 +3131,10 @@ export default function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [openFiles, openUntitled, requestClose, handSave, tabs.activeId, toggleSidebar]);
+  }, [openFiles, openUntitled, requestClose, handSave, tabs.activeId, toggleSidebar, tabs.openGitPage]);
 
   const showSettings = tabs.activeTab?.isSettings === true;
+  const showGitPage = tabs.activeTab?.gitPage === true;
   const showGallery = tabs.activeTab?.gallery !== undefined;
   /**
    * Where the gallery's pictures come from. Memoized on the tab so the gallery's listing
@@ -4125,6 +4134,7 @@ const defaultModeFor = useCallback(
               onError={toast}
               onNotice={toast}
               onOpenLocalSettings={setLocalSettingsRoot}
+              onOpenPage={() => void tabs.openGitPage()}
               treeView={settings.gitTreeView}
               onTreeViewChange={(next) => void saveSettings({ gitTreeView: next })}
               aiEnabled={settings.aiEnabled}
@@ -4212,6 +4222,7 @@ const defaultModeFor = useCallback(
                 display:
                   showSettings ||
                   showGallery ||
+                  showGitPage ||
                   !showEditor ||
                   showDiff ||
                   showMerge ||
@@ -4376,6 +4387,27 @@ const defaultModeFor = useCallback(
                 onFoldChange={(value) => saveSettings({ compareFold: value })}
                 onWrapChange={(value) => saveSettings({ compareWrap: value })}
                 onSplitChange={(value) => saveSettings({ compareSplit: value })}
+              />
+            </div>
+          )}
+
+          {showGitPage && (
+            <div className="editor-host">
+              <GitPage
+                git={git}
+                repoRoot={selectedRepo}
+                repoName={
+                  repos.rows.find((row) => row.root === selectedRepo)?.name ??
+                  (selectedRepo ? basename(selectedRepo) : "")
+                }
+                onOpenCommit={(entry) => {
+                  if (selectedRepo) void tabs.openCommitTab({ root: selectedRepo, entry });
+                }}
+                onOpenLocalSettings={setLocalSettingsRoot}
+                onOpenSourcePanel={() => {
+                  setSidebarView("git");
+                  setSidebarVisible(true);
+                }}
               />
             </div>
           )}

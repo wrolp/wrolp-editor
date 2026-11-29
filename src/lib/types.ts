@@ -72,6 +72,11 @@ export interface Tab {
    */
   commit?: CommitTabData;
   /**
+   * The full-width Git management page. One per group, whose `path` is the key `git://page` —
+   * never a file, so `isFileTab` keeps it out of every save, draft and version path.
+   */
+  gitPage?: boolean;
+  /**
    * Encoding the file on disk turned out to be, and whether it carried a BOM. A save
    * must write the same encoding back or a legacy file comes out mangled.
    */
@@ -220,7 +225,14 @@ export type EditorMenuCommand =
  * skip them. Getting this wrong is silent — a comparison would try to save itself.
  */
 export function isFileTab(tab: Tab): boolean {
-  return !tab.isSettings && !tab.compare && !tab.gallery && !tab.merge && !tab.commit;
+  return (
+    !tab.isSettings &&
+    !tab.compare &&
+    !tab.gallery &&
+    !tab.merge &&
+    !tab.commit &&
+    !tab.gitPage
+  );
 }
 
 /**
