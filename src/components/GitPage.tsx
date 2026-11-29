@@ -17,6 +17,7 @@ import {
   type GitCommitFile,
   type GitHooksInfo,
   type GitLogEntry,
+  type GitRefLabel,
 } from "../lib/tauri";
 import GraphCell from "./GitGraphRow";
 import SidebarResizer from "./SidebarResizer";
@@ -483,6 +484,79 @@ export default function GitPage({
     );
   };
 
+  /**
+   * The right-click menu on a history row: on a ref badge it acts on that branch or tag; on the
+   * row itself it offers resetting the current branch to the commit. `forceDelete` is the second
+   * click a not-merged branch needs, held inside the same menu instead of a second one.
+   */
+  const [rowMenu, setRowMenu] = useState<{
+    x: number;
+    y: number;
+    entry: GitLogEntry;
+    ref: GitRefLabel | null;
+    forceDelete: boolean;
+  } | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!rowMenu) return;
+    const close = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setRowMenu(null);
+      }
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setRowMenu(null);
+    };
+    window.addEventListener("mousedown", close);
+    window.addEventListener("keydown", escape);
+    return () => {
+      window.removeEventListener("mousedown", close);
+      window.removeEventListener("keydown", escape);
+    };
+  }, [rowMenu]);
+
+  const openRowMenu = (
+    event: ReactMouseEvent,
+    entry: GitLogEntry,
+    ref: GitRefLabel | null
+  ) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setRowMenu({ x: event.clientX, y: event.clientY, entry, ref, forceDelete: false });
+  };
+
+  /** Switch to the ref the menu was opened over: a branch, or a detached checkout for a tag. */
+  const menuSwitch = async () => {
+    if (!rowMenu?.ref) return;
+    const { ref, entry } = rowMenu;
+    setRowMenu(null);
+    if (ref.kind === "tag") await git.checkoutCommit(entry.oid);
+    else await git.switchBranch(ref.name);
+  };
+
+  /** Delete the ref, re-asking inside the menu when the branch is not merged. */
+  const menuDelete = async () => {
+    if (!rowMenu?.ref) return;
+    const { ref, forceDelete } = rowMenu;
+    if (ref.kind === "tag") {
+      setRowMenu(null);
+      await git.deleteTag(ref.name);
+      return;
+    }
+    const result = await git.deleteBranch(ref.name, forceDelete);
+    if (result.ok) setRowMenu(null);
+    else if (result.unmerged) setRowMenu((menu) => (menu ? { ...menu, forceDelete: true } : null));
+    else setRowMenu(null);
+  };
+
+  const menuReset = (mode: "soft" | "mixed" | "hard") => {
+    if (!rowMenu) return;
+    const oid = rowMenu.entry.oid;
+    setRowMenu(null);
+    void git.resetTo(oid, mode);
+  };
+
   return (
     <div className="git-page">
       <div className="git-page-bar">
@@ -702,6 +776,7 @@ export default function GitPage({
                           className={`${isHead ? "current " : ""}${isOpen ? "expanded" : ""}`.trim()}
                           onClick={() => setExpanded(isOpen ? null : entry.oid)}
                           onDoubleClick={() => onOpenCommit(entry)}
+                          onContextMenu={(event) => openRowMenu(event, entry, null)}
                           title={commitTooltip(entry)}
                         >
                           <td className="graph">
@@ -745,6 +820,9 @@ export default function GitPage({
                                     <span
                                       key={`${ref.kind}:${ref.name}`}
                                       className={`git-page-ref ${ref.kind}`}
+                                      onContextMenu={(event) =>
+                                        openRowMenu(event, entry, ref)
+                                      }
                                     >
                                       {ref.name}
                                     </span>
@@ -1005,6 +1083,52 @@ export default function GitPage({
           )}
         </span>
       </div>
+
+      {rowMenu && (
+        <div className="ctx-menu" ref={menuRef} style={{ left: rowMenu.x, top: rowMenu.y }}>
+          {rowMenu.ref ? (
+            <>
+              <div className="ctx-title">{rowMenu.ref.name}</div>
+              <div className="ctx-item" onClick={() => void menuSwitch()}>
+                {rowMenu.ref.kind === "tag" ? t("git.checkoutTag") : t("git.switchBranch")}
+              </div>
+              <div
+                className={`ctx-item${rowMenu.forceDelete ? " ctx-danger" : ""}`}
+                onClick={() => void menuDelete()}
+              >
+                {rowMenu.forceDelete
+                  ? t("git.forceDelete")
+                  : rowMenu.ref.kind === "tag"
+                    ? t("git.deleteTag")
+                    : t("git.deleteBranch", { name: rowMenu.ref.name })}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="ctx-title">{t("git.menuResetTitle")}</div>
+              <div className="ctx-item" onClick={() => menuReset("soft")}>
+                {t("git.resetSoft")}
+              </div>
+              <div className="ctx-item" onClick={() => menuReset("mixed")}>
+                {t("git.resetMixed")}
+              </div>
+              <div className="ctx-item ctx-danger" onClick={() => menuReset("hard")}>
+                {t("git.resetHard")}
+              </div>
+              <div className="ws-sep" />
+              <div
+                className="ctx-item"
+                onClick={() => {
+                  setRowMenu(null);
+                  copySha(rowMenu.entry);
+                }}
+              >
+                {t("git.pageCopySha")}
+              </div>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }

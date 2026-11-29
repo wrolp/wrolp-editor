@@ -1575,6 +1575,12 @@ export const api = {
     invoke<void>("git_switch_branch", { root, name }),
   gitDeleteBranch: (root: string, name: string, force = false) =>
     invoke<void>("git_delete_branch", { root, name, force }),
+  gitReset: (root: string, oid: string, mode: string) =>
+    invoke<void>("git_reset", { root, oid, mode }),
+  gitCheckoutCommit: (root: string, oid: string) =>
+    invoke<void>("git_checkout_commit", { root, oid }),
+  gitDeleteTag: (root: string, name: string) =>
+    invoke<void>("git_delete_tag", { root, name }),
   gitRemotes: (root: string) => invoke<GitRemote[]>("git_remotes", { root }),
   /**
    * One byte range of a file, for a viewer that decodes content itself (the PDF reader).

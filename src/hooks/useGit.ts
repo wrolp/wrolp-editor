@@ -90,6 +90,9 @@ export interface GitController {
   createBranch: (name: string, checkout: boolean) => Promise<boolean>;
   switchBranch: (name: string) => Promise<boolean>;
   deleteBranch: (name: string, force?: boolean) => Promise<{ ok: boolean; unmerged: boolean }>;
+  resetTo: (oid: string, mode: "soft" | "mixed" | "hard") => Promise<boolean>;
+  checkoutCommit: (oid: string) => Promise<boolean>;
+  deleteTag: (name: string) => Promise<boolean>;
   init: () => Promise<void>;
   /** Add a remote, or move an existing one to a new URL. */
   saveRemote: (name: string, url: string) => Promise<boolean>;
@@ -550,6 +553,54 @@ export function useGit({ rootDir, active, onError, onFilesChanged }: Options): G
     [run, loadBranches]
   );
 
+  /** Reset the current branch to a commit: soft, mixed or hard (hard discards the files). */
+  const resetTo = useCallback(
+    (oid: string, mode: "soft" | "mixed" | "hard") => {
+      const root = rootRef.current;
+      if (!root) return Promise.resolve(false);
+      return run(
+        "reset",
+        async () => {
+          await api.gitReset(root, oid, mode);
+          setLog([]);
+        },
+        { filesChanged: true }
+      );
+    },
+    [run]
+  );
+
+  /** Check a commit out with a detached HEAD, which is what opening a tag means. */
+  const checkoutCommit = useCallback(
+    (oid: string) => {
+      const root = rootRef.current;
+      if (!root) return Promise.resolve(false);
+      return run(
+        "switch",
+        async () => {
+          await api.gitCheckoutCommit(root, oid);
+          await loadBranches();
+          setLog([]);
+        },
+        { filesChanged: true }
+      );
+    },
+    [run, loadBranches]
+  );
+
+  const deleteTag = useCallback(
+    (name: string) => {
+      const root = rootRef.current;
+      if (!root) return Promise.resolve(false);
+      return run("delete-tag", async () => {
+        await api.gitDeleteTag(root, name);
+        await loadBranches();
+        await refresh();
+      });
+    },
+    [run, loadBranches, refresh]
+  );
+
   const deleteBranch = useCallback(
     async (name: string, force = false): Promise<{ ok: boolean; unmerged: boolean }> => {
       const root = rootRef.current;
@@ -870,6 +921,9 @@ export function useGit({ rootDir, active, onError, onFilesChanged }: Options): G
     createBranch,
     switchBranch,
     deleteBranch,
+    resetTo,
+    checkoutCommit,
+    deleteTag,
     init,
     saveRemote,
     removeRemote,
