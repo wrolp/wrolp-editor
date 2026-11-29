@@ -403,6 +403,16 @@ export function IconModePreview({ size = 16 }: IconProps) {
   );
 }
 
+/** Bytes: a grid of cells, the shape a hex dump is recognised by. */
+export function IconHex({ size = 14 }: IconProps) {
+  return (
+    <svg {...base(size)}>
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M6.5 9h1.5M10.5 9h1.5M14.5 9h1.5M6.5 12.5h1.5M10.5 12.5h1.5M14.5 12.5h1.5M6.5 16h1.5M10.5 16h1.5M14.5 16h1.5" />
+    </svg>
+  );
+}
+
 /** A table: what a CSV is read as. */
 export function IconTable({ size = 16 }: IconProps) {
   return (

@@ -668,6 +668,15 @@ export interface GitLogEntry {
   refs: GitRefLabel[];
 }
 
+/** How many files a commit touched, by kind, as the history table's change column shows it. */
+export interface CommitStats {
+  oid: string;
+  added: number;
+  modified: number;
+  deleted: number;
+  renamed: number;
+}
+
 /** One path a commit changed, as the commit view lists it. */
 export interface GitCommitFile {
   path: string;
@@ -1542,6 +1551,9 @@ export const api = {
     }),
   gitCommitFiles: (root: string, rev: string) =>
     invoke<GitCommitFile[]>("git_commit_files", { root, rev }),
+  /** Change counts for a page of commits; one tree diff per entry, so ask only for rows shown. */
+  gitCommitStats: (root: string, oids: string[]) =>
+    invoke<CommitStats[]>("git_commit_stats", { root, oids }),
   gitBranches: (root: string) => invoke<GitBranchInfo[]>("git_branches", { root }),
   gitCreateBranch: (root: string, name: string, checkout: boolean) =>
     invoke<void>("git_create_branch", { root, name, checkout }),

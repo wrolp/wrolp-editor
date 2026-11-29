@@ -45,6 +45,7 @@ import ComparePickerDialog from "./components/ComparePickerDialog";
 import ClearHistoryDialog from "./components/ClearHistoryDialog";
 import RunConfirmDialog from "./components/RunConfirmDialog";
 import UnopenablePane from "./components/UnopenablePane";
+import HexViewer from "./components/HexViewer";
 import CloseConfirmDialog from "./components/CloseConfirmDialog";
 import ReloadConfirmDialog from "./components/ReloadConfirmDialog";
 import DeletedFileDialog from "./components/DeletedFileDialog";
@@ -62,6 +63,7 @@ import {
   IconExternal,
   IconFile,
   IconFolder,
+  IconHex,
   IconIndentWidth,
   IconLineEnding,
   IconLock,
@@ -2781,7 +2783,8 @@ export default function App() {
   const noteMetaChanged = useCallback(
     (path: string) => {
       const tab = tabs.tabs.find(
-        (candidate) => isFileTab(candidate) && pathKey(candidate.path) === pathKey(path)
+        (candidate) =>
+          isFileTab(candidate) && !candidate.hex && pathKey(candidate.path) === pathKey(path)
       );
       if (tab && !tab.dirty) void tabs.reloadTab(tab.id);
     },
@@ -2802,7 +2805,8 @@ export default function App() {
   const noteDeleted = useCallback(
     (path: string) => {
       const tab = tabs.tabs.find(
-        (candidate) => isFileTab(candidate) && pathKey(candidate.path) === pathKey(path)
+        (candidate) =>
+          isFileTab(candidate) && !candidate.hex && pathKey(candidate.path) === pathKey(path)
       );
       if (tab && !tab.dirty) void tabs.closeTab(tab.id);
     },
@@ -2851,19 +2855,25 @@ export default function App() {
   );
 
   /**
-   * Close every tab, or the ones on one side of the menu's tab.
+   * Close every tab, the ones on one side of the menu's tab, or every tab but the menu's own.
    *
    * Clean tabs go in one pass. A tab with unsaved edits is queued for the same prompt a single
    * close uses, so a batch never throws work away without asking: the prompts walk the queue,
    * and cancelling one stops the rest.
    */
   const requestCloseMany = useCallback(
-    (scope: "all" | "left" | "right", anchorId: number) => {
+    (scope: "all" | "others" | "left" | "right", anchorId: number) => {
       const list = tabs.tabs;
       const index = list.findIndex((tab) => tab.id === anchorId);
       if (index < 0) return;
       const targets =
-        scope === "all" ? list : scope === "left" ? list.slice(0, index) : list.slice(index + 1);
+        scope === "all"
+          ? list
+          : scope === "others"
+            ? list.filter((tab) => tab.id !== anchorId)
+            : scope === "left"
+              ? list.slice(0, index)
+              : list.slice(index + 1);
       if (targets.length === 0) return;
       const clean = targets.filter((tab) => !tab.dirty).map((tab) => tab.id);
       const dirty = targets.filter((tab) => tab.dirty).map((tab) => tab.id);
@@ -2947,8 +2957,8 @@ export default function App() {
   };
 
   /**
-   * The close entries both tab menus share. "Left" and "right" are only offered when something
-   * actually sits on that side, so the menu never shows an action that would do nothing.
+   * The close entries both tab menus share. "Others", "left" and "right" are only offered when
+   * something actually sits there, so the menu never shows an action that would do nothing.
    */
   const closeMenuItems = (tabId: number) => {
     const index = tabs.tabs.findIndex((tab) => tab.id === tabId);
@@ -2967,6 +2977,20 @@ export default function App() {
           </span>
           {t("tab.close")}
         </div>
+        {tabs.tabs.length > 1 && (
+          <div
+            className="ctx-item"
+            onClick={() => {
+              setTabMenu(null);
+              requestCloseMany("others", tabId);
+            }}
+          >
+            <span className="ctx-icon">
+              <IconClose size={14} />
+            </span>
+            {t("tab.closeOthers")}
+          </div>
+        )}
         <div
           className="ctx-item"
           onClick={() => {
@@ -3647,6 +3671,29 @@ export default function App() {
   const previewLayout = settings.previewLayout;
 
   /**
+   * What the hex pane is showing, if anything. A file the text reader refused because its
+   * bytes are binary opens there by default; any other refused file only after the reader asks
+   * for it from the failure pane. The choice is keyed by tab id, so one file's answer never
+   * lands on another's.
+   */
+  const [hexPrefs, setHexPrefs] = useState<Record<number, boolean>>({});
+  const autoHex =
+    !!tabs.fileTab?.unopenable &&
+    tabs.fileTab.unopenable.error.split(":", 1)[0] === "binary_content";
+  /**
+   * The file whose bytes are on screen. A hex tab asks for them itself; a file the text
+   * reader refused as binary opens that way by default, and any other refused file only after
+   * the reader asks for it from the failure pane.
+   */
+  const hexTab =
+    tabs.activeTab?.hex === true
+      ? tabs.activeTab
+      : tabs.fileTab?.unopenable && (hexPrefs[tabs.fileTab.id] ?? autoHex)
+        ? tabs.fileTab
+        : null;
+  const hexOpen = !!hexTab;
+
+  /**
    * What the preview pane can draw for this file, or null when it has nothing to preview.
    * Markdown and images share the pane; only what fills it differs.
    */
@@ -3691,7 +3738,9 @@ const defaultModeFor = useCallback(
   // A picture cannot opt out of the preview the way a document can: the bytes behind it are
   // not text, and "editor only" would put an editable-looking buffer in front of a photo.
   // A comparison is text and nothing else: it already has two panes of its own.
-  const previewMode: PreviewMode = lockedToPicture
+  const previewMode: PreviewMode = hexOpen
+    ? "text"
+    : lockedToPicture
     ? "preview"
     : editorTab?.compare || editorTab?.merge || editorTab?.commit
       ? "text"
@@ -3718,6 +3767,7 @@ const defaultModeFor = useCallback(
    */
   const isPdf =
     !!tabs.fileTab &&
+    !tabs.fileTab.hex &&
     !showDiff &&
     !showMerge &&
     !showCommit &&
@@ -3727,7 +3777,7 @@ const defaultModeFor = useCallback(
    * own bytes and has no text behind it, so the editor is hidden rather than emptied.
    */
   const officeView =
-    tabs.fileTab && !showDiff && !showMerge && !showCommit
+    tabs.fileTab && !showDiff && !showMerge && !showCommit && !hexOpen
       ? officeKind(tabs.fileTab.path)
       : null;
   /**
@@ -3736,12 +3786,13 @@ const defaultModeFor = useCallback(
    * way in because that is what the file is.
    */
   const csvPath =
-    tabs.fileTab && !showDiff && !showMerge && !showCommit && isCsv(tabs.fileTab.path)
+    tabs.fileTab && !showDiff && !showMerge && !showCommit && !hexOpen && isCsv(tabs.fileTab.path)
       ? tabs.fileTab.path
       : null;
   const [csvAsText, setCsvAsText] = useState<Record<string, boolean>>({});
   const csvTable = csvPath && !csvAsText[csvPath] ? csvPath : null;
-  const showUnopenable = !!tabs.fileTab?.unopenable && !isPdf && !officeView && !csvTable;
+  const showUnopenable =
+    !!tabs.fileTab?.unopenable && !isPdf && !officeView && !csvTable && !hexOpen;
   /** The PDF on screen, when there is one; the status bar's page box belongs to it alone. */
   const pdfPath = isPdf ? tabs.fileTab?.path ?? null : null;
   const onPdfPage = useCallback(
@@ -4093,6 +4144,7 @@ const defaultModeFor = useCallback(
           onOpenPath={tabs.openPath}
           onCompare={(path) => void startCompare({ kind: "disk", path })}
           onOpenSystem={askOpenInSystem}
+          onOpenHex={(path) => void tabs.openHex(path)}
           onCompareVersion={(path, oid) => void openVersionDiff(path, oid)}
           onRestoreVersion={(path, oid) => void restoreFromList(path, oid)}
           onRename={(target, name) => renameEntry(target.path, name)}
@@ -4228,6 +4280,7 @@ const defaultModeFor = useCallback(
                   showMerge ||
                   showCommit ||
                   showUnopenable ||
+                  hexOpen ||
                   isPdf ||
                   officeView ||
                   csvTable
@@ -4306,6 +4359,31 @@ const defaultModeFor = useCallback(
               onNotice={toast}
               onBrowseArchive={(path) => void browseArchive(path)}
               onBrowseImages={(path) => void browseArchiveImages(path)}
+              onViewHex={() => {
+                const tab = tabs.fileTab;
+                if (tab) setHexPrefs((previous) => ({ ...previous, [tab.id]: true }));
+              }}
+            />
+          )}
+
+          {/* Bytes on screen: the reader refused this file as text, or the user asked to see
+              the bytes of one that is text. Either way the editor is hidden and the dump is
+              read a range at a time, so nothing here has to fit in memory. */}
+          {hexTab && !showSettings && !showGallery && !showGitPage && (
+            <HexViewer
+              key={`${hexTab.id}:${hexTab.path}`}
+              path={hexTab.path}
+              name={hexTab.name}
+              onNotice={toast}
+              onDetails={
+                hexTab.unopenable
+                  ? () => setHexPrefs((previous) => ({ ...previous, [hexTab.id]: false }))
+                  : undefined
+              }
+              onOpenSystem={() => askOpenInSystem(hexTab.path)}
+              onReveal={() => {
+                revealItemInDir(hexTab.path).catch((e) => toast(errorMessage(e)));
+              }}
             />
           )}
 
@@ -4403,7 +4481,11 @@ const defaultModeFor = useCallback(
                 onOpenCommit={(entry) => {
                   if (selectedRepo) void tabs.openCommitTab({ root: selectedRepo, entry });
                 }}
+                onOpenCommitFile={(entry, file) =>
+                  void openGitCommitDiff(entry, file, selectedRepo)
+                }
                 onOpenLocalSettings={setLocalSettingsRoot}
+                onNotice={toast}
                 onOpenSourcePanel={() => {
                   setSidebarView("git");
                   setSidebarVisible(true);
@@ -4737,6 +4819,22 @@ const defaultModeFor = useCallback(
                     <IconExternal size={14} />
                   </span>
                   {t("tab.menuOpenSystem")}
+                </div>
+              )}
+              {/* The bytes themselves. A tab already showing them is not offered its own view
+                  a second time; an unsaved buffer has no file to read. */}
+              {!isUntitled(menuTabPath) && !menuTab?.hex && (
+                <div
+                  className="ctx-item"
+                  onClick={() => {
+                    void tabs.openHex(menuTabPath);
+                    setTabMenu(null);
+                  }}
+                >
+                  <span className="ctx-icon">
+                    <IconHex size={14} />
+                  </span>
+                  {t("tab.menuHex")}
                 </div>
               )}
               {/* Only a markdown document has a printable rendering; the other file types

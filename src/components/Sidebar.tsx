@@ -30,6 +30,7 @@ import {
   IconFreeze,
   IconGitignore,
   IconGoUp,
+  IconHex,
   IconImage,
   IconInfo,
   IconLocal,
@@ -836,6 +837,8 @@ interface Props extends Omit<
   onClearHistory: () => void;
   /** Hand a file to the OS's default application (validated on the backend). */
   onOpenSystem: (path: string) => void;
+  /** Read a file's raw bytes in a hex view instead of as text. */
+  onOpenHex: (path: string) => void;
   /** Folders this group's Explorer has been pointed at, newest first. */
   folderHistory: FolderHistoryEntry[];
   /** Forgets one folder so it stops being offered. */
@@ -968,6 +971,7 @@ export default function Sidebar(props: Props) {
     onRemoveHistoryMany,
     onClearHistory,
     onOpenSystem,
+    onOpenHex,
     folderHistory,
     onRemoveFolder,
     onReveal,
@@ -2885,6 +2889,21 @@ export default function Sidebar(props: Props) {
                       <IconExternal size={14} />
                     </span>
                     {t("side.menuOpenSystem")}
+                  </div>
+                  {/* The bytes, for a file whose text is not the question. Offered for every
+                      file: a binary one the editor refuses has no other view, and a text one
+                      may still be worth reading as bytes. */}
+                  <div
+                    className="ctx-item"
+                    onClick={() => {
+                      onOpenHex(menu.path);
+                      setMenu(null);
+                    }}
+                  >
+                    <span className="ctx-icon">
+                      <IconHex size={14} />
+                    </span>
+                    {t("side.menuHex")}
                   </div>
                 </>
               )}

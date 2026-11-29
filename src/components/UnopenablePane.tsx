@@ -12,6 +12,8 @@ interface Props {
   onBrowseArchive: (path: string) => void;
   /** Show the pictures inside it without unpacking anything; only a zip can answer. */
   onBrowseImages: (path: string) => void;
+  /** Read the bytes as they are, as a hex dump instead of text. */
+  onViewHex: () => void;
 }
 
 /**
@@ -28,6 +30,7 @@ export default function UnopenablePane({
   onNotice,
   onBrowseArchive,
   onBrowseImages,
+  onViewHex,
 }: Props) {
   /**
    * Whether this file is an archive, asked of its bytes rather than its extension: a `.docx`
@@ -66,6 +69,11 @@ export default function UnopenablePane({
             {t("side.menuBrowseArchiveImages")}
           </button>
         )}
+        {/* The reason this file failed as text does not make its bytes unreadable: a hex dump
+            is the one view the editor can offer of any file. */}
+        <button className="btn" onClick={onViewHex}>
+          {t("unopenable.hex")}
+        </button>
         <button className="btn" onClick={open}>
           {t("unopenable.open")}
         </button>

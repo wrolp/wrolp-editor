@@ -252,6 +252,71 @@ pub(crate) fn commit_files(root: &str, rev: &str) -> Result<Vec<CommitFile>, Str
   Ok(files)
 }
 
+/// How many files a commit touched, by kind.
+///
+/// Renames are detected the way `git log --stat` does it: without `find_similar` every move
+/// would be counted as a delete plus an add, and the caller's "renamed" column would stay zero.
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct CommitStats {
+  pub oid: String,
+  pub added: u32,
+  pub modified: u32,
+  pub deleted: u32,
+  pub renamed: u32,
+}
+
+/// Change counts for a page of commits, computed on request.
+///
+/// The sidebar never asks for these: each entry costs one tree diff against its first parent,
+/// so the history page — which has a column to fill — is the only caller that pays for it.
+#[tauri::command]
+pub async fn git_commit_stats(root: String, oids: Vec<String>) -> Result<Vec<CommitStats>, String> {
+  super::blocking("commit_stats", move || commit_stats(&root, &oids)).await
+}
+
+pub(crate) fn commit_stats(root: &str, oids: &[String]) -> Result<Vec<CommitStats>, String> {
+  let opened = discover(root)?;
+  let mut out = Vec::with_capacity(oids.len());
+  // A page is 100–200 rows; anything beyond that is a caller bug, not a longer read.
+  for oid in oids.iter().take(200) {
+    let Ok(oid) = Oid::from_str(oid) else {
+      continue;
+    };
+    let Ok(commit) = opened.repo.find_commit(oid) else {
+      continue;
+    };
+    let tree = commit.tree().map_err(|e| fail("tree", e))?;
+    // A root commit has no parent: every path it holds counts as added, which is what the
+    // caller shows for it.
+    let parent_tree = commit.parent(0).ok().and_then(|parent| parent.tree().ok());
+    let mut diff = opened
+      .repo
+      .diff_tree_to_tree(parent_tree.as_ref(), Some(&tree), None)
+      .map_err(|e| fail("diff", e))?;
+    // A failure here only means fewer renames are recognised; the counts are still true as
+    // "added + deleted", so the answer is not thrown away over it.
+    let _ = diff.find_similar(None);
+    let mut stats = CommitStats {
+      oid: oid.to_string(),
+      added: 0,
+      modified: 0,
+      deleted: 0,
+      renamed: 0,
+    };
+    for delta in diff.deltas() {
+      match delta.status() {
+        Delta::Added | Delta::Untracked => stats.added += 1,
+        Delta::Deleted => stats.deleted += 1,
+        Delta::Renamed | Delta::Copied => stats.renamed += 1,
+        _ => stats.modified += 1,
+      }
+    }
+    out.push(stats);
+  }
+  Ok(out)
+}
+
 /// The commit HEAD points at, for prefilling the amend box. `None` on a branch with no commits:
 /// there is nothing to amend yet.
 #[derive(Serialize, Clone)]

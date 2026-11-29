@@ -5064,6 +5064,128 @@ body.tree-dragging * {
   font-size: 11px;
 }
 
+/* ---------- Hex view ----------
+   A file read as bytes. The toolbar names what is on screen, and the viewport scrolls over a
+   spacer the height of the whole dump while only the lines in view are rendered. Every row is
+   exactly ROW_HEIGHT tall, which is what lets the scroll offset be turned into a line number
+   without measuring anything. */
+.hex-pane {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+.hex-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 12px;
+}
+.hex-name {
+  color: var(--text-strong);
+  font-weight: 600;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hex-size {
+  color: var(--muted);
+  flex: 0 0 auto;
+}
+.hex-goto {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.hex-goto input {
+  width: 104px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--sunken);
+  color: var(--text);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+  font-size: 12px;
+}
+.hex-goto input:focus {
+  outline: 1px solid var(--accent-soft);
+  outline-offset: -1px;
+}
+.hex-bar-spacer {
+  flex: 1 1 auto;
+}
+.hex-state {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: center;
+}
+.hex-viewport {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  background: var(--sunken);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+  font-size: 12px;
+}
+.hex-spacer {
+  width: 1px;
+}
+.hex-rows {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  min-width: 100%;
+  will-change: transform;
+}
+.hex-row {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  height: 20px;
+  line-height: 20px;
+  padding: 0 12px;
+  white-space: pre;
+  color: var(--text);
+}
+.hex-row:hover {
+  background: var(--surface-hover);
+}
+.hex-offset {
+  flex: 0 0 auto;
+  color: var(--text-faint);
+}
+.hex-bytes {
+  flex: 0 0 auto;
+  letter-spacing: 0.5px;
+}
+.hex-ascii {
+  color: var(--muted);
+  border-left: 1px solid var(--border);
+  padding-left: 12px;
+}
+.hex-read-error {
+  flex: 0 0 auto;
+  padding: 6px 12px;
+  border-top: 1px solid var(--border);
+  color: var(--danger);
+  font-size: 12px;
+}
+
 /* ---------- Comparison view ----------
    A header naming both sides above Monaco's own split. The two columns are a 1fr 1fr
    grid, matching Monaco's default side-by-side split, so each name sits over the
@@ -7995,6 +8117,9 @@ select {
    zoomed picture can scroll both ways. It gets the same thin bar as the gallery around it. */
 .img-stage,
 .commit-list,
+/* The hex dump scrolls over its whole spacer and, when a line is wider than the pane, sideways
+   too: the same thin bar keeps it from being the one heavy gutter in a pane drawn in hairlines. */
+.hex-viewport,
 /* The chat dock and the inline-edit widget scroll in the same thin bar as the panes
    around them; without this they drew the platform's heavy gutter. */
 .ai-messages,
@@ -8027,6 +8152,7 @@ select {
 .gal-strip::-webkit-scrollbar,
 .img-stage::-webkit-scrollbar,
 .commit-list::-webkit-scrollbar,
+.hex-viewport::-webkit-scrollbar,
 .ai-messages::-webkit-scrollbar,
 .ai-tool-old::-webkit-scrollbar,
 .ai-tool-new::-webkit-scrollbar,
@@ -8064,6 +8190,10 @@ select {
    needs the same transparent treatment as the PDF and office pages. */
 .img-stage::-webkit-scrollbar-track,
 .img-stage::-webkit-scrollbar-corner,
+/* The dump scrolls on two axes once a line is wider than the pane, so the corner where the
+   bars meet has to be transparent as well. */
+.hex-viewport::-webkit-scrollbar-track,
+.hex-viewport::-webkit-scrollbar-corner,
 .commit-list::-webkit-scrollbar-track,
 .ai-messages::-webkit-scrollbar-track,
 .ai-tool-old::-webkit-scrollbar-track,
@@ -8094,6 +8224,7 @@ select {
 .gal-strip::-webkit-scrollbar-thumb,
 .img-stage::-webkit-scrollbar-thumb,
 .commit-list::-webkit-scrollbar-thumb,
+.hex-viewport::-webkit-scrollbar-thumb,
 .ai-messages::-webkit-scrollbar-thumb,
 .ai-tool-old::-webkit-scrollbar-thumb,
 .ai-tool-new::-webkit-scrollbar-thumb,
@@ -8128,6 +8259,7 @@ select {
 .gal-strip:hover::-webkit-scrollbar-thumb,
 .img-stage:hover::-webkit-scrollbar-thumb,
 .commit-list:hover::-webkit-scrollbar-thumb,
+.hex-viewport:hover::-webkit-scrollbar-thumb,
 .ai-messages:hover::-webkit-scrollbar-thumb,
 .ai-tool-old:hover::-webkit-scrollbar-thumb,
 .ai-tool-new:hover::-webkit-scrollbar-thumb,
@@ -9685,10 +9817,17 @@ select {
   color: var(--on-accent);
 }
 .git-page-main {
+  display: flex;
   flex: 1 1 auto;
+  flex-direction: column;
   min-width: 0;
-  overflow-y: auto;
-  padding: 10px 14px 16px;
+  min-height: 0;
+  overflow: hidden;
+  /* No top padding: a scroll container paints its contents across its own padding, so a padded
+     top edge shows a sliver of the row above the sticky header (measured: the header pinned at
+     the padding edge, 10 px below the container's top). The first heading's margin supplies the
+     same gap without creating a strip the rows can scroll into. */
+  padding: 0 14px 16px;
 }
 .git-page-section-title {
   margin: 8px 0 6px;
@@ -9696,11 +9835,28 @@ select {
   letter-spacing: 0.04em;
   color: var(--text-faint);
 }
+/* The gap the container's padding used to give, kept for the first heading only: the branch
+   heading below the table needs just enough to read as a separate section. */
+.git-page-main > .git-page-section-title:first-child {
+  margin-top: 18px;
+}
+.git-page-main > .git-page-section-title:not(:first-child) {
+  margin-top: 12px;
+  flex: 0 0 auto;
+}
 .git-page-list {
   display: flex;
   flex-direction: column;
   gap: 1px;
   margin-bottom: 14px;
+}
+/* The branch list is secondary to the history: it scrolls inside its own share of the page
+   rather than pushing the table smaller one row at a time. */
+.git-page-main > .git-page-list {
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: 32%;
+  overflow-y: auto;
 }
 .git-page-row {
   display: flex;
@@ -9715,30 +9871,300 @@ select {
   font-size: 12px;
   text-align: left;
 }
-.git-page-commit {
-  cursor: pointer;
-}
-.git-page-commit:hover,
 .git-page-row.current {
   background: var(--surface-hover);
   color: var(--text-strong);
 }
-.git-page-oid {
-  flex: 0 0 auto;
+/* The history is a table: one column per fact, a sticky header, and rows tall enough for the
+   graph's 22 px cells so the lane lines join instead of breaking at every row boundary. */
+/* The table is the scroller: the header sticks to its own box, and the branch list below stays
+   where it is instead of scrolling away with the history. */
+.git-page-table-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  margin-bottom: 8px;
+}
+.git-page-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 12px;
+  color: var(--text-dim);
+}
+.git-page-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 5px 8px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-faint);
+  font-size: 11px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+.git-page-table tbody tr {
+  height: 22px;
+  cursor: pointer;
+}
+.git-page-table tbody tr:hover {
+  background: var(--surface-hover);
+  color: var(--text-strong);
+}
+.git-page-table tbody tr.current {
+  color: var(--text-strong);
+}
+/* No per-row rule: the graph's lanes are drawn edge to edge, and a 1 px border under every
+   row would push each one apart by exactly enough to break the lines. */
+.git-page-table td {
+  padding: 0 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.git-page-table td.graph {
+  padding: 0;
+  vertical-align: middle;
+}
+.git-page-table td.graph .git-graph {
+  display: block;
+  height: 22px;
+}
+.git-page-table td.oid {
   color: var(--muted);
   font-family: Consolas, "Cascadia Mono", monospace;
 }
-.git-page-summary {
-  flex: 1 1 auto;
+/* The hash copies from its own cell; the row's click opens the commit, so the two never
+   compete for the same gesture. */
+.git-page-sha {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.git-page-sha:hover {
+  color: var(--text-strong);
+  text-decoration: underline;
+}
+/* Change badges: A/M/D/R with the file count, the way a `git log --stat` line reads. */
+.git-page-change {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.git-page-change.added {
+  color: var(--add);
+  background: color-mix(in srgb, var(--add) 14%, transparent);
+}
+.git-page-change.modified {
+  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+}
+.git-page-change.deleted {
+  color: var(--del);
+  background: color-mix(in srgb, var(--del) 14%, transparent);
+}
+.git-page-change.renamed {
+  color: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent-soft) 14%, transparent);
+}
+/* The resize handle lives inside the header cell, so the edge that is dragged is the edge that
+   is drawn. It overhangs by a few pixels: a 1 px border is not a draggable target. */
+.git-page-table th {
+  position: relative;
+}
+.git-page-col-resize {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  width: 7px;
+  height: 100%;
+  cursor: col-resize;
+}
+.git-page-col-resize:hover {
+  background: var(--accent-soft);
+  opacity: 0.45;
+}
+/* While dragging, the cursor has to stay the same over cells that set their own. */
+body.col-resizing,
+body.col-resizing * {
+  cursor: col-resize !important;
+  user-select: none;
+}
+.git-page-table tbody tr.expanded {
+  background: var(--surface-2);
+  color: var(--text-strong);
+}
+/* The expansion is a row of its own: the graph lanes stop at its top edge and resume below,
+   which is the price of putting the file list under the commit it belongs to. */
+.git-page-files-row td {
+  height: auto;
+  padding: 2px 10px 8px;
+  background: var(--surface);
+  white-space: normal;
+  overflow: visible;
+}
+.git-page-files-row:hover td {
+  background: var(--surface);
+}
+/* The commit behind the row, read in full: the table only has room for its subject line. */
+.git-page-commit-info {
+  margin: 2px 4px 6px;
+  padding: 6px 8px;
+  border-left: 3px solid var(--accent-soft);
+  border-radius: 0 4px 4px 0;
+  background: var(--surface-2);
+}
+.git-page-commit-message {
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--text-dim);
+  font-size: 12px;
+  line-height: 1.55;
+}
+.git-page-commit-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.git-page-commit-sha {
+  flex: 0 1 auto;
   min-width: 0;
+  max-width: 100%;
+  color: var(--text-faint);
+  font-family: Consolas, "Cascadia Mono", monospace;
+  word-break: break-all;
+  user-select: text;
+}
+.git-page-files-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0 6px;
+  color: var(--text-faint);
+  font-size: 11px;
+}
+.git-page-files-head button {
+  margin-left: auto;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface-2);
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+.git-page-files-head button:hover {
+  background: var(--surface-hover);
+  color: var(--text-strong);
+}
+.git-page-file {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  padding: 2px 6px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.git-page-file:hover {
+  background: var(--surface-hover);
+  color: var(--text-strong);
+}
+.git-page-file-status {
+  flex: 0 0 12px;
+  font-family: Consolas, "Cascadia Mono", monospace;
+}
+.git-page-file-status.added {
+  color: var(--add);
+}
+.git-page-file-status.modified {
+  color: var(--warn);
+}
+.git-page-file-status.deleted {
+  color: var(--del);
+}
+.git-page-file-status.renamed {
+  color: var(--accent-soft);
+}
+.git-page-file-path {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-family: Consolas, "Cascadia Mono", monospace;
+}
+.git-page-file-old {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 11px;
+}
+.git-page-files-empty {
+  padding: 4px 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+/* The page's two scrollers — the history table and the branch list — use the same thin, themed
+   bars as every other panel rather than the platform default inside a bordered box. */
+.git-page-table-wrap,
+.git-page-main > .git-page-list {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent;
+}
+.git-page-table-wrap::-webkit-scrollbar,
+.git-page-main > .git-page-list::-webkit-scrollbar {
+  width: var(--scroll-size);
+  height: var(--scroll-size);
+}
+.git-page-table-wrap::-webkit-scrollbar-track,
+.git-page-table-wrap::-webkit-scrollbar-corner,
+.git-page-main > .git-page-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+.git-page-table-wrap::-webkit-scrollbar-thumb,
+.git-page-main > .git-page-list::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 6px;
+  transition: background-color 0.15s ease;
+}
+.git-page-table-wrap:hover::-webkit-scrollbar-thumb,
+.git-page-main > .git-page-list:hover::-webkit-scrollbar-thumb {
+  background-color: var(--scroll-thumb-hover);
+}
+.git-page-table td.author,
+.git-page-table td.date,
+.git-page-table td.email {
+  color: var(--muted);
+}
+/* The summary yields before the ref badges do: a hash or a tag name is short and fixed, while
+   a commit subject is the part that can afford to lose its tail. */
+.git-page-summary {
+  display: inline;
 }
 .git-page-refs {
-  display: flex;
-  flex: 0 0 auto;
+  display: inline-flex;
   gap: 4px;
+  margin-left: 6px;
+  vertical-align: baseline;
 }
 .git-page-ref {
   padding: 0 5px;
@@ -9750,7 +10176,6 @@ select {
 .git-page-ref.head {
   color: var(--accent-soft);
 }
-.git-page-author,
 .git-page-upstream {
   flex: 0 0 auto;
   color: var(--muted);
@@ -9764,7 +10189,9 @@ select {
   white-space: nowrap;
 }
 .git-page-more {
-  margin-top: 6px;
+  flex: 0 0 auto;
+  align-self: flex-start;
+  margin-top: 0;
   padding: 5px 10px;
   border: 1px solid var(--border);
   border-radius: 6px;

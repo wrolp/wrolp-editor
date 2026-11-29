@@ -374,7 +374,9 @@ export function useEditorTabs({
   const activate = useCallback(
     async (id: number | null) => {
       const prev = tabsRef.current.find((t) => t.id === activeRef.current);
-      if (prev && isFileTab(prev)) {
+      // A hex tab has no text of its own: the editor is still showing the last document, and
+      // its text must not be drafted under the bytes tab's path.
+      if (prev && isFileTab(prev) && !prev.hex) {
         const h = editorRef.current;
         const content = h?.editor.getValue();
         const offset = currentOffset();
@@ -588,7 +590,9 @@ export function useEditorTabs({
   const restoreVersion = useCallback(
     async (path: string, content: string): Promise<boolean> => {
       const key = pathKey(path);
-      const tab = tabsRef.current.find((t) => isFileTab(t) && pathKey(t.path) === key);
+      const tab = tabsRef.current.find(
+        (t) => isFileTab(t) && !t.hex && pathKey(t.path) === key
+      );
       if (!tab) return false;
       const waited = await waitForModel(tab.path);
       if (!waited) return false;
@@ -702,7 +706,7 @@ export function useEditorTabs({
         // next session restores.
         if (UNOPENABLE_CODES.has(code) && isDrawnDoc(raw)) {
           const existing = tabsRef.current.find(
-            (t) => isFileTab(t) && pathKey(t.path) === pathKey(raw)
+            (t) => isFileTab(t) && !t.hex && pathKey(t.path) === pathKey(raw)
           );
           if (existing) {
             await activate(existing.id);
@@ -747,7 +751,7 @@ export function useEditorTabs({
         return true;
       }
       const opened = tabsRef.current.find(
-        (t) => isFileTab(t) && pathKey(t.path) === pathKey(disk.path)
+        (t) => isFileTab(t) && !t.hex && pathKey(t.path) === pathKey(disk.path)
       );
       if (record) onFileOpened?.(parentOf(disk.path));
 
@@ -808,6 +812,59 @@ export function useEditorTabs({
       return true;
     },
     [activate, askPassword, finishOpen, onFileOpened, toast]
+  );
+
+  /**
+   * Show a file's bytes as a hex dump in a tab of its own.
+   *
+   * The tab is keyed by the real path so it sits with the file it belongs to, but it is not a
+   * document: `hex` keeps it out of the group store and out of `openPath`'s "already open"
+   * lookup, and `isBinary` keeps it out of every save, draft and version path. The bytes are
+   * read a range at a time by the viewer, so the file's size is not a limit and a file the
+   * text reader refused can still be looked at.
+   */
+  const openHex = useCallback(
+    async (raw: string): Promise<boolean> => {
+      const key = pathKey(raw);
+      const opened = tabsRef.current.find((t) => t.hex && pathKey(t.path) === key);
+      if (opened) {
+        await activate(opened.id);
+        return true;
+      }
+      let stat;
+      try {
+        stat = await api.statFile(raw);
+      } catch (e) {
+        toast(errorMessage(e));
+        return false;
+      }
+      // Gone, or a folder: there are no bytes to show.
+      if (!stat) {
+        toast(t("err.file_missing"));
+        return false;
+      }
+      const target: Tab = {
+        id: nextId(),
+        // The path as the caller spelled it, like a placeholder: this tab is never drafted or
+        // saved, so it only has to name the bytes and locate the file.
+        path: raw,
+        name: basename(raw) + t("hex.tabSuffix"),
+        language: langOf(raw),
+        original: "",
+        dirty: false,
+        isBinary: true,
+        hex: true,
+        encoding: "",
+        bom: false,
+        bytes: stat.bytes,
+        archiveSource: archiveOf(raw),
+        fileSettings: EMPTY_FILE_SETTINGS,
+      };
+      setTabs((prev) => [...prev, target]);
+      await activate(target.id);
+      return true;
+    },
+    [activate, toast]
   );
 
   /**
@@ -1221,7 +1278,8 @@ export function useEditorTabs({
       // A rename that only changes case keeps the same key, so only the label can follow it.
       const relabelled = new Map<string, string>();
       for (const tab of tabsRef.current) {
-        if (!isFileTab(tab) || isUntitled(tab.path)) continue;
+        // A hex tab is not a file tab, but it names a path that just moved, so it follows too.
+        if ((!isFileTab(tab) && !tab.hex) || isUntitled(tab.path)) continue;
         const next = mapPath(tab.path);
         if (next !== tab.path) {
           moved.set(pathKey(tab.path), next);
@@ -1269,6 +1327,10 @@ export function useEditorTabs({
         if (pendingCursors.current.delete(key)) pendingCursors.current.add(target);
       }
       const rekeyed = (tab: Tab): Tab => {
+        if (tab.hex) {
+          const next = moved.get(pathKey(tab.path));
+          return next ? { ...tab, path: next, name: basename(next) + t("hex.tabSuffix") } : tab;
+        }
         if (!isFileTab(tab)) return tab;
         const key = pathKey(tab.path);
         const next = moved.get(key);
@@ -1315,8 +1377,14 @@ export function useEditorTabs({
     // a PDF or an Office document is not a placeholder of that kind — its renderer draws it
     // whatever the text reader thought — so it is saved even when it was opened by a build
     // that called it unreadable.
+    // A hex tab is a look at the bytes, not a document the session should stage again: it has
+    // no buffer to restore, and opening the path next time should produce the ordinary view.
     const live = tabsRef.current.filter(
-      (t) => isFileTab(t) && (!t.unopenable || isDrawnDoc(t.path)) && !t.archiveSource
+      (t) =>
+        isFileTab(t) &&
+        !t.hex &&
+        (!t.unopenable || isDrawnDoc(t.path)) &&
+        !t.archiveSource
     );
     const tabs = live.map((tab) => {
       // Only an untitled tab's text is worth copying here: `toStoredTab` drops the value for
@@ -1811,7 +1879,7 @@ export function useEditorTabs({
       const focus = isActive ? remaining[Math.max(0, index - 1)] ?? null : null;
 
       if (isActive) setActiveId(focus ? focus.id : null);
-      if (isFileTab(tab)) {
+      if (isFileTab(tab) && !tab.hex) {
         if (isActive && !isUntitled(tab.path)) {
           const content = editorRef.current?.editor.getValue();
           if (content !== undefined && content !== tab.original) {
@@ -1827,14 +1895,17 @@ export function useEditorTabs({
       // it queued would ask for a password with nothing behind the answer.
       setPasswordAsk((q) => q.filter((a) => a.tabId !== id));
       setConflict((c) => (c && c.tabId === id ? null : c));
-      // A closed tab's caret is no longer anybody's; the next open starts at 0.
-      cursors.current.delete(pathKey(tab.path));
-      pendingCursors.current.delete(pathKey(tab.path));
+      // A closed tab's caret is no longer anybody's; the next open starts at 0. A hex tab has
+      // no caret of its own, and the path may still be open as a document behind it.
+      if (!tab.hex) {
+        cursors.current.delete(pathKey(tab.path));
+        pendingCursors.current.delete(pathKey(tab.path));
+      }
 
       // The active model is disposed by Editor itself on unmount/switch; release the rest
       // so closing tabs does not leak models.
       const h = editorRef.current;
-      if (h && isFileTab(tab)) {
+      if (h && isFileTab(tab) && !tab.hex) {
         setTimeout(() => {
           const model = h.monaco.editor.getModel(h.monaco.Uri.parse(modelUri(tab.path)));
           if (model && model !== h.editor.getModel()) model.dispose();
@@ -1867,7 +1938,7 @@ export function useEditorTabs({
       }
 
       const active = closing.find((tab) => tab.id === activeRef.current);
-      if (active && isFileTab(active) && !isUntitled(active.path)) {
+      if (active && isFileTab(active) && !active.hex && !isUntitled(active.path)) {
         const content = editorRef.current?.editor.getValue();
         if (content !== undefined && content !== active.original) {
           draft.schedule(active.path, {
@@ -1878,7 +1949,7 @@ export function useEditorTabs({
         }
       }
       for (const tab of closing) {
-        if (isFileTab(tab)) await draft.flush(tab.path);
+        if (isFileTab(tab) && !tab.hex) await draft.flush(tab.path);
       }
 
       setTabs(remaining);
@@ -1887,6 +1958,7 @@ export function useEditorTabs({
       setPasswordAsk((q) => q.filter((a) => a.tabId === null || !doomed.has(a.tabId)));
       setConflict((c) => (c && doomed.has(c.tabId) ? null : c));
       for (const tab of closing) {
+        if (tab.hex) continue;
         cursors.current.delete(pathKey(tab.path));
         pendingCursors.current.delete(pathKey(tab.path));
       }
@@ -2346,7 +2418,7 @@ export function useEditorTabs({
       const tab = tabsRef.current.find((t) => t.id === id);
       // A comparison has no buffer of its own, and a scratch buffer has nothing on disk to
       // read: both would silently do nothing here.
-      if (!tab || !isFileTab(tab) || isUntitled(tab.path)) return;
+      if (!tab || !isFileTab(tab) || tab.hex || isUntitled(tab.path)) return;
       // Reading an encrypted file needs a key this session no longer has, and the read comes
       // back empty rather than failing. That empty text would then be poured over whatever is
       // on screen — including plaintext the user was legitimately given before an idle lock,
@@ -3112,6 +3184,8 @@ export function useEditorTabs({
       checkDisk,
       answerStale,
       openPath,
+      /** Show a file's bytes as a hex dump in its own tab. */
+      openHex,
       openCompare,
       /** A comparison from two sides whose text the caller already holds (git means this). */
       openSnapshotCompare: showCompare,
@@ -3178,6 +3252,7 @@ export function useEditorTabs({
       checkDisk,
       answerStale,
       openPath,
+      openHex,
       openCompare,
       showCompare,
       tabText,

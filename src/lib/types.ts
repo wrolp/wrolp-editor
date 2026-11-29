@@ -36,6 +36,12 @@ export interface Tab {
    */
   unopenable?: { error: string };
   /**
+   * The tab shows the file's bytes as a hex dump instead of its text. It is not a file tab:
+   * the bytes are read a range at a time by the viewer, there is no model, draft or save, and
+   * the editor keeps the last document mounted behind it. `path` is the real file.
+   */
+  hex?: boolean;
+  /**
    * The archive this file came out of, when the tab was opened from an unpacked copy. The copy
    * is a view: the tab is read-only, saving is refused with a word about why, and the way to
    * change the file is to export it somewhere first.
@@ -231,7 +237,10 @@ export function isFileTab(tab: Tab): boolean {
     !tab.gallery &&
     !tab.merge &&
     !tab.commit &&
-    !tab.gitPage
+    !tab.gitPage &&
+    // A hex view reads the bytes, it does not hold the document: it has no model, no draft
+    // and nothing to save, and the editor must keep showing the file behind it.
+    !tab.hex
   );
 }
 
