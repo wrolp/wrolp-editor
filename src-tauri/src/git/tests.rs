@@ -115,6 +115,8 @@ fn stage_commit_and_log_a_new_file() {
   assert_eq!(files.len(), 1);
   assert_eq!(files[0].path, "a.txt");
   assert_eq!(files[0].status, "A");
+  // The one line the file holds is what `--stat` would show as added.
+  assert_eq!((files[0].added, files[0].deleted), (1, 0));
 }
 
 #[test]
@@ -495,7 +497,10 @@ fn a_commit_on_another_branch_diffs_from_its_own_tree() {
   // reads blob contents, so a commit on a branch this checkout is not on must still answer.
   let files = commit_files(&root(&fixture), &dev_commit.oid).unwrap();
   let by_path = |name: &str| files.iter().find(|f| f.path == name).cloned().expect(name);
+  // One line gained, none lost; a new file is all additions.
   let modified = by_path("base.txt");
+  assert_eq!((modified.added, modified.deleted), (1, 0));
+  assert_eq!((by_path("dev.txt").added, by_path("dev.txt").deleted), (1, 0));
   let diff = diff_of(
     &root(&fixture),
     &modified.abs,

@@ -44,6 +44,10 @@ pub struct CommitFile {
   /// A, M, D, R, C, T, U or X.
   pub status: String,
   pub abs: String,
+  /// Lines added and deleted in this file, counted the way `git log --stat` does. Zero for a
+  /// binary file: there are no lines to count.
+  pub added: u32,
+  pub deleted: u32,
 }
 
 #[tauri::command]
@@ -241,11 +245,22 @@ pub(crate) fn commit_files(root: &str, rev: &str) -> Result<Vec<CommitFile>, Str
       .path()
       .map(git_path)
       .filter(|old| old != &path);
+    // The patch for one delta carries the line counts; a binary delta yields no patch, and a
+    // failure here only costs the numbers, not the row.
+    let (added, deleted) = match git2::Patch::from_diff(&diff, index) {
+      Ok(Some(patch)) => patch
+        .line_stats()
+        .map(|(_, additions, deletions)| (additions as u32, deletions as u32))
+        .unwrap_or((0, 0)),
+      _ => (0, 0),
+    };
     files.push(CommitFile {
       abs: abs_of(&opened, Path::new(&path)),
       status: delta_letter(delta.status()).to_string(),
       old_path,
       path,
+      added,
+      deleted,
     });
   }
   files.sort_by(|a, b| a.path.cmp(&b.path));

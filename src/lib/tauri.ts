@@ -683,6 +683,9 @@ export interface GitCommitFile {
   oldPath: string | null;
   status: string;
   abs: string;
+  /** Lines added and deleted in this file; 0 / 0 for a binary file. */
+  added: number;
+  deleted: number;
 }
 
 /** One path's local-only git state, for the Explorer's context menu. */
