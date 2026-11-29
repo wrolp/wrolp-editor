@@ -333,7 +333,7 @@ export default function GitPage({
     setWidths({ ...COLUMN_START, ...readStore().widths });
     pendingScroll.current = saved?.scrollTop ?? 0;
     restoredScroll.current = false;
-    setBranchAsk(null);
+    setConfirm(null);
   }, [repoRoot]);
 
   useEffect(() => {
@@ -440,12 +440,27 @@ export default function GitPage({
   };
 
   /**
-   * Which branch is waiting for a delete confirmation, and whether the "not merged" warning
-   * has been accepted. The warning is the same row shown a second time rather than a second
-   * dialog: the name is already on screen, which is the thing the reader has to be sure of.
+   * A destructive git action waiting for a modal answer. Branch and tag deletion, and every
+   * reset, go through one dialog: a name being deleted or a history rewrite deserves a real
+   * question, not a button whose label changes while the finger is already on it.
    */
-  const [branchAsk, setBranchAsk] = useState<{ name: string; force: boolean } | null>(null);
+  type GitConfirm =
+    | { kind: "branch"; name: string; unmerged: boolean }
+    | { kind: "tag"; name: string }
+    | { kind: "reset"; oid: string; mode: "soft" | "mixed" | "hard" }
+    | null;
+  const [confirm, setConfirm] = useState<GitConfirm>(null);
   const [branchBusy, setBranchBusy] = useState<string | null>(null);
+
+  /**
+   * The create dialog: a branch or a tag, from HEAD or from a commit the reader right-clicked.
+   * `from` is the commit oid; null means the current HEAD.
+   */
+  type GitCreate = { kind: "branch" | "tag"; from: string | null } | null;
+  const [create, setCreate] = useState<GitCreate>(null);
+  const [createName, setCreateName] = useState("");
+  const [createMessage, setCreateMessage] = useState("");
+  const [createCheckout, setCreateCheckout] = useState(true);
 
   const switchToBranch = async (name: string) => {
     if (branchBusy) return;
@@ -458,14 +473,15 @@ export default function GitPage({
     }
   };
 
+  /** The delete confirmation, when accepted, is the delete itself. */
   const removeBranch = async (name: string, force: boolean) => {
     if (branchBusy) return;
     setBranchBusy(name);
     try {
       const result = await git.deleteBranch(name, force);
-      if (result.ok) setBranchAsk(null);
-      else if (result.unmerged && !force) setBranchAsk({ name, force: true });
-      else setBranchAsk(null);
+      if (result.ok) setConfirm(null);
+      else if (result.unmerged && !force) setConfirm({ kind: "branch", name, unmerged: true });
+      else setConfirm(null);
     } finally {
       setBranchBusy(null);
     }
@@ -486,15 +502,13 @@ export default function GitPage({
 
   /**
    * The right-click menu on a history row: on a ref badge it acts on that branch or tag; on the
-   * row itself it offers resetting the current branch to the commit. `forceDelete` is the second
-   * click a not-merged branch needs, held inside the same menu instead of a second one.
+   * row itself it offers resetting the current branch to the commit.
    */
   const [rowMenu, setRowMenu] = useState<{
     x: number;
     y: number;
     entry: GitLogEntry;
     ref: GitRefLabel | null;
-    forceDelete: boolean;
   } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -523,7 +537,7 @@ export default function GitPage({
   ) => {
     event.preventDefault();
     event.stopPropagation();
-    setRowMenu({ x: event.clientX, y: event.clientY, entry, ref, forceDelete: false });
+    setRowMenu({ x: event.clientX, y: event.clientY, entry, ref });
   };
 
   /** Switch to the ref the menu was opened over: a branch, or a detached checkout for a tag. */
@@ -535,26 +549,57 @@ export default function GitPage({
     else await git.switchBranch(ref.name);
   };
 
-  /** Delete the ref, re-asking inside the menu when the branch is not merged. */
-  const menuDelete = async () => {
+  /** Delete the ref through the same confirmation dialog as the branch view. */
+  const menuDelete = () => {
     if (!rowMenu?.ref) return;
-    const { ref, forceDelete } = rowMenu;
-    if (ref.kind === "tag") {
-      setRowMenu(null);
-      await git.deleteTag(ref.name);
-      return;
-    }
-    const result = await git.deleteBranch(ref.name, forceDelete);
-    if (result.ok) setRowMenu(null);
-    else if (result.unmerged) setRowMenu((menu) => (menu ? { ...menu, forceDelete: true } : null));
-    else setRowMenu(null);
+    const { ref } = rowMenu;
+    setRowMenu(null);
+    if (ref.kind === "tag") setConfirm({ kind: "tag", name: ref.name });
+    else setConfirm({ kind: "branch", name: ref.name, unmerged: false });
   };
 
   const menuReset = (mode: "soft" | "mixed" | "hard") => {
     if (!rowMenu) return;
     const oid = rowMenu.entry.oid;
     setRowMenu(null);
-    void git.resetTo(oid, mode);
+    setConfirm({ kind: "reset", oid, mode });
+  };
+
+  /** The confirm dialog's one action, which differs only in what it does afterwards. */
+  const runConfirm = () => {
+    if (!confirm) return;
+    const action = confirm;
+    if (action.kind === "branch") void removeBranch(action.name, action.unmerged);
+    else if (action.kind === "tag") {
+      setConfirm(null);
+      void git.deleteTag(action.name);
+    } else {
+      setConfirm(null);
+      void git.resetTo(action.oid, action.mode);
+    }
+  };
+
+  const openCreateBranch = (from: string | null) => {
+    setCreateName("");
+    setCreateMessage("");
+    setCreateCheckout(true);
+    setCreate({ kind: "branch", from });
+  };
+
+  const openCreateTag = (from: string | null) => {
+    setCreateName("");
+    setCreateMessage("");
+    setCreate({ kind: "tag", from });
+  };
+
+  const runCreate = async () => {
+    if (!create) return;
+    const name = createName.trim();
+    if (!name) return;
+    const from = create.from;
+    setCreate(null);
+    if (create.kind === "branch") await git.createBranch(name, createCheckout);
+    else await git.createTag(name, createMessage.trim() || null, from);
   };
 
   return (
@@ -984,6 +1029,24 @@ export default function GitPage({
             >
               {t("git.pageBranches")}
             </div>
+            <div className={`git-page-create${view === "branches" ? "" : " git-page-hidden"}`}>
+              <button
+                type="button"
+                className="git-page-more"
+                disabled={!repoRoot || !!git.busy}
+                onClick={() => openCreateBranch(null)}
+              >
+                {t("git.newBranch")}
+              </button>
+              <button
+                type="button"
+                className="git-page-more"
+                disabled={!repoRoot || !!git.busy}
+                onClick={() => openCreateTag(null)}
+              >
+                {t("git.newTag")}
+              </button>
+            </div>
             <div
               className={`git-page-list git-page-branch-list${view === "branches" ? "" : " git-page-hidden"}`}
             >
@@ -992,74 +1055,48 @@ export default function GitPage({
               )}
               {git.branches.map((item) => {
                 const busy = branchBusy === item.name;
-                const asking = branchAsk?.name === item.name ? branchAsk : null;
                 return (
                   <div
                     // A local and a remote branch can share a name, so the pair is the key.
                     key={`${item.remote ? "r" : "l"}:${item.name}`}
-                    className={`git-page-row${item.current ? " current" : ""}${asking ? " asking" : ""}`}
+                    className={`git-page-row${item.current ? " current" : ""}`}
                   >
-                    {asking ? (
-                      <>
-                        <span className="git-page-branch-ask">
-                          {asking.force
-                            ? t("git.branchUnmergedAsk", { name: item.name })
-                            : t("git.deleteBranch", { name: item.name })}
-                        </span>
-                        <span className="git-page-branch-actions">
-                          <button
-                            type="button"
-                            className={asking.force ? "danger" : undefined}
-                            disabled={busy}
-                            onClick={() => void removeBranch(item.name, asking.force)}
-                          >
-                            {asking.force ? t("git.forceDelete") : t("git.confirmDelete")}
-                          </button>
-                          <button type="button" onClick={() => setBranchAsk(null)}>
-                            {t("git.cancel")}
-                          </button>
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="git-page-branch-name">
-                          {item.current ? "● " : ""}
-                          {item.name}
-                        </span>
-                        {item.upstream && (
-                          <span className="git-page-upstream">{item.upstream}</span>
-                        )}
-                        <span className="git-page-branch-actions">
-                          {!item.current && (
-                            <button
-                              type="button"
-                              title={
-                                item.remote
-                                  ? t("git.checkoutRemoteHint", { name: item.name })
-                                  : t("git.switchBranch")
-                              }
-                              disabled={busy}
-                              onClick={() => void switchToBranch(item.name)}
-                            >
-                              {t("git.switchBranch")}
-                            </button>
-                          )}
-                          {/* A remote-tracking name is a pointer to someone else's branch; this
-                              panel only deletes local ones. The current branch is refused by the
-                              backend too, so its button is offered disabled rather than hidden. */}
-                          {!item.remote && (
-                            <button
-                              type="button"
-                              title={t("git.deleteBranch", { name: item.name })}
-                              disabled={busy || item.current}
-                              onClick={() => setBranchAsk({ name: item.name, force: false })}
-                            >
-                              {t("git.delete")}
-                            </button>
-                          )}
-                        </span>
-                      </>
+                    <span className="git-page-branch-name">
+                      {item.current ? "● " : ""}
+                      {item.name}
+                    </span>
+                    {item.upstream && (
+                      <span className="git-page-upstream">{item.upstream}</span>
                     )}
+                    <span className="git-page-branch-actions">
+                      {!item.current && (
+                        <button
+                          type="button"
+                          title={
+                            item.remote
+                              ? t("git.checkoutRemoteHint", { name: item.name })
+                              : t("git.switchBranch")
+                          }
+                          disabled={busy}
+                          onClick={() => void switchToBranch(item.name)}
+                        >
+                          {t("git.switchBranch")}
+                        </button>
+                      )}
+                      {/* A remote-tracking name is a pointer to someone else's branch; this
+                          panel only deletes local ones. The current branch is refused by the
+                          backend too, so its button is offered disabled rather than hidden. */}
+                      {!item.remote && (
+                        <button
+                          type="button"
+                          title={t("git.deleteBranch", { name: item.name })}
+                          disabled={busy || item.current}
+                          onClick={() => setConfirm({ kind: "branch", name: item.name, unmerged: false })}
+                        >
+                          {t("git.delete")}
+                        </button>
+                      )}
+                    </span>
                   </div>
                 );
               })}
@@ -1092,20 +1129,34 @@ export default function GitPage({
               <div className="ctx-item" onClick={() => void menuSwitch()}>
                 {rowMenu.ref.kind === "tag" ? t("git.checkoutTag") : t("git.switchBranch")}
               </div>
-              <div
-                className={`ctx-item${rowMenu.forceDelete ? " ctx-danger" : ""}`}
-                onClick={() => void menuDelete()}
-              >
-                {rowMenu.forceDelete
-                  ? t("git.forceDelete")
-                  : rowMenu.ref.kind === "tag"
-                    ? t("git.deleteTag")
-                    : t("git.deleteBranch", { name: rowMenu.ref.name })}
+              <div className="ctx-item ctx-danger" onClick={() => menuDelete()}>
+                {rowMenu.ref.kind === "tag"
+                  ? t("git.deleteTag")
+                  : t("git.deleteBranch", { name: rowMenu.ref.name })}
               </div>
             </>
           ) : (
             <>
               <div className="ctx-title">{t("git.menuResetTitle")}</div>
+              <div
+                className="ctx-item"
+                onClick={() => {
+                  setRowMenu(null);
+                  openCreateBranch(rowMenu.entry.oid);
+                }}
+              >
+                {t("git.createFromCommit")}
+              </div>
+              <div
+                className="ctx-item"
+                onClick={() => {
+                  setRowMenu(null);
+                  openCreateTag(rowMenu.entry.oid);
+                }}
+              >
+                {t("git.tagHere")}
+              </div>
+              <div className="ws-sep" />
               <div className="ctx-item" onClick={() => menuReset("soft")}>
                 {t("git.resetSoft")}
               </div>
@@ -1127,6 +1178,115 @@ export default function GitPage({
               </div>
             </>
           )}
+        </div>
+      )}
+
+      {confirm && (
+        <div
+          className="modal-overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setConfirm(null);
+          }}
+        >
+          <div className="modal git-confirm-modal">
+            <h3 className="modal-title">
+              {confirm.kind === "branch"
+                ? t("git.deleteBranch", { name: confirm.name })
+                : confirm.kind === "tag"
+                  ? t("git.deleteTag")
+                  : t("git.menuResetTitle")}
+            </h3>
+            <p className="git-confirm-text">
+              {confirm.kind === "branch"
+                ? confirm.unmerged
+                  ? t("git.branchUnmergedAsk", { name: confirm.name })
+                  : t("git.branchDeleteConfirm", { name: confirm.name })
+                : confirm.kind === "tag"
+                  ? t("git.deleteTagConfirm", { name: confirm.name })
+                  : confirm.mode === "hard"
+                    ? t("git.resetHard")
+                    : confirm.mode === "mixed"
+                      ? t("git.resetMixed")
+                      : t("git.resetSoft")}
+            </p>
+            <div className="modal-actions">
+              <button className="btn primary" onClick={runConfirm}>
+                {confirm.kind === "branch"
+                  ? confirm.unmerged
+                    ? t("git.forceDelete")
+                    : t("git.confirmDelete")
+                  : t("git.confirmDelete")}
+              </button>
+              <button className="btn" onClick={() => setConfirm(null)}>
+                {t("git.cancel")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {create && (
+        <div
+          className="modal-overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setCreate(null);
+          }}
+        >
+          <div className="modal git-confirm-modal">
+            <h3 className="modal-title">
+              {create.kind === "branch" ? t("git.newBranch") : t("git.newTag")}
+            </h3>
+            <label className="git-auth-field">
+              <span>
+                {create.kind === "branch" ? t("git.newBranch") : t("git.newTagName")}
+              </span>
+              <input
+                className="grp-input"
+                value={createName}
+                autoFocus
+                placeholder={create.kind === "branch" ? t("git.newBranch") : t("git.newTagName")}
+                onChange={(event) => setCreateName(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && createName.trim()) void runCreate();
+                  if (event.key === "Escape") setCreate(null);
+                }}
+              />
+            </label>
+            {create.kind === "tag" && (
+              <label className="git-auth-field">
+                <span>{t("git.tagMessage")}</span>
+                <textarea
+                  className="grp-input"
+                  rows={3}
+                  value={createMessage}
+                  placeholder={t("git.tagMessage")}
+                  onChange={(event) => setCreateMessage(event.target.value)}
+                />
+              </label>
+            )}
+            {create.kind === "branch" && (
+              <label className="git-auth-check">
+                <input
+                  type="checkbox"
+                  checked={createCheckout}
+                  onChange={(event) => setCreateCheckout(event.target.checked)}
+                />
+                <span>{t("git.checkoutAfterCreate")}</span>
+              </label>
+            )}
+            <div className="modal-actions">
+              <button
+                className="btn primary"
+                disabled={!createName.trim()}
+                onClick={() => void runCreate()}
+              >
+                {t("git.createBranch")}
+              </button>
+              <button className="btn" onClick={() => setCreate(null)}>
+                {t("git.cancel")}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

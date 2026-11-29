@@ -93,6 +93,7 @@ export interface GitController {
   resetTo: (oid: string, mode: "soft" | "mixed" | "hard") => Promise<boolean>;
   checkoutCommit: (oid: string) => Promise<boolean>;
   deleteTag: (name: string) => Promise<boolean>;
+  createTag: (name: string, message: string | null, oid: string | null) => Promise<boolean>;
   init: () => Promise<void>;
   /** Add a remote, or move an existing one to a new URL. */
   saveRemote: (name: string, url: string) => Promise<boolean>;
@@ -601,6 +602,20 @@ export function useGit({ rootDir, active, onError, onFilesChanged }: Options): G
     [run, loadBranches, refresh]
   );
 
+  const createTag = useCallback(
+    (name: string, message: string | null, oid: string | null) => {
+      const root = rootRef.current;
+      if (!root) return Promise.resolve(false);
+      return run("create-tag", async () => {
+        await api.gitCreateTag(root, name, message, oid);
+        await loadBranches();
+        await refresh();
+        setLog([]);
+      });
+    },
+    [run, loadBranches, refresh]
+  );
+
   const deleteBranch = useCallback(
     async (name: string, force = false): Promise<{ ok: boolean; unmerged: boolean }> => {
       const root = rootRef.current;
@@ -924,6 +939,7 @@ export function useGit({ rootDir, active, onError, onFilesChanged }: Options): G
     resetTo,
     checkoutCommit,
     deleteTag,
+    createTag,
     init,
     saveRemote,
     removeRemote,

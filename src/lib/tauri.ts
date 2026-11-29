@@ -1581,6 +1581,8 @@ export const api = {
     invoke<void>("git_checkout_commit", { root, oid }),
   gitDeleteTag: (root: string, name: string) =>
     invoke<void>("git_delete_tag", { root, name }),
+  gitCreateTag: (root: string, name: string, message: string | null, oid: string | null) =>
+    invoke<void>("git_create_tag", { root, name, message, oid }),
   gitRemotes: (root: string) => invoke<GitRemote[]>("git_remotes", { root }),
   /**
    * One byte range of a file, for a viewer that decodes content itself (the PDF reader).

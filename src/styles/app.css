@@ -10383,6 +10383,16 @@ body.col-resizing * {
   opacity: 0.5;
   cursor: default;
 }
+/* The two "new branch / new tag" buttons above the branch list. */
+.git-page-create {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.git-page-create .git-page-more {
+  margin: 0;
+}
 .git-page-note {
   padding: 6px 8px;
   color: var(--muted);
