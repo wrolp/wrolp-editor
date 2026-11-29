@@ -33,7 +33,7 @@ import SidebarResizer from "./components/SidebarResizer";
 import StatusBar from "./components/StatusBar";
 import type { PdfViewerHandle } from "./components/PdfViewer";
 import TitleBar, { type PreviewMode } from "./components/TitleBar";
-import Toast from "./components/Toast";
+import Toast, { type ToastKind } from "./components/Toast";
 import GlobalTip from "./components/GlobalTip";
 import GroupChip from "./components/GroupChip";
 import GitPanel from "./components/GitPanel";
@@ -556,7 +556,11 @@ const FILE_SETTING_ROWS = [
 }[];
 
 export default function App() {
-  const [toastState, setToastState] = useState({ message: "", visible: false });
+  const [toastState, setToastState] = useState<{
+    message: string;
+    kind: ToastKind;
+    visible: boolean;
+  }>({ message: "", kind: "info", visible: false });
   const toastTimer = useRef<number | undefined>(undefined);
   /** Whether a pointer is resting on the toast, which is what stops the countdown. */
   const toastHeld = useRef(false);
@@ -570,8 +574,8 @@ export default function App() {
     [hideToast]
   );
   const toast = useCallback(
-    (message: string) => {
-      setToastState({ message, visible: true });
+    (message: string, kind: ToastKind = "info") => {
+      setToastState({ message, kind, visible: true });
       window.clearTimeout(toastTimer.current);
       // A message that lands while the pointer is still on the previous one is shown held too,
       // so the toast never drops out from under the hand reading it.
@@ -918,7 +922,7 @@ export default function App() {
   const ai = useAiChat({
     enabled: settings.aiEnabled,
     collectContext: collectAiContext,
-    onError: toast,
+    onError: (message: string) => toast(message, "error"),
     filesEnabled: settings.aiFilesEnabled,
     currentFile: aiCurrentFile,
     readFile: aiReadFile,
@@ -1008,7 +1012,9 @@ export default function App() {
     [toast]
   );
 
-  const groups = useGroups({ onError: toast });
+  const groups = useGroups({
+    onError: (message: string) => toast(message, "error"),
+  });
   const activeGroup = useMemo(
     () => groups.store.items.find((item) => item.id === groups.store.active) ?? null,
     [groups.store]
@@ -1022,7 +1028,7 @@ export default function App() {
     // Both views need the list: the Source panel shows it, the Explorer decorates from it.
     active: sidebarVisible && (sidebarView === "git" || sidebarView === "explorer"),
     decorating: sidebarVisible && sidebarView === "explorer",
-    onError: toast,
+    onError: (message: string) => toast(message, "error"),
     onSelect: (root) => groups.setGitSelected(groups.store.active, root),
   });
   const selectedRepo = repos.selectedRoot;
@@ -1035,7 +1041,7 @@ export default function App() {
     // controller polling too; the other repositories are read by useGitRepos.
     active:
       (sidebarVisible && (sidebarView === "git" || sidebarView === "explorer")) || gitPageOpen,
-    onError: toast,
+    onError: (message: string) => toast(message, "error"),
     onFilesChanged: () => void tabs.checkDisk(),
   });
   const dirtyPaths = useMemo(
@@ -1141,13 +1147,13 @@ export default function App() {
         return;
       }
       if (manualRoots.length >= 20) {
-        toast(t("git.repos.tooMany"));
+        toast(t("git.repos.tooMany"), "warn");
         return;
       }
       groups.setGitRoots(groups.store.active, [...manualRoots, info.root]);
       repos.select(info.root);
     } catch (e) {
-      toast(errorMessage(e));
+      toast(errorMessage(e), "error");
     }
   }, [groups, manualRoots, repos, toast]);
 
@@ -1167,7 +1173,7 @@ export default function App() {
       await api.gitInit(rootDir);
       await repos.rescan();
     } catch (e) {
-      toast(errorMessage(e));
+      toast(errorMessage(e), "error");
     }
   }, [repos, rootDir, toast]);
 
@@ -1186,12 +1192,12 @@ export default function App() {
       : undefined;
 
   // The window goes back where it was before anything else measures it.
-  const frame = useWindowFrame({ onError: toast, onNotice: toast });
+  const frame = useWindowFrame({ onError: (message: string) => toast(message, "error"), onNotice: toast });
   /** Startup must finish before the live state is mirrored into the store. */
   const [booted, setBooted] = useState(false);
 
   const refreshHistory = useCallback(() => {
-    api.getHistory().then(setHistory).catch((e) => toast(errorMessage(e)));
+    api.getHistory().then(setHistory).catch((e) => toast(errorMessage(e), "error"));
   }, [toast]);
 
   /** Every file the store holds history for, re-read whenever a version is recorded or dropped. */
@@ -1248,7 +1254,7 @@ export default function App() {
       }
       return target;
     } catch (e) {
-      toast(errorMessage(e));
+      toast(errorMessage(e), "error");
       return null;
     }
   }, [settings.excludedExtensions, toast]);
@@ -1272,7 +1278,7 @@ export default function App() {
       try {
         loadedSettings = await api.getSettings();
       } catch (e) {
-        toast(errorMessage(e));
+        toast(errorMessage(e), "error");
       }
       setLang(loadedSettings.language);
       setSettings(loadedSettings);
@@ -1299,7 +1305,7 @@ export default function App() {
       await api.maybeAutoBackup(true).catch(() => undefined);
 
       const store = await groups.load().catch((e) => {
-        toast(errorMessage(e));
+        toast(errorMessage(e), "error");
         groupsUnreadable.current = true;
         return null;
       });
@@ -1313,14 +1319,14 @@ export default function App() {
       setRootDir(root || null);
       if (active && loadedSettings.restoreSession && active.tabs.length > 0) {
         const result = await tabs.restoreTabs(active.tabs, active.active);
-        if (result.skipped > 0) toast(t("grp.skipped", { n: result.skipped }));
+        if (result.skipped > 0) toast(t("grp.skipped", { n: result.skipped }), "warn");
       }
 
       try {
         // Anything handed over by the context menu lands in the group already on screen.
         for (const path of await api.takeStartupFiles()) await tabs.openPath(path);
       } catch (e) {
-        toast(errorMessage(e));
+        toast(errorMessage(e), "error");
       }
       setBooted(true);
     };
@@ -1470,14 +1476,14 @@ export default function App() {
         tabs.clearAllTabs();
         if (target.tabs.length > 0) {
           const result = await tabs.restoreTabs(target.tabs, target.active);
-          if (result.skipped > 0) toast(t("grp.skipped", { n: result.skipped }));
+          if (result.skipped > 0) toast(t("grp.skipped", { n: result.skipped }), "warn");
         }
         // Files that could not be read must not stay in the store for next startup to retry.
         groupsRef.current.commit(snapshotOf.current(), true);
       } finally {
         pausedCommit.current = false;
       }
-      toast(t("grp.switched", { name: target.name }));
+      toast(t("grp.switched", { name: target.name }), "success");
     },
     [draft, tabs, toast]
   );
@@ -1510,7 +1516,7 @@ export default function App() {
           setRootDir(next.root || null);
           if (next.tabs.length > 0) {
             const result = await tabs.restoreTabs(next.tabs, next.active);
-            if (result.skipped > 0) toast(t("grp.skipped", { n: result.skipped }));
+            if (result.skipped > 0) toast(t("grp.skipped", { n: result.skipped }), "warn");
           }
         } else {
           // Nothing is left to show; the startup effect makes a default group next time.
@@ -1541,7 +1547,7 @@ export default function App() {
         );
         if (!created) {
           // The dialog validated the name already; a race here just leaves things as they were.
-          if (problem === "duplicate") toast(t("grp.nameDuplicate"));
+          if (problem === "duplicate") toast(t("grp.nameDuplicate"), "warn");
           return null;
         }
         tabs.clearAllTabs();
@@ -1566,7 +1572,7 @@ export default function App() {
         await draft.flushAll();
         groupsRef.current.clearContents(id);
         tabs.clearAllTabs();
-        if (target) toast(t("grp.cleared", { name: target.name }));
+        if (target) toast(t("grp.cleared", { name: target.name }), "success");
       } finally {
         pausedCommit.current = false;
       }
@@ -1737,7 +1743,7 @@ export default function App() {
         await api.installContextMenu(openableExtensions(), excluded);
         refreshMenu();
       } catch (e) {
-        toast(errorMessage(e));
+        toast(errorMessage(e), "error");
       }
     },
     [refreshMenu, toast]
@@ -1751,7 +1757,7 @@ export default function App() {
       // Returned so a screen that has to read the new value back — the backup folder, whose
       // listing is resolved by the backend — can wait for the write instead of racing it.
       const saved = api.saveSettings(next).catch((e) => {
-        toast(errorMessage(e));
+        toast(errorMessage(e), "error");
       });
       // The verb is registered per file type, so a new exclusion only takes effect once the
       // entries are rewritten — and only if the menu is on; otherwise the list is simply
@@ -1921,10 +1927,10 @@ export default function App() {
         setSidebarView("explorer");
         setSidebarVisible(true);
         if (out.skipped.length > 0) {
-          toast(t("side.archiveSkipped", { count: out.skipped.length }));
+          toast(t("side.archiveSkipped", { count: out.skipped.length }), "warn");
         }
       } catch (e) {
-        toast(errorMessage(e));
+        toast(errorMessage(e), "error");
       }
     },
     [toast, withArchivePassword]
@@ -1953,7 +1959,7 @@ export default function App() {
           await tabs.openGalleryArchive(path, "", undefined, recursive);
         });
       } catch (e) {
-        toast(errorMessage(e));
+        toast(errorMessage(e), "error");
       }
     },
     [tabs, toast, withArchivePassword]
@@ -1970,16 +1976,16 @@ export default function App() {
     async (path: string) => {
       const start = archiveView ? parentOf(archiveView.source) : parentOf(path);
       const dir = await pickFolder(start || undefined).catch((e) => {
-        toast(errorMessage(e));
+        toast(errorMessage(e), "error");
         return null;
       });
       if (!dir) return;
       try {
         const out = await api.exportFromArchive(path, dir);
-        toast(t("side.exported", { name: out.name }));
+        toast(t("side.exported", { name: out.name }), "success");
         await tabs.openPath(out.path);
       } catch (e) {
-        toast(errorMessage(e));
+        toast(errorMessage(e), "error");
       }
     },
     [archiveView, tabs, toast]
@@ -2042,7 +2048,7 @@ export default function App() {
     async (path: string, name: string): Promise<boolean> => {
       await draft.flushAll();
       const out = await api.renamePath(path, name).catch((e) => {
-        toast(errorMessage(e));
+        toast(errorMessage(e), "error");
         return null;
       });
       if (!out) return false;
@@ -2054,7 +2060,7 @@ export default function App() {
         setSidebarRoot(rekeyPath(rootRef.current, out.oldPath, out.path));
       }
       refreshHistory();
-      toast(t("rename.done", { name: out.name }));
+      toast(t("rename.done", { name: out.name }), "success");
       return true;
     },
     [draft, rehomePairs, refreshHistory, setSidebarRoot, toast]
@@ -2071,7 +2077,7 @@ export default function App() {
     async (items: RenameInput[]): Promise<boolean> => {
       await draft.flushAll();
       const out = await api.renameEntries(items).catch((e) => {
-        toast(errorMessage(e));
+        toast(errorMessage(e), "error");
         return null;
       });
       if (!out) return false;
@@ -2086,7 +2092,7 @@ export default function App() {
       const hit = root ? moved.find((pair) => isUnder(root, pair.oldPath)) : undefined;
       if (root && hit) setSidebarRoot(rekeyPath(root, hit.oldPath, hit.path));
       refreshHistory();
-      toast(t("batch.done", { count: moved.length }));
+      toast(t("batch.done", { count: moved.length }), "success");
       return true;
     },
     [draft, rehomePairs, refreshHistory, setSidebarRoot, toast]
@@ -2103,7 +2109,7 @@ export default function App() {
     async (source: string, target: string): Promise<boolean> => {
       await draft.flushAll();
       const out = await api.moveEntry(source, target).catch((e) => {
-        toast(errorMessage(e));
+        toast(errorMessage(e), "error");
         return null;
       });
       if (!out) return false;
@@ -2114,7 +2120,7 @@ export default function App() {
         setSidebarRoot(rekeyPath(rootRef.current, out.oldPath, out.path));
       }
       refreshHistory();
-      toast(t("side.moved", { name: basename(out.path) }));
+      toast(t("side.moved", { name: basename(out.path) }), "success");
       return true;
     },
     [draft, rehomePairs, refreshHistory, setSidebarRoot, toast]
@@ -2140,11 +2146,11 @@ export default function App() {
         ? api.createDir(dir, name)
         : api.createFile(dir, name)
       ).catch((e) => {
-        toast(errorMessage(e));
+        toast(errorMessage(e), "error");
         return null;
       });
       if (!made) return false;
-      toast(t("side.created", { name: made.name.replace(/\/$/, "") }));
+      toast(t("side.created", { name: made.name.replace(/\/$/, "") }), "success");
       if (kind === "file") void tabs.openPath(made.path);
       return true;
     },
@@ -2162,11 +2168,11 @@ export default function App() {
   const pasteEntry = useCallback(
     async (source: string, target: string): Promise<boolean> => {
       const made = await api.copyEntry(source, target).catch((e) => {
-        toast(errorMessage(e));
+        toast(errorMessage(e), "error");
         return null;
       });
       if (!made) return false;
-      toast(t("side.pasted", { name: made.name.replace(/\/$/, "") }));
+      toast(t("side.pasted", { name: made.name.replace(/\/$/, "") }), "success");
       return true;
     },
     [toast]
@@ -2221,19 +2227,19 @@ export default function App() {
   const pasteFiles = useCallback(
     async (dir: string): Promise<boolean> => {
       const kind = await api.clipboardPasteKind().catch((e) => {
-        toast(errorMessage(e));
+        toast(errorMessage(e), "error");
         return null;
       });
       if (!kind) return false;
       if (kind === "image") {
         const defaultName = await api.pastedImageName(dir).catch((e) => {
-          toast(errorMessage(e));
+          toast(errorMessage(e), "error");
           return null;
         });
         if (!defaultName) return false;
         return requestImageSave(dir, defaultName, async (name) => {
           const entry = await api.pasteClipboardImage(dir, name);
-          toast(t("side.pastedImage", { name: entry.name }));
+          toast(t("side.pastedImage", { name: entry.name }), "success");
         });
       }
       if (kind === "empty") {
@@ -2241,7 +2247,7 @@ export default function App() {
         return false;
       }
       const report = await api.pasteClipboardFiles(dir).catch((e) => {
-        toast(errorMessage(e));
+        toast(errorMessage(e), "error");
         return null;
       });
       if (!report) return false;
@@ -2271,7 +2277,7 @@ export default function App() {
   const dropFiles = useCallback(
     async (paths: string[], dir: string): Promise<boolean> => {
       const report = await api.copyDroppedFiles(paths, dir).catch((e) => {
-        toast(errorMessage(e));
+        toast(errorMessage(e), "error");
         return null;
       });
       if (!report) return false;
@@ -2300,7 +2306,7 @@ export default function App() {
     async (target: { path: string; name: string; isDir: boolean }): Promise<boolean> => {
       try {
         await api.removeEntry(target.path);
-        toast(t("side.deleted", { name: target.name.replace(/\/$/, "") }));
+        toast(t("side.deleted", { name: target.name.replace(/\/$/, "") }), "success");
         // The backend dropped the entry from the recent-files list, so the sidebar's own
         // copy of it is stale until it is read again.
         refreshHistory();
@@ -2310,7 +2316,7 @@ export default function App() {
         void tabs.checkDisk();
         return true;
       } catch (e) {
-        toast(errorMessage(e));
+        toast(errorMessage(e), "error");
         // Nothing moved, so the tree's listing is still correct. The prompt closes either
         // way: the toast is the answer, and a dialog left up over a menu that has already
         // gone would strand it with nothing to point at.
@@ -2333,7 +2339,7 @@ export default function App() {
 
   const openFiles = useCallback(async () => {
     const paths = await pickFiles().catch((e) => {
-      toast(errorMessage(e));
+      toast(errorMessage(e), "error");
       return [];
     });
     for (const path of paths) await tabs.openPath(path);
@@ -2372,7 +2378,7 @@ export default function App() {
   const browseCompareWith = useCallback(
     async (left: CompareRef) => {
       const right = await pickFile().catch((e) => {
-        toast(errorMessage(e));
+        toast(errorMessage(e), "error");
         return null;
       });
       if (!right) return;
@@ -2425,7 +2431,7 @@ export default function App() {
 
   const pickRootFolder = useCallback(async () => {
     const dir = await pickFolder().catch((e) => {
-      toast(errorMessage(e));
+      toast(errorMessage(e), "error");
       return null;
     });
     if (dir) setSidebarRoot(dir);
@@ -2440,14 +2446,14 @@ export default function App() {
         const all = openableExtensions();
         if (installed) {
           const value = await api.installContextMenu(all, settings.excludedExtensions);
-          toast(t("menu.added", { value }));
+          toast(t("menu.added", { value }), "success");
         } else {
           await api.uninstallContextMenu(all);
-          toast(t("menu.removed"));
+          toast(t("menu.removed"), "success");
         }
         refreshMenu();
       } catch (e) {
-        toast(errorMessage(e));
+        toast(errorMessage(e), "error");
       } finally {
         setMenuBusy(false);
       }
@@ -2572,7 +2578,7 @@ export default function App() {
         setRunConfirm({ path, name: basename(path) });
         return;
       }
-      api.openInSystem(path).catch((e) => toast(errorMessage(e)));
+      api.openInSystem(path).catch((e) => toast(errorMessage(e), "error"));
     },
     [toast]
   );
@@ -2595,11 +2601,11 @@ export default function App() {
           onProgress: (done, total) => setExportJob({ stage: "render", done, total }),
           onStage: (stage) => setExportJob((job) => (job ? { ...job, stage } : job)),
         });
-        if (missing.length > 0) toast(t("export.missingImages", { n: missing.length }));
+        if (missing.length > 0) toast(t("export.missingImages", { n: missing.length }), "warn");
       } catch (e) {
         // Cancelling is the user's own answer; reporting it back would only be noise.
         if (!(e instanceof DOMException && e.name === "AbortError")) {
-          toast(errorMessage(e));
+          toast(errorMessage(e), "error");
         }
       } finally {
         exportAbort.current = null;
@@ -2621,17 +2627,17 @@ export default function App() {
       try {
         const { blob, missing } = await renderDocx(text, tab.path);
         if (blob.size > 10 * 1024 * 1024) {
-          toast(t("export.tooLarge"));
+          toast(t("export.tooLarge"), "warn");
           return;
         }
         const suggested = tab.path.replace(/\.[^./\\]+$/, "") + ".docx";
         const target = await pickSaveAs(basename(suggested));
         if (!target) return;
         await saveDocx(blob, target);
-        if (missing.length > 0) toast(t("export.missingImages", { n: missing.length }));
-        toast(t("export.done", { name: basename(target) }));
+        if (missing.length > 0) toast(t("export.missingImages", { n: missing.length }), "warn");
+        toast(t("export.done", { name: basename(target) }), "success");
       } catch (e) {
-        toast(errorMessage(e));
+        toast(errorMessage(e), "error");
       }
     },
     [tabs.tabText, toast]
@@ -2645,7 +2651,7 @@ export default function App() {
         try {
           await revealItemInDir(path);
         } catch (e) {
-          toast(errorMessage(e));
+          toast(errorMessage(e), "error");
         }
       } else if (action === "copy") {
         toast((await copyText(path)) ? t("title.copied", { path }) : t("title.copyFailed"));
@@ -2680,7 +2686,7 @@ export default function App() {
             tab: panel === "moveAll" ? null : key,
           })
           .catch((e) => {
-            toast(errorMessage(e));
+            toast(errorMessage(e), "error");
             return null;
           });
         if (!out) return;
@@ -2772,11 +2778,11 @@ export default function App() {
         await tabs.closeTab(tab.id);
         saved += 1;
       } catch (error) {
-        toast(errorMessage(error));
+        toast(errorMessage(error), "error");
         break;
       }
     }
-    if (saved > 0) toast(t("note.savedFromScratch", { n: String(saved) }));
+    if (saved > 0) toast(t("note.savedFromScratch", { n: String(saved) }), "success");
   }, [scratchNotes, tabs, toast]);
 
   /** A clean open note gets the header the Notes view just wrote. */
@@ -2832,7 +2838,7 @@ export default function App() {
 
   const revealNote = useCallback(
     (path: string) => {
-      revealItemInDir(path).catch((error) => toast(errorMessage(error)));
+      revealItemInDir(path).catch((error) => toast(errorMessage(error), "error"));
     },
     [toast]
   );
@@ -3379,7 +3385,7 @@ export default function App() {
       try {
         await tabs.restoreVersion(path, await versions.contentOf(path, oid));
       } catch (e) {
-        toast(errorMessage(e));
+        toast(errorMessage(e), "error");
       }
     },
     [tabs, toast, versionDiff, versions]
@@ -3390,7 +3396,7 @@ export default function App() {
       try {
         await tabs.restoreVersion(path, await versions.contentOf(path, oid));
       } catch (e) {
-        toast(errorMessage(e));
+        toast(errorMessage(e), "error");
       }
     },
     [tabs, toast, versions]
@@ -3442,7 +3448,7 @@ export default function App() {
           }
         );
       } catch (e) {
-        toast(errorMessage(e));
+        toast(errorMessage(e), "error");
       }
     },
     [tabs, toast]
@@ -3495,7 +3501,7 @@ export default function App() {
           autosolved: sides.autosolved,
         });
       } catch (e) {
-        toast(errorMessage(e));
+        toast(errorMessage(e), "error");
       }
     },
     [git, selectedRepo, tabs, toast]
@@ -3533,7 +3539,7 @@ export default function App() {
           }
         );
       } catch (e) {
-        toast(errorMessage(e));
+        toast(errorMessage(e), "error");
       }
     },
     [tabs, toast]
@@ -3893,7 +3899,7 @@ const defaultModeFor = useCallback(
         tabs.removeEncryptionFrom(tabId);
         break;
       case "reveal":
-        void revealItemInDir(tab.path).catch((e) => toast(errorMessage(e)));
+        void revealItemInDir(tab.path).catch((e) => toast(errorMessage(e), "error"));
         break;
       case "copyPath":
         void copyText(tab.path).then((ok) =>
@@ -4139,7 +4145,7 @@ const defaultModeFor = useCallback(
             api
               .removeFolderHistory(groups.store.active, path)
               .then(setFolderHistory)
-              .catch((e) => toast(errorMessage(e)))
+              .catch((e) => toast(errorMessage(e), "error"))
           }
           onOpenPath={tabs.openPath}
           onCompare={(path) => void startCompare({ kind: "disk", path })}
@@ -4214,17 +4220,17 @@ const defaultModeFor = useCallback(
             api
               .removeHistory(path)
               .then(setHistory)
-              .catch((e) => toast(errorMessage(e)))
+              .catch((e) => toast(errorMessage(e), "error"))
           }
           onRemoveHistoryMany={(paths) =>
             api
               .removeHistoryMany(paths)
               .then(setHistory)
-              .catch((e) => toast(errorMessage(e)))
+              .catch((e) => toast(errorMessage(e), "error"))
           }
           onClearHistory={() => setConfirmingClear(true)}
           onReveal={(path) => {
-            revealItemInDir(path).catch((e) => toast(errorMessage(e)));
+            revealItemInDir(path).catch((e) => toast(errorMessage(e), "error"));
           }}
           onSetRoot={(dir) => {
             setSidebarView("explorer");
@@ -4238,7 +4244,7 @@ const defaultModeFor = useCallback(
           archive={archiveView}
           onCloseArchive={closeArchive}
           onShowArchive={(path) => {
-            revealItemInDir(path).catch((e) => toast(errorMessage(e)));
+            revealItemInDir(path).catch((e) => toast(errorMessage(e), "error"));
           }}
           onCreate={createEntry}
           onPaste={pasteEntry}
@@ -4382,7 +4388,7 @@ const defaultModeFor = useCallback(
               }
               onOpenSystem={() => askOpenInSystem(hexTab.path)}
               onReveal={() => {
-                revealItemInDir(hexTab.path).catch((e) => toast(errorMessage(e)));
+                revealItemInDir(hexTab.path).catch((e) => toast(errorMessage(e), "error"));
               }}
             />
           )}
@@ -4997,7 +5003,7 @@ const defaultModeFor = useCallback(
                             refreshVersions();
                             toast(t(state.tracking ? "ver.trackingOn" : "ver.trackingOff"));
                           })
-                          .catch((e) => toast(errorMessage(e)));
+                          .catch((e) => toast(errorMessage(e), "error"));
                         setTabMenu(null);
                       }}
                     >
@@ -5252,7 +5258,7 @@ const defaultModeFor = useCallback(
             // The scan is what puts the new repository in the list; selecting it afterwards
             // opens the panel on it instead of leaving the user to find the row.
             void repos.rescan().then(() => repos.select(path));
-            toast(t("git.cloneDone", { name: basename(path) }));
+            toast(t("git.cloneDone", { name: basename(path) }), "success");
           }}
           onError={toast}
         />
@@ -5278,9 +5284,9 @@ const defaultModeFor = useCallback(
               .clearHistory()
               .then(() => {
                 setHistory([]);
-                toast(t("side.historyCleared"));
+                toast(t("side.historyCleared"), "success");
               })
-              .catch((e) => toast(errorMessage(e)));
+              .catch((e) => toast(errorMessage(e), "error"));
           }}
           onCancel={() => setConfirmingClear(false)}
         />
@@ -5292,7 +5298,7 @@ const defaultModeFor = useCallback(
           onRun={() => {
             const target = runConfirm;
             setRunConfirm(null);
-            api.openInSystem(target.path).catch((e) => toast(errorMessage(e)));
+            api.openInSystem(target.path).catch((e) => toast(errorMessage(e), "error"));
           }}
           onCancel={() => setRunConfirm(null)}
         />
@@ -5330,7 +5336,7 @@ const defaultModeFor = useCallback(
           onConfirm={async (name) => {
             const created = await createGroup(name);
             setNewGroupOpen(false);
-            if (created) toast(t("grp.created", { name: created.name }));
+            if (created) toast(t("grp.created", { name: created.name }), "success");
           }}
           onCancel={() => setNewGroupOpen(false)}
         />
@@ -5581,6 +5587,7 @@ const defaultModeFor = useCallback(
 
       <Toast
         message={toastState.message}
+        kind={toastState.kind}
         visible={toastState.visible}
         onHold={holdToast}
         onRelease={releaseToast}

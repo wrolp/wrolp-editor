@@ -8076,6 +8076,30 @@ select {
      must not sit over the content and swallow clicks. */
   pointer-events: auto;
 }
+/* The kind is the colour: a left rule plus a tint of the same hue, so "done", "careful" and
+   "failed" are told apart before the sentence is read. The rule is always present (transparent
+   when the kind has no colour) so the text never shifts between messages. */
+.toast.info,
+.toast.success,
+.toast.warn,
+.toast.error {
+  border-left: 3px solid transparent;
+}
+.toast.info {
+  border-left-color: var(--accent-soft);
+}
+.toast.success {
+  border-left-color: var(--add);
+  background: color-mix(in srgb, var(--add) 12%, var(--toast-bg));
+}
+.toast.warn {
+  border-left-color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 12%, var(--toast-bg));
+}
+.toast.error {
+  border-left-color: var(--del);
+  background: color-mix(in srgb, var(--del) 12%, var(--toast-bg));
+}
 /* What a double-click did, said beside the message rather than in a toast of its own: the
    message that was copied is still the thing on screen. */
 .toast-note {
@@ -10387,13 +10411,14 @@ body.col-resizing * {
   color: var(--muted);
   font-size: 11px;
 }
-/* The sentence can be long (an error string); the counts are short and structural, so they
-   keep their width and the sentence ellipsizes instead. */
+/* The sentence can be a whole hook's refusal, several lines long. It keeps its own line
+   breaks and scrolls rather than ellipsizing, while the counts on the right stay put. */
 .git-page-status-text {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 40vh;
+  overflow-y: auto;
 }
 .git-page-status-counts {
   display: inline-flex;

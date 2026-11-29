@@ -2,8 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import { t } from "../lib/i18n";
 import { copyText } from "../lib/tauri";
 
+/**
+ * What a message is about, which is what decides its colour. `info` is the neutral default:
+ * a hint, a count, a "nothing to do". The other three are claims about an outcome.
+ */
+export type ToastKind = "info" | "success" | "warn" | "error";
+
 interface Props {
   message: string;
+  kind: ToastKind;
   visible: boolean;
   /**
    * A pointer resting on the toast holds it up — a message worth reading is a message worth
@@ -13,7 +20,7 @@ interface Props {
   onRelease: () => void;
 }
 
-export default function Toast({ message, visible, onHold, onRelease }: Props) {
+export default function Toast({ message, kind, visible, onHold, onRelease }: Props) {
   /** What the last double-click did, shown for a moment after the message. */
   const [note, setNote] = useState<"copied" | "failed" | null>(null);
   const noteTimer = useRef<number | undefined>(undefined);
@@ -35,7 +42,7 @@ export default function Toast({ message, visible, onHold, onRelease }: Props) {
 
   return (
     <div
-      className={`toast${visible ? " show" : ""}`}
+      className={`toast ${kind}${visible ? " show" : ""}`}
       role="status"
       title={t("toast.copyHint")}
       onMouseEnter={onHold}
