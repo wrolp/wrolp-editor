@@ -142,6 +142,7 @@ import {
   type GitMarkTone,
   type EditStats,
   type EditorHandle,
+  type EditorMenuCommand,
   type SidebarView,
   type Tab,
 } from "./lib/types";
@@ -3798,6 +3799,71 @@ const defaultModeFor = useCallback(
     [commitPreviewModes, defaultModeFor]
   );
 
+  /**
+   * Run what the editor's right-click menu asked for, on the tab it was opened over. The menu
+   * names actions rather than owning them: saving, versioning and encryption all live here, and
+   * the editor is mounted on the last file tab even while another view is on screen.
+   */
+  const onEditorMenuCommand = (command: EditorMenuCommand, tabId: number) => {
+    const tab = tabs.tabs.find((t) => t.id === tabId);
+    if (!tab) return;
+    switch (command) {
+      case "save":
+        handSave(tabId);
+        break;
+      case "reload":
+        requestReload(tabId);
+        break;
+      case "compareSaved":
+        void compareWithSaved(tabId);
+        break;
+      case "compare":
+        void startCompare({ kind: "buffer", tabId, path: tab.path });
+        break;
+      case "createVersion":
+        if (!isUntitled(tab.path)) setVersionNote({ tabId, path: tab.path, intent: "create" });
+        break;
+      case "encryptSaveAs":
+        void tabs.saveAsEncrypted(tabId);
+        break;
+      case "changePassword":
+        tabs.changeEncryptedPassword(tabId);
+        break;
+      case "removeEncryption":
+        tabs.removeEncryptionFrom(tabId);
+        break;
+      case "reveal":
+        void revealItemInDir(tab.path).catch((e) => toast(errorMessage(e)));
+        break;
+      case "copyPath":
+        void copyText(tab.path).then((ok) =>
+          toast(ok ? t("title.copied", { path: tab.path }) : t("title.copyFailed"))
+        );
+        break;
+      case "showInSidebar":
+        setSidebarView("explorer");
+        setSidebarVisible(true);
+        // A view action only: the folder belongs to the sidebar, not to the group.
+        setSidebarRoot(parentOf(tab.path));
+        break;
+      case "toggleMinimap":
+        void tabs.setFileSettings(tab.path, {
+          ...tab.fileSettings,
+          minimap: !(tab.fileSettings.minimap ?? settings.minimap),
+        });
+        break;
+      case "togglePreview":
+        togglePreview(tab.path);
+        break;
+      case "fileSettings":
+        setFileSettingsFor(tab.path);
+        break;
+      case "close":
+        requestClose(tabId);
+        break;
+    }
+  };
+
   /** The preview is the driver when the user scrolls it, so mirror it into the editor. */
   const scrollEditorToRatio = useCallback((ratio: number) => {
     setScrollRatio(ratio);
@@ -4190,6 +4256,13 @@ const defaultModeFor = useCallback(
                 onRequestImageSave={requestImageSave}
                 onAiAction={
                   settings.aiEnabled && ai.ready ? askAiAboutSelection : undefined
+                }
+                onMenuCommand={onEditorMenuCommand}
+                previewOn={
+                  tabs.fileTab
+                    ? (previewPref[tabs.fileTab.path] ?? defaultModeFor(tabs.fileTab.path)) !==
+                      "text"
+                    : false
                 }
               />
               {lockedTab && (

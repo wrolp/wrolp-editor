@@ -16,15 +16,17 @@ import { api, errorMessage } from "../lib/tauri";
 import { useMenuPlacement } from "../hooks/useMenuPlacement";
 import { dirtyRanges } from "../lib/dirtyDiff";
 import { dirOf } from "../lib/markdownAsset";
-import { isMarkdown, isUntitled, modelUri } from "../lib/path";
+import { isBitmapImage, isMarkdown, isUntitled, modelUri } from "../lib/path";
 import { setImagePasteHandler } from "../lib/editorMenu";
 import {
   isFileTab,
+  isLockedBlank,
   type AiSelection,
   type AiSelectionAction,
   type CursorPos,
   type EditStats,
   type EditorHandle,
+  type EditorMenuCommand,
   type Tab,
 } from "../lib/types";
 
@@ -64,6 +66,14 @@ interface Props {
    * under the right-click; a plain caret has nothing to ask about.
    */
   onAiAction?: (action: AiSelectionAction, selected: AiSelection) => void;
+  /**
+   * Run one of the app-level actions the menu lists. The editor owns no tab state — saving,
+   * versioning and encryption all live in `App` — so the menu only names the action and the
+   * tab it was opened over.
+   */
+  onMenuCommand?: (command: EditorMenuCommand, tabId: number) => void;
+  /** Whether this file is showing a preview, so the menu can name the action that turns it off. */
+  previewOn?: boolean;
 }
 
 /**
@@ -138,6 +148,8 @@ export default function Editor({
   onError,
   onRequestImageSave,
   onAiAction,
+  onMenuCommand,
+  previewOn = false,
 }: Props) {
   const cursorRef = useRef(onCursor);
   cursorRef.current = onCursor;
@@ -403,6 +415,17 @@ export default function Editor({
     instance.trigger("editorMenu", "editor.action.selectAll", null);
   };
 
+  /**
+   * Run one of the app's own actions. The menu closes first, so the dialog or prompt the action
+   * may open is not competing with a floating menu for the click that dismissed it.
+   */
+  const runApp = (command: EditorMenuCommand) => {
+    setMenu(null);
+    setMenuPage("main");
+    onMenuCommand?.(command, tabRef.current.id);
+    instanceRef.current?.focus();
+  };
+
   /** Hand the selection captured at open time to the AI, then give the keyboard back. */
   const runAi = (action: AiSelectionAction) => {
     const selected = menuSelection;
@@ -611,6 +634,8 @@ export default function Editor({
 
   // Walked only while the page is up: the list is what the query is for, and a closed menu has
   // no reason to touch the registry.
+  const untitled = isUntitled(tab.path);
+  const drawn = isBitmapImage(tab.path);
   const query = languageQuery.trim().toLowerCase();
   const languageRows =
     menuPage === "language"
@@ -698,6 +723,108 @@ export default function Editor({
             </>
           ) : (
             <>
+              {/* The file's own actions come first: saving is the reason this menu exists,
+                  and a right-click is the third way to ask for it after Ctrl+S and the tab. */}
+              {onMenuCommand && !tab.locked && (
+                <>
+                  <div className="ctx-title">{t("editor.menuFile")}</div>
+                  <div className="ctx-item" onClick={() => runApp("save")}>
+                    {untitled ? t("editor.menuSaveAs") : t("editor.menuSave")}
+                  </div>
+                  {!untitled && (
+                    <div className="ctx-item" onClick={() => runApp("reload")}>
+                      {t("title.menuReload")}
+                    </div>
+                  )}
+                </>
+              )}
+              {onMenuCommand && !drawn && (
+                <>
+                  <div className="ctx-title">{t("editor.menuCompare")}</div>
+                  {/* The disk side is only there for a file that has one, and a locked tab's
+                      buffer is not the document, so neither is offered. */}
+                  {!untitled && !tab.locked && (
+                    <div className="ctx-item" onClick={() => runApp("compareSaved")}>
+                      {t("cmp.withSaved")}
+                    </div>
+                  )}
+                  <div className="ctx-item" onClick={() => runApp("compare")}>
+                    {t("cmp.menu")}
+                  </div>
+                </>
+              )}
+              {/* Same conditions as the tab menu: no history for a picture, an unsaved buffer,
+                  or a file that is encrypted (a version is that text in the clear). */}
+              {onMenuCommand &&
+                isFileTab(tab) &&
+                !drawn &&
+                !untitled &&
+                !isLockedBlank(tab) &&
+                !tab.encrypted && (
+                  <>
+                    <div className="ctx-title">{t("editor.menuHistory")}</div>
+                    <div className="ctx-item" onClick={() => runApp("createVersion")}>
+                      {t("ver.create")}
+                    </div>
+                  </>
+                )}
+              {onMenuCommand && !drawn && !isLockedBlank(tab) && (
+                <>
+                  <div className="ctx-title">{t("editor.menuCrypto")}</div>
+                  {tab.encrypted ? (
+                    <>
+                      <div className="ctx-item" onClick={() => runApp("changePassword")}>
+                        {t("enc.menuChange")}
+                      </div>
+                      <div className="ctx-item" onClick={() => runApp("removeEncryption")}>
+                        {t("enc.menuRemove")}
+                      </div>
+                    </>
+                  ) : (
+                    <div className="ctx-item" onClick={() => runApp("encryptSaveAs")}>
+                      {t("enc.menuSaveAs")}
+                    </div>
+                  )}
+                </>
+              )}
+              {onMenuCommand && !untitled && (
+                <>
+                  <div className="ctx-title">{t("editor.menuPath")}</div>
+                  <div className="ctx-item" onClick={() => runApp("reveal")}>
+                    {t("title.menuReveal")}
+                  </div>
+                  <div className="ctx-item" onClick={() => runApp("copyPath")}>
+                    {t("title.menuCopy")}
+                  </div>
+                  <div className="ctx-item" onClick={() => runApp("showInSidebar")}>
+                    {t("title.menuSidebar")}
+                  </div>
+                </>
+              )}
+              {/* View toggles name what pressing them does, because a flyout menu has no
+                  tick position of its own: the current state is not marked, the next one is
+                  spelled out. */}
+              {onMenuCommand && (
+                <>
+                  <div className="ctx-title">{t("editor.menuView")}</div>
+                  {!drawn && (
+                    <div className="ctx-item" onClick={() => runApp("toggleMinimap")}>
+                      {minimap ? t("editor.menuMinimapHide") : t("editor.menuMinimapShow")}
+                    </div>
+                  )}
+                  {!drawn && (
+                    <div className="ctx-item" onClick={() => runApp("togglePreview")}>
+                      {previewOn ? t("editor.menuPreviewHide") : t("editor.menuPreviewShow")}
+                    </div>
+                  )}
+                  {!untitled && (
+                    <div className="ctx-item" onClick={() => runApp("fileSettings")}>
+                      {t("title.menuFileSettings")}
+                    </div>
+                  )}
+                </>
+              )}
+              <div className="ctx-title">{t("menu.group.clipboard")}</div>
               {!tab.locked && (
                 <div className="ctx-item" onClick={() => runMenu("cut")}>
                   {t("editor.cut")}
@@ -711,7 +838,7 @@ export default function Editor({
                   {t("editor.paste")}
                 </div>
               )}
-              {!tab.locked && <div className="ws-sep" />}
+              <div className="ws-sep" />
               <div className="ctx-item" onClick={() => runMenu("selectAll")}>
                 {t("editor.selectAll")}
               </div>
@@ -732,12 +859,19 @@ export default function Editor({
                   </div>
                 </>
               )}
-              <div className="ws-sep" />
+              <div className="ctx-title">{t("editor.language")}</div>
               <div className="ctx-item" onClick={() => setMenuPage("language")}>
-                {t("editor.language")}
-                <span className="ctx-value">{languageName(tab.language)}</span>
+                {languageName(tab.language)}
                 <span className="ctx-sub">›</span>
               </div>
+              {onMenuCommand && (
+                <>
+                  <div className="ws-sep" />
+                  <div className="ctx-item" onClick={() => runApp("close")}>
+                    {t("editor.menuClose")}
+                  </div>
+                </>
+              )}
             </>
           )}
         </div>

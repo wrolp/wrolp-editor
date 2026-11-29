@@ -194,6 +194,27 @@ export interface GitMark {
 }
 
 /**
+ * An app-level action the editor's own right-click menu can ask for. The editor holds no tab
+ * state, so it only names the action; `App` decides what it means for the tab it came from.
+ */
+export type EditorMenuCommand =
+  | "save"
+  | "reload"
+  | "compareSaved"
+  | "compare"
+  | "createVersion"
+  | "encryptSaveAs"
+  | "changePassword"
+  | "removeEncryption"
+  | "reveal"
+  | "copyPath"
+  | "showInSidebar"
+  | "toggleMinimap"
+  | "togglePreview"
+  | "fileSettings"
+  | "close";
+
+/**
  * A tab backed by a real file the user can edit. Settings, comparison and gallery tabs are
  * not: they have no editable model, so everything that saves, drafts or counts edits must
  * skip them. Getting this wrong is silent — a comparison would try to save itself.
