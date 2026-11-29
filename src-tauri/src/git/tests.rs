@@ -4,10 +4,11 @@
 //! discard puts back, which branch a checkout lands on — are all libgit2's answers, and a fake
 //! would only test the fake. Remotes are exercised in the transport tests where they appear.
 
-use super::auth::AuthStore;
+use super::auth::{ssh_keys_in, AuthStore};
 use super::branch::{branches_of, create_branch, delete_branch, switch_branch};
 use super::diff::{diff_of, promisor_remote};
 use super::history::{commit_files, head_commit, log_page};
+use super::hooks::list as hooks_list;
 use super::index::{amend_commit, commit, discard, stage, unstage};
 use super::local::{
   assume_unchanged, local_ignore, local_state, local_unignore, local_view, repo_ignore,
@@ -18,7 +19,7 @@ use super::remote::{
 };
 use super::repos::scan_repos;
 use super::status::{status_of, summary_of};
-use super::{rel_of, GitLocks};
+use super::{discover, rel_of, GitLocks};
 use git2::build::CheckoutBuilder;
 use git2::{IndexAddOption, Repository};
 use std::fs;
@@ -117,6 +118,218 @@ fn stage_commit_and_log_a_new_file() {
   assert_eq!(files[0].status, "A");
   // The one line the file holds is what `--stat` would show as added.
   assert_eq!((files[0].added, files[0].deleted), (1, 0));
+}
+
+/// A repository with a hook is committed through the system `git`, because libgit2 would skip
+/// the hook silently. The marker file is the proof: only the hook writes it.
+#[test]
+fn a_hook_makes_the_commit_go_through_git() {
+  let fixture = fixture("commit-hooks");
+  let _repo = init(&fixture);
+  let file = write(&fixture, "a.txt", "one\n");
+  stage(&root(&fixture), &[file], &locks()).unwrap();
+
+  let hooks = fixture.dir.join(".git").join("hooks");
+  fs::create_dir_all(&hooks).unwrap();
+  // Hooks run with the working tree as their directory, so a relative marker path works on
+  // every platform; the shebang is what Windows' sh needs.
+  fs::write(
+    hooks.join("pre-commit"),
+    "#!/bin/sh\necho ran > hook-ran.txt\n",
+  )
+  .unwrap();
+
+  assert!(hooks_list(&discover(&root(&fixture)).unwrap().repo).enabled);
+  let result = commit(&root(&fixture), "with hook", None, &locks()).unwrap();
+
+  assert!(
+    fixture.dir.join("hook-ran.txt").exists(),
+    "the pre-commit hook must have run"
+  );
+  assert_eq!(result.summary, "with hook");
+  assert_eq!(result.short.len(), 8);
+}
+
+/// The default keys are tried in ssh's order, and only the ones that exist are offered.
+#[test]
+fn default_ssh_keys_follow_ssh_order() {
+  let fixture = fixture("ssh-keys");
+  let ssh = fixture.dir.join(".ssh");
+  fs::create_dir_all(&ssh).unwrap();
+  fs::write(ssh.join("id_rsa"), "key").unwrap();
+  fs::write(ssh.join("id_ed25519"), "key").unwrap();
+
+  let names: Vec<String> = ssh_keys_in(&fixture.dir)
+    .iter()
+    .map(|path| path.file_name().unwrap().to_string_lossy().into_owned())
+    .collect();
+  assert_eq!(names, vec!["id_ed25519", "id_rsa"]);
+}
+
+/// A branch switch is still libgit2's work, but git's `post-checkout` must hear about it.
+#[test]
+fn a_checkout_runs_the_post_checkout_hook() {
+  let fixture = fixture("post-checkout-hook");
+  let _repo = init(&fixture);
+  let file = write(&fixture, "a.txt", "one\n");
+  stage(&root(&fixture), &[file], &locks()).unwrap();
+  commit(&root(&fixture), "first", None, &locks()).unwrap();
+  create_branch(&root(&fixture), "dev", false, &locks()).unwrap();
+
+  let hooks = fixture.dir.join(".git").join("hooks");
+  fs::create_dir_all(&hooks).unwrap();
+  fs::write(
+    hooks.join("post-checkout"),
+    "#!/bin/sh\necho ran > checkout-ran.txt\n",
+  )
+  .unwrap();
+
+  switch_branch(&root(&fixture), "dev", &locks()).unwrap();
+  assert!(
+    fixture.dir.join("checkout-ran.txt").exists(),
+    "the post-checkout hook must have run"
+  );
+}
+
+/// A push with a `pre-push` hook goes through git: the marker it writes is the proof, and the
+/// remote receives the branch afterwards.
+#[test]
+fn a_pre_push_hook_runs_the_push_through_git() {
+  let fixture = fixture("pre-push-hook");
+  let _repo = init(&fixture);
+  let file = write(&fixture, "a.txt", "one\n");
+  stage(&root(&fixture), &[file], &locks()).unwrap();
+  commit(&root(&fixture), "first", None, &locks()).unwrap();
+  let branch = status_of(&root(&fixture))
+    .unwrap()
+    .repo
+    .head
+    .branch
+    .unwrap();
+
+  let remote_dir = fixture.dir.join("remote.git");
+  Repository::init_bare(&remote_dir).unwrap();
+  save_remote(
+    &root(&fixture),
+    "origin",
+    &remote_dir.to_string_lossy(),
+    &locks(),
+  )
+  .unwrap();
+
+  let hooks = fixture.dir.join(".git").join("hooks");
+  fs::create_dir_all(&hooks).unwrap();
+  fs::write(
+    hooks.join("pre-push"),
+    "#!/bin/sh\necho ran > pre-push-ran.txt\n",
+  )
+  .unwrap();
+
+  push_now(&root(&fixture));
+  assert!(
+    fixture.dir.join("pre-push-ran.txt").exists(),
+    "the pre-push hook must have run"
+  );
+  let bare = Repository::open_bare(&remote_dir).unwrap();
+  assert!(
+    bare
+      .find_reference(&format!("refs/heads/{branch}"))
+      .is_ok(),
+    "the branch must have reached the remote"
+  );
+}
+
+/// The hook's exit status is the push's: a refusing hook must leave the remote untouched.
+#[test]
+fn a_failing_pre_push_hook_stops_the_push() {
+  let fixture = fixture("pre-push-refuse");
+  let _repo = init(&fixture);
+  let file = write(&fixture, "a.txt", "one\n");
+  stage(&root(&fixture), &[file], &locks()).unwrap();
+  commit(&root(&fixture), "first", None, &locks()).unwrap();
+  let branch = status_of(&root(&fixture))
+    .unwrap()
+    .repo
+    .head
+    .branch
+    .unwrap();
+
+  let remote_dir = fixture.dir.join("remote.git");
+  Repository::init_bare(&remote_dir).unwrap();
+  save_remote(
+    &root(&fixture),
+    "origin",
+    &remote_dir.to_string_lossy(),
+    &locks(),
+  )
+  .unwrap();
+
+  let hooks = fixture.dir.join(".git").join("hooks");
+  fs::create_dir_all(&hooks).unwrap();
+  // stdout, not stderr: git reports a hook's stdout too, and the caller must not drop it.
+  fs::write(
+    hooks.join("pre-push"),
+    "#!/bin/sh\necho no pushing today\nexit 1\n",
+  )
+  .unwrap();
+
+  let (sink, _phases) = quiet();
+  let result = push_core(
+    &root(&fixture),
+    None,
+    &AuthStore::default(),
+    &locks(),
+    not_canceled(),
+    sink,
+  );
+  let error = result.err().expect("the hook's refusal must reach the caller");
+  // The hook's own words are what the toast shows; losing them leaves "push failed" with no
+  // explanation. Several lines are expected and must survive whole.
+  assert!(
+    error.contains("no pushing today"),
+    "the hook's message must be part of the error: {error}"
+  );
+  let bare = Repository::open_bare(&remote_dir).unwrap();
+  assert!(
+    bare
+      .find_reference(&format!("refs/heads/{branch}"))
+      .is_err(),
+    "nothing may be pushed when the hook refuses"
+  );
+}
+
+/// A linked worktree keeps no hooks of its own: they live in the common directory, which is
+/// why opening the worktree used to find none and push straight past the hook.
+#[test]
+fn a_linked_worktree_reads_the_common_hooks_directory() {
+  let fixture = fixture("worktree-hooks");
+  let _repo = init(&fixture);
+  let file = write(&fixture, "a.txt", "one\n");
+  stage(&root(&fixture), &[file], &locks()).unwrap();
+  commit(&root(&fixture), "first", None, &locks()).unwrap();
+
+  let hooks = fixture.dir.join(".git").join("hooks");
+  fs::create_dir_all(&hooks).unwrap();
+  fs::write(hooks.join("pre-push"), "#!/bin/sh\nexit 0\n").unwrap();
+
+  let worktree = fixture.dir.join("linked");
+  let output = std::process::Command::new("git")
+    .arg("-C")
+    .arg(&fixture.dir)
+    .args(["worktree", "add", "--quiet", "--detach"])
+    .arg(&worktree)
+    .output()
+    .unwrap();
+  assert!(
+    output.status.success(),
+    "git worktree add failed: {}",
+    String::from_utf8_lossy(&output.stderr)
+  );
+
+  let opened = discover(&worktree.to_string_lossy().into_owned()).unwrap();
+  let info = hooks_list(&opened.repo);
+  assert!(info.enabled, "the worktree must see the repository's hooks");
+  assert!(info.names.iter().any(|name| name == "pre-push"));
 }
 
 #[test]

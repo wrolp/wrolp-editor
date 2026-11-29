@@ -273,6 +273,29 @@ fn commit_impl(
   if !amend && head.is_none() && merge.is_none() && index.is_empty() {
     return Err("git_nothing_staged".into());
   }
+  // A repository with hooks cannot be committed through libgit2: it never runs them, so a
+  // pre-commit formatter or a commit-msg check would be skipped without a word. The validations
+  // above still apply — the panel keeps its own error codes — and only the write goes through
+  // `git`, under the same repository lock.
+  if super::hooks::has_hooks(repo) {
+    super::hooks::commit(&opened.workdir, message, amend)?;
+    // Read what landed rather than what was sent: a commit-msg hook may have rewritten it.
+    let head = repo
+      .head()
+      .and_then(|reference| reference.peel_to_commit())
+      .map_err(|e| fail("head", e))?;
+    return Ok(CommitResult {
+      oid: head.id().to_string(),
+      short: short_oid(head.id()),
+      summary: head
+        .summary()
+        .ok()
+        .flatten()
+        .unwrap_or("")
+        .to_string(),
+    });
+  }
+
   let tree_oid = index.write_tree().map_err(|e| fail("commit", e))?;
   let tree = repo.find_tree(tree_oid).map_err(|e| fail("tree", e))?;
 

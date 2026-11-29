@@ -262,6 +262,7 @@ pub async fn git_pull(
   let ops = ops.inner().clone();
   let locks = locks.inner().clone();
   let sink = channel_sink(on_progress);
+  let root_for_hooks = root.clone();
   let joined = tauri::async_runtime::spawn_blocking(move || {
     pull_core(
       &root,
@@ -275,7 +276,13 @@ pub async fn git_pull(
   })
   .await;
   ops.end(&op_id);
-  joined.map_err(|e| format!("git_pull:{e}"))?
+  let outcome = joined.map_err(|e| format!("git_pull:{e}"))??;
+  // git runs `post-merge` after a pull that landed; a conflicted one is not a finished merge,
+  // and running the hook there would tell tools about a merge that has not happened.
+  if outcome.result != "conflicted" {
+    super::hooks::run_in_root(&root_for_hooks, "post-merge", &["0"]);
+  }
+  Ok(outcome)
 }
 
 #[tauri::command]
@@ -655,6 +662,30 @@ pub(crate) fn push_core(
   let refspec = format!("refs/heads/{branch}:refs/heads/{target_branch}");
   let mut remote = repo.find_remote(&name).map_err(|e| fail("remote", e))?;
 
+  // `pre-push` only runs under the real git. When one exists, the whole push is handed to it —
+  // libgit2 would upload the refs and never give the hook a chance to refuse.
+  if super::hooks::has_named(repo, "pre-push") {
+    let url = remote.url().unwrap_or_default().to_string();
+    super::hooks::push(&opened.workdir, &name, &refspec, &url, auth, &cancel, &sink)?;
+    // Same bookkeeping as the libgit2 path: the remote branch now holds what the local one
+    // does, and the upstream is recorded if this push owns it.
+    let tracking = format!("refs/remotes/{name}/{target_branch}");
+    let _ = repo.reference(&tracking, oid, true, "push");
+    let claims_upstream = upstream
+      .as_ref()
+      .map(|(remote, target)| remote == &name && target == &target_branch)
+      .unwrap_or(true);
+    if claims_upstream {
+      if let Ok(mut branch_ref) = repo.find_branch(&branch, BranchType::Local) {
+        let _ = branch_ref.set_upstream(Some(&format!("{name}/{target_branch}")));
+      }
+    }
+    return Ok(PushOutcome {
+      repo: repo_info(&opened, root),
+      upstream: Some(format!("{name}/{target_branch}")),
+    });
+  }
+
   let rejected: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
   let hostkey: HostKeyNote = Arc::new(Mutex::new(None));
   let cert: CertNote = Arc::new(Mutex::new(None));
@@ -872,10 +903,13 @@ fn callbacks(
 ) -> RemoteCallbacks<'static> {
   let mut callbacks = RemoteCallbacks::new();
   let auth = auth.clone();
+  // Where the SSH credential sequence has got to, for this connection only.
+  let ssh_step = Arc::new(Mutex::new(0usize));
 
   {
     let auth = auth.clone();
     let cancel = Arc::clone(&cancel);
+    let ssh_step = Arc::clone(&ssh_step);
     callbacks.credentials(move |url, username, allowed| {
       // A cancel that lands while the transport is negotiating ends the attempt at the next
       // question it asks, instead of waiting for a server that is not answering.
@@ -903,14 +937,46 @@ fn callbacks(
         return Err(git2::Error::from_str(&format!("git_auth_required:{host}")));
       }
       if allowed.contains(CredentialType::SSH_KEY) {
-        if let Some(credential) = lookup(&auth.ssh, &host) {
-          let passphrase = auth.ssh_passphrase(&host);
-          return Cred::ssh_key(
-            username.unwrap_or("git"),
-            None,
-            Path::new(&credential.key_path),
-            passphrase.as_deref(),
-          );
+        let user = username.unwrap_or("git");
+        // Which candidate this connection has already offered. A rejected key must not be
+        // offered again: the second attempt is the next one, and running out is what turns
+        // into "give me a key" instead of an endless refusal.
+        let mut step = ssh_step.lock().ok();
+        let index = match step.as_mut() {
+          Some(counter) => {
+            let current = **counter;
+            **counter += 1;
+            current
+          }
+          None => 0,
+        };
+        let stored = lookup(&auth.ssh, &host).filter(|credential| {
+          !credential.key_path.is_empty() && Path::new(&credential.key_path).is_file()
+        });
+        let defaults = auth::default_ssh_keys();
+        let mut slot = 0;
+        if let Some(credential) = stored {
+          if index == slot {
+            return Cred::ssh_key(
+              user,
+              None,
+              Path::new(&credential.key_path),
+              auth.ssh_passphrase(&host).as_deref(),
+            );
+          }
+          slot += 1;
+        }
+        for path in &defaults {
+          if index == slot {
+            return Cred::ssh_key(user, None, path, None);
+          }
+          slot += 1;
+        }
+        // The agent goes last: when it holds nothing, it cannot stand in the way of a key file.
+        if index == slot {
+          if let Ok(credential) = Cred::ssh_key_from_agent(user) {
+            return Ok(credential);
+          }
         }
         return Err(git2::Error::from_str(&format!("git_auth_required:{host}")));
       }

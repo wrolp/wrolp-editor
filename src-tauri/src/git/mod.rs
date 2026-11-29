@@ -19,6 +19,7 @@ pub mod auth;
 pub mod branch;
 pub mod diff;
 pub mod history;
+pub mod hooks;
 pub mod index;
 pub mod local;
 pub mod merge;

@@ -136,18 +136,39 @@ pub(crate) fn switch_branch(root: &str, name: &str, locks: &GitLocks) -> Result<
   if opened.repo.state() != git2::RepositoryState::Clean {
     return Err("git_state_busy".into());
   }
-  if let Ok(branch) = opened.repo.find_branch(name, BranchType::Local) {
+  let before = head_oid(&opened.repo);
+  let outcome = if let Ok(branch) = opened.repo.find_branch(name, BranchType::Local) {
     if branch.is_head() {
       return Ok(());
     }
     if is_dirty(&opened.repo)? {
       return Err("git_dirty".into());
     }
-    return switch_to(&opened.repo, name);
-  }
-  // A name like `origin/feature` is a remote-tracking branch: checking it out means making
-  // a local branch of its own and pointing it at the remote one.
-  checkout_remote(&opened.repo, name)
+    switch_to(&opened.repo, name)
+  } else {
+    // A name like `origin/feature` is a remote-tracking branch: checking it out means making
+    // a local branch of its own and pointing it at the remote one.
+    checkout_remote(&opened.repo, name)
+  };
+  outcome?;
+  // git runs `post-checkout` after the working tree moved: old tip, new tip, and `1` because
+  // this was a branch checkout rather than a file checkout.
+  super::hooks::run(
+    &opened.workdir,
+    "post-checkout",
+    &[&before, &head_oid(&opened.repo), "1"],
+  );
+  Ok(())
+}
+
+/// The commit HEAD points at, or an empty string on an unborn branch.
+fn head_oid(repo: &Repository) -> String {
+  repo
+    .head()
+    .ok()
+    .and_then(|head| head.target())
+    .map(|oid| oid.to_string())
+    .unwrap_or_default()
 }
 
 fn checkout_remote(repo: &Repository, name: &str) -> Result<(), String> {

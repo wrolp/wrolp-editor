@@ -18,7 +18,7 @@ use keyring_core::{CredentialStore, Entry};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fmt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tauri::AppHandle;
 
@@ -209,6 +209,51 @@ pub struct SshCredential {
   /// Plaintext passphrase, kept for the same migration reason as [`HttpsCredential::secret`].
   #[serde(default)]
   pub passphrase: Option<String>,
+}
+
+/// The private keys ssh itself would try, in its own order, under the user's home.
+///
+/// Windows' OpenSSH and Unix ssh both look in `~/.ssh`; this is the same list `ssh-keygen`
+/// suggests. Only files that exist are returned — offering a missing path would only produce a
+/// second error to ignore.
+pub(crate) fn default_ssh_keys() -> Vec<PathBuf> {
+  let home = std::env::var_os("USERPROFILE")
+    .or_else(|| std::env::var_os("HOME"))
+    .map(PathBuf::from)
+    .or_else(|| {
+      // Older Windows sessions set the two halves instead of USERPROFILE.
+      let drive = std::env::var_os("HOMEDRIVE")?;
+      let rest = std::env::var_os("HOMEPATH")?;
+      let mut joined = PathBuf::from(drive);
+      joined.push(rest);
+      Some(joined)
+    });
+  match home {
+    Some(home) => ssh_keys_in(&home),
+    None => Vec::new(),
+  }
+}
+
+/// The default key to offer in the "choose a private key" dialog, so the common case is one
+/// click instead of a file picker. `None` when the machine has no `~/.ssh/id_*` at all.
+#[tauri::command]
+pub fn git_default_ssh_key() -> Result<Option<String>, String> {
+  Ok(
+    default_ssh_keys()
+      .first()
+      .map(|path| path.to_string_lossy().into_owned()),
+  )
+}
+
+/// The keys under one home directory, in ssh's own preference order. Split out so a test can
+/// point it at a folder it made instead of the machine's real `~/.ssh`.
+pub(crate) fn ssh_keys_in(home: &Path) -> Vec<PathBuf> {
+  let ssh = home.join(".ssh");
+  ["id_ed25519", "id_ecdsa", "id_rsa", "id_dsa"]
+    .iter()
+    .map(|name| ssh.join(name))
+    .filter(|path| path.is_file())
+    .collect()
 }
 
 /// The host a remote URL talks to, lowercased. Handles both `https://[user@]host[:port]/…` and

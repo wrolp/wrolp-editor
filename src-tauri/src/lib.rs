@@ -198,6 +198,8 @@ pub fn run() {
       git::index::git_stage,
       git::index::git_unstage,
       git::index::git_discard,
+      git::auth::git_default_ssh_key,
+      git::hooks::git_hooks,
       git::index::git_commit,
       git::history::git_log,
       git::history::git_commit_files,
