@@ -17,7 +17,7 @@ use super::remote::{
   clone_core, conflict_sides_of, delete_resolution, fetch_core, merge_abort, pull_core, push_core,
   remove_remote, resolve_conflict, save_remote, write_resolution, Sink,
 };
-use super::refs::{checkout_commit, delete_tag, reset_to};
+use super::refs::{checkout_commit, create_tag, delete_tag, reset_to};
 use super::repos::scan_repos;
 use super::status::{status_of, summary_of};
 use super::{discover, rel_of, GitLocks};
@@ -367,6 +367,28 @@ fn checkout_commit_detaches_and_delete_tag_removes() {
     .unwrap()
     .find_reference("refs/tags/v1")
     .is_err());
+}
+
+/// A tag with no message is lightweight (points straight at the commit); a message makes it an
+/// annotated tag, which is a first-class object of its own.
+#[test]
+fn create_tag_makes_a_lightweight_or_annotated_ref() {
+  let fixture = fixture("create-tag");
+  let _repo = init(&fixture);
+  let a = write(&fixture, "a.txt", "one\n");
+  stage(&root(&fixture), &[a], &locks()).unwrap();
+  commit(&root(&fixture), "first", None, &locks()).unwrap();
+
+  create_tag(&root(&fixture), "v1", None, None, &locks()).unwrap();
+  create_tag(&root(&fixture), "v2", Some("release"), None, &locks()).unwrap();
+
+  let repo = Repository::open(&root(&fixture)).unwrap();
+  let v1 = repo.find_reference("refs/tags/v1").unwrap();
+  let v2 = repo.find_reference("refs/tags/v2").unwrap();
+  // A lightweight tag points straight at the commit, so peeling it to a tag object fails;
+  // an annotated tag peels to the tag object it was written as.
+  assert!(v1.peel_to_tag().is_err(), "v1 is lightweight");
+  assert!(v2.peel_to_tag().is_ok(), "v2 is annotated");
 }
 
 /// A linked worktree keeps no hooks of its own: they live in the common directory, which is

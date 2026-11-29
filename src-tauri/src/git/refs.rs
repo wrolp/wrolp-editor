@@ -91,6 +91,64 @@ pub(crate) fn checkout_commit(root: &str, oid: &str, locks: &GitLocks) -> Result
     .map_err(|e| fail("checkout", e))
 }
 
+/// Create a tag: lightweight when no message, annotated when one is given. The target is HEAD
+/// unless an oid names an older commit (the history menu tags that commit).
+#[tauri::command(async)]
+pub fn git_create_tag(
+  root: String,
+  name: String,
+  message: Option<String>,
+  oid: Option<String>,
+  locks: State<'_, GitLocks>,
+) -> Result<(), String> {
+  create_tag(&root, &name, message.as_deref(), oid.as_deref(), &locks)
+}
+
+pub(crate) fn create_tag(
+  root: &str,
+  name: &str,
+  message: Option<&str>,
+  oid: Option<&str>,
+  locks: &GitLocks,
+) -> Result<(), String> {
+  let opened = discover(root)?;
+  let _guard = locks.acquire(&opened.workdir)?;
+  let name = name.trim();
+  if name.is_empty() {
+    return Err("git_tag_invalid".into());
+  }
+  let target = match oid {
+    Some(oid) => {
+      let oid = git2::Oid::from_str(oid).map_err(|_| "git_rev_missing".to_string())?;
+      opened
+        .repo
+        .find_object(oid, None)
+        .map_err(|_| "git_rev_missing".to_string())?
+    }
+    None => opened
+      .repo
+      .head()
+      .and_then(|reference| reference.peel_to_commit())
+      .map_err(|e| fail("rev", e))?
+      .into_object(),
+  };
+  match message.map(str::trim).filter(|message| !message.is_empty()) {
+    Some(message) => {
+      let signature = super::signature(&opened.repo, None)?;
+      opened
+        .repo
+        .tag(name, &target, &signature, message, false)
+        .map(|_| ())
+        .map_err(|e| fail("tag", e))
+    }
+    None => opened
+      .repo
+      .tag_lightweight(name, &target, false)
+      .map(|_| ())
+      .map_err(|e| fail("tag", e)),
+  }
+}
+
 /// Delete a local tag. Annotated and lightweight tags are the same `refs/tags/` reference here.
 #[tauri::command(async)]
 pub fn git_delete_tag(root: String, name: String, locks: State<'_, GitLocks>) -> Result<(), String> {

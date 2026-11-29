@@ -202,6 +202,7 @@ pub fn run() {
       git::hooks::git_hooks,
       git::refs::git_reset,
       git::refs::git_checkout_commit,
+      git::refs::git_create_tag,
       git::refs::git_delete_tag,
       git::index::git_commit,
       git::history::git_log,
