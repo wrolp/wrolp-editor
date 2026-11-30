@@ -68,10 +68,9 @@ const FILE_TONE: Record<string, string> = {
 };
 
 /** Columns a drag can resize, with the width each refuses to go below. */
-type ColumnKey = "graph" | "sha" | "changes" | "author" | "date" | "email";
+type ColumnKey = "graph" | "changes" | "author" | "date" | "email";
 const COLUMN_MIN: Record<ColumnKey, number> = {
   graph: 40,
-  sha: 48,
   changes: 56,
   author: 48,
   date: 64,
@@ -79,12 +78,17 @@ const COLUMN_MIN: Record<ColumnKey, number> = {
 };
 const COLUMN_START: Record<ColumnKey, number> = {
   graph: 40,
-  sha: 78,
   changes: 118,
   author: 120,
   date: 132,
   email: 180,
 };
+/**
+ * The short hash is a fixed column: seven characters and the cell's copy target are the whole
+ * content, so it neither takes part in the fit-to-width scaling nor has a drag handle. Letting
+ * it shrink with the window is what cut the hash off on a narrow one.
+ */
+const SHA_WIDTH = 78;
 
 /** What one request reads, and the ceiling the page keeps for itself. */
 const ALL_PAGE = 200;
@@ -126,6 +130,20 @@ function writeStore(next: PageStore): void {
   } catch {
     // Storage can be full or refused; the page works without remembering anything.
   }
+}
+
+/**
+ * The widths a stored entry contributes. Only the draggable columns are read; a hash width
+ * saved by an older build is dropped instead of being carried forward as dead data.
+ */
+function storedWidths(): Partial<Record<ColumnKey, number>> {
+  const widths = readStore().widths ?? {};
+  const out: Partial<Record<ColumnKey, number>> = {};
+  for (const key of Object.keys(COLUMN_START) as ColumnKey[]) {
+    const value = widths[key];
+    if (typeof value === "number") out[key] = value;
+  }
+  return out;
 }
 
 interface Props {
@@ -382,7 +400,7 @@ export default function GitPage({
   /** Widths the reader dragged the columns to; the message column keeps whatever is left. */
   const [widths, setWidths] = useState<Record<ColumnKey, number>>(() => ({
     ...COLUMN_START,
-    ...readStore().widths,
+    ...storedWidths(),
   }));
   const drag = useRef<{ key: ColumnKey; startX: number; startWidth: number } | null>(null);
 
@@ -455,13 +473,15 @@ export default function GitPage({
   /**
    * The widths actually drawn: the stored ones, scaled down to the table's width while the
    * reader has not customized anything. The graph column is left alone — the lanes need their
-   * pixels — so the other fixed columns give way first.
+   * pixels — and the hash column is fixed, so the text columns give way first.
    */
   const tuned = useMemo(() => {
     const graph = Math.max(widths.graph, graphWidth);
-    const keys: ColumnKey[] = ["sha", "changes", "author", "date", "email"];
+    const keys: ColumnKey[] = ["changes", "author", "date", "email"];
     const total = keys.reduce((sum, key) => sum + widths[key], 0);
-    const budget = wrapWidth - graph - MESSAGE_MIN;
+    // The hash column keeps its width, so the space it takes is off the table before the rest
+    // is shared out; without it the message column pays for the fixed column twice.
+    const budget = wrapWidth - graph - SHA_WIDTH - MESSAGE_MIN;
     if (resized || wrapWidth === 0 || budget <= 0 || total <= budget) {
       return { ...widths, graph };
     }
@@ -483,7 +503,7 @@ export default function GitPage({
     setStats({});
     setFiles({});
     setExpanded(saved?.expanded ?? null);
-    setWidths({ ...COLUMN_START, ...readStore().widths });
+    setWidths({ ...COLUMN_START, ...storedWidths() });
     pendingScroll.current = saved?.scrollTop ?? 0;
     restoredScroll.current = false;
     setConfirm(null);
@@ -1007,7 +1027,7 @@ export default function GitPage({
               <table className="git-page-table">
                 <colgroup>
                   <col style={{ width: tuned.graph }} />
-                  <col style={{ width: tuned.sha }} />
+                  <col style={{ width: SHA_WIDTH }} />
                   <col style={{ width: tuned.changes }} />
                   <col />
                   <col style={{ width: tuned.author }} />
@@ -1020,10 +1040,7 @@ export default function GitPage({
                       {t("git.pageColGraph")}
                       <span className="git-page-col-resize" onMouseDown={startResize("graph")} />
                     </th>
-                    <th>
-                      {t("git.pageColSha")}
-                      <span className="git-page-col-resize" onMouseDown={startResize("sha")} />
-                    </th>
+                    <th>{t("git.pageColSha")}</th>
                     <th>
                       {t("git.pageColChanges")}
                       <span className="git-page-col-resize" onMouseDown={startResize("changes")} />
