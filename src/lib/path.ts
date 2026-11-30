@@ -24,30 +24,131 @@ const EXT_LANG: Record<string, string> = {
   css: "css",
   scss: "scss",
   less: "less",
+  // The XML family, with the extensions Monaco's own xml registration names. All of them are
+  // the same tokenizer: a project file, a schema or an SVG is markup, not plain text.
   xml: "xml",
+  xsd: "xml",
+  dtd: "xml",
+  xsl: "xml",
+  xslt: "xml",
   svg: "xml",
+  svgz: "xml",
+  xaml: "xml",
+  plist: "xml",
+  resx: "xml",
+  csproj: "xml",
+  fsproj: "xml",
+  vbproj: "xml",
+  vcxproj: "xml",
+  props: "xml",
+  targets: "xml",
+  nuspec: "xml",
+  opf: "xml",
+  rss: "xml",
+  atom: "xml",
   yaml: "yaml",
   yml: "yaml",
   toml: "ini",
   ini: "ini",
   cfg: "ini",
   conf: "ini",
+  env: "dotenv",
   sh: "shell",
   bash: "shell",
   zsh: "shell",
+  fish: "shell",
+  ksh: "shell",
   bat: "bat",
+  cmd: "bat",
   ps1: "powershell",
+  psm1: "powershell",
+  psd1: "powershell",
   py: "python",
   rs: "rust",
   go: "go",
   java: "java",
+  kt: "kotlin",
+  kts: "kotlin",
   c: "c",
   h: "c",
   cpp: "cpp",
+  cc: "cpp",
+  cxx: "cpp",
+  hpp: "cpp",
   cs: "csharp",
   php: "php",
   sql: "sql",
+  rb: "ruby",
+  rake: "ruby",
+  gemspec: "ruby",
+  swift: "swift",
+  dart: "dart",
+  scala: "scala",
+  sc: "scala",
+  lua: "lua",
+  pl: "perl",
+  pm: "perl",
+  r: "r",
+  jl: "julia",
+  clj: "clojure",
+  cljs: "clojure",
+  cljc: "clojure",
+  edn: "clojure",
+  ex: "elixir",
+  exs: "elixir",
+  fs: "fsharp",
+  fsi: "fsharp",
+  fsx: "fsharp",
+  vb: "vb",
+  tcl: "tcl",
+  scm: "scheme",
+  ss: "scheme",
+  // Monaco's ids for these two are the file suffixes, not the language names.
+  proto: "proto",
+  // Groovy and the Gradle build scripts written in it; `.gradle.kts` is Kotlin (`kts` above).
+  groovy: "groovy",
+  gradle: "groovy",
+  gvy: "groovy",
+  gsh: "groovy",
+  nginx: "nginx",
+  svelte: "html",
+  graphql: "graphql",
+  gql: "graphql",
+  hcl: "hcl",
+  tf: "hcl",
+  tfvars: "hcl",
+  sol: "sol",
+  wgsl: "wgsl",
+  pug: "pug",
+  jade: "pug",
+  twig: "twig",
+  liquid: "liquid",
+  mdx: "mdx",
+  rst: "restructuredtext",
+  properties: "ini",
   log: "plaintext",
+};
+
+/**
+ * Files whose whole name is what identifies them. A dotfile has no extension to read —
+ * `.gitignore` starts with a dot, it does not end with one — so it is looked up by name here
+ * before `EXT_LANG` gets a chance to call it plaintext.
+ */
+const NAME_LANG: Record<string, string> = {
+  ".gitignore": "ignore",
+  ".dockerignore": "ignore",
+  ".npmignore": "ignore",
+  ".eslintignore": "ignore",
+  ".prettierignore": "ignore",
+  ".stylelintignore": "ignore",
+  ".vscodeignore": "ignore",
+  ".ignore": "ignore",
+  // EditorConfig is INI: `[section]` headers, `key = value` entries, `#` and `;` comments.
+  ".editorconfig": "ini",
+  dockerfile: "dockerfile",
+  containerfile: "dockerfile",
+  // `conf` is INI by extension; the one file whose name says it is not is nginx's.
+  "nginx.conf": "nginx",
 };
 
 export function basename(path: string): string {
@@ -116,9 +217,45 @@ function shebangLang(content: string): string | null {
  * other evidence the file offers.
  */
 export function langOf(path: string, content?: string): string {
+  const name = basename(path).toLowerCase();
+  // `.env`, `.env.local`, `.env.production.local`: the part after the dot names an environment,
+  // not a file type, so the whole name decides before the extension table is consulted.
+  if (name === ".env" || name.startsWith(".env.")) return "dotenv";
+  // `Dockerfile.dev` and `Dockerfile.prod` are the same file type with an environment suffix.
+  if (name === "dockerfile" || name.startsWith("dockerfile.")) return "dockerfile";
+  const named = NAME_LANG[name];
+  if (named) return named;
   const ext = extOf(path);
   if (ext) return EXT_LANG[ext] ?? "plaintext";
-  return (content === undefined ? null : shebangLang(content)) ?? "plaintext";
+  if (content === undefined) return "plaintext";
+  return shebangLang(content) ?? declaredMarkup(content) ?? sniffDotenv(content) ?? "plaintext";
+}
+
+/** A dotenv assignment: an optional `export`, a name, then `=`. */
+const DOTENV_LINE = /^\s*(?:export\s+)?[A-Za-z_][A-Za-z0-9_.]*\s*=/;
+
+/**
+ * Whether a file with no extension to go on reads as a dotenv file. Every meaningful line has
+ * to be an assignment or a comment: one `KEY=value` in prose is not enough to call it one.
+ */
+function sniffDotenv(content: string): string | null {
+  const lines = content
+    .split(/\r?\n/)
+    .filter((line) => line.trim() !== "" && !/^\s*#/.test(line));
+  if (lines.length === 0) return null;
+  return lines.every((line) => DOTENV_LINE.test(line)) ? "dotenv" : null;
+}
+
+/**
+ * Markup a file with no extension declares on its own first line: an XML declaration or an SVG
+ * root. These are the patterns Monaco's xml registration tests a first line against, applied
+ * here because the editor is told a language rather than left to sniff the model.
+ */
+function declaredMarkup(content: string): string | null {
+  const first = content.slice(0, 512).replace(/^\uFEFF/, "").trimStart();
+  return /^<\?xml\b/i.test(first) || /^<svg\b/i.test(first) || /^<!doctype\s+svg\b/i.test(first)
+    ? "xml"
+    : null;
 }
 
 /** New, never-saved files have no real path; they are marked with this prefix. */
