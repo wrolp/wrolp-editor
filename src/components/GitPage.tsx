@@ -138,6 +138,8 @@ interface Props {
   /** Open one changed file's diff against the commit. */
   onOpenCommitFile: (entry: GitLogEntry, file: GitCommitFile) => void;
   onOpenLocalSettings: (root: string) => void;
+  /** Open the script behind a hook name, the same way a file row opens it. */
+  onOpenFile: (path: string) => void;
   /** Fall back to the Source Control sidebar, which is where the everyday actions live. */
   onOpenSourcePanel: () => void;
   /** Something worth reading happened without being a failure (a hash copied). */
@@ -167,6 +169,7 @@ export default function GitPage({
   onOpenCommit,
   onOpenCommitFile,
   onOpenLocalSettings,
+  onOpenFile,
   onOpenSourcePanel,
   onNotice,
   onError,
@@ -858,17 +861,21 @@ export default function GitPage({
                 {hooks.names.map((name) => {
                   const wired = HOOKS_WE_RUN.has(name);
                   return (
-                    <div
+                    <button
                       key={name}
+                      type="button"
                       className={`git-page-hook${wired ? "" : " idle"}`}
-                      title={
+                      title={`${
                         wired
                           ? t("git.pageHookWired", { name })
                           : t("git.pageHookIdle", { name })
-                      }
+                      }\n${t("git.pageHookOpen")}`}
+                      onClick={() => {
+                        if (hooks.dir) onOpenFile(`${hooks.dir}/${name}`);
+                      }}
                     >
                       {name}
-                    </div>
+                    </button>
                   );
                 })}
               </div>

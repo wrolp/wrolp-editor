@@ -1885,11 +1885,23 @@ export default function GitPanel({
               </button>
             </div>
             {hooks?.enabled && (
-              <div
-                className="git-hooks"
-                title={`${hooks.dir ?? ""}\n${hooks.names.join(", ")}`}
-              >
-                {t("git.hooksActive", { names: hooks.names.join(", ") })}
+              <div className="git-hooks">
+                <span className="git-hooks-label">{t("git.hooksActive")}</span>
+                {hooks.names.map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    className="git-hook"
+                    // The script is the user's own file: opening it is a read, the same as any
+                    // other text, and the editor shows the shebang line as written.
+                    title={`${t("git.hookOpen")}\n${hooks.dir ? `${hooks.dir}/${name}` : name}`}
+                    onClick={() => {
+                      if (hooks.dir) onOpenFile(`${hooks.dir}/${name}`)
+                    }}
+                  >
+                    {name}
+                  </button>
+                ))}
               </div>
             )}
           </div>

@@ -4491,6 +4491,7 @@ const defaultModeFor = useCallback(
                   void openGitCommitDiff(entry, file, selectedRepo)
                 }
                 onOpenLocalSettings={setLocalSettingsRoot}
+                onOpenFile={(path) => void tabs.openPath(path)}
                 onNotice={toast}
                 onError={(message) => toast(message, "error")}
                 onOpenSourcePanel={() => {
