@@ -823,11 +823,15 @@ export default function GitPage({
           <span className="git-page-state">{git.status.repo.state}</span>
         )}
         <span className="git-page-spacer" />
+        {/* Each network operation moves a remote-tracking ref, and those refs are labels on the
+            rows. The controller refreshes its own log, but this page pages its own history, so
+            the read has to be asked for here — otherwise a fetch or push leaves the list as it
+            was, which reads as "the push did not happen". */}
         <button
           type="button"
           className="git-page-action"
           disabled={!repoRoot || !!git.busy}
-          onClick={() => void git.fetchRemote(null)}
+          onClick={() => void git.fetchRemote(null).then(() => void loadRows())}
         >
           {t("git.fetch")}
         </button>
@@ -835,7 +839,7 @@ export default function GitPage({
           type="button"
           className="git-page-action"
           disabled={!repoRoot || !!git.busy}
-          onClick={() => void git.pullRemote(null)}
+          onClick={() => void git.pullRemote(null).then(() => void loadRows())}
         >
           {t("git.pull")}
         </button>
@@ -843,7 +847,7 @@ export default function GitPage({
           type="button"
           className="git-page-action"
           disabled={!repoRoot || !!git.busy}
-          onClick={() => void git.pushRemote(null)}
+          onClick={() => void git.pushRemote(null).then(() => void loadRows())}
         >
           {t("git.push")}
         </button>
