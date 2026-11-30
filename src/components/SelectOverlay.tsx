@@ -60,6 +60,12 @@ export function SelectOverlay() {
   openRef.current = open;
   const activeRef = useRef(0);
   activeRef.current = active;
+  /**
+   * Whether the last `active` change came from the keyboard. Hover also moves `active`, but
+   * hover happens while the list is being scrolled — bringing the row into view then would
+   * drag the scrollbar back to the highlight, away from the pointer.
+   */
+  const keyboardNav = useRef(false);
 
   const close = useCallback(() => setOpen(null), []);
 
@@ -67,6 +73,8 @@ export function SelectOverlay() {
     const items = readItems(select);
     if (items.length === 0) return;
     setOpen({ select, items, rect: select.getBoundingClientRect() });
+    // A new list starts clean; the flag belongs to the previous one's keyboard walk.
+    keyboardNav.current = false;
     const selected = items.findIndex((i) => i.value === select.value && !i.disabled);
     setActive(selected >= 0 ? selected : items.findIndex((i) => !i.disabled));
     select.focus();
@@ -189,6 +197,7 @@ export function SelectOverlay() {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
         e.stopPropagation();
+        keyboardNav.current = true;
         const step = e.key === "ArrowDown" ? 1 : -1;
         setActive((cur) => {
           let next = cur;
@@ -211,18 +220,41 @@ export function SelectOverlay() {
 
   // Position after measuring, so a menu near the bottom flips above the select and never runs
   // off the viewport.
+  //
+  // The cap is cleared before the measurement: the list's own height is what decides the side,
+  // and measuring an already-capped list makes the first render choose "above" from a height
+  // that the cap is about to shrink — the menu then jumps below on the next render.
   useLayoutEffect(() => {
     const el = menuRef.current;
     if (!open || !el) return;
-    const h = el.getBoundingClientRect().height;
     const r = open.rect;
-    const below = r.bottom + 4 + h <= window.innerHeight - 8;
+    el.style.maxHeight = "none";
+    const natural = el.getBoundingClientRect().height;
+    const spaceBelow = Math.max(0, window.innerHeight - 8 - (r.bottom + 4));
+    const spaceAbove = Math.max(0, r.top - 4 - 8);
+    // Below is the default; the list flips only when it does not fit there and has more room
+    // above. Either way the height is capped to the room on the chosen side, which is also
+    // what turns a long list into a scroller instead of a menu running off the viewport.
+    const below = natural <= spaceBelow || spaceBelow >= spaceAbove;
+    const height = Math.min(natural, below ? spaceBelow : spaceAbove);
     el.style.left = `${r.left}px`;
-    el.style.top = `${below ? r.bottom + 4 : Math.max(8, r.top - h - 4)}px`;
+    el.style.top = `${below ? r.bottom + 4 : Math.max(8, r.top - 4 - height)}px`;
     el.style.minWidth = `${r.width}px`;
-    el.style.maxHeight = `${below ? window.innerHeight - r.bottom - 12 : r.top - 12}px`;
+    el.style.maxHeight = `${height}px`;
+    // Only on open: `active` also changes on hover, and re-scrolling there would drag a list
+    // the user is scrolling back to the highlight.
     const selected = el.querySelector(".select-option.selected");
     selected?.scrollIntoView({ block: "nearest" });
+  }, [open]);
+
+  // Arrow keys walk the list, so the row they land on is brought into view. This is the one
+  // path that may scroll: a hover moves `active` while the list is already being scrolled.
+  useLayoutEffect(() => {
+    if (!open || !keyboardNav.current) return;
+    keyboardNav.current = false;
+    menuRef.current
+      ?.querySelector(".select-option.active")
+      ?.scrollIntoView({ block: "nearest" });
   }, [open, active]);
 
   if (!open) return null;
