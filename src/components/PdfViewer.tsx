@@ -956,6 +956,14 @@ export default function PdfViewer({
         });
         task = pdfjs.getDocument({
           range,
+          // A Chinese document often names a CMap (`UniGB-UCS2-H`) and a system font such as
+          // SimSun instead of embedding one. Without the CMap pdf.js cannot translate the font
+          // at all: the page still draws its rules, but every word on it is left blank. The
+          // standard fonts and the wasm decoders are the same story for other documents.
+          cMapUrl: `${import.meta.env.BASE_URL}pdfjs-assets/cmaps/`,
+          cMapPacked: true,
+          standardFontDataUrl: `${import.meta.env.BASE_URL}pdfjs-assets/standard_fonts/`,
+          wasmUrl: `${import.meta.env.BASE_URL}pdfjs-assets/wasm/`,
           // Only the ranges a page needs: with auto-fetch on, pdf.js walks the rest of the
           // document in the background after the first chunk, which is the read this avoids.
           disableAutoFetch: true,
