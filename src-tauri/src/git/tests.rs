@@ -7,7 +7,7 @@
 use super::auth::{ssh_keys_in, AuthStore};
 use super::branch::{branches_of, create_branch, delete_branch, switch_branch};
 use super::diff::{diff_of, promisor_remote};
-use super::history::{commit_files, head_commit, log_page};
+use super::history::{commit_files, head_commit, log_page, log_page_filtered};
 use super::hooks::list as hooks_list;
 use super::index::{amend_commit, commit, discard, stage, unstage};
 use super::local::{
@@ -662,6 +662,95 @@ fn every_ref_can_be_walked_and_its_tip_is_labelled() {
     .iter()
     .any(|label| label.name == base && label.kind == "local"));
   assert!(side.refs.iter().all(|label| label.kind != "head"));
+}
+
+/// The management page's filtered walk: scope chooses the starting points, text matches the
+/// message, the author or a hash prefix, and `skip` counts matches rather than raw commits.
+#[test]
+fn a_filtered_page_honours_scope_text_and_pages() {
+  let fixture = fixture("log-page-filter");
+  let repo = init(&fixture);
+  write(&fixture, "a.txt", "one\n");
+  commit_all(&repo, "first work");
+  let first = repo.head().unwrap().peel_to_commit().unwrap();
+  let tree = first.tree().unwrap();
+  let signature = repo.signature().unwrap();
+  repo
+    .commit(
+      Some("refs/heads/side"),
+      &signature,
+      &signature,
+      "side work",
+      &tree,
+      &[&first],
+    )
+    .unwrap();
+  let main = repo
+    .commit(
+      Some("HEAD"),
+      &signature,
+      &signature,
+      "main work",
+      &tree,
+      &[&first],
+    )
+    .unwrap();
+  let root = root(&fixture);
+
+  // Every ref: three commits, all of them read, and the walk knows it reached the end.
+  let all = log_page_filtered(&root, None, None, Some("all"), None).unwrap();
+  assert_eq!(all.entries.len(), 3);
+  assert_eq!(all.scanned, 3);
+  assert!(all.reached_end);
+  assert!(!all.scan_capped);
+
+  // HEAD alone: the other branch's tip is not in the list.
+  let head = log_page_filtered(&root, None, None, Some("head"), None).unwrap();
+  let summaries: Vec<&str> = head
+    .entries
+    .iter()
+    .map(|entry| entry.summary.as_str())
+    .collect();
+  assert_eq!(summaries, vec!["main work", "first work"]);
+
+  // A named branch is its own history, including the shared ancestor.
+  let side = log_page_filtered(&root, None, None, Some("ref:side"), None).unwrap();
+  let summaries: Vec<&str> = side
+    .entries
+    .iter()
+    .map(|entry| entry.summary.as_str())
+    .collect();
+  assert_eq!(summaries, vec!["side work", "first work"]);
+
+  // Text is case-insensitive and searches the whole message.
+  let text = log_page_filtered(&root, None, None, Some("all"), Some("MAIN")).unwrap();
+  assert_eq!(text.entries.len(), 1);
+  assert_eq!(text.entries[0].summary, "main work");
+  assert_eq!(text.scanned, 3);
+
+  // The author's email is part of the quick search.
+  let mail = log_page_filtered(&root, None, None, Some("all"), Some("example.com")).unwrap();
+  assert_eq!(mail.entries.len(), 3);
+
+  // A hash prefix finds exactly the commit it names.
+  let prefix = &main.to_string()[..8];
+  let by_hash = log_page_filtered(&root, None, None, Some("all"), Some(prefix)).unwrap();
+  assert_eq!(by_hash.entries.len(), 1);
+  assert_eq!(by_hash.entries[0].oid, main.to_string());
+
+  // Pages: `skip` counts matches, and the commit after a full page is what proves more exist.
+  let page1 = log_page_filtered(&root, Some(2), None, Some("all"), None).unwrap();
+  assert_eq!(page1.entries.len(), 2);
+  assert!(!page1.reached_end);
+  let page2 = log_page_filtered(&root, Some(2), Some(2), Some("all"), None).unwrap();
+  assert_eq!(page2.entries.len(), 1);
+  assert!(page2.reached_end);
+
+  // A scope that names nothing is an error the page can report, not an empty history.
+  match log_page_filtered(&root, None, None, Some("ref:missing"), None) {
+    Err(code) => assert_eq!(code, "git_rev_missing"),
+    Ok(_) => panic!("an unknown ref must not read as an empty history"),
+  }
 }
 
 #[test]

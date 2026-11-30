@@ -668,6 +668,17 @@ export interface GitLogEntry {
   refs: GitRefLabel[];
 }
 
+/** One filtered page of history, with how much of the walk it cost. */
+export interface GitLogPage {
+  entries: GitLogEntry[];
+  /** Commits the walk looked at, including those the text filter rejected. */
+  scanned: number;
+  /** The walk reached the end of the reachable history. */
+  reachedEnd: boolean;
+  /** The scan ceiling stopped the walk before the end could be known. */
+  scanCapped: boolean;
+}
+
 /** Whether a repository has git hooks, and which ones. */
 export interface GitHooksInfo {
   enabled: boolean;
@@ -1558,6 +1569,24 @@ export const api = {
       limit: limit ?? null,
       skip: skip ?? null,
       all,
+    }),
+  /**
+   * One page of history for the management page. `scope` is `all`, `head` or `ref:<name>`;
+   * `text` matches the message, the author's name or email, or the start of the hash.
+   */
+  gitLogPage: (
+    root: string,
+    limit?: number,
+    skip?: number,
+    scope?: string | null,
+    text?: string | null
+  ) =>
+    invoke<GitLogPage>("git_log_page", {
+      root,
+      limit: limit ?? null,
+      skip: skip ?? null,
+      scope: scope ?? null,
+      text: text ?? null,
     }),
   gitCommitFiles: (root: string, rev: string) =>
     invoke<GitCommitFile[]>("git_commit_files", { root, rev }),

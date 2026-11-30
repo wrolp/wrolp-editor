@@ -4492,6 +4492,7 @@ const defaultModeFor = useCallback(
                 }
                 onOpenLocalSettings={setLocalSettingsRoot}
                 onNotice={toast}
+                onError={(message) => toast(message, "error")}
                 onOpenSourcePanel={() => {
                   setSidebarView("git");
                   setSidebarVisible(true);

@@ -10345,6 +10345,47 @@ body.col-resizing * {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Scope and quick search: the two questions a reader asks of a long history, on one row. */
+.git-page-filters {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.git-page-scope,
+.git-page-search {
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text-dim);
+  font-size: 12px;
+}
+.git-page-scope {
+  flex: 0 0 auto;
+}
+.git-page-search {
+  flex: 1 1 auto;
+  min-width: 120px;
+}
+.git-page-filter-clear {
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text-dim);
+  font-size: 12px;
+  cursor: pointer;
+}
+.git-page-filter-clear:hover {
+  background: var(--surface-hover);
+  color: var(--text-strong);
+}
+.git-page-filters .git-page-note {
+  padding: 0;
+}
 /* The history pager: page size, "load more" and "load all" on one line under the table. */
 .git-page-pager {
   display: flex;

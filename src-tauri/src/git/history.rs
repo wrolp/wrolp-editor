@@ -65,6 +65,170 @@ pub async fn git_log(
   .await
 }
 
+/// One filtered page for the management page.
+///
+/// The sidebar keeps `git_log`: it shows everything, never filters, and knows nothing about a
+/// scope. This shape is for the page that does — besides the rows, it has to say how much of the
+/// history was read and whether anything is left, or a filtered list cannot decide between "the
+/// walk ended" and "the ceiling stopped it".
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct LogPage {
+  pub entries: Vec<LogEntry>,
+  /// Commits the walk looked at, including every one the text filter rejected.
+  pub scanned: u32,
+  /// True when the walk reached the end of the reachable history instead of a page boundary.
+  pub reached_end: bool,
+  /// True when the scan ceiling stopped the walk before the end could be known.
+  pub scan_capped: bool,
+}
+
+/// How many commits one filtered request may read. A path filter costs a tree diff per commit,
+/// so a rare match in a long history must stop with an honest "narrow the filter" instead of
+/// walking a hundred thousand commits on a keystroke.
+pub(crate) const MAX_SCAN: u32 = 20_000;
+
+/// A page of history narrowed by scope and text.
+///
+/// `scope` is `all`, `head`, or `ref:<name>`; `text` matches the message, the author's name or
+/// email, or the start of the commit hash. Filtering happens inside the walk, so `skip` counts
+/// matches rather than raw commits: the page that asks for the next batch must not count the
+/// rows the filter rejected.
+#[tauri::command]
+pub async fn git_log_page(
+  root: String,
+  limit: Option<u32>,
+  skip: Option<u32>,
+  scope: Option<String>,
+  text: Option<String>,
+) -> Result<LogPage, String> {
+  super::blocking("log", move || {
+    log_page_filtered(&root, limit, skip, scope.as_deref(), text.as_deref())
+  })
+  .await
+}
+
+pub(crate) fn log_page_filtered(
+  root: &str,
+  limit: Option<u32>,
+  skip: Option<u32>,
+  scope: Option<&str>,
+  text: Option<&str>,
+) -> Result<LogPage, String> {
+  let opened = discover(root)?;
+  let limit = limit.unwrap_or(50).clamp(1, 200) as usize;
+  let skip = skip.unwrap_or(0) as usize;
+  let needle = text.unwrap_or_default().trim().to_lowercase();
+  let scope = scope.map(str::trim).filter(|value| !value.is_empty()).unwrap_or("all");
+
+  let mut walk = opened.repo.revwalk().map_err(|e| fail("log", e))?;
+  if !push_scope(&opened.repo, &mut walk, scope)? {
+    // An unborn HEAD with nothing else to walk: an empty page, not an error.
+    return Ok(LogPage {
+      entries: Vec::new(),
+      scanned: 0,
+      reached_end: true,
+      scan_capped: false,
+    });
+  }
+  // The graph leans on this order: a row only ever draws edges to rows below it. A filtered
+  // list keeps the same walk, so the order is still the one `git log` would print.
+  walk
+    .set_sorting(Sort::TOPOLOGICAL | Sort::TIME)
+    .map_err(|e| fail("log", e))?;
+
+  let labels = ref_labels(&opened.repo);
+  let mut entries = Vec::new();
+  let mut matched = 0usize;
+  let mut scanned = 0u32;
+  let mut reached_end = true;
+  let mut scan_capped = false;
+
+  for oid in walk {
+    if scanned >= MAX_SCAN {
+      reached_end = false;
+      scan_capped = true;
+      break;
+    }
+    let Ok(oid) = oid else { continue };
+    scanned += 1;
+    let Ok(commit) = opened.repo.find_commit(oid) else { continue };
+    if !matches_text(&commit, &needle) {
+      continue;
+    }
+    if matched < skip {
+      matched += 1;
+      continue;
+    }
+    // One match beyond the page is all it takes to know another page exists; reading it is
+    // wasted work, and the row itself is not shown.
+    if entries.len() >= limit {
+      reached_end = false;
+      break;
+    }
+    entries.push(entry(&commit, labels.get(&oid).cloned().unwrap_or_default()));
+    matched += 1;
+  }
+
+  Ok(LogPage {
+    entries,
+    scanned,
+    reached_end,
+    scan_capped,
+  })
+}
+
+/// Push the walk's starting points for a scope. `ref:<name>` accepts a local branch, a
+/// remote-tracking branch, a tag or any revision git itself would resolve; the first match wins.
+fn push_scope(repo: &Repository, walk: &mut Revwalk<'_>, scope: &str) -> Result<bool, String> {
+  if scope == "head" {
+    return Ok(walk.push_head().is_ok());
+  }
+  let Some(name) = scope.strip_prefix("ref:") else {
+    return Ok(push_points(repo, walk, true));
+  };
+  let name = name.trim();
+  if name.is_empty() {
+    return Err("git_rev_missing".into());
+  }
+  let commit = ["refs/heads/", "refs/remotes/", "refs/tags/"]
+    .iter()
+    .find_map(|prefix| {
+      repo.find_reference(&format!("{prefix}{name}"))
+        .ok()
+        .and_then(|reference| reference.peel_to_commit().ok())
+    })
+    .or_else(|| {
+      repo.revparse_single(name)
+        .ok()
+        .and_then(|object| object.peel_to_commit().ok())
+    })
+    .ok_or_else(|| "git_rev_missing".to_string())?;
+  walk.push(commit.id()).map_err(|e| fail("log", e))?;
+  Ok(true)
+}
+
+/// Whether one commit passes the quick search. An empty needle passes everything.
+fn matches_text(commit: &Commit<'_>, needle: &str) -> bool {
+  if needle.is_empty() {
+    return true;
+  }
+  let author = commit.author();
+  let fields = [author.name(), author.email(), commit.message()];
+  if fields
+    .iter()
+    .flatten()
+    .any(|value| value.to_lowercase().contains(needle))
+  {
+    return true;
+  }
+  // A hash is matched from its start: a short string that appears inside another commit's hash
+  // is not that commit. Four characters is the shortest prefix worth calling a search.
+  needle.len() >= 4
+    && needle.chars().all(|c| c.is_ascii_hexdigit())
+    && commit.id().to_string().starts_with(needle)
+}
+
 /// One page of the log.
 ///
 /// `all` decides what the walk starts from: HEAD alone, or every branch, tag and remote-tracking

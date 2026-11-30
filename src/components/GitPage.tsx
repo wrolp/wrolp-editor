@@ -1,5 +1,6 @@
 import {
   Fragment,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -13,6 +14,7 @@ import { formatWhen, t } from "../lib/i18n";
 import {
   api,
   copyText,
+  errorMessage,
   type CommitStats,
   type GitCommitFile,
   type GitHooksInfo,
@@ -84,6 +86,10 @@ const COLUMN_START: Record<ColumnKey, number> = {
   email: 180,
 };
 
+/** What one request reads, and the ceiling the page keeps for itself. */
+const ALL_PAGE = 200;
+const ROW_LIMIT = 5000;
+
 /**
  * Where the page remembers itself: column widths, the open commit and the table's scroll
  * position, per repository. It is chrome state, not a preference of the document — losing it
@@ -136,6 +142,11 @@ interface Props {
   onOpenSourcePanel: () => void;
   /** Something worth reading happened without being a failure (a hash copied). */
   onNotice: (message: string) => void;
+  /**
+   * A read this page owns failed. The history is paged here rather than through the controller,
+   * so the controller's toast never sees these errors.
+   */
+  onError: (message: string) => void;
 }
 
 /**
@@ -158,6 +169,7 @@ export default function GitPage({
   onOpenLocalSettings,
   onOpenSourcePanel,
   onNotice,
+  onError,
 }: Props) {
   const head = git.status?.repo.head ?? null;
   const branch = head
@@ -169,16 +181,130 @@ export default function GitPage({
     : "";
 
   /**
+   * The history shown here, separate from the controller's list.
+   *
+   * The sidebar shares `useGit`, and its log is the whole history with no query. Filtering in
+   * the controller would narrow the sidebar too, and the two are on screen at the same time.
+   * So the page owns its paging: same repository, same 5 s status poll, its own rows.
+   */
+  const [rows, setRows] = useState<GitLogEntry[]>([]);
+  const rowsRef = useRef<GitLogEntry[]>([]);
+  rowsRef.current = rows;
+  const [rowsLoading, setRowsLoading] = useState(false);
+  const [rowsHasMore, setRowsHasMore] = useState(false);
+  const [rowsCapped, setRowsCapped] = useState(false);
+  const [scanCapped, setScanCapped] = useState(false);
+  const [pageSize, setPageSize] = useState(100);
+  /** `all`, `head` or `ref:<name>`. */
+  const [scope, setScope] = useState("all");
+  const [search, setSearch] = useState("");
+  /** What the box holds; `search` follows it after a pause so a keystroke is not a request. */
+  const [searchInput, setSearchInput] = useState("");
+  const rowSeq = useRef(0);
+  /** The HEAD the rows were read against; `undefined` until a status has arrived. */
+  const seenHead = useRef<string | null | undefined>(undefined);
+
+  /**
    * One pass over the whole list, not per row: the lanes are a property of the order the
    * commits arrived in, and recomputing them per row would open a branch per row instead of
    * continuing the line the previous row left waiting.
    */
-  const layout = useMemo(() => buildGraph(git.log), [git.log]);
+  const filtered = search !== "";
+  const layout = useMemo(() => buildGraph(rows), [rows]);
   /** Enough for the widest row, so the column does not resize as merges come into view. */
   const graphWidth = useMemo(
-    () => Math.max(40, ...layout.rows.map((row) => row.lanes * 10)),
-    [layout]
+    () => (filtered ? 40 : Math.max(40, ...layout.rows.map((row) => row.lanes * 10))),
+    [layout, filtered]
   );
+
+  /**
+   * Read one page. `more` continues from the rows already shown; the backend counts `skip` in
+   * matches, so a filtered list pages through what it kept rather than what it walked.
+   */
+  const loadRows = useCallback(
+    async (more = false) => {
+      if (!repoRoot) {
+        setRows([]);
+        setRowsHasMore(false);
+        setRowsCapped(false);
+        setScanCapped(false);
+        return;
+      }
+      const mine = ++rowSeq.current;
+      setRowsLoading(true);
+      try {
+        const page = await api.gitLogPage(
+          repoRoot,
+          pageSize,
+          more ? rowsRef.current.length : 0,
+          scope,
+          search || null
+        );
+        // A slow answer from an older query must not replace the rows of a newer one.
+        if (mine !== rowSeq.current) return;
+        const next = more ? [...rowsRef.current, ...page.entries] : page.entries;
+        setRows(next);
+        setRowsHasMore(!page.reachedEnd && next.length < ROW_LIMIT);
+        setRowsCapped(next.length >= ROW_LIMIT);
+        setScanCapped(page.scanCapped);
+      } catch (e) {
+        if (mine === rowSeq.current) onError(errorMessage(e));
+      } finally {
+        if (mine === rowSeq.current) setRowsLoading(false);
+      }
+    },
+    [repoRoot, pageSize, scope, search, onError]
+  );
+
+  /** Walk the rest of the filtered history in one go, collecting pages before painting once. */
+  const loadAllRows = useCallback(async () => {
+    if (!repoRoot) return;
+    const mine = ++rowSeq.current;
+    setRowsLoading(true);
+    try {
+      let collected: GitLogEntry[] = [];
+      let done = false;
+      let capped = false;
+      while (collected.length < ROW_LIMIT) {
+        const page = await api.gitLogPage(
+          repoRoot,
+          ALL_PAGE,
+          collected.length,
+          scope,
+          search || null
+        );
+        if (mine !== rowSeq.current) return;
+        collected = [...collected, ...page.entries];
+        capped = capped || page.scanCapped;
+        if (page.reachedEnd) {
+          done = true;
+          break;
+        }
+        // A page that added nothing cannot be asked past: there is nowhere left to walk.
+        if (page.entries.length === 0) break;
+      }
+      setRows(collected);
+      setRowsHasMore(!done && collected.length < ROW_LIMIT && !capped);
+      setRowsCapped(collected.length >= ROW_LIMIT);
+      setScanCapped(capped);
+    } catch (e) {
+      if (mine === rowSeq.current) onError(errorMessage(e));
+    } finally {
+      if (mine === rowSeq.current) setRowsLoading(false);
+    }
+  }, [repoRoot, scope, search, onError]);
+
+  // The box follows the typing; the request follows the box. 300 ms is long enough to finish a
+  // word and short enough that the list feels tied to the field.
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSearch(searchInput.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [searchInput]);
+
+  // A different repository, scope, query or page size starts again from the newest commit.
+  useEffect(() => {
+    void loadRows();
+  }, [loadRows]);
 
   /**
    * How many files each shown commit touched, keyed by oid.
@@ -191,19 +317,19 @@ export default function GitPage({
   const [stats, setStats] = useState<Record<string, CommitStats>>({});
 
   useEffect(() => {
-    if (!repoRoot || git.log.length === 0) return;
-    const missing = git.log
+    if (!repoRoot || rows.length === 0) return;
+    const missing = rows
       .map((entry) => entry.oid)
       .filter((oid) => stats[oid] === undefined);
     if (missing.length === 0) return;
     let cancelled = false;
     void api
       .gitCommitStats(repoRoot, missing.slice(0, 200))
-      .then((rows) => {
+      .then((list) => {
         if (cancelled) return;
         setStats((previous) => {
           const next = { ...previous };
-          for (const row of rows) next[row.oid] = row;
+          for (const row of list) next[row.oid] = row;
           return next;
         });
       })
@@ -213,7 +339,7 @@ export default function GitPage({
     return () => {
       cancelled = true;
     };
-  }, [repoRoot, git.log, stats]);
+  }, [repoRoot, rows, stats]);
 
   /**
    * The commit whose file list is open, and the lists read so far. One at a time: the table is
@@ -334,7 +460,31 @@ export default function GitPage({
     pendingScroll.current = saved?.scrollTop ?? 0;
     restoredScroll.current = false;
     setConfirm(null);
+    setRows([]);
+    setRowsHasMore(false);
+    setRowsCapped(false);
+    setScanCapped(false);
+    // A branch-scoped filter belongs to the repository that had that branch. Returning to the
+    // defaults only when they are not already there keeps the repo switch from asking twice.
+    setScope((current) => (current === "all" ? current : "all"));
+    setSearch((current) => (current === "" ? current : ""));
+    setSearchInput((current) => (current === "" ? current : ""));
+    seenHead.current = undefined;
   }, [repoRoot]);
+
+  // A commit, a checkout or a reset moves HEAD; the rows were read against the old one. This is
+  // the same trigger the sidebar uses, so the two lists never disagree about what is newest.
+  const headOid = head?.oid ?? null;
+  useEffect(() => {
+    if (!git.status) return;
+    if (seenHead.current === undefined) {
+      seenHead.current = headOid;
+      return;
+    }
+    if (seenHead.current === headOid) return;
+    seenHead.current = headOid;
+    void loadRows();
+  }, [git.status, headOid, loadRows]);
 
   useEffect(() => {
     if (!repoRoot || !expanded || files[expanded] !== undefined) return;
@@ -391,15 +541,15 @@ export default function GitPage({
     }, 200);
   };
 
-  // The log arrives after the first paint, so the remembered position can only be applied once
+  // The rows arrive after the first paint, so the remembered position can only be applied once
   // there is something to scroll.
   useEffect(() => {
-    if (restoredScroll.current || git.log.length === 0) return;
+    if (restoredScroll.current || rows.length === 0) return;
     const element = tableRef.current;
     if (!element) return;
     element.scrollTop = pendingScroll.current;
     restoredScroll.current = true;
-  }, [git.log.length, repoRoot]);
+  }, [rows.length, repoRoot]);
 
   useEffect(() => {
     const move = (event: MouseEvent) => {
@@ -479,8 +629,11 @@ export default function GitPage({
     setBranchBusy(name);
     try {
       const result = await git.deleteBranch(name, force);
-      if (result.ok) setConfirm(null);
-      else if (result.unmerged && !force) setConfirm({ kind: "branch", name, unmerged: true });
+      if (result.ok) {
+        setConfirm(null);
+        // The branch's chip may be on a row that is still on screen.
+        void loadRows();
+      } else if (result.unmerged && !force) setConfirm({ kind: "branch", name, unmerged: true });
       else setConfirm(null);
     } finally {
       setBranchBusy(null);
@@ -572,10 +725,13 @@ export default function GitPage({
     if (action.kind === "branch") void removeBranch(action.name, action.unmerged);
     else if (action.kind === "tag") {
       setConfirm(null);
-      void git.deleteTag(action.name);
+      // The tag name is one of the chips on a row; the branch list has no tag column.
+      void git.deleteTag(action.name).then(() => void loadRows());
     } else {
       setConfirm(null);
-      void git.resetTo(action.oid, action.mode);
+      // A reset moves HEAD, which reloads on its own; the explicit call also covers the case
+      // where the target is the commit HEAD already points at.
+      void git.resetTo(action.oid, action.mode).then(() => void loadRows());
     }
   };
 
@@ -600,6 +756,8 @@ export default function GitPage({
     setCreate(null);
     if (create.kind === "branch") await git.createBranch(name, createCheckout);
     else await git.createTag(name, createMessage.trim() || null, from);
+    // A new ref is a chip on a row; the rows the page holds predate it.
+    void loadRows();
   };
 
   return (
@@ -645,8 +803,11 @@ export default function GitPage({
         <button
           type="button"
           className="git-page-action"
-          disabled={!repoRoot}
-          onClick={() => void git.refresh()}
+          disabled={!repoRoot || rowsLoading}
+          onClick={() => {
+            void git.refresh();
+            void loadRows();
+          }}
         >
           {t("git.refresh")}
         </button>
@@ -674,7 +835,7 @@ export default function GitPage({
               onClick={() => setView("history")}
             >
               {t("git.pageHistory")}
-              <span className="git-page-count">{git.log.length}</span>
+              <span className="git-page-count">{rows.length}</span>
             </button>
             <button
               type="button"
@@ -741,6 +902,72 @@ export default function GitPage({
             >
               {t("git.pageHistory")}
             </div>
+            {/* Scope and quick search are one row above the table: the two questions a reader
+                asks of a long history, asked where the answer appears. */}
+            {view === "history" && (
+              <div className="git-page-filters">
+                <select
+                  className="git-page-scope"
+                  value={scope}
+                  disabled={rowsLoading}
+                  title={t("git.pageScope")}
+                  aria-label={t("git.pageScope")}
+                  onChange={(event) => setScope(event.target.value)}
+                >
+                  <option value="all">{t("git.pageScopeAll")}</option>
+                  <option value="head">{t("git.pageScopeHead")}</option>
+                  {git.branches.some((item) => !item.remote) && (
+                    <optgroup label={t("git.pageScopeBranches")}>
+                      {git.branches
+                        .filter((item) => !item.remote)
+                        .map((item) => (
+                          <option key={`l:${item.name}`} value={`ref:${item.name}`}>
+                            {item.name}
+                          </option>
+                        ))}
+                    </optgroup>
+                  )}
+                  {git.branches.some((item) => item.remote) && (
+                    <optgroup label={t("git.pageScopeRemote")}>
+                      {git.branches
+                        .filter((item) => item.remote)
+                        .map((item) => (
+                          <option key={`r:${item.name}`} value={`ref:${item.name}`}>
+                            {item.name}
+                          </option>
+                        ))}
+                    </optgroup>
+                  )}
+                </select>
+                <input
+                  className="git-page-search"
+                  value={searchInput}
+                  placeholder={t("git.pageSearchPlaceholder")}
+                  aria-label={t("git.pageSearchPlaceholder")}
+                  onChange={(event) => setSearchInput(event.target.value)}
+                />
+                {(searchInput !== "" || scope !== "all") && (
+                  <button
+                    type="button"
+                    className="git-page-filter-clear"
+                    onClick={() => {
+                      setSearchInput("");
+                      setSearch("");
+                      setScope("all");
+                    }}
+                  >
+                    {t("git.pageClearFilters")}
+                  </button>
+                )}
+                {rowsLoading && <span className="git-page-note">{t("git.pageLoading")}</span>}
+              </div>
+            )}
+            {view === "history" && filtered && (
+              <div className="git-page-note">{t("git.pageFilteredNoGraph")}</div>
+            )}
+            {view === "history" && scanCapped && (
+              <div className="git-page-note">{t("git.pageScanCapped")}</div>
+            )}
             <div
               className={`git-page-table-wrap${view === "history" ? "" : " git-page-hidden"}`}
               ref={tableRef}
@@ -786,14 +1013,18 @@ export default function GitPage({
                   </tr>
                 </thead>
                 <tbody>
-                  {git.log.length === 0 && (
+                  {rows.length === 0 && (
                     <tr>
                       <td colSpan={7} className="git-page-note">
-                        {git.logLoading ? t("git.pageLoading") : t("git.pageEmptyHistory")}
+                        {rowsLoading
+                          ? t("git.pageLoading")
+                          : filtered || scope !== "all"
+                            ? t("git.pageNoMatch")
+                            : t("git.pageEmptyHistory")}
                       </td>
                     </tr>
                   )}
-                  {git.log.map((entry, index) => {
+                  {rows.map((entry, index) => {
                     const isHead = entry.refs.some((ref) => ref.kind === "head");
                     const names = entry.refs.map((ref) => ref.name).join(", ");
                     const stat = stats[entry.oid];
@@ -825,7 +1056,12 @@ export default function GitPage({
                           title={commitTooltip(entry)}
                         >
                           <td className="graph">
-                            <GraphCell row={layout.rows[index]} head={isHead} names={names} />
+                            {/* A text filter drops commits, and a lane whose parent was dropped
+                                can never close. The column stays for alignment; the graph is
+                                only drawn when the walk is whole. */}
+                            {!filtered && (
+                              <GraphCell row={layout.rows[index]} head={isHead} names={names} />
+                            )}
                           </td>
                           <td className="oid">
                             {/* Copying the hash from the cell is the one action the column keeps;
@@ -986,11 +1222,11 @@ export default function GitPage({
               <div className="git-page-pager">
                 <select
                   className="git-page-page-size"
-                  value={git.logPage}
-                  disabled={git.logLoading}
+                  value={pageSize}
+                  disabled={rowsLoading}
                   title={t("git.pageSize")}
                   aria-label={t("git.pageSize")}
-                  onChange={(event) => git.setLogPage(Number(event.target.value))}
+                  onChange={(event) => setPageSize(Number(event.target.value))}
                 >
                   {LOG_PAGE_CHOICES.map((size) => (
                     <option key={size} value={size}>
@@ -998,27 +1234,27 @@ export default function GitPage({
                     </option>
                   ))}
                 </select>
-                {git.logHasMore && (
+                {rowsHasMore && (
                   <>
                     <button
                       type="button"
                       className="git-page-more"
-                      disabled={git.logLoading}
-                      onClick={() => void git.loadLog(true)}
+                      disabled={rowsLoading}
+                      onClick={() => void loadRows(true)}
                     >
-                      {git.logLoading ? t("git.loading") : t("git.loadMore")}
+                      {rowsLoading ? t("git.loading") : t("git.loadMore")}
                     </button>
                     <button
                       type="button"
                       className="git-page-more"
-                      disabled={git.logLoading}
-                      onClick={() => void git.loadAllLog()}
+                      disabled={rowsLoading}
+                      onClick={() => void loadAllRows()}
                     >
-                      {git.logLoading ? t("git.loading") : t("git.loadAll")}
+                      {rowsLoading ? t("git.loading") : t("git.loadAll")}
                     </button>
                   </>
                 )}
-                {git.logCapped && (
+                {rowsCapped && (
                   <span className="git-page-note">{t("git.logCapped")}</span>
                 )}
               </div>
@@ -1110,7 +1346,7 @@ export default function GitPage({
           {git.error ?? (git.loading ? t("git.pageLoading") : t("git.pageReadOnlyNote"))}
         </span>
         <span className="git-page-status-counts">
-          {t("git.pageLoaded", { n: String(git.log.length) })}
+          {t("git.pageLoaded", { n: String(rows.length) })}
           {expandedTotals && (expandedTotals.added > 0 || expandedTotals.deleted > 0) && (
             <>
               <span className="git-page-status-sep">·</span>

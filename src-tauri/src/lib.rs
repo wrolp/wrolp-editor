@@ -206,6 +206,7 @@ pub fn run() {
       git::refs::git_delete_tag,
       git::index::git_commit,
       git::history::git_log,
+      git::history::git_log_page,
       git::history::git_commit_files,
       git::history::git_commit_stats,
       git::history::git_head_commit,
