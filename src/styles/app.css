@@ -7168,6 +7168,27 @@ select {
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   color: var(--text);
   font-size: 13px;
+  /* A long list is the only scroller here; it gets the same thin bar as the panels, since the
+     OS default inside a bordered menu is a bright bar on the dark surface. */
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent;
+}
+.select-menu::-webkit-scrollbar {
+  width: var(--scroll-size);
+  height: var(--scroll-size);
+}
+.select-menu::-webkit-scrollbar-track {
+  background: transparent;
+}
+.select-menu::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 6px;
+  transition: background-color 0.15s ease;
+}
+.select-menu:hover::-webkit-scrollbar-thumb {
+  background-color: var(--scroll-thumb-hover);
 }
 .select-group {
   padding: 7px 9px 3px;
@@ -10385,16 +10406,25 @@ body.col-resizing * {
   padding: 3px 6px;
   border: 1px solid var(--border);
   border-radius: 5px;
-  background: var(--surface);
+  /* `background-color`, not the shorthand: the global select rule puts its chevron there. */
+  background-color: var(--surface);
   color: var(--text-dim);
   font-size: 12px;
 }
 .git-page-scope {
   flex: 0 0 auto;
+  /* Right padding is the chevron's room, the same 12px glyph plus 7px edge as `.select`. */
+  padding-right: 24px;
 }
 .git-page-search {
   flex: 1 1 auto;
   min-width: 120px;
+}
+/* The platform's focus ring is a pale outline that reads as a white border on this dark row. */
+.git-page-scope:focus,
+.git-page-search:focus {
+  outline: none;
+  border-color: var(--accent-soft);
 }
 .git-page-filter-clear {
   flex: 0 0 auto;
