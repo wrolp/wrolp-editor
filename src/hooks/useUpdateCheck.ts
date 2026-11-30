@@ -5,6 +5,11 @@ import { check } from "@tauri-apps/plugin-updater";
 const FIRST_CHECK_MS = 15_000;
 /** How often to look again while the window stays open. */
 const INTERVAL_MS = 6 * 60 * 60 * 1000;
+/**
+ * A dev run loads the Vite server and carries whatever version this checkout holds; asking a
+ * release endpoint from it only produces a notice its author cannot act on.
+ */
+const DEV = import.meta.env.DEV;
 
 /**
  * Ask the release endpoint whether a newer version exists, without being asked.
@@ -16,13 +21,16 @@ const INTERVAL_MS = 6 * 60 * 60 * 1000;
  *
  * `onFound` is called once per version per session: the same answer every six hours must not
  * repeat the notice.
+ *
+ * A development run never asks at all: there is no released build to compare a checkout
+ * against, and the author is the one person a notice about it cannot help.
  */
 export function useUpdateCheck(enabled: boolean, onFound: (version: string) => void) {
   const latest = useRef(onFound);
   latest.current = onFound;
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || DEV) return;
     let cancelled = false;
     let timer: number | undefined;
     /** The version already announced in this session. */
