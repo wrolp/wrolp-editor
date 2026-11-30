@@ -174,6 +174,15 @@ export default function GitPage({
   onNotice,
   onError,
 }: Props) {
+  /**
+   * Held in a ref rather than a dependency: the caller passes an inline arrow, so a new function
+   * arrives on every render of the app. In a dependency list that would rebuild `loadRows` each
+   * time, and the effect below would re-read the history on every status poll — the "Reading…"
+   * label flashing every few seconds.
+   */
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
+
   const head = git.status?.repo.head ?? null;
   const branch = head
     ? head.unborn
@@ -194,6 +203,12 @@ export default function GitPage({
   const rowsRef = useRef<GitLogEntry[]>([]);
   rowsRef.current = rows;
   const [rowsLoading, setRowsLoading] = useState(false);
+  /**
+   * Whether the "Reading…" note is worth showing. A local read usually answers in a few
+   * milliseconds, and painting the note for one frame on every keystroke reads as a flicker;
+   * it appears only when the read actually takes long enough to be waited for.
+   */
+  const [showLoading, setShowLoading] = useState(false);
   const [rowsHasMore, setRowsHasMore] = useState(false);
   const [rowsCapped, setRowsCapped] = useState(false);
   const [scanCapped, setScanCapped] = useState(false);
@@ -251,12 +266,12 @@ export default function GitPage({
         setRowsCapped(next.length >= ROW_LIMIT);
         setScanCapped(page.scanCapped);
       } catch (e) {
-        if (mine === rowSeq.current) onError(errorMessage(e));
+        if (mine === rowSeq.current) onErrorRef.current(errorMessage(e));
       } finally {
         if (mine === rowSeq.current) setRowsLoading(false);
       }
     },
-    [repoRoot, pageSize, scope, search, onError]
+    [repoRoot, pageSize, scope, search]
   );
 
   /** Walk the rest of the filtered history in one go, collecting pages before painting once. */
@@ -291,11 +306,11 @@ export default function GitPage({
       setRowsCapped(collected.length >= ROW_LIMIT);
       setScanCapped(capped);
     } catch (e) {
-      if (mine === rowSeq.current) onError(errorMessage(e));
+      if (mine === rowSeq.current) onErrorRef.current(errorMessage(e));
     } finally {
       if (mine === rowSeq.current) setRowsLoading(false);
     }
-  }, [repoRoot, scope, search, onError]);
+  }, [repoRoot, scope, search]);
 
   // The box follows the typing; the request follows the box. 300 ms is long enough to finish a
   // word and short enough that the list feels tied to the field.
@@ -308,6 +323,15 @@ export default function GitPage({
   useEffect(() => {
     void loadRows();
   }, [loadRows]);
+
+  useEffect(() => {
+    if (!rowsLoading) {
+      setShowLoading(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setShowLoading(true), 200);
+    return () => window.clearTimeout(timer);
+  }, [rowsLoading]);
 
   /**
    * How many files each shown commit touched, keyed by oid.
@@ -966,7 +990,7 @@ export default function GitPage({
                     {t("git.pageClearFilters")}
                   </button>
                 )}
-                {rowsLoading && <span className="git-page-note">{t("git.pageLoading")}</span>}
+                {showLoading && <span className="git-page-note">{t("git.pageLoading")}</span>}
               </div>
             )}
             {view === "history" && filtered && (
