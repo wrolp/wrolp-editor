@@ -9802,8 +9802,12 @@ select {
 .git-page-bar {
   display: flex;
   flex: 0 0 auto;
+  /* A narrow window takes the buttons to a second row as whole buttons. Without the wrap
+     they were squeezed until each label broke into one-word lines. */
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+  row-gap: 6px;
   padding: 8px 12px;
   border-bottom: 1px solid var(--border);
   background: var(--surface-2);
@@ -9840,6 +9844,9 @@ select {
   color: var(--text-dim);
   font-size: 12px;
   cursor: pointer;
+  /* A label is one line: flex shrinking used to fold it one word per line. */
+  white-space: nowrap;
+  flex: none;
 }
 .git-page-action:hover:not(:disabled) {
   background: var(--surface-hover);
