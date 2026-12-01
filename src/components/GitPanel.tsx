@@ -270,9 +270,11 @@ export default function GitPanel({
   /**
    * Whether this repository has hooks. A commit with any of them is made by the system `git`
    * (libgit2 never runs hooks), so the box says so instead of letting the user wonder why a
-   * formatter did or did not touch the staged files.
+   * formatter did or did not touch the staged files. Stored with the root it was read for:
+   * the previous repository's answer must not stand in for the new one while its read is
+   * still in flight, or the line reads as "the switch did not happen".
    */
-  const [hooks, setHooks] = useState<GitHooksInfo | null>(null);
+  const [hooks, setHooks] = useState<{ root: string; info: GitHooksInfo } | null>(null);
   const [amend, setAmend] = useState(false);
   /** The message HEAD had when amend was turned on, so switching it off can drop just that text. */
   const [amendBase, setAmendBase] = useState("");
@@ -496,7 +498,7 @@ export default function GitPanel({
     void api
       .gitHooks(repoRoot)
       .then((info) => {
-        if (!cancelled) setHooks(info);
+        if (!cancelled) setHooks({ root: repoRoot, info });
       })
       .catch(() => {
         // A repository that cannot be read has no hooks to honour; the commit itself will say.
@@ -506,6 +508,7 @@ export default function GitPanel({
       cancelled = true;
     };
   }, [repoRoot, active]);
+  const repoHooks = hooks && hooks.root === repoRoot ? hooks.info : null;
 
   useEffect(() => {
     // A list already in hand is left as it is: the panel is remounted whenever its view is
@@ -1884,19 +1887,19 @@ export default function GitPanel({
                       : t("git.commit")}
               </button>
             </div>
-            {hooks?.enabled && (
+            {repoHooks?.enabled && (
               <div className="git-hooks">
                 <span className="git-hooks-label">{t("git.hooksActive")}</span>
-                {hooks.names.map((name) => (
+                {repoHooks.names.map((name) => (
                   <button
                     key={name}
                     type="button"
                     className="git-hook"
                     // The script is the user's own file: opening it is a read, the same as any
                     // other text, and the editor shows the shebang line as written.
-                    title={`${t("git.hookOpen")}\n${hooks.dir ? `${hooks.dir}/${name}` : name}`}
+                    title={`${t("git.hookOpen")}\n${repoHooks.dir ? `${repoHooks.dir}/${name}` : name}`}
                     onClick={() => {
-                      if (hooks.dir) onOpenFile(`${hooks.dir}/${name}`)
+                      if (repoHooks.dir) onOpenFile(`${repoHooks.dir}/${name}`)
                     }}
                   >
                     {name}

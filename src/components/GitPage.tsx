@@ -417,8 +417,13 @@ export default function GitPage({
   const NAV_DEFAULT = 220;
   const [navWidth, setNavWidth] = useState(() => readStore().navWidth ?? NAV_DEFAULT);
 
-  /** The hooks this repository has, listed in the nav so they are known before a commit. */
-  const [hooks, setHooks] = useState<GitHooksInfo | null>(null);
+  /**
+   * The hooks this repository has, listed in the nav so they are known before a commit.
+   * Kept together with the root they were read for: until the new repository's answer
+   * arrives, the previous one's list must not stand in for it — a stale list reads as
+   * "the page did not follow the switch", and the read can queue behind status walks.
+   */
+  const [hooks, setHooks] = useState<{ root: string; info: GitHooksInfo } | null>(null);
   useEffect(() => {
     if (!repoRoot) {
       setHooks(null);
@@ -428,7 +433,7 @@ export default function GitPage({
     void api
       .gitHooks(repoRoot)
       .then((info) => {
-        if (!cancelled) setHooks(info);
+        if (!cancelled) setHooks({ root: repoRoot, info });
       })
       .catch(() => {
         // A repository the page cannot read has nothing to list; the table will say why.
@@ -438,6 +443,7 @@ export default function GitPage({
       cancelled = true;
     };
   }, [repoRoot]);
+  const repoHooks = hooks && hooks.root === repoRoot ? hooks.info : null;
 
   useEffect(() => {
     writeStore({ ...readStore(), view });
@@ -900,13 +906,13 @@ export default function GitPage({
             <span className="git-page-spacer" />
             {/* Hooks are listed where the view is chosen: before a commit is written, the
                 reader should know which checks are about to run and which are not. */}
-            {hooks && hooks.names.length > 0 && (
+            {repoHooks && repoHooks.names.length > 0 && (
               <div className="git-page-hooks">
                 <div className="git-page-nav-title">
                   {t("git.pageHooks")}
-                  <span className="git-page-count">{hooks.names.length}</span>
+                  <span className="git-page-count">{repoHooks.names.length}</span>
                 </div>
-                {hooks.names.map((name) => {
+                {repoHooks.names.map((name) => {
                   const wired = HOOKS_WE_RUN.has(name);
                   return (
                     <button
@@ -919,7 +925,7 @@ export default function GitPage({
                           : t("git.pageHookIdle", { name })
                       }\n${t("git.pageHookOpen")}`}
                       onClick={() => {
-                        if (hooks.dir) onOpenFile(`${hooks.dir}/${name}`);
+                        if (repoHooks.dir) onOpenFile(`${repoHooks.dir}/${name}`);
                       }}
                     >
                       {name}
