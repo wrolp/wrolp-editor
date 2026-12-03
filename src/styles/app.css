@@ -5853,6 +5853,9 @@ body.tree-dragging * {
 .pdf-auto.on {
   color: var(--accent);
 }
+.pdf-nobg.on {
+  color: var(--accent);
+}
 /* The size box sits between the two zoom buttons, so it reads as the value they change. The
    reader and the picture both use it: the same box, the same two buttons, the same question. */
 .zoom-box {

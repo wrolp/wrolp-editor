@@ -301,7 +301,12 @@ const MAX_HOLES = 300;
  * second time and no pixels are read. Image masks are left out on purpose — those are stencils
  * drawn as shapes, and a shape that stays dark on a dark page would simply disappear.
  */
-function imageRects(ops: { fnArray: number[]; argsArray: unknown[] }, viewport: pdfjs.PageViewport) {
+function imageRects(
+  ops: { fnArray: number[]; argsArray: unknown[] },
+  viewport: pdfjs.PageViewport,
+  /** The operations the renderer is skipping; a picture among them is not on the page. */
+  skip: ReadonlySet<number> | null = null
+) {
   const rects: { x: number; y: number; w: number; h: number }[] = [];
   let ctm: Matrix = [1, 0, 0, 1, 0, 0];
   const stack: Matrix[] = [];
@@ -322,6 +327,9 @@ function imageRects(ops: { fnArray: number[]; argsArray: unknown[] }, viewport: 
     } else if (fn === pdfjs.OPS.paintFormXObjectEnd) {
       ctm = stack.pop() ?? ctm;
     } else if (fn === pdfjs.OPS.paintImageXObject || fn === pdfjs.OPS.paintInlineImageXObject) {
+      // A picture that is not drawn leaves no hole: with a watermark skipped, cutting its box
+      // out of the inversion would show the sheet's own white exactly where the picture was.
+      if (skip?.has(i)) continue;
       const m = compose(viewport.transform as Matrix, ctm);
       // The four corners of the unit square under the matrix, then the box around them.
       const xs = [m[4], m[0] + m[4], m[0] + m[2] + m[4], m[2] + m[4]];
@@ -359,6 +367,101 @@ function holesMask(rects: { x: number; y: number; w: number; h: number }[]): str
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1" preserveAspectRatio="none">` +
     `<path fill="#fff" fill-rule="evenodd" d="M0 0H1V1H0Z${holes}"/></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+/**
+ * The operators to drop when the reader asks to hide a page's background and watermark.
+ *
+ * A page is one canvas, so none of this can be "switched off" — the drawing steps that put
+ * those shapes down are skipped instead, through the renderer's `operationsFilter`. Two shapes
+ * are taken out, each by a form that rarely describes real content: a picture drawn before any
+ * text that covers the whole sheet (a background image), and a form or picture that still spans
+ * a large slice of the page after the last word (a watermark). A page with no text is left
+ * alone — a scan is one big picture, and "background" must not erase it.
+ *
+ * The list is walked once with the same transform tracking the night mode uses, so no pixels
+ * are read and nothing is drawn twice.
+ */
+function removableOps(
+  ops: { fnArray: number[]; argsArray: unknown[] },
+  viewport: pdfjs.PageViewport
+): Set<number> {
+  const skip = new Set<number>();
+  const fn = ops.fnArray;
+  const args = ops.argsArray;
+  // The last word, so "after it" can mean "on top of the text", which is where a watermark sits.
+  let lastText = -1;
+  for (let i = 0; i < fn.length; i += 1) {
+    if (fn[i] === pdfjs.OPS.showText || fn[i] === pdfjs.OPS.showSpacedText) lastText = i;
+  }
+  const pageArea = viewport.width * viewport.height;
+  const rectArea = (m: Matrix, box: number[]): number => {
+    const [x0, y0, x1, y1] = box;
+    const xs = [
+      m[0] * x0 + m[2] * y0 + m[4],
+      m[0] * x0 + m[2] * y1 + m[4],
+      m[0] * x1 + m[2] * y0 + m[4],
+      m[0] * x1 + m[2] * y1 + m[4],
+    ];
+    const ys = [
+      m[1] * x0 + m[3] * y0 + m[5],
+      m[1] * x0 + m[3] * y1 + m[5],
+      m[1] * x1 + m[3] * y0 + m[5],
+      m[1] * x1 + m[3] * y1 + m[5],
+    ];
+    return (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys));
+  };
+  let ctm: Matrix = [1, 0, 0, 1, 0, 0];
+  const stack: Matrix[] = [];
+  const formDrop: boolean[] = [];
+  let dropDepth = 0;
+  let anyText = false;
+  for (let i = 0; i < fn.length; i += 1) {
+    const op = fn[i];
+    // Everything between a dropped form's begin and end goes with it, whatever the form holds.
+    if (dropDepth > 0) skip.add(i);
+    if (op === pdfjs.OPS.save) {
+      stack.push(ctm);
+    } else if (op === pdfjs.OPS.restore) {
+      ctm = stack.pop() ?? ctm;
+    } else if (op === pdfjs.OPS.transform) {
+      ctm = compose(ctm, args[i] as Matrix);
+    } else if (op === pdfjs.OPS.showText || op === pdfjs.OPS.showSpacedText) {
+      anyText = true;
+    } else if (op === pdfjs.OPS.paintFormXObjectBegin) {
+      // A form draws inline behind a matrix of its own, the same save-and-transform the canvas
+      // renderer performs; its box is tracked so the whole form can be skipped as one.
+      stack.push(ctm);
+      const [form, box] = args[i] as [Matrix | null, number[] | null];
+      if (form) ctm = compose(ctm, form);
+      const area = box ? rectArea(compose(viewport.transform as Matrix, ctm), box) : 0;
+      const drop =
+        dropDepth > 0 ||
+        (area >= 0.9 * pageArea && !anyText) ||
+        (i > lastText && area >= 0.2 * pageArea);
+      if (drop) {
+        skip.add(i);
+        dropDepth += 1;
+      }
+      formDrop.push(drop);
+    } else if (op === pdfjs.OPS.paintFormXObjectEnd) {
+      if (formDrop.pop()) {
+        skip.add(i);
+        dropDepth -= 1;
+      }
+      ctm = stack.pop() ?? ctm;
+    } else if (op === pdfjs.OPS.paintImageXObject || op === pdfjs.OPS.paintInlineImageXObject) {
+      const area = rectArea(compose(viewport.transform as Matrix, ctm), [0, 0, 1, 1]);
+      if (
+        dropDepth > 0 ||
+        (area >= 0.9 * pageArea && !anyText) ||
+        (i > lastText && area >= 0.2 * pageArea)
+      ) {
+        skip.add(i);
+      }
+    }
+  }
+  return skip;
 }
 
 /** One run of the page's text, and the width it has on the page, in CSS pixels. */
@@ -431,6 +534,7 @@ function PdfPage({
   width,
   estimate,
   night,
+  removeBg,
   onError,
 }: {
   doc: pdfjs.PDFDocumentProxy;
@@ -441,6 +545,8 @@ function PdfPage({
   estimate: number;
   /** Inverted page; the pictures on it are measured so they can be left alone. */
   night: boolean;
+  /** Background and watermark are skipped rather than drawn. */
+  removeBg: boolean;
   onError: (message: string) => void;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -501,7 +607,15 @@ function PdfPage({
         canvas.style.width = `${Math.floor(viewport.width / dpr)}px`;
         canvas.style.height = `${Math.floor(viewport.height / dpr)}px`;
         setHeight(Math.floor(viewport.height / dpr));
-        task = page.render({ canvas, canvasContext: context, viewport });
+        // The operations to skip when the reader asked for a clean page, read from the same
+        // operator list the renderer is about to consume so the indices line up.
+        const skip = removeBg ? removableOps(await page.getOperatorList(), base) : null;
+        task = page.render({
+          canvas,
+          canvasContext: context,
+          viewport,
+          operationsFilter: skip ? (i: number) => !skip.has(i) : undefined,
+        });
         await task.promise;
         // Drawn for real, so the frame's height is now the page's own rather than an estimate:
         // the measuring effect below must stop following the pane's width from here on.
@@ -520,7 +634,7 @@ function PdfPage({
       live = false;
       task?.cancel();
     };
-  }, [doc, index, zoom, width, visible]);
+  }, [doc, index, zoom, width, visible, removeBg]);
 
   /**
    * The selectable text, built at the same scale the page was drawn at.
@@ -592,15 +706,20 @@ function PdfPage({
   }, [zoom, width]);
 
   // Night cuts the pictures out of the inversion layer so a photograph on the page stays the
-  // photograph it was. Measured only while the mode is on and the page is near the viewport:
-  // listing a page's operations is work, and a page nobody is looking at does not need it.
+  // photograph it was. A watermark is not one of those: it belongs to the sheet, so it is
+  // inverted with the page whether or not the reader asked to hide it. Left out of the holes,
+  // its white body would sit on the dark page as a glowing band.
+  //
+  // Measured only while the mode is on and the page is near the viewport: listing a page's
+  // operations is work, and a page nobody is looking at does not need it.
   useEffect(() => {
     if (!night || !visible) return;
     let live = true;
     void (async () => {
       const page = await doc.getPage(index + 1);
       const ops = await page.getOperatorList();
-      if (live) setHoles(holesMask(imageRects(ops, page.getViewport({ scale: 1 }))));
+      const base = page.getViewport({ scale: 1 });
+      if (live) setHoles(holesMask(imageRects(ops, base, removableOps(ops, base))));
     })().catch(() => {
       // A page whose operations cannot be listed keeps the plain inversion; that page reports
       // the real reason when it draws.
@@ -812,6 +931,8 @@ export default function PdfViewer({
   const [width, setWidth] = useState(0);
   const [autoScroll, setAutoScroll] = useState(false);
   const [speed, setSpeed] = useState(SPEED_DEFAULT);
+  /** Background and watermark dropped from every page, on the reader's own say-so. */
+  const [removeBg, setRemoveBg] = useState(false);
   /** The tools take no room unless they are in use; the tab in the corner brings them back. */
   const [toolsOpen, setToolsOpen] = useState(false);
   /** The document's outline, empty when it has none — the tab then has nothing to offer. */
@@ -1530,6 +1651,16 @@ export default function PdfViewer({
           {t("img.fit")}
         </button>
         <PaperPicker value={paper} onChange={onSavePaper} />
+        <button
+          className={`pdf-tool pdf-nobg${removeBg ? " on" : ""}`}
+          title={t("pdf.removeBg")}
+          aria-label={t("pdf.removeBg")}
+          aria-pressed={removeBg}
+          disabled={!doc}
+          onClick={() => setRemoveBg((on) => !on)}
+        >
+          {t("pdf.removeBg")}
+        </button>
         <span className="pdf-pages" title={t("pdf.pages", { n: pageCount })}>
           {t("pdf.pages", { n: pageCount })}
         </span>
@@ -1606,6 +1737,7 @@ export default function PdfViewer({
                 width={width}
                 estimate={estimate}
                 night={night}
+                removeBg={removeBg}
                 onError={(message) => setPageError((current) => current ?? message)}
               />
             ))}
