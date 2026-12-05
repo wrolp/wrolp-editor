@@ -336,5 +336,3 @@ export default function ArchivePasswordSettings({
     </div>
   );
 }
-
-

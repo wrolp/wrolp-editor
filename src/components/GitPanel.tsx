@@ -2453,4 +2453,3 @@ export default function GitPanel({
     </div>
   );
 }
-
