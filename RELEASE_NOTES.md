@@ -4,6 +4,38 @@
 
 ---
 
+## v0.0.5 — 2026-12-05
+
+The fifth release: AI moves into the editor itself, notes get sticky boards of their own, and Source Control grows a full page for history, branches, tags and hooks.
+
+### Features
+
+- **AI in the editor** — the right-click menu's selection actions now run in place: *Explain* streams its answer into a panel over the text without touching the document, the rewrite group (optimize, polish, expand, shorten, translate either way, comment) previews a replacement that `Enter` applies and `Esc` discards, and *Send to chat* hands the selection to the chat composer. The panel can be dragged bigger from its corner, the wheel over it no longer scrolls the document, and the menu itself is drawn as rows of icon buttons with hover labels.
+- **AI chat, completion and edits** — a docked chat with sessions, attachable selection or file context and approval-gated file access; inline completion switched on per file from the status bar, with an endpoint of its own, a budget tuned for slow local models, and a choice between finishing the line and finishing the whole construct; `Ctrl+I` rewrites the selection with a preview before anything is written; a commit message can be written from the staged changes; several endpoints are kept side by side with their keys encrypted in settings. The master switch hides the dock and the completion, while the selection menu's actions run whenever an endpoint and key resolve — and say what is missing when they do not.
+- **Markdown preview** — fenced code is highlighted for everything Monaco ships and 18 languages of its own (fish, makefile, cmake, diff, http, TeX, Zig, Nim, Crystal, Elm, CSV, log and more), with tabs kept at their proper width; the preview now actually serves the highlighted code back from its cache.
+- **Notes and sticky boards** — notes live in a folder of their own with a small front-matter header, the sidebar lists them, and a note can open as a sticky board in its own frameless, always-on-top window with a draggable capsule, configurable fading and per-note colours.
+- **Source control** — a full-width Git page with the history (filters, scope, paging, per-commit file stats), branches and tags (create, switch, delete, check out a commit), reset, hooks surfaced and runnable from the page, remotes and SSH hints, and partial clones fetching missing blobs on demand; the panel and the page share the same vocabulary and stay in step after fetch, pull and push.
+- **Documents and viewers** — the PDF reader can hide a page's background and watermark; pdf.js now has its cmaps, standard fonts and wasm served locally, so CJK pages render their text; the spreadsheet's records view gets a draggable label column per title row and print-friendly dates; Graphviz DOT previews draw in a light or dark palette; a hex viewer reads a file's bytes, and a commit's added and deleted lines are counted.
+- **Smaller additions** — screenshots paste into Markdown files and the Explorer; toasts are themed by outcome, selectable and copyable by double-click; the select menu keeps its place while being positioned and its scrollbar matches the app's; the status bar stays on one row; syntax highlighting widened across markup, config and build files.
+
+### Fixes
+
+- A pane that fails no longer takes the window down with it.
+- The git page's toolbar stays on one line, its hash column keeps its width, and switching repositories never shows the previous repository's hooks.
+- Fetch, pull and push reload the history without a reopen.
+- Menu separators and the Explorer menu's grouped rows are drawn again.
+- A comparison's split choice belongs to its commit tab and survives reopening.
+- The read-only tooltip is gone from comparisons, and the unified view's two gutters are told apart.
+
+### Internal
+
+- Version bumped to 0.0.5
+- TypeScript and JavaScript are formatted with Prettier: no semicolons unless ASI needs one, single quotes, no trailing commas
+- `.editorconfig` and `npm run check:eof` keep every file ending in exactly one newline
+- The editor's TypeScript checks became a setting, off by default: the worker sees one file and nothing it imports
+
+---
+
 ## v0.0.4 — 2026-11-20
 
 The fourth release: archives open inside the Explorer, Office documents get readers of their own, entries move through the tree by drag or cut and paste, and the PDF reader's pages can be selected and copied.
