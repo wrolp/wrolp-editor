@@ -211,10 +211,19 @@ export default function MarkdownPreview({
     const todo = fences.filter(
       (f) =>
         !cacheRef.current.has(
-          cachedFenceKey(f.key, f.diagram !== null, themeRef.current)
+          cachedFenceKey(f.key, themeRef.current)
         )
     )
     if (todo.length === 0) return
+    // `colorize` paints its `.mtk` spans with the standalone theme's colours, and the scheme
+    // this window has in effect is whichever editor set it last — a preview read before any
+    // editor exists would come out in the light scheme's colours on the dark page. Match the
+    // scheme this preview is drawn in before tokenising anything.
+    const scheme = themeRef.current === 'light' ? 'vs' : 'vs-dark'
+    if (fenceTheme !== scheme) {
+      monaco.editor.setTheme(scheme)
+      fenceTheme = scheme
+    }
     Promise.all(
       todo.map(async (fence) => {
         // Mermaid's own dynamic import is the last thing attempted, so a document with only
@@ -245,7 +254,7 @@ export default function MarkdownPreview({
             tabSize: 8
           })
           return [
-            cachedFenceKey(fence.key, false, themeRef.current),
+            cachedFenceKey(fence.key, themeRef.current),
             { html }
           ] as const
         } catch {
@@ -280,7 +289,7 @@ export default function MarkdownPreview({
       // Must be the same key the effect above writes with, or the lookup never hits and the
       // fence stays plain no matter how many times it renders.
       const hit = cacheRef.current.get(
-        cachedFenceKey(key, kind !== null, theme)
+        cachedFenceKey(key, theme)
       )
       const cls = info ? ` class="language-${escapeHtml(info)}"` : ''
       if (hit?.html !== undefined)
@@ -1251,6 +1260,12 @@ function escapeHtml(text: string): string {
  */
 let langMap: Map<string, string> | null = null
 
+/**
+ * The scheme `colorize` last painted for, so the fences' effect only touches the theme when
+ * the preview's scheme actually differs from it.
+ */
+let fenceTheme: 'vs' | 'vs-dark' | null = null
+
 function monacoLanguage(token: string): string | null {
   if (!langMap) {
     langMap = new Map()
@@ -1392,12 +1407,16 @@ function cacheKey(key: string, theme: string): string {
 
 /**
  * What one fence is cached under. A diagram's picture depends on the scheme it was drawn for
- * and on the pipeline that drew it, so its key carries both. Highlighted code is a run of
- * `.mtk` spans whose colours come from the page's token theme, so its HTML is the same in
- * either scheme and sits under the bare key the effect writes.
+ * and on the pipeline that drew it, so its key carries both.
+ *
+ * Highlighted code carries the theme in its key too. `colorize` emits `.mtk` spans whose
+ * colour classes are numbered per theme — the `vs` and `vs-dark` stylesheets map a given
+ * `.mtkN` to different colours — so HTML tokenised under one scheme paints wrong colours
+ * under the other, and the bare key this used to sit under made a theme switch leave every
+ * fence painted for the scheme that was in effect when it was first highlighted.
  */
-function cachedFenceKey(key: string, diagram: boolean, theme: string): string {
-  return diagram ? cacheKey(key, theme) : key
+function cachedFenceKey(key: string, theme: string): string {
+  return cacheKey(key, theme)
 }
 
 /**
