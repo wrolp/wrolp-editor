@@ -873,6 +873,12 @@ export function useEditorTabs({
    */
   const setFileSettings = useCallback(
     async (path: string, next: FileSettings) => {
+      // A scratch buffer has no file to key an override by, so the choice stands for the
+      // session and is written down when the buffer first gets a name (see saveAs below).
+      if (isUntitled(path)) {
+        setTabs((prev) => prev.map((t) => (t.path === path ? { ...t, fileSettings: next } : t)));
+        return;
+      }
       try {
         const saved = await api.saveFileSettings(path, next);
         setTabs((prev) =>
@@ -2179,6 +2185,14 @@ export function useEditorTabs({
           encodingRef.current && encodingRef.current !== "auto" ? encodingRef.current : "UTF-8";
         const saved = await api.saveFile(target, content, chosenEncoding, false);
         draft.forget(tab.path);
+        // Per-file choices made on the scratch buffer were session-only; the new name is what
+        // they can be kept under. Only an actual override is written — a buffer nobody
+        // configured stores nothing — and a failed write still leaves the save itself done.
+        const kept = Object.values(tab.fileSettings).some((value) => value !== null)
+          ? await api
+              .saveFileSettings(saved.path, tab.fileSettings)
+              .catch(() => tab.fileSettings)
+          : tab.fileSettings;
         // The buffer was live while the write was on its way, so `content` is not automatically
         // what the tab holds now: text typed in the meantime is still unsaved.
         const latest = model && !model.isDisposed() ? model.getValue() : content;
@@ -2196,6 +2210,7 @@ export function useEditorTabs({
                   name: saved.name,
                   language: langOf(saved.path, content),
                   original: content,
+                  fileSettings: kept,
                   mtime: saved.mtime,
                   dirty: !unchanged,
                   encoding: saved.encoding,

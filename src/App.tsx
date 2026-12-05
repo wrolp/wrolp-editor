@@ -930,17 +930,14 @@ export default function App() {
   });
 
   const aiCompletionFile = tabs.editorTab;
-  const aiCompletionToggleAvailable =
-    settings.aiEnabled &&
-    !!aiCompletionFile &&
-    !isUntitled(aiCompletionFile.path);
+  const aiCompletionToggleAvailable = settings.aiEnabled && !!aiCompletionFile;
   // Per file, with no global switch to follow: only a file that was switched on completes.
   const inlineCompletionOn =
     aiCompletionToggleAvailable && aiCompletionFile?.fileSettings.aiCompletion === true;
 
   const toggleInlineCompletion = useCallback(() => {
     const tab = tabs.editorTab;
-    if (!tab || isUntitled(tab.path)) return;
+    if (!tab) return;
     void tabs.setFileSettings(tab.path, {
       ...tab.fileSettings,
       aiCompletion: tab.fileSettings.aiCompletion === true ? null : true,
