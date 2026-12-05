@@ -193,7 +193,9 @@ export default function MarkdownPreview({
     let live = true;
     // The theme is part of the cache key: the same source drawn for the other scheme is a
     // different picture, and reusing it would leave a dark diagram in a light preview.
-    const todo = fences.filter((f) => !cacheRef.current.has(cacheKey(f.key, themeRef.current)));
+    const todo = fences.filter(
+      (f) => !cacheRef.current.has(cachedFenceKey(f.key, f.diagram !== null, themeRef.current))
+    );
     if (todo.length === 0) return;
     Promise.all(
       todo.map(async (fence) => {
@@ -215,8 +217,11 @@ export default function MarkdownPreview({
         // Monaco, which would answer with unstyled text anyway.
         if (!language) return null;
         try {
-          const html = await monaco.editor.colorize(fence.text, language, { tabSize: 0 });
-          return [fence.key, { html }] as const;
+          // A tab is shown at the width the browser's <pre> would give it. `tabSize: 0` was
+          // the opposite — the renderer dropped tabs outright, which glued a Makefile's
+          // recipe to the margin and ran a TSV row's cells together.
+          const html = await monaco.editor.colorize(fence.text, language, { tabSize: 8 });
+          return [cachedFenceKey(fence.key, false, themeRef.current), { html }] as const;
         } catch {
           return null;
         }
@@ -244,12 +249,13 @@ export default function MarkdownPreview({
     renderer.code = ({ text: source, lang }) => {
       const info = fenceLang(lang);
       const key = fenceKey(info, source);
-      // Must be the same key the effect below writes with, or the lookup never hits and
-      // every diagram stays a placeholder no matter how many times it renders.
-      const hit = cacheRef.current.get(cacheKey(key, theme));
+      const kind = (DIAGRAM_KINDS as Record<string, DiagramKind | undefined>)[info] ?? null;
+      // Must be the same key the effect above writes with, or the lookup never hits and the
+      // fence stays plain no matter how many times it renders.
+      const hit = cacheRef.current.get(cachedFenceKey(key, kind !== null, theme));
       const cls = info ? ` class="language-${escapeHtml(info)}"` : "";
       if (hit?.html !== undefined) return `<pre><code${cls}>${hit.html}</code></pre>\n`;
-      if (hit && DIAGRAM_KINDS[info as keyof typeof DIAGRAM_KINDS]) {
+      if (hit && kind) {
         // The diagram itself is injected after sanitisation — see the effect below — so all
         // that goes through here is a placeholder. The source rides along so a diagram that
         // never renders still shows what it was meant to be.
@@ -1137,6 +1143,17 @@ function monacoLanguage(token: string): string | null {
       py: "python", rb: "ruby", rs: "rust", kt: "kotlin", tsx: "typescript",
       jsx: "javascript", golang: "go", sh: "shell", bash: "shell", zsh: "shell",
       console: "shell", yml: "yaml", md: "markdown", ps1: "powershell",
+      // Editor ids people write in fences that Monaco spells differently.
+      shellscript: "shell", pwsh: "powershell", objc: "objective-c", vbnet: "vb",
+      docker: "dockerfile", containerfile: "dockerfile", jsonc: "json",
+      cfg: "ini", conf: "ini",
+      // Component frameworks are documents of HTML with embedded blocks; the HTML
+      // tokenizer reads their markup, which is the part a fence exists to show.
+      vue: "html", svelte: "html", astro: "html",
+      // Monaco ships no TOML tokenizer; its INI one reads tables, keys, comments and
+      // strings, which is the bulk of a Cargo.toml — and it is what the editor already
+      // opens a .toml file with (`path.ts`).
+      toml: "ini",
     })) {
       langMap.set(alias, id);
     }
@@ -1215,6 +1232,16 @@ async function renderMermaid(source: string, key: string, theme: string): Promis
 const RENDER_VERSION = 3;
 function cacheKey(key: string, theme: string): string {
   return key + String.fromCharCode(64) + theme + String.fromCharCode(64) + RENDER_VERSION;
+}
+
+/**
+ * What one fence is cached under. A diagram's picture depends on the scheme it was drawn for
+ * and on the pipeline that drew it, so its key carries both. Highlighted code is a run of
+ * `.mtk` spans whose colours come from the page's token theme, so its HTML is the same in
+ * either scheme and sits under the bare key the effect writes.
+ */
+function cachedFenceKey(key: string, diagram: boolean, theme: string): string {
+  return diagram ? cacheKey(key, theme) : key;
 }
 
 /**

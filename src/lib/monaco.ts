@@ -4,6 +4,7 @@
 // the esm/vs prefix.
 import { loader } from "@monaco-editor/react";
 import * as monaco from "monaco-editor";
+import { registerExtraLanguages } from "./extraLanguages";
 import cssWorker from "monaco-editor/language/css/css.worker?worker";
 import editorWorker from "monaco-editor/editor/editor.worker?worker";
 import htmlWorker from "monaco-editor/language/html/html.worker?worker";
@@ -41,6 +42,10 @@ window.MonacoEnvironment = {
 };
 
 loader.config({ monaco });
+
+// The languages Monaco does not ship — the ones fences in a Markdown document keep asking
+// for. Registered before anything builds a language table; see `extraLanguages.ts`.
+registerExtraLanguages(monaco);
 
 // JSON Lines is one JSON value per line, so it cannot borrow the `json` language id: that id is
 // wired to Monaco's JSON language service, which parses the whole file as a single document and
