@@ -175,7 +175,7 @@ fn a_checkout_runs_the_post_checkout_hook() {
   let file = write(&fixture, "a.txt", "one\n");
   stage(&root(&fixture), &[file], &locks()).unwrap();
   commit(&root(&fixture), "first", None, &locks()).unwrap();
-  create_branch(&root(&fixture), "dev", false, &locks()).unwrap();
+  create_branch(&root(&fixture), "dev", false, None, &locks()).unwrap();
 
   let hooks = fixture.dir.join(".git").join("hooks");
   fs::create_dir_all(&hooks).unwrap();
@@ -391,6 +391,30 @@ fn create_tag_makes_a_lightweight_or_annotated_ref() {
   // an annotated tag peels to the tag object it was written as.
   assert!(v1.peel_to_tag().is_err(), "v1 is lightweight");
   assert!(v2.peel_to_tag().is_ok(), "v2 is annotated");
+}
+
+/// "Create branch from this commit" must start at that commit, not at HEAD.
+#[test]
+fn create_branch_starts_at_the_named_commit() {
+  let fixture = fixture("create-branch-at");
+  let _repo = init(&fixture);
+  let a = write(&fixture, "a.txt", "one\n");
+  stage(&root(&fixture), &[a], &locks()).unwrap();
+  commit(&root(&fixture), "first", None, &locks()).unwrap();
+  let first = head_commit(&root(&fixture)).unwrap().expect("head commit").oid;
+  let b = write(&fixture, "b.txt", "two\n");
+  stage(&root(&fixture), &[b], &locks()).unwrap();
+  commit(&root(&fixture), "second", None, &locks()).unwrap();
+
+  create_branch(&root(&fixture), "from-first", false, Some(&first), &locks()).unwrap();
+  let repo = Repository::open(&root(&fixture)).unwrap();
+  let tip = repo
+    .find_branch("from-first", git2::BranchType::Local)
+    .unwrap()
+    .get()
+    .target()
+    .unwrap();
+  assert_eq!(tip.to_string(), first, "the branch must start at the named commit");
 }
 
 /// A linked worktree keeps no hooks of its own: they live in the common directory, which is
@@ -880,7 +904,7 @@ fn a_commit_on_another_branch_diffs_from_its_own_tree() {
     .branch
     .unwrap();
 
-  create_branch(&root(&fixture), "dev", true, &locks()).unwrap();
+  create_branch(&root(&fixture), "dev", true, None, &locks()).unwrap();
   write(&fixture, "base.txt", "one\ntwo\n");
   write(&fixture, "dev.txt", "only on dev\n");
   let changed = fixture.dir.join("base.txt").to_string_lossy().into_owned();
@@ -1086,7 +1110,7 @@ fn branching_switches_and_refuses_to_lose_changes() {
     .branch
     .unwrap();
 
-  create_branch(&root(&fixture), "feature", true, &locks()).unwrap();
+  create_branch(&root(&fixture), "feature", true, None, &locks()).unwrap();
   assert_eq!(
     status_of(&root(&fixture))
       .unwrap()
@@ -1133,7 +1157,7 @@ fn branching_switches_and_refuses_to_lose_changes() {
   );
 
   // A branch with work of its own is not deleted on the ordinary confirmation.
-  create_branch(&root(&fixture), "unmerged", true, &locks()).unwrap();
+  create_branch(&root(&fixture), "unmerged", true, None, &locks()).unwrap();
   let extra = write(
     &fixture,
     "u.txt",

@@ -1669,8 +1669,8 @@ export const api = {
   gitDefaultSshKey: () => invoke<string | null>('git_default_ssh_key'),
   gitBranches: (root: string) =>
     invoke<GitBranchInfo[]>('git_branches', { root }),
-  gitCreateBranch: (root: string, name: string, checkout: boolean) =>
-    invoke<void>('git_create_branch', { root, name, checkout }),
+  gitCreateBranch: (root: string, name: string, checkout: boolean, at: string | null) =>
+    invoke<void>('git_create_branch', { root, name, checkout, at }),
   gitSwitchBranch: (root: string, name: string) =>
     invoke<void>('git_switch_branch', { root, name }),
   gitDeleteBranch: (root: string, name: string, force = false) =>

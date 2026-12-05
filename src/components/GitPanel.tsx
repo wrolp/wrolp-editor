@@ -524,7 +524,7 @@ export default function GitPanel({
     if (!name) return
     const from = create.from
     setCreate(null)
-    if (create.kind === 'branch') await git.createBranch(name, createCheckout)
+    if (create.kind === 'branch') await git.createBranch(name, createCheckout, from)
     else await git.createTag(name, createMessage.trim() || null, from)
   }
 
@@ -1677,7 +1677,7 @@ export default function GitPanel({
               <div className="git-new-branch">
                 <input
                   value={newBranch}
-                  placeholder={t('git.newBranch')}
+                  placeholder={t('git.newBranchName')}
                   onChange={(e) => setNewBranch(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key !== 'Enter') return
@@ -2737,7 +2737,7 @@ export default function GitPanel({
                   }
                 }}
               >
-                {t('git.confirmDelete')}
+                {t('git.confirm')}
               </button>
               <button
                 className="btn"
@@ -2767,7 +2767,7 @@ export default function GitPanel({
             <label className="git-auth-field">
               <span>
                 {create.kind === 'branch'
-                  ? t('git.newBranch')
+                  ? t('git.newBranchName')
                   : t('git.newTagName')}
               </span>
               <input

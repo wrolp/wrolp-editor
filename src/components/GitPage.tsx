@@ -610,14 +610,16 @@ export default function GitPage({
   }
 
   // The rows arrive after the first paint, so the remembered position can only be applied once
-  // there is something to scroll.
+  // there is something to scroll. It also has to wait for the history view to be on screen:
+  // a display:none box has no scrollHeight, so assigning it then would silently drop the value
+  // and mark it restored anyway.
   useEffect(() => {
-    if (restoredScroll.current || rows.length === 0) return
+    if (view !== 'history' || restoredScroll.current || rows.length === 0) return
     const element = tableRef.current
     if (!element) return
     element.scrollTop = pendingScroll.current
     restoredScroll.current = true
-  }, [rows.length, repoRoot])
+  }, [rows.length, repoRoot, view])
 
   useEffect(() => {
     const move = (event: MouseEvent) => {
@@ -874,7 +876,7 @@ export default function GitPage({
     if (!name) return
     const from = create.from
     setCreate(null)
-    if (create.kind === 'branch') await git.createBranch(name, createCheckout)
+    if (create.kind === 'branch') await git.createBranch(name, createCheckout, from)
     else await git.createTag(name, createMessage.trim() || null, from)
     // A new ref is a chip on a row; the rows the page holds predate it.
     void loadRows()
@@ -1707,7 +1709,7 @@ export default function GitPage({
                     : t('git.confirmDelete')
                   : confirm.kind === 'forcePush'
                     ? t('git.forcePush')
-                    : t('git.confirmDelete')}
+                    : t('git.confirm')}
               </button>
               <button className="btn" onClick={() => setConfirm(null)}>
                 {t('git.cancel')}
@@ -1731,7 +1733,7 @@ export default function GitPage({
             <label className="git-auth-field">
               <span>
                 {create.kind === 'branch'
-                  ? t('git.newBranch')
+                  ? t('git.newBranchName')
                   : t('git.newTagName')}
               </span>
               <input
@@ -1740,7 +1742,7 @@ export default function GitPage({
                 autoFocus
                 placeholder={
                   create.kind === 'branch'
-                    ? t('git.newBranch')
+                    ? t('git.newBranchName')
                     : t('git.newTagName')
                 }
                 onChange={(event) => setCreateName(event.target.value)}

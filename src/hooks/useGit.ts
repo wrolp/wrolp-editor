@@ -87,7 +87,7 @@ export interface GitController {
   /** Set or clear the index's assume-unchanged bit on tracked paths. */
   setAssume: (files: GitStatusEntry[], enabled: boolean) => Promise<boolean>
   commit: (message: string, amend?: boolean) => Promise<GitCommitResult | null>
-  createBranch: (name: string, checkout: boolean) => Promise<boolean>
+  createBranch: (name: string, checkout: boolean, at?: string | null) => Promise<boolean>
   switchBranch: (name: string) => Promise<boolean>
   deleteBranch: (
     name: string,
@@ -458,6 +458,9 @@ export function useGit({
       options?: { filesChanged?: boolean }
     ): Promise<boolean> => {
       if (!rootRef.current) return false
+      // Local operations have no operation id like the network ones do; a busy flag is the
+      // only thing stopping an Enter-repeat from running two at once and racing on refresh().
+      if (busyRef.current !== null) return false
       setBusy(label)
       try {
         await action()
@@ -580,13 +583,13 @@ export function useGit({
   )
 
   const createBranch = useCallback(
-    (name: string, checkout: boolean) => {
+    (name: string, checkout: boolean, at: string | null = null) => {
       const root = rootRef.current
       if (!root) return Promise.resolve(false)
       return run(
         'branch',
         async () => {
-          await api.gitCreateBranch(root, name, checkout)
+          await api.gitCreateBranch(root, name, checkout, at)
           await loadBranches()
         },
         { filesChanged: checkout }

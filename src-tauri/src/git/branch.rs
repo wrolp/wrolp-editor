@@ -75,15 +75,17 @@ pub fn git_create_branch(
   root: String,
   name: String,
   checkout: bool,
+  at: Option<String>,
   locks: State<'_, GitLocks>,
 ) -> Result<(), String> {
-  create_branch(&root, &name, checkout, &locks)
+  create_branch(&root, &name, checkout, at.as_deref(), &locks)
 }
 
 pub(crate) fn create_branch(
   root: &str,
   name: &str,
   checkout: bool,
+  at: Option<&str>,
   locks: &GitLocks,
 ) -> Result<(), String> {
   let name = name.trim();
@@ -100,20 +102,31 @@ pub(crate) fn create_branch(
       return Err("git_dirty".into());
     }
   }
-  let head = opened
-    .repo
-    .head()
-    .and_then(|reference| reference.peel_to_commit())
-    .map_err(|e| {
-      if e.code() == git2::ErrorCode::UnbornBranch {
-        "git_unborn".to_string()
-      } else {
-        fail("branch", e)
-      }
-    })?;
+  // A branch is made from HEAD, unless an older commit was named: the history menu's "create
+  // branch here" passes that commit, and libgit2 has no default of its own to guess it.
+  let target = match at {
+    Some(oid) => {
+      let oid = git2::Oid::from_str(oid).map_err(|_| "git_rev_missing".to_string())?;
+      opened
+        .repo
+        .find_commit(oid)
+        .map_err(|_| "git_rev_missing".to_string())?
+    }
+    None => opened
+      .repo
+      .head()
+      .and_then(|reference| reference.peel_to_commit())
+      .map_err(|e| {
+        if e.code() == git2::ErrorCode::UnbornBranch {
+          "git_unborn".to_string()
+        } else {
+          fail("branch", e)
+        }
+      })?,
+  };
   opened
     .repo
-    .branch(name, &head, false)
+    .branch(name, &target, false)
     .map_err(|e| fail("branch", e))?;
   if checkout {
     switch_to(&opened.repo, name)?;
