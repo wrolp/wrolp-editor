@@ -68,7 +68,7 @@ if (!existsSync(installer) || !existsSync(sigPath)) {
   process.exit(1)
 }
 
-const notes = notesOverride || loadReleaseNotes() || `Release ${version}`
+const notes = notesOverride || loadReleaseNotes(version) || `Release ${version}`
 const latest = {
   version,
   notes,

@@ -26,12 +26,34 @@ const NOTES_FILES = [
 ]
 
 /**
+ * One version's section of a notes file, or null when it has none for that version.
+ *
+ * The file keeps every release, but a reader of one release only needs that release: the
+ * updater shows `notes` in a dialog, and the whole history there is noise.
+ */
+function sectionOf(text, version) {
+  const escaped = version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const start = new RegExp(`^## v${escaped}\\b.*$`, 'm').exec(text)
+  if (!start) return null
+  const rest = text.slice(start.index + start[0].length)
+  const next = /\n## v\d/.exec(rest)
+  const body = (next ? rest.slice(0, next.index) : rest)
+    .replace(/\n---\s*$/, '')
+    .trim()
+  return body ? `${start[0].trim()}\n\n${body}` : null
+}
+
+/**
  * The combined notes, or null when there are none to combine.
  *
  * A file that is missing is skipped rather than fatal: a release built before the notes were
  * written still uploads, with the plain `Release <version>` fallback the scripts already had.
+ *
+ * With a version, each file contributes only that version's section — what the updater's
+ * dialog should show. Without one, the whole files are returned, which is what the release
+ * page has always carried.
  */
-export function loadReleaseNotes() {
+export function loadReleaseNotes(version) {
   const parts = []
   for (const [name, heading] of NOTES_FILES) {
     let text
@@ -41,6 +63,11 @@ export function loadReleaseNotes() {
       continue
     }
     if (!text) continue
+    if (version) {
+      const section = sectionOf(text, version)
+      if (!section) continue
+      text = section
+    }
     parts.push(heading ? `${heading}\n\n${text}` : text)
   }
   return parts.length ? parts.join('\n\n---\n\n') : null
