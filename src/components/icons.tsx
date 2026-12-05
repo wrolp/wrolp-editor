@@ -939,3 +939,124 @@ export function IconCollapse({
     </svg>
   );
 }
+
+/** Select all: the marquee around the whole sheet, the mark a "take everything" action uses. */
+export function IconSelectAll({ size = 14 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={1.7}>
+      <rect x="4" y="4" width="16" height="16" rx="2" strokeDasharray="3 2.4" />
+      <rect
+        x="8.5"
+        y="8.5"
+        width="7"
+        height="7"
+        rx="1"
+        fill="currentColor"
+        stroke="none"
+      />
+    </svg>
+  );
+}
+
+/** Asking about the selection: a speech bubble with the question mark in it. */
+export function IconAsk({ size = 14 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={1.7}>
+      <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4V16H5.5A1.5 1.5 0 0 1 4 14.5v-9z" />
+      <path d="M10.2 9.1a1.9 1.9 0 1 1 2.7 1.8c-.5.2-.9.6-.9 1.1v.3" />
+      <circle cx="12" cy="14.1" r="0.7" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
+/** Send to the chat: the paper plane leaving for it. */
+export function IconSend({ size = 14 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={1.7}>
+      <path d="M4 11.5 20 4l-6.5 16-2.3-6.5L4 11.5z" />
+      <path d="M11.2 13.5 20 4" />
+    </svg>
+  );
+}
+
+/** Optimize: the wand with its spark — an action that changes the text towards better. */
+export function IconWand({ size = 14 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={1.7}>
+      <line x1="4" y1="20" x2="12.5" y2="11.5" />
+      <path d="M12.5 11.5l2 2" />
+      <path
+        d="M16.8 3.8l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"
+        fill="currentColor"
+        stroke="none"
+      />
+    </svg>
+  );
+}
+
+/** Polish: the four-point sparkle, the "make it shine" mark. */
+export function IconSparkle({ size = 14 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={1.7}>
+      <path d="M11 3.5l1.7 4.8 4.8 1.7-4.8 1.7L11 16.5l-1.7-4.8-4.8-1.7 4.8-1.7L11 3.5z" />
+      <path
+        d="M18.3 15.6l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"
+        fill="currentColor"
+        stroke="none"
+      />
+    </svg>
+  );
+}
+
+/** Expand: the line pulled apart towards both ends. */
+export function IconTextExpand({ size = 14 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={1.7}>
+      <line x1="5" y1="12" x2="19" y2="12" />
+      <polyline points="8.5 8 4.5 12 8.5 16" />
+      <polyline points="15.5 8 19.5 12 15.5 16" />
+    </svg>
+  );
+}
+
+/** Shorten: the line squeezed towards the middle. */
+export function IconTextShorten({ size = 14 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={1.7}>
+      <line x1="9" y1="12" x2="15" y2="12" />
+      <polyline points="6 8 10 12 6 16" />
+      <polyline points="18 8 14 12 18 16" />
+    </svg>
+  );
+}
+
+/** Comment the selection: the bubble carrying lines of code. */
+export function IconComment({ size = 14 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={1.7}>
+      <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4V16H5.5A1.5 1.5 0 0 1 4 14.5v-9z" />
+      <path d="M8 8.5h8M8 12h5" />
+    </svg>
+  );
+}
+
+/** Language mode: a globe, the mark for "which language is this text in". */
+export function IconGlobe({ size = 14 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={1.7}>
+      <circle cx="12" cy="12" r="8.5" />
+      <ellipse cx="12" cy="12" rx="3.6" ry="8.5" />
+      <line x1="3.5" y1="12" x2="20.5" y2="12" />
+    </svg>
+  );
+}
+
+/** Compare against the saved file: the disk copy dashed, the buffer solid. */
+export function IconCompareSaved({ size = 14 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={1.7}>
+      <rect x="3" y="4" width="8" height="16" rx="1.6" strokeDasharray="2.6 2.2" />
+      <rect x="13" y="4" width="8" height="16" rx="1.6" />
+    </svg>
+  );
+}

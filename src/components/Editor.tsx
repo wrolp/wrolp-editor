@@ -7,6 +7,7 @@ import {
   useState,
   type ClipboardEvent as ReactClipboardEvent,
   type MouseEvent as ReactMouseEvent,
+  type ReactNode,
 } from "react";
 import type { editor } from "monaco-editor";
 import { writeText } from "@tauri-apps/plugin-clipboard-manager";
@@ -19,10 +20,37 @@ import { dirOf } from "../lib/markdownAsset";
 import { isBitmapImage, isMarkdown, isUntitled, modelUri } from "../lib/path";
 import { setImagePasteHandler } from "../lib/editorMenu";
 import {
+  IconAsk,
+  IconClose,
+  IconComment,
+  IconCompare,
+  IconCompareSaved,
+  IconCopy,
+  IconCut,
+  IconFileLock,
+  IconGlobe,
+  IconLock,
+  IconMinimap,
+  IconModePreview,
+  IconPaste,
+  IconReload,
+  IconReveal,
+  IconSave,
+  IconSelectAll,
+  IconSend,
+  IconSettings,
+  IconSidebar,
+  IconSparkle,
+  IconTextExpand,
+  IconTextShorten,
+  IconVersions,
+  IconWand,
+} from "./icons";
+import {
   isFileTab,
   isLockedBlank,
+  type AiEnhanceAction,
   type AiSelection,
-  type AiSelectionAction,
   type CursorPos,
   type EditStats,
   type EditorHandle,
@@ -62,10 +90,20 @@ interface Props {
     save: (name: string) => Promise<void>
   ) => Promise<boolean>;
   /**
-   * Ask the AI about the selected text. The group appears only while a non-empty selection is
-   * under the right-click; a plain caret has nothing to ask about.
+   * Explain the selected text in place: the answer streams inside the editor, in the same
+   * floating panel the rewrites use, and never touches the document.
    */
-  onAiAction?: (action: AiSelectionAction, selected: AiSelection) => void;
+  onAiExplain?: () => void;
+  /**
+   * Hand the selected text to the chat dock: it opens (or takes the keyboard), and the text
+   * lands in the composer so the reader can type the question around it.
+   */
+  onAiSendToChat?: (selected: AiSelection) => void;
+  /**
+   * Rewrite the selected text with the AI. Same precondition as `onAiExplain`, but the answer
+   * is a replacement: it opens in the inline-edit preview and is applied there, not in chat.
+   */
+  onAiEnhance?: (action: AiEnhanceAction) => void;
   /**
    * Run one of the app-level actions the menu lists. The editor owns no tab state — saving,
    * versioning and encryption all live in `App` — so the menu only names the action and the
@@ -127,6 +165,47 @@ function markdownImageRef(name: string): string {
   return encodeURIComponent(name).replace(/\(/g, "%28").replace(/\)/g, "%29");
 }
 
+/** One line of the editor's menu: a caption and the square actions it names. */
+function MenuRow({
+  label,
+  end = false,
+  children,
+}: {
+  label?: string;
+  end?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className={`ctx-row${end ? " ctx-row-end" : ""}`}>
+      {label !== undefined && <span className="ctx-row-title">{label}</span>}
+      <div className="ctx-row-icons">{children}</div>
+    </div>
+  );
+}
+
+/** One action of that menu; the label is both the hover bubble and the accessible name. */
+function MenuIcon({
+  label,
+  onClick,
+  children,
+}: {
+  label: string;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className="ctx-icon-btn"
+      title={label}
+      aria-label={label}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
 export default function Editor({
   tab,
   fontSize,
@@ -147,7 +226,9 @@ export default function Editor({
   onLanguage,
   onError,
   onRequestImageSave,
-  onAiAction,
+  onAiExplain,
+  onAiSendToChat,
+  onAiEnhance,
   onMenuCommand,
   previewOn = false,
 }: Props) {
@@ -426,13 +507,37 @@ export default function Editor({
     instanceRef.current?.focus();
   };
 
-  /** Hand the selection captured at open time to the AI, then give the keyboard back. */
-  const runAi = (action: AiSelectionAction) => {
-    const selected = menuSelection;
-    if (!selected || !onAiAction) return;
+  /** Explain the selection in the editor's own panel, then give the keyboard back. */
+  const runExplain = () => {
+    if (!menuSelection || !onAiExplain) return;
     setMenu(null);
     setMenuPage("main");
-    onAiAction(action, selected);
+    onAiExplain();
+    instanceRef.current?.focus();
+  };
+
+  /**
+   * Hand the selection to the chat dock, text and all. The dock takes the keyboard — its
+   * composer is where the question is typed — so the editor does not call `focus` back.
+   */
+  const runSendToChat = () => {
+    const selected = menuSelection;
+    if (!selected || !onAiSendToChat) return;
+    setMenu(null);
+    setMenuPage("main");
+    onAiSendToChat(selected);
+  };
+
+  /**
+   * Start an in-place rewrite of the selection. The selection is not consumed here: the inline
+   * edit reads it off the editor, which still holds it after the menu closes, and the rewrite
+   * stays a preview until the reader accepts it there.
+   */
+  const runEnhance = (action: AiEnhanceAction) => {
+    if (!menuSelection || !onAiEnhance) return;
+    setMenu(null);
+    setMenuPage("main");
+    onAiEnhance(action);
     instanceRef.current?.focus();
   };
 
@@ -724,34 +829,42 @@ export default function Editor({
           ) : (
             <>
               {/* The file's own actions come first: saving is the reason this menu exists,
-                  and a right-click is the third way to ask for it after Ctrl+S and the tab. */}
+                  and a right-click is the third way to ask for it after Ctrl+S and the tab.
+                  Each group is one line of square icons; the label is the hover bubble. */}
               {onMenuCommand && !tab.locked && (
-                <>
-                  <div className="ctx-title">{t("editor.menuFile")}</div>
-                  <div className="ctx-item" onClick={() => runApp("save")}>
-                    {untitled ? t("editor.menuSaveAs") : t("editor.menuSave")}
-                  </div>
+                <MenuRow label={t("editor.menuFile")}>
+                  <MenuIcon
+                    label={untitled ? t("editor.menuSaveAs") : t("editor.menuSave")}
+                    onClick={() => runApp("save")}
+                  >
+                    <IconSave size={15} />
+                  </MenuIcon>
                   {!untitled && (
-                    <div className="ctx-item" onClick={() => runApp("reload")}>
-                      {t("title.menuReload")}
-                    </div>
+                    <MenuIcon
+                      label={t("title.menuReload")}
+                      onClick={() => runApp("reload")}
+                    >
+                      <IconReload size={15} />
+                    </MenuIcon>
                   )}
-                </>
+                </MenuRow>
               )}
               {onMenuCommand && !drawn && (
-                <>
-                  <div className="ctx-title">{t("editor.menuCompare")}</div>
+                <MenuRow label={t("editor.menuCompare")}>
                   {/* The disk side is only there for a file that has one, and a locked tab's
                       buffer is not the document, so neither is offered. */}
                   {!untitled && !tab.locked && (
-                    <div className="ctx-item" onClick={() => runApp("compareSaved")}>
-                      {t("cmp.withSaved")}
-                    </div>
+                    <MenuIcon
+                      label={t("cmp.withSaved")}
+                      onClick={() => runApp("compareSaved")}
+                    >
+                      <IconCompareSaved size={15} />
+                    </MenuIcon>
                   )}
-                  <div className="ctx-item" onClick={() => runApp("compare")}>
-                    {t("cmp.menu")}
-                  </div>
-                </>
+                  <MenuIcon label={t("cmp.menu")} onClick={() => runApp("compare")}>
+                    <IconCompare size={15} />
+                  </MenuIcon>
+                </MenuRow>
               )}
               {/* Same conditions as the tab menu: no history for a picture, an unsaved buffer,
                   or a file that is encrypted (a version is that text in the clear). */}
@@ -761,115 +874,191 @@ export default function Editor({
                 !untitled &&
                 !isLockedBlank(tab) &&
                 !tab.encrypted && (
-                  <>
-                    <div className="ctx-title">{t("editor.menuHistory")}</div>
-                    <div className="ctx-item" onClick={() => runApp("createVersion")}>
-                      {t("ver.create")}
-                    </div>
-                  </>
+                  <MenuRow label={t("editor.menuHistory")}>
+                    <MenuIcon
+                      label={t("ver.create")}
+                      onClick={() => runApp("createVersion")}
+                    >
+                      <IconVersions size={15} />
+                    </MenuIcon>
+                  </MenuRow>
                 )}
               {onMenuCommand && !drawn && !isLockedBlank(tab) && (
-                <>
-                  <div className="ctx-title">{t("editor.menuCrypto")}</div>
+                <MenuRow label={t("editor.menuCrypto")}>
                   {tab.encrypted ? (
                     <>
-                      <div className="ctx-item" onClick={() => runApp("changePassword")}>
-                        {t("enc.menuChange")}
-                      </div>
-                      <div className="ctx-item" onClick={() => runApp("removeEncryption")}>
-                        {t("enc.menuRemove")}
-                      </div>
+                      <MenuIcon
+                        label={t("enc.menuChange")}
+                        onClick={() => runApp("changePassword")}
+                      >
+                        <IconLock size={15} />
+                      </MenuIcon>
+                      <MenuIcon
+                        label={t("enc.menuRemove")}
+                        onClick={() => runApp("removeEncryption")}
+                      >
+                        <IconLock size={15} locked={false} />
+                      </MenuIcon>
                     </>
                   ) : (
-                    <div className="ctx-item" onClick={() => runApp("encryptSaveAs")}>
-                      {t("enc.menuSaveAs")}
-                    </div>
+                    <MenuIcon
+                      label={t("enc.menuSaveAs")}
+                      onClick={() => runApp("encryptSaveAs")}
+                    >
+                      <IconFileLock size={15} />
+                    </MenuIcon>
                   )}
-                </>
+                </MenuRow>
               )}
               {onMenuCommand && !untitled && (
-                <>
-                  <div className="ctx-title">{t("editor.menuPath")}</div>
-                  <div className="ctx-item" onClick={() => runApp("reveal")}>
-                    {t("title.menuReveal")}
-                  </div>
-                  <div className="ctx-item" onClick={() => runApp("copyPath")}>
-                    {t("title.menuCopy")}
-                  </div>
-                  <div className="ctx-item" onClick={() => runApp("showInSidebar")}>
-                    {t("title.menuSidebar")}
-                  </div>
-                </>
+                <MenuRow label={t("editor.menuPath")}>
+                  <MenuIcon label={t("title.menuReveal")} onClick={() => runApp("reveal")}>
+                    <IconReveal size={15} />
+                  </MenuIcon>
+                  <MenuIcon label={t("title.menuCopy")} onClick={() => runApp("copyPath")}>
+                    <IconCopy size={15} />
+                  </MenuIcon>
+                  <MenuIcon
+                    label={t("title.menuSidebar")}
+                    onClick={() => runApp("showInSidebar")}
+                  >
+                    <IconSidebar size={15} />
+                  </MenuIcon>
+                </MenuRow>
               )}
               {/* View toggles name what pressing them does, because a flyout menu has no
                   tick position of its own: the current state is not marked, the next one is
                   spelled out. */}
               {onMenuCommand && (
-                <>
-                  <div className="ctx-title">{t("editor.menuView")}</div>
+                <MenuRow label={t("editor.menuView")}>
                   {!drawn && (
-                    <div className="ctx-item" onClick={() => runApp("toggleMinimap")}>
-                      {minimap ? t("editor.menuMinimapHide") : t("editor.menuMinimapShow")}
-                    </div>
+                    <MenuIcon
+                      label={
+                        minimap
+                          ? t("editor.menuMinimapHide")
+                          : t("editor.menuMinimapShow")
+                      }
+                      onClick={() => runApp("toggleMinimap")}
+                    >
+                      <IconMinimap size={15} />
+                    </MenuIcon>
                   )}
                   {!drawn && (
-                    <div className="ctx-item" onClick={() => runApp("togglePreview")}>
-                      {previewOn ? t("editor.menuPreviewHide") : t("editor.menuPreviewShow")}
-                    </div>
+                    <MenuIcon
+                      label={
+                        previewOn
+                          ? t("editor.menuPreviewHide")
+                          : t("editor.menuPreviewShow")
+                      }
+                      onClick={() => runApp("togglePreview")}
+                    >
+                      <IconModePreview size={16} />
+                    </MenuIcon>
                   )}
                   {!untitled && (
-                    <div className="ctx-item" onClick={() => runApp("fileSettings")}>
-                      {t("title.menuFileSettings")}
-                    </div>
+                    <MenuIcon
+                      label={t("title.menuFileSettings")}
+                      onClick={() => runApp("fileSettings")}
+                    >
+                      <IconSettings size={15} />
+                    </MenuIcon>
                   )}
-                </>
+                </MenuRow>
               )}
-              <div className="ctx-title">{t("menu.group.clipboard")}</div>
-              {!tab.locked && (
-                <div className="ctx-item" onClick={() => runMenu("cut")}>
-                  {t("editor.cut")}
-                </div>
+              <MenuRow label={t("menu.group.clipboard")}>
+                {!tab.locked && (
+                  <MenuIcon label={t("editor.cut")} onClick={() => runMenu("cut")}>
+                    <IconCut size={15} />
+                  </MenuIcon>
+                )}
+                <MenuIcon label={t("editor.copy")} onClick={() => runMenu("copy")}>
+                  <IconCopy size={15} />
+                </MenuIcon>
+                {!tab.locked && (
+                  <MenuIcon label={t("editor.paste")} onClick={() => runMenu("paste")}>
+                    <IconPaste size={15} />
+                  </MenuIcon>
+                )}
+                <MenuIcon label={t("editor.selectAll")} onClick={() => runMenu("selectAll")}>
+                  <IconSelectAll size={15} />
+                </MenuIcon>
+              </MenuRow>
+              {(onAiExplain || onAiSendToChat) && menuSelection && (
+                <MenuRow label={t("editor.menuAi")}>
+                  {onAiExplain && (
+                    <MenuIcon label={t("editor.aiExplain")} onClick={runExplain}>
+                      <IconAsk size={15} />
+                    </MenuIcon>
+                  )}
+                  {onAiSendToChat && (
+                    <MenuIcon label={t("editor.aiSendChat")} onClick={runSendToChat}>
+                      <IconSend size={15} />
+                    </MenuIcon>
+                  )}
+                </MenuRow>
               )}
-              <div className="ctx-item" onClick={() => runMenu("copy")}>
-                {t("editor.copy")}
-              </div>
-              {!tab.locked && (
-                <div className="ctx-item" onClick={() => runMenu("paste")}>
-                  {t("editor.paste")}
-                </div>
+              {onAiEnhance && menuSelection && (
+                <MenuRow label={t("editor.menuAiEnhance")}>
+                  <MenuIcon
+                    label={t("editor.aiOptimize")}
+                    onClick={() => runEnhance("optimize")}
+                  >
+                    <IconWand size={15} />
+                  </MenuIcon>
+                  <MenuIcon
+                    label={t("editor.aiPolish")}
+                    onClick={() => runEnhance("polish")}
+                  >
+                    <IconSparkle size={15} />
+                  </MenuIcon>
+                  <MenuIcon
+                    label={t("editor.aiExpand")}
+                    onClick={() => runEnhance("expand")}
+                  >
+                    <IconTextExpand size={15} />
+                  </MenuIcon>
+                  <MenuIcon
+                    label={t("editor.aiShorten")}
+                    onClick={() => runEnhance("shorten")}
+                  >
+                    <IconTextShorten size={15} />
+                  </MenuIcon>
+                  <MenuIcon
+                    label={t("editor.aiTranslate")}
+                    onClick={() => runEnhance("translateEn")}
+                  >
+                    <span className="ctx-glyph">EN</span>
+                  </MenuIcon>
+                  <MenuIcon
+                    label={t("editor.aiTranslateZh")}
+                    onClick={() => runEnhance("translateZh")}
+                  >
+                    <span className="ctx-glyph">中</span>
+                  </MenuIcon>
+                  <MenuIcon
+                    label={t("editor.aiComment")}
+                    onClick={() => runEnhance("comment")}
+                  >
+                    <IconComment size={15} />
+                  </MenuIcon>
+                </MenuRow>
               )}
-              <div className="ws-sep" />
-              <div className="ctx-item" onClick={() => runMenu("selectAll")}>
-                {t("editor.selectAll")}
-              </div>
-              {onAiAction && menuSelection && (
-                <>
-                  <div className="ws-sep" />
-                  <div className="ctx-item" onClick={() => runAi("explain")}>
-                    {t("editor.aiExplain")}
-                  </div>
-                  <div className="ctx-item" onClick={() => runAi("optimize")}>
-                    {t("editor.aiOptimize")}
-                  </div>
-                  <div className="ctx-item" onClick={() => runAi("comment")}>
-                    {t("editor.aiComment")}
-                  </div>
-                  <div className="ctx-item" onClick={() => runAi("translate")}>
-                    {t("editor.aiTranslate")}
-                  </div>
-                </>
-              )}
-              <div className="ctx-title">{t("editor.language")}</div>
-              <div className="ctx-item" onClick={() => setMenuPage("language")}>
-                {languageName(tab.language)}
-                <span className="ctx-sub">›</span>
-              </div>
+              <MenuRow label={t("editor.language")}>
+                <MenuIcon
+                  label={`${t("editor.language")} · ${languageName(tab.language)}`}
+                  onClick={() => setMenuPage("language")}
+                >
+                  <IconGlobe size={15} />
+                </MenuIcon>
+              </MenuRow>
               {onMenuCommand && (
                 <>
                   <div className="ws-sep" />
-                  <div className="ctx-item" onClick={() => runApp("close")}>
-                    {t("editor.menuClose")}
-                  </div>
+                  <MenuRow end>
+                    <MenuIcon label={t("editor.menuClose")} onClick={() => runApp("close")}>
+                      <IconClose size={15} />
+                    </MenuIcon>
+                  </MenuRow>
                 </>
               )}
             </>

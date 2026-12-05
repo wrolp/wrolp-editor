@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import DOMPurify from "dompurify";
 import { marked } from "marked";
 import type { AiChatController, AiToolCard } from "../hooks/useAiChat";
@@ -33,6 +39,13 @@ const AI_SANITIZE = {
 };
 const EXTERNAL_SCHEME = /^(?:https?|mailto|tel):/i;
 
+/** One selection handed over from the editor's menu: the text, and which hand-off it is. */
+export interface ChatHandoff {
+  /** Increments per hand-off; the panel reacts to the change, not to the text. */
+  token: number;
+  text: string;
+}
+
 interface Props {
   chat: AiChatController;
   /** What would be attached right now, for the bar above the composer. */
@@ -45,6 +58,8 @@ interface Props {
   /** Whether the chat may ask to read and change the file on screen. */
   filesEnabled: boolean;
   onToggleFiles: () => void;
+  /** The editor's "Send to chat": the text goes into the composer, the caret follows it. */
+  handoff?: ChatHandoff;
 }
 
 /** One read or edit waiting for the reader's answer. */
@@ -109,9 +124,15 @@ function sessionTitle(session: AiSession): string {
  * The HTML is sanitized with the preview's own policy: a model answer is untrusted input just
  * like a document, and a `<script>` in it must not become one in the app. Code blocks get the
  * copy/insert buttons after sanitisation, from their own `textContent` — the code never rides
- * through an attribute.
+ * through an attribute. The insert button is left out where there is nothing to insert into.
  */
-function MarkdownAnswer({ text, onInsert }: { text: string; onInsert: (text: string) => void }) {
+export function MarkdownAnswer({
+  text,
+  onInsert,
+}: {
+  text: string;
+  onInsert?: (text: string) => void;
+}) {
   const hostRef = useRef<HTMLDivElement>(null);
   const html = useMemo(() => {
     const renderer = new marked.Renderer();
@@ -143,10 +164,6 @@ function MarkdownAnswer({ text, onInsert }: { text: string; onInsert: (text: str
       copy.type = "button";
       copy.className = "ai-code-btn";
       copy.textContent = t("ai.copy");
-      const insert = document.createElement("button");
-      insert.type = "button";
-      insert.className = "ai-code-btn";
-      insert.textContent = t("ai.insert");
       const onCopy = () => {
         void copyText(code.textContent ?? "").then((ok) => {
           copy.textContent = ok ? t("ai.copied") : t("ai.copyFailed");
@@ -155,14 +172,22 @@ function MarkdownAnswer({ text, onInsert }: { text: string; onInsert: (text: str
           }, 1_200);
         });
       };
-      const onPut = () => onInsert(code.textContent ?? "");
       copy.addEventListener("click", onCopy);
-      insert.addEventListener("click", onPut);
-      tools.append(copy, insert);
+      tools.append(copy);
+      let insert: HTMLButtonElement | null = null;
+      const onPut = onInsert ? () => onInsert(code.textContent ?? "") : null;
+      if (onPut) {
+        insert = document.createElement("button");
+        insert.type = "button";
+        insert.className = "ai-code-btn";
+        insert.textContent = t("ai.insert");
+        insert.addEventListener("click", onPut);
+        tools.append(insert);
+      }
       pre.prepend(tools);
       cleanups.push(() => {
         copy.removeEventListener("click", onCopy);
-        insert.removeEventListener("click", onPut);
+        if (insert && onPut) insert.removeEventListener("click", onPut);
         tools.remove();
       });
     }
@@ -223,6 +248,7 @@ export default function AiChatPanel({
   onOpenSettings,
   filesEnabled,
   onToggleFiles,
+  handoff,
 }: Props) {
   const [draft, setDraft] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -231,9 +257,82 @@ export default function AiChatPanel({
   const composerRef = useRef<HTMLTextAreaElement>(null);
   /** Enter and Escape close the rename box themselves; the blur that follows must not save again. */
   const skipRenameBlur = useRef(false);
+  const lastHandoff = useRef(-1);
+  /** The composer height while a drag set one; null leaves the two default rows. */
+  const [composerHeight, setComposerHeight] = useState<number | null>(null);
+  const [composerDragging, setComposerDragging] = useState(false);
+  const composerDrag = useRef<{ startY: number; startHeight: number; max: number } | null>(
+    null
+  );
 
   const session = chat.active;
   const messages = session?.messages ?? [];
+
+  /**
+   * Drag the composer's top edge to give the question more room. The conversation above
+   * shrinks; it keeps at least the height of a couple of turns, so the box cannot be pulled
+   * over the whole dock.
+   */
+  const startComposerDrag = (e: ReactPointerEvent<HTMLDivElement>) => {
+    const field = composerRef.current;
+    const panel = e.currentTarget.closest(".ai-panel") as HTMLElement | null;
+    if (!field || !panel) return;
+    e.preventDefault();
+    composerDrag.current = {
+      startY: e.clientY,
+      startHeight: field.offsetHeight,
+      // Matches the textarea's own cap, and never leaves the conversation less than two turns.
+      max: Math.max(48, Math.min(panel.clientHeight - 96, 420)),
+    };
+    setComposerDragging(true);
+    document.body.classList.add("resizing-v");
+  };
+
+  useEffect(() => {
+    if (!composerDragging) return;
+    const move = (event: PointerEvent) => {
+      const drag = composerDrag.current;
+      if (!drag) return;
+      const next = Math.round(
+        Math.min(drag.max, Math.max(48, drag.startHeight + drag.startY - event.clientY))
+      );
+      setComposerHeight(next);
+    };
+    const finish = () => {
+      composerDrag.current = null;
+      setComposerDragging(false);
+      document.body.classList.remove("resizing-v");
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", finish);
+    window.addEventListener("pointercancel", finish);
+    return () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", finish);
+      window.removeEventListener("pointercancel", finish);
+    };
+  }, [composerDragging]);
+
+  // A selection sent from the editor's menu lands here: the composer takes the text — after
+  // anything already typed, so a draft is never lost — and the caret moves to its end.
+  useEffect(() => {
+    if (!handoff || handoff.token === lastHandoff.current) return;
+    lastHandoff.current = handoff.token;
+    if (handoff.token <= 0) return;
+    if (handoff.text) {
+      setDraft((current) =>
+        current.trim()
+          ? `${current.replace(/\s+$/, "")}\n\n${handoff.text}`
+          : handoff.text
+      );
+    }
+    requestAnimationFrame(() => {
+      const el = composerRef.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(el.value.length, el.value.length);
+    });
+  }, [handoff]);
 
   useEffect(() => {
     setConfirmDelete(false);
@@ -491,11 +590,18 @@ export default function AiChatPanel({
       </div>
 
       <div className="ai-compose">
+        <div
+          className={`ai-compose-resizer${composerDragging ? " active" : ""}`}
+          role="separator"
+          aria-orientation="horizontal"
+          onPointerDown={startComposerDrag}
+        />
         <textarea
           ref={composerRef}
           className="ai-input"
           value={draft}
           rows={2}
+          style={composerHeight === null ? undefined : { height: composerHeight }}
           placeholder={filesEnabled ? t("ai.filesPlaceholder") : t("ai.placeholder")}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
@@ -506,20 +612,22 @@ export default function AiChatPanel({
             submit();
           }}
         />
-        {chat.busy ? (
-          <button className="btn small ai-stop" onClick={chat.stop}>
-            <IconStop size={13} />
-            {t("ai.stop")}
-          </button>
-        ) : (
-          <button
-            className="btn primary small ai-send"
-            onClick={submit}
-            disabled={!draft.trim() || !chat.ready}
-          >
-            {t("ai.send")}
-          </button>
-        )}
+        <div className="ai-compose-actions">
+          {chat.busy ? (
+            <button className="btn small ai-stop" onClick={chat.stop}>
+              <IconStop size={13} />
+              {t("ai.stop")}
+            </button>
+          ) : (
+            <button
+              className="btn primary small ai-send"
+              onClick={submit}
+              disabled={!draft.trim() || !chat.ready}
+            >
+              {t("ai.send")}
+            </button>
+          )}
+        </div>
       </div>
     </div>
   );

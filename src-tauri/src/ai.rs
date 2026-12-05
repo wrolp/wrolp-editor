@@ -593,6 +593,10 @@ pub async fn ai_commit_message(
 /// context is cut, so a long session cannot grow into a request the service refuses. A failure
 /// before the stream starts rejects; one after the first delta arrives as an `Error` event and
 /// whatever text already arrived stays in the caller's hands.
+///
+/// The AI switch is not checked here: it hides the dock and the other entries, but an answer
+/// asked for from the editor's selection menu runs whenever the endpoint and key resolve — the
+/// frontend says why when they do not.
 #[tauri::command]
 pub async fn ai_chat(
   app: AppHandle,
@@ -604,9 +608,6 @@ pub async fn ai_chat(
     return Err("ai_bad_request".into());
   }
   let settings = commands::settings_of(&app);
-  if !settings.ai_enabled {
-    return Err("ai_disabled".into());
-  }
   let endpoint = settings
     .ai_endpoints
     .iter()
@@ -725,6 +726,10 @@ pub async fn ai_complete(
 ///
 /// The answer is previewed by the frontend and only written on `Enter`, so this command never
 /// touches the buffer. An empty answer is valid: it means the selection is deleted.
+///
+/// Like `ai_chat`, this runs whatever the AI switch says: the selection menu's rewrite actions
+/// are usable whenever the endpoint and key resolve, and the frontend names the missing piece
+/// when they do not.
 #[tauri::command]
 pub async fn ai_edit(
   app: AppHandle,
@@ -736,9 +741,6 @@ pub async fn ai_edit(
     return Err("ai_bad_request".into());
   }
   let settings = commands::settings_of(&app);
-  if !settings.ai_enabled {
-    return Err("ai_disabled".into());
-  }
   let endpoint = settings
     .ai_endpoints
     .iter()

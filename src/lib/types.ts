@@ -320,8 +320,18 @@ export interface EditorHandle {
   monaco: Monaco;
 }
 
-/** The read-only AI actions the editor's right-click menu offers for a selection. */
-export type AiSelectionAction = "explain" | "optimize" | "comment" | "translate";
+/**
+ * The rewrite actions the selection menu offers. Every one of them opens in the inline-edit
+ * preview: the document changes only when the reader accepts the answer there.
+ */
+export type AiEnhanceAction =
+  | "optimize"
+  | "polish"
+  | "expand"
+  | "shorten"
+  | "translateEn"
+  | "translateZh"
+  | "comment";
 
 /** A non-empty editor selection, handed to the AI as the context of one question. */
 export interface AiSelection {

@@ -105,7 +105,7 @@ import { useUpdateCheck } from "./hooks/useUpdateCheck";
 import { useVersions } from "./hooks/useVersions";
 import { useWindowFrame } from "./hooks/useWindowFrame";
 import { useMenuPlacement } from "./hooks/useMenuPlacement";
-import { setLang, t } from "./lib/i18n";
+import { setLang, t, translateError } from "./lib/i18n";
 import { DEFAULT_STICKY_COLORS } from "./lib/stickyColors";
 import { parseExplorerSort } from "./lib/explorerSort";
 import { parseConflicts } from "./lib/mergeConflicts";
@@ -137,8 +137,8 @@ import {
   lineEndingFor,
   pathKey,
   sideKey,
+  type AiEnhanceAction,
   type AiSelection,
-  type AiSelectionAction,
   type CompareRef,
   type DiffStats,
   type GitMark,
@@ -397,12 +397,18 @@ const DEFAULT_SETTINGS: Settings = {
   aiContextScope: "selection",
 }
 
-/** The question each AI selection action sends. */
-const AI_ACTION_PROMPT: Record<AiSelectionAction, string> = {
-  explain: "ai.askExplain",
-  optimize: "ai.askOptimize",
-  comment: "ai.askComment",
-  translate: "ai.askTranslate",
+/**
+ * The instruction each in-place rewrite sends; the inline-edit preview is its gate. Every
+ * selection action that changes the document lives here, so it is checked the same way.
+ */
+const AI_ENHANCE_PROMPT: Record<AiEnhanceAction, string> = {
+  optimize: "ai.enhanceOptimize",
+  polish: "ai.enhancePolish",
+  expand: "ai.enhanceExpand",
+  shorten: "ai.enhanceShorten",
+  translateEn: "ai.enhanceTranslateEn",
+  translateZh: "ai.enhanceTranslateZh",
+  comment: "ai.enhanceComment",
 };
 
 /**
@@ -617,6 +623,12 @@ export default function App() {
   }, [theme]);
   const [sidebarVisible, setSidebarVisible] = useState(true);
   const [aiOpen, setAiOpen] = useState(DEFAULT_SETTINGS.aiOpen);
+  // Bumped when the editor's menu sends a selection to the dock; the panel puts the text into
+  // its composer, so the dock being open already still shows the hand-off.
+  const [chatHandoff, setChatHandoff] = useState<{ token: number; text: string }>({
+    token: 0,
+    text: "",
+  });
   const [aiWidth, setAiWidth] = useState(DEFAULT_SETTINGS.aiWidth);
   const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_SETTINGS.sidebarWidth);
   const [sidebarView, setSidebarView] = useState<SidebarView>("explorer");
@@ -1769,36 +1781,89 @@ export default function App() {
   saveSettingsRef.current = saveSettings;
 
   /**
-   * One selection action from the editor's menu: open the dock if it is closed, then ask the
-   * model about exactly the text that was selected. The panel's context setting does not apply
-   * here — the reader pointed at this text and asked about it.
+   * Whether a selection action can reach a model at all: an endpoint with a URL and a model,
+   * and — unless it is loopback — a stored key. The menu offers the actions whenever the app
+   * has an AI endpoint; when this says no, the reason is said as a toast rather than by
+   * hiding the menu.
    */
-  const askAiAboutSelection = useCallback(
-    (action: AiSelectionAction, selected: AiSelection) => {
-      if (!settings.aiEnabled) return;
-      if (ai.busy) {
-        toast(t("ai.busy"));
-        return;
+  const aiUsable = useCallback(async (): Promise<boolean> => {
+    const endpoint =
+      settings.aiEndpoints.find((candidate) => candidate.id === settings.aiActive) ??
+      settings.aiEndpoints[0];
+    if (!endpoint || !endpoint.baseUrl.trim() || !endpoint.model.trim()) {
+      toast(translateError("ai_endpoint_missing"), "error");
+      return false;
+    }
+    // Loopback needs no key; anything else does, and only the credential store knows.
+    if (!endpoint.baseUrl.trim().startsWith("http://")) {
+      const key = await api.aiKey(endpoint.id).catch(() => "");
+      if (!key.trim()) {
+        toast(translateError("ai_key_missing"), "error");
+        return false;
       }
-      const name = tabs.fileTab?.name ?? "";
-      const label =
-        selected.startLine === selected.endLine
-          ? t("ai.contextLine", {
-              name,
-              line: String(selected.startLine),
-            })
-          : t("ai.contextLines", {
-              name,
-              from: String(selected.startLine),
-              to: String(selected.endLine),
-            });
-      if (!aiOpen) {
-        setAiOpen(true);
-        void saveSettings({ aiOpen: true });
-      }
-      ai.ask(t(AI_ACTION_PROMPT[action]), { label, text: selected.text });
+    }
+    return true;
+  }, [settings.aiActive, settings.aiEndpoints, toast]);
+
+  /** The file and lines the reader pointed at, for the context the model is shown. */
+  const selectionContextLabel = useCallback(() => {
+    const name = tabs.fileTab?.name ?? "";
+    const selection = editorRef.current?.editor.getSelection();
+    if (!selection) return name;
+    const from = selection.startLineNumber;
+    const to = selection.endLineNumber;
+    return from === to
+      ? t("ai.contextLine", { name, line: String(from) })
+      : t("ai.contextLines", { name, from: String(from), to: String(to) });
+  }, [tabs.fileTab]);
+
+  /**
+   * Explain the selection inside the editor: the answer streams in the same panel the rewrites
+   * use and the document is never touched. It runs whenever an endpoint resolves, whatever the
+   * AI switch says; when it cannot run, the reason is the toast from `aiUsable`.
+   */
+  const explainSelection = useCallback(() => {
+    void (async () => {
+      if (!(await aiUsable())) return;
+      inlineEdit.ask(t("ai.askExplain"), selectionContextLabel());
+    })();
+  }, [aiUsable, inlineEdit, selectionContextLabel]);
+
+  /**
+   * One in-place rewrite from the editor's menu: the preset instruction is sent straight away
+   * and the answer opens in the inline-edit preview, where `Enter` writes it and `Esc` walks
+   * away. The selection itself is read by the inline edit off the editor, which still holds it.
+   */
+  const enhanceSelection = useCallback(
+    (action: AiEnhanceAction) => {
+      void (async () => {
+        if (!(await aiUsable())) return;
+        inlineEdit.enhance(t(AI_ENHANCE_PROMPT[action]));
+      })();
     },
-    [ai, aiOpen, saveSettings, settings.aiEnabled, tabs.fileTab, toast]
+    [aiUsable, inlineEdit]
+  );
+
+  /**
+   * Hand the selection to the chat dock: open it (and switch AI on when it was off), put the
+   * selected text into the composer, and leave the question to the reader. The dock's own
+   * context setting also attaches what it is set to when the message is sent.
+   */
+  const sendSelectionToChat = useCallback(
+    (selected: AiSelection) => {
+      void (async () => {
+        if (!(await aiUsable())) return;
+        if (!settings.aiEnabled || !aiOpen) {
+          setAiOpen(true);
+          void saveSettings({
+            ...(settings.aiEnabled ? {} : { aiEnabled: true }),
+            ...(aiOpen ? {} : { aiOpen: true }),
+          });
+        }
+        setChatHandoff((current) => ({ token: current.token + 1, text: selected.text }));
+      })();
+    },
+    [aiOpen, aiUsable, saveSettings, settings.aiEnabled]
   );
 
   /**
@@ -4321,9 +4386,9 @@ const defaultModeFor = useCallback(
                 }}
                 onError={toast}
                 onRequestImageSave={requestImageSave}
-                onAiAction={
-                  settings.aiEnabled && ai.ready ? askAiAboutSelection : undefined
-                }
+                onAiExplain={explainSelection}
+                onAiSendToChat={sendSelectionToChat}
+                onAiEnhance={enhanceSelection}
                 onMenuCommand={onEditorMenuCommand}
                 previewOn={
                   tabs.fileTab
@@ -4703,6 +4768,7 @@ const defaultModeFor = useCallback(
               onToggleFiles={() =>
                 void saveSettings({ aiFilesEnabled: !settings.aiFilesEnabled })
               }
+              handoff={chatHandoff}
             />
           </aside>
         )}

@@ -1178,6 +1178,65 @@ textarea.ver-note-body {
 .ctx-item:hover .ctx-sub {
   color: inherit;
 }
+/* The editor's menu draws each group as one line: a caption and square icon buttons. The
+   text label of every action lives in its hover bubble (GlobalTip), which is what keeps the
+   menu a handful of rows tall instead of fifteen. */
+.ctx-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+}
+.ctx-row:first-child {
+  padding-top: 7px;
+}
+.ctx-row:last-child {
+  padding-bottom: 7px;
+}
+.ctx-row-title {
+  flex: 0 0 88px;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--text-faint);
+  user-select: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ctx-row-icons {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.ctx-row-end {
+  justify-content: flex-end;
+}
+.ctx-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.ctx-icon-btn:hover {
+  background: var(--accent-soft);
+  color: var(--text-strong);
+}
+/* EN and 中 read as glyphs rather than drawn shapes: two translations of one sentence have no
+   pictogram that tells them apart at 15px. */
+.ctx-glyph {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
+}
 /* A flyout's row carries its own menu inside this wrapper: the wrapper is what the pointer
    has to leave for the flyout to close, so walking from the row onto the flyout — a DOM
    child of it — keeps the second level open. The row stays lit while that is happening,
@@ -1308,6 +1367,20 @@ body.resizing {
   cursor: ew-resize;
 }
 body.resizing * {
+  cursor: inherit !important;
+}
+/* The composer's top edge drags vertically; the width dividers keep `resizing`. */
+body.resizing-v {
+  cursor: row-resize;
+}
+body.resizing-v * {
+  cursor: inherit !important;
+}
+/* The inline panel's corner drags both ways. */
+body.resizing-diag {
+  cursor: nwse-resize;
+}
+body.resizing-diag * {
   cursor: inherit !important;
 }
 /* Keep Monaco from grabbing the pointer while the divider is dragged. */
@@ -2618,17 +2691,47 @@ body.resizing .editor-host {
   white-space: nowrap;
 }
 .ai-compose {
+  position: relative;
   display: flex;
   flex: 0 0 auto;
-  align-items: flex-end;
+  flex-direction: column;
   gap: 6px;
   padding: 6px 8px 8px;
   border-top: 1px solid var(--border);
 }
+/* Send and Stop own the row under the box; the box itself takes the full width above them. */
+.ai-compose-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+/* The composer grows from its top edge: a thin grab strip sits over the divider, and the
+   pointer gets a row cursor for the whole gesture. */
+.ai-compose-resizer {
+  position: absolute;
+  top: -3px;
+  left: 0;
+  right: 0;
+  height: 6px;
+  cursor: row-resize;
+  z-index: 4;
+}
+.ai-compose-resizer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, transparent, var(--accent-soft) 50%, transparent);
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+.ai-compose-resizer:hover::after,
+.ai-compose-resizer.active::after {
+  opacity: 1;
+}
 .ai-input {
   flex: 1 1 auto;
   min-width: 0;
-  max-height: 160px;
+  min-height: 48px;
+  max-height: min(60vh, 420px);
   padding: 7px 8px;
   border: 1px solid var(--border);
   border-radius: 8px;
@@ -2663,6 +2766,7 @@ body.resizing .editor-host {
   border-bottom: 1px dashed var(--danger);
 }
 .ai-edit-widget {
+  position: relative;
   z-index: 60;
   display: flex;
   flex-direction: column;
@@ -2676,6 +2780,43 @@ body.resizing .editor-host {
   color: var(--text);
   font-size: 12px;
   outline: none;
+}
+/* The panel's bottom-right corner: width for the whole box, height for its scrolling body. */
+.ai-edit-resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+  cursor: nwse-resize;
+  opacity: 0.4;
+  transition: opacity 0.12s ease;
+  border-bottom-right-radius: 9px;
+}
+.ai-edit-resize::before,
+.ai-edit-resize::after {
+  content: "";
+  position: absolute;
+  background: var(--muted);
+  border-radius: 1px;
+  transform: rotate(-45deg);
+  transform-origin: right bottom;
+}
+.ai-edit-resize::before {
+  right: 3px;
+  bottom: 3px;
+  width: 8px;
+  height: 1px;
+}
+.ai-edit-resize::after {
+  right: 3px;
+  bottom: 6px;
+  width: 4px;
+  height: 1px;
+}
+.ai-edit-resize:hover,
+.ai-edit-resize.active {
+  opacity: 1;
 }
 .ai-edit-head {
   display: flex;
@@ -2691,6 +2832,33 @@ body.resizing .editor-host {
   color: var(--muted);
   font-size: 11px;
   white-space: nowrap;
+}
+.ai-edit-head-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+/* The answer's only action: out. It lives in the title row so the panel does not spend a
+   whole bottom row on one button. */
+.ai-edit-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+.ai-edit-close:hover {
+  background: var(--surface-2-hover);
+  color: var(--text);
 }
 .ai-edit-input {
   width: 100%;
@@ -2730,6 +2898,19 @@ body.resizing .editor-host {
 .ai-edit-preview.is-empty {
   color: var(--muted);
   font-family: inherit;
+}
+/* The answer is read, not applied, so it gets the reading surface rather than the green
+   replacement one; the accent edge still says the panel is the AI's. */
+.ai-edit-answer {
+  max-height: 280px;
+  padding: 6px 8px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 7px;
+  background: var(--bg);
+  font-size: 12px;
+  line-height: 1.5;
 }
 .ai-edit-actions {
   display: flex;
@@ -8176,6 +8357,9 @@ select {
    without this it drew the platform's heavy bar, which is the only piece of chrome in that
    panel the app did not paint itself. */
 .folder-menu-list,
+/* The right-click menu scrolls once a page is taller than its cap — the language list is the
+   usual one — and the platform bar was the one piece of chrome in it the menu did not paint. */
+.ctx-menu,
 .md-toc,
 .md-preview,
 .md-body pre,
@@ -8206,7 +8390,8 @@ select {
 .ai-tool-new,
 .ai-input,
 .ai-edit-input,
-.ai-edit-preview {
+.ai-edit-preview,
+.ai-edit-answer {
   scrollbar-width: thin;
   scrollbar-color: var(--scroll-thumb) transparent;
 }
@@ -8219,6 +8404,7 @@ select {
 .grp-panel::-webkit-scrollbar,
 .draft-list::-webkit-scrollbar,
 .folder-menu-list::-webkit-scrollbar,
+.ctx-menu::-webkit-scrollbar,
 .md-toc::-webkit-scrollbar,
 .md-preview::-webkit-scrollbar,
 .md-body pre::-webkit-scrollbar,
@@ -8237,7 +8423,8 @@ select {
 .ai-tool-new::-webkit-scrollbar,
 .ai-input::-webkit-scrollbar,
 .ai-edit-input::-webkit-scrollbar,
-.ai-edit-preview::-webkit-scrollbar {
+.ai-edit-preview::-webkit-scrollbar,
+.ai-edit-answer::-webkit-scrollbar {
   width: var(--scroll-size);
   height: var(--scroll-size);
 }
@@ -8250,6 +8437,7 @@ select {
 .grp-panel::-webkit-scrollbar-track,
 .draft-list::-webkit-scrollbar-track,
 .folder-menu-list::-webkit-scrollbar-track,
+.ctx-menu::-webkit-scrollbar-track,
 .md-toc::-webkit-scrollbar-track,
 .md-preview::-webkit-scrollbar-track,
 .md-body pre::-webkit-scrollbar-track,
@@ -8279,7 +8467,8 @@ select {
 .ai-tool-new::-webkit-scrollbar-track,
 .ai-input::-webkit-scrollbar-track,
 .ai-edit-input::-webkit-scrollbar-track,
-.ai-edit-preview::-webkit-scrollbar-track {
+.ai-edit-preview::-webkit-scrollbar-track,
+.ai-edit-answer::-webkit-scrollbar-track {
   background: transparent;
 }
 .sidebar::-webkit-scrollbar-thumb,
@@ -8291,6 +8480,7 @@ select {
 .grp-panel::-webkit-scrollbar-thumb,
 .draft-list::-webkit-scrollbar-thumb,
 .folder-menu-list::-webkit-scrollbar-thumb,
+.ctx-menu::-webkit-scrollbar-thumb,
 .md-toc::-webkit-scrollbar-thumb,
 .md-preview::-webkit-scrollbar-thumb,
 .md-body pre::-webkit-scrollbar-thumb,
@@ -8309,7 +8499,8 @@ select {
 .ai-tool-new::-webkit-scrollbar-thumb,
 .ai-input::-webkit-scrollbar-thumb,
 .ai-edit-input::-webkit-scrollbar-thumb,
-.ai-edit-preview::-webkit-scrollbar-thumb {
+.ai-edit-preview::-webkit-scrollbar-thumb,
+.ai-edit-answer::-webkit-scrollbar-thumb {
   background: var(--scroll-thumb);
   border: 2px solid transparent;
   background-clip: padding-box;
@@ -8326,6 +8517,7 @@ select {
 .grp-panel:hover::-webkit-scrollbar-thumb,
 .draft-list:hover::-webkit-scrollbar-thumb,
 .folder-menu-list:hover::-webkit-scrollbar-thumb,
+.ctx-menu:hover::-webkit-scrollbar-thumb,
 .md-toc:hover::-webkit-scrollbar-thumb,
 .md-preview:hover::-webkit-scrollbar-thumb,
 .md-body pre:hover::-webkit-scrollbar-thumb,
@@ -8344,7 +8536,8 @@ select {
 .ai-tool-new:hover::-webkit-scrollbar-thumb,
 .ai-input:hover::-webkit-scrollbar-thumb,
 .ai-edit-input:hover::-webkit-scrollbar-thumb,
-.ai-edit-preview:hover::-webkit-scrollbar-thumb {
+.ai-edit-preview:hover::-webkit-scrollbar-thumb,
+.ai-edit-answer:hover::-webkit-scrollbar-thumb {
   background-color: var(--scroll-thumb-hover);
 }
 

@@ -5,17 +5,35 @@ import type {
 } from "monaco-editor";
 import type { EditorHandle } from "../lib/types";
 import { t, translateError } from "../lib/i18n";
-import { api, type AiChatEvent, type AiEditRequest } from "../lib/tauri";
+import {
+  api,
+  type AiChatEvent,
+  type AiChatRequest,
+  type AiEditRequest,
+} from "../lib/tauri";
 
 /** The same batched-render interval the chat panel uses. */
 const FLUSH_MS = 50;
 
-export type InlineEditPhase = "idle" | "input" | "generating" | "preview" | "error";
+export type InlineEditPhase =
+  | "idle"
+  | "input"
+  | "generating"
+  | "preview"
+  | "answer"
+  | "error";
+
+/**
+ * What the open panel is doing: a rewrite preview that `Enter` applies, or an answer that is
+ * only read and closed.
+ */
+export type InlineEditMode = "rewrite" | "answer";
 
 export interface AiInlineEditController {
   /** The DOM node a portal renders the panel into; null while no edit is open. */
   node: HTMLElement | null;
   phase: InlineEditPhase;
+  mode: InlineEditMode | null;
   instruction: string;
   preview: string;
   error: string | null;
@@ -24,6 +42,13 @@ export interface AiInlineEditController {
   apply: () => void;
   cancel: () => void;
   retry: () => void;
+  /** Start on the current selection with a preset instruction already being sent. */
+  enhance: (preset: string) => void;
+  /**
+   * Start on the current selection with a question already being sent; the streaming answer
+   * is shown in the same panel and never reaches the document.
+   */
+  ask: (prompt: string, label: string) => void;
   /** Re-anchor the content widget after its contents changed height. */
   layout: () => void;
 }
@@ -44,6 +69,9 @@ interface EditSession {
   widget: monacoEditor.IContentWidget;
   decorations: string[];
   opId: string | null;
+  mode: InlineEditMode;
+  /** What the attached text is, for an answer: the file and the lines asked about. */
+  label: string;
 }
 
 /**
@@ -54,10 +82,14 @@ interface EditSession {
  * streams and the replacement is shown in a content widget above it. A document edited while
  * the answer was being written is refused on apply — the range the answer was written for is
  * no longer the range that is there.
+ *
+ * The menu's Explain action opens the same panel in answer mode: the streamed answer is shown
+ * above the selection, nothing is marked, and closing it leaves the document untouched.
  */
 export function useInlineEdit({ enabled, handle }: Options): AiInlineEditController {
   const [node, setNode] = useState<HTMLElement | null>(null);
   const [phase, setPhase] = useState<InlineEditPhase>("idle");
+  const [mode, setMode] = useState<InlineEditMode | null>(null);
   const [instruction, setInstructionState] = useState("");
   const [preview, setPreviewState] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -116,85 +148,99 @@ export function useInlineEdit({ enabled, handle }: Options): AiInlineEditControl
       setInstructionState("");
       setNode(null);
       setPhase("idle");
+      setMode(null);
       setError(null);
     },
     [clearTimer]
   );
 
-  const start = useCallback(() => {
-    const current = handleRef.current;
-    if (!enabledRef.current || !current) return;
-    const { editor, monaco } = current;
-    const model = editor.getModel();
-    if (!model) return;
-    if (editor.getOption(monaco.editor.EditorOption.readOnly)) return;
-    close(false);
+  const start = useCallback(
+    (nextMode: InlineEditMode = "rewrite", force = false, label = "") => {
+      const current = handleRef.current;
+      // The shortcut obeys the AI switch; a menu action the reader picked does not — whether
+      // it can run is decided by the endpoint and key, and the caller says so up front.
+      if ((!force && !enabledRef.current) || !current) return;
+      const { editor, monaco } = current;
+      const model = editor.getModel();
+      if (!model) return;
+      if (editor.getOption(monaco.editor.EditorOption.readOnly)) return;
+      close(false);
 
-    const selection = editor.getSelection();
-    let range: MonacoRange;
-    if (selection && !selection.isEmpty()) {
-      const from = selection.getStartPosition();
-      const to = selection.getEndPosition();
-      range = new monaco.Range(from.lineNumber, from.column, to.lineNumber, to.column);
-    } else {
-      const line = editor.getPosition()?.lineNumber ?? 1;
-      range = new monaco.Range(line, 1, line, model.getLineMaxColumn(line));
-    }
+      const selection = editor.getSelection();
+      let range: MonacoRange;
+      if (selection && !selection.isEmpty()) {
+        const from = selection.getStartPosition();
+        const to = selection.getEndPosition();
+        range = new monaco.Range(from.lineNumber, from.column, to.lineNumber, to.column);
+      } else {
+        const line = editor.getPosition()?.lineNumber ?? 1;
+        range = new monaco.Range(line, 1, line, model.getLineMaxColumn(line));
+      }
 
-    const selected = model.getValueInRange(range);
-    const before = model.getValueInRange(
-      new monaco.Range(1, 1, range.startLineNumber, range.startColumn)
-    );
-    const lastLine = model.getLineCount();
-    const after = model.getValueInRange(
-      new monaco.Range(
-        range.endLineNumber,
-        range.endColumn,
-        lastLine,
-        model.getLineMaxColumn(lastLine)
-      )
-    );
+      const selected = model.getValueInRange(range);
+      const before = model.getValueInRange(
+        new monaco.Range(1, 1, range.startLineNumber, range.startColumn)
+      );
+      const lastLine = model.getLineCount();
+      const after = model.getValueInRange(
+        new monaco.Range(
+          range.endLineNumber,
+          range.endColumn,
+          lastLine,
+          model.getLineMaxColumn(lastLine)
+        )
+      );
 
-    const domNode = document.createElement("div");
-    domNode.className = "ai-edit-portal";
-    const widget: monacoEditor.IContentWidget = {
-      getId: () => "wrolp.ai.inlineEdit",
-      getDomNode: () => domNode,
-      getPosition: () => ({
-        position: { lineNumber: range.startLineNumber, column: range.startColumn },
-        preference: [
-          monaco.editor.ContentWidgetPositionPreference.ABOVE,
-          monaco.editor.ContentWidgetPositionPreference.BELOW,
-        ],
-      }),
-      allowEditorOverflow: true,
-    };
-    const decorations = model.deltaDecorations(
-      [],
-      [{ range, options: { className: "ai-edit-original" } }]
-    );
-    editor.addContentWidget(widget);
+      const domNode = document.createElement("div");
+      domNode.className = "ai-edit-portal";
+      const widget: monacoEditor.IContentWidget = {
+        getId: () => "wrolp.ai.inlineEdit",
+        getDomNode: () => domNode,
+        getPosition: () => ({
+          position: { lineNumber: range.startLineNumber, column: range.startColumn },
+          preference: [
+            monaco.editor.ContentWidgetPositionPreference.ABOVE,
+            monaco.editor.ContentWidgetPositionPreference.BELOW,
+          ],
+        }),
+        allowEditorOverflow: true,
+      };
+      // The mark says "this range is what the answer is about, and a rewrite would replace
+      // it". An answer replaces nothing, so the text stays unmarked.
+      const decorations =
+        nextMode === "rewrite"
+          ? model.deltaDecorations(
+              [],
+              [{ range, options: { className: "ai-edit-original" } }]
+            )
+          : [];
+      editor.addContentWidget(widget);
 
-    session.current = {
-      editor,
-      model,
-      range,
-      selected,
-      before,
-      after,
-      versionId: model.getVersionId(),
-      widget,
-      decorations,
-      opId: null,
-    };
-    previewRef.current = "";
-    instructionRef.current = "";
-    setPreviewState("");
-    setInstructionState("");
-    setError(null);
-    setPhase("input");
-    setNode(domNode);
-  }, [close]);
+      session.current = {
+        editor,
+        model,
+        range,
+        selected,
+        before,
+        after,
+        versionId: model.getVersionId(),
+        widget,
+        decorations,
+        opId: null,
+        mode: nextMode,
+        label,
+      };
+      previewRef.current = "";
+      instructionRef.current = "";
+      setPreviewState("");
+      setInstructionState("");
+      setError(null);
+      setPhase("input");
+      setMode(nextMode);
+      setNode(domNode);
+    },
+    [close]
+  );
   startRef.current = start;
 
   const submit = useCallback(() => {
@@ -214,14 +260,6 @@ export function useInlineEdit({ enabled, handle }: Options): AiInlineEditControl
     setError(null);
     setPhase("generating");
 
-    const request: AiEditRequest = {
-      opId,
-      instruction,
-      selected: active.selected,
-      before: active.before,
-      after: active.after,
-      language: active.model.getLanguageId(),
-    };
     const onEvent = (event: AiChatEvent) => {
       const current = session.current;
       if (!current || current.opId !== opId) return;
@@ -240,7 +278,8 @@ export function useInlineEdit({ enabled, handle }: Options): AiInlineEditControl
         previewRef.current = event.text;
         setPreviewState(event.text);
         current.opId = null;
-        setPhase("preview");
+        // A rewrite waits for `Enter`; an answer is finished the moment it ends.
+        setPhase(current.mode === "answer" ? "answer" : "preview");
         return;
       }
       current.opId = null;
@@ -250,7 +289,7 @@ export function useInlineEdit({ enabled, handle }: Options): AiInlineEditControl
       setPhase("error");
     };
 
-    void api.aiEdit(request, onEvent).catch((e) => {
+    const fail = (e: unknown) => {
       const current = session.current;
       if (!current || current.opId !== opId) return;
       clearTimer();
@@ -258,7 +297,30 @@ export function useInlineEdit({ enabled, handle }: Options): AiInlineEditControl
       const raw = typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
       setError(translateError(raw));
       setPhase("error");
-    });
+    };
+
+    if (active.mode === "answer") {
+      const request: AiChatRequest = {
+        opId,
+        messages: [{ role: "user", content: instruction }],
+        // The reader pointed at this text and asked about it, so it is attached whole
+        // regardless of the dock's context setting.
+        context: active.selected,
+        contextLabel: active.label || null,
+      };
+      void api.aiChat(request, onEvent).catch(fail);
+      return;
+    }
+
+    const request: AiEditRequest = {
+      opId,
+      instruction,
+      selected: active.selected,
+      before: active.before,
+      after: active.after,
+      language: active.model.getLanguageId(),
+    };
+    void api.aiEdit(request, onEvent).catch(fail);
   }, [clearTimer]);
 
   const apply = useCallback(() => {
@@ -291,6 +353,37 @@ export function useInlineEdit({ enabled, handle }: Options): AiInlineEditControl
   }, [close]);
 
   const cancel = useCallback(() => close(true), [close]);
+
+  /**
+   * Open the flow on the current selection with the instruction already sent: a menu action
+   * names one deterministic rewrite, so an empty input box would be a step with nothing to type.
+   * The preview is still the gate — nothing reaches the document before `apply`.
+   */
+  const enhance = useCallback(
+    (preset: string) => {
+      start("rewrite", true);
+      if (!session.current) return;
+      instructionRef.current = preset;
+      setInstructionState(preset);
+      submit();
+    },
+    [start, submit]
+  );
+
+  /**
+   * Ask about the selection without changing it: the question goes to the chat endpoint and
+   * the streamed answer stays in the panel until the reader closes it.
+   */
+  const ask = useCallback(
+    (prompt: string, label: string) => {
+      start("answer", true, label);
+      if (!session.current) return;
+      instructionRef.current = prompt;
+      setInstructionState(prompt);
+      submit();
+    },
+    [start, submit]
+  );
 
   const retry = useCallback(() => {
     setError(null);
@@ -359,6 +452,7 @@ export function useInlineEdit({ enabled, handle }: Options): AiInlineEditControl
     () => ({
       node,
       phase,
+      mode,
       instruction,
       preview,
       error,
@@ -367,11 +461,14 @@ export function useInlineEdit({ enabled, handle }: Options): AiInlineEditControl
       apply,
       cancel,
       retry,
+      enhance,
+      ask,
       layout,
     }),
     [
       node,
       phase,
+      mode,
       instruction,
       preview,
       error,
@@ -380,6 +477,8 @@ export function useInlineEdit({ enabled, handle }: Options): AiInlineEditControl
       apply,
       cancel,
       retry,
+      enhance,
+      ask,
       layout,
     ]
   );
