@@ -666,8 +666,11 @@ export default function GitPage({
     | { kind: 'branch'; name: string; unmerged: boolean }
     | { kind: 'tag'; name: string }
     | { kind: 'reset'; oid: string; mode: 'soft' | 'mixed' | 'hard' }
+    | { kind: 'forcePush' }
     | null
   const [confirm, setConfirm] = useState<GitConfirm>(null)
+  /** The force-push answer's tag checkbox: off, the branch is forced alone. */
+  const [forcePushTags, setForcePushTags] = useState(false)
   const [branchBusy, setBranchBusy] = useState<string | null>(null)
 
   /**
@@ -755,6 +758,47 @@ export default function GitPage({
     }
   }, [rowMenu])
 
+  /** The push button's menu: plain, with tags, or forced through the confirm dialog. */
+  const [pushMenu, setPushMenu] = useState<{ x: number; y: number } | null>(
+    null
+  )
+  const pushMenuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!pushMenu) return
+    const close = (event: MouseEvent) => {
+      if (
+        pushMenuRef.current &&
+        !pushMenuRef.current.contains(event.target as Node)
+      ) {
+        setPushMenu(null)
+      }
+    }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPushMenu(null)
+    }
+    window.addEventListener('mousedown', close)
+    window.addEventListener('keydown', escape)
+    return () => {
+      window.removeEventListener('mousedown', close)
+      window.removeEventListener('keydown', escape)
+    }
+  }, [pushMenu])
+
+  const openPushMenu = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    if (pushMenu) {
+      setPushMenu(null)
+      return
+    }
+    const rect = event.currentTarget.getBoundingClientRect()
+    setPushMenu({ x: rect.left, y: rect.bottom + 2 })
+  }
+
+  const runPush = (options: { tags?: boolean; force?: boolean }) => {
+    setPushMenu(null)
+    void git.pushRemote(null, options).then(() => void loadRows())
+  }
+
   const openRowMenu = (
     event: ReactMouseEvent,
     entry: GitLogEntry,
@@ -796,7 +840,10 @@ export default function GitPage({
     const action = confirm
     if (action.kind === 'branch')
       void removeBranch(action.name, action.unmerged)
-    else if (action.kind === 'tag') {
+    else if (action.kind === 'forcePush') {
+      setConfirm(null)
+      runPush({ force: true, tags: forcePushTags })
+    } else if (action.kind === 'tag') {
       setConfirm(null)
       // The tag name is one of the chips on a row; the branch list has no tag column.
       void git.deleteTag(action.name).then(() => void loadRows())
@@ -873,7 +920,7 @@ export default function GitPage({
           type="button"
           className="git-page-action"
           disabled={!repoRoot || !!git.busy}
-          onClick={() => void git.pushRemote(null).then(() => void loadRows())}
+          onClick={openPushMenu}
         >
           {t('git.push')}
         </button>
@@ -1574,6 +1621,42 @@ export default function GitPage({
         </div>
       )}
 
+      {pushMenu && (
+        <div
+          className="ctx-menu"
+          ref={pushMenuRef}
+          style={{ left: pushMenu.x, top: pushMenu.y }}
+        >
+          <div
+            className="ctx-item"
+            onClick={() => {
+              runPush({})
+            }}
+          >
+            {t('git.push')}
+          </div>
+          <div
+            className="ctx-item"
+            onClick={() => {
+              runPush({ tags: true })
+            }}
+          >
+            {t('git.pushTags')}
+          </div>
+          <div className="ws-sep" />
+          <div
+            className="ctx-item ctx-danger"
+            onClick={() => {
+              setPushMenu(null)
+              setForcePushTags(false)
+              setConfirm({ kind: 'forcePush' })
+            }}
+          >
+            {t('git.forcePush')}
+          </div>
+        </div>
+      )}
+
       {confirm && (
         <div
           className="modal-overlay"
@@ -1587,7 +1670,9 @@ export default function GitPage({
                 ? t('git.deleteBranch', { name: confirm.name })
                 : confirm.kind === 'tag'
                   ? t('git.deleteTag')
-                  : t('git.menuResetTitle')}
+                  : confirm.kind === 'forcePush'
+                    ? t('git.forcePush')
+                    : t('git.menuResetTitle')}
             </h3>
             <p className="git-confirm-text">
               {confirm.kind === 'branch'
@@ -1596,19 +1681,33 @@ export default function GitPage({
                   : t('git.branchDeleteConfirm', { name: confirm.name })
                 : confirm.kind === 'tag'
                   ? t('git.deleteTagConfirm', { name: confirm.name })
-                  : confirm.mode === 'hard'
-                    ? t('git.resetHard')
-                    : confirm.mode === 'mixed'
-                      ? t('git.resetMixed')
-                      : t('git.resetSoft')}
+                  : confirm.kind === 'forcePush'
+                    ? t('git.forcePushAsk')
+                    : confirm.mode === 'hard'
+                      ? t('git.resetHard')
+                      : confirm.mode === 'mixed'
+                        ? t('git.resetMixed')
+                        : t('git.resetSoft')}
             </p>
+            {confirm.kind === 'forcePush' && (
+              <label className="git-auth-check">
+                <input
+                  type="checkbox"
+                  checked={forcePushTags}
+                  onChange={(event) => setForcePushTags(event.target.checked)}
+                />
+                <span>{t('git.forcePushTags')}</span>
+              </label>
+            )}
             <div className="modal-actions">
               <button className="btn primary" onClick={runConfirm}>
                 {confirm.kind === 'branch'
                   ? confirm.unmerged
                     ? t('git.forceDelete')
                     : t('git.confirmDelete')
-                  : t('git.confirmDelete')}
+                  : confirm.kind === 'forcePush'
+                    ? t('git.forcePush')
+                    : t('git.confirmDelete')}
               </button>
               <button className="btn" onClick={() => setConfirm(null)}>
                 {t('git.cancel')}

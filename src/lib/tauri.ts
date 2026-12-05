@@ -1730,10 +1730,15 @@ export const api = {
       onProgress: channel
     })
   },
+  /**
+   * Push the current branch. `tags` sends every tag along; `force` lets each ref it sends
+   * move somewhere that is not a fast-forward, which is what a rewritten history needs.
+   */
   gitPush: (
     root: string,
     remote: string | null,
     opId: string,
+    options: { tags?: boolean; force?: boolean },
     onProgress: (progress: GitProgress) => void
   ) => {
     const channel = new Channel<GitProgress>()
@@ -1741,6 +1746,8 @@ export const api = {
     return invoke<GitPushOutcome>('git_push', {
       root,
       remote,
+      tags: options.tags === true,
+      force: options.force === true,
       opId,
       onProgress: channel
     })

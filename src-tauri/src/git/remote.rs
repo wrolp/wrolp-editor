@@ -292,6 +292,8 @@ pub async fn git_push(
   locks: State<'_, GitLocks>,
   root: String,
   remote: Option<String>,
+  tags: Option<bool>,
+  force: Option<bool>,
   op_id: String,
   on_progress: Channel<GitProgress>,
 ) -> Result<PushOutcome, String> {
@@ -301,7 +303,16 @@ pub async fn git_push(
   let locks = locks.inner().clone();
   let sink = channel_sink(on_progress);
   let joined = tauri::async_runtime::spawn_blocking(move || {
-    push_core(&root, remote.as_deref(), &auth, &locks, cancel, sink)
+    push_core(
+      &root,
+      remote.as_deref(),
+      tags.unwrap_or(false),
+      force.unwrap_or(false),
+      &auth,
+      &locks,
+      cancel,
+      sink,
+    )
   })
   .await;
   ops.end(&op_id);
@@ -629,9 +640,27 @@ pub(crate) fn pull_core(
   })
 }
 
+/// The refs one push sends: the current branch, and every tag when asked.
+///
+/// A forced push prefixes each refspec with `+`, the same spelling `git push --force` uses:
+/// the remote ref may then move somewhere that is not a fast-forward — or, for a tag, to a
+/// different object entirely.
+fn push_refspecs(branch: &str, target_branch: &str, tags: bool, force: bool) -> Vec<String> {
+  let plus = if force { "+" } else { "" };
+  let mut refspecs = vec![format!(
+    "{plus}refs/heads/{branch}:refs/heads/{target_branch}"
+  )];
+  if tags {
+    refspecs.push(format!("{plus}refs/tags/*:refs/tags/*"));
+  }
+  refspecs
+}
+
 pub(crate) fn push_core(
   root: &str,
   remote: Option<&str>,
+  tags: bool,
+  force: bool,
   auth: &AuthStore,
   locks: &GitLocks,
   cancel: Arc<AtomicBool>,
@@ -659,14 +688,22 @@ pub(crate) fn push_core(
     Some((remote, target)) if remote == &name => target.clone(),
     _ => branch.clone(),
   };
-  let refspec = format!("refs/heads/{branch}:refs/heads/{target_branch}");
+  let refspecs = push_refspecs(&branch, &target_branch, tags, force);
   let mut remote = repo.find_remote(&name).map_err(|e| fail("remote", e))?;
 
   // `pre-push` only runs under the real git. When one exists, the whole push is handed to it —
   // libgit2 would upload the refs and never give the hook a chance to refuse.
   if super::hooks::has_named(repo, "pre-push") {
     let url = remote.url().unwrap_or_default().to_string();
-    super::hooks::push(&opened.workdir, &name, &refspec, &url, auth, &cancel, &sink)?;
+    super::hooks::push(
+      &opened.workdir,
+      &name,
+      &refspecs,
+      &url,
+      auth,
+      &cancel,
+      &sink,
+    )?;
     // Same bookkeeping as the libgit2 path: the remote branch now holds what the local one
     // does, and the upstream is recorded if this push owns it.
     let tracking = format!("refs/remotes/{name}/{target_branch}");
@@ -722,7 +759,8 @@ pub(crate) fn push_core(
   sink(starting());
   // A host key the panel should ask about wins over what the transport wrote in its place;
   // `remote_fail` still handles everything else, including authentication.
-  if let Err(e) = remote.push(&[refspec.as_str()], Some(&mut options)) {
+  let refs: Vec<&str> = refspecs.iter().map(String::as_str).collect();
+  if let Err(e) = remote.push(&refs, Some(&mut options)) {
     return Err(
       cert_note(&cert, &e)
         .or_else(|| hostkey_note(&hostkey))
@@ -2050,5 +2088,33 @@ mod tests {
       "<<<<<<< HEAD\none\n=======\ntwo\n>>>>>>> MERGE_HEAD\n"
     );
     assert_eq!(markers(Some(b"one"), None), b"one");
+  }
+
+  /// A push is the branch alone unless tags were asked for; force is the `+` the remote
+  /// understands, applied to whatever that push sends.
+  #[test]
+  fn push_refspecs_follow_the_requested_shape() {
+    assert_eq!(
+      push_refspecs("main", "main", false, false),
+      vec!["refs/heads/main:refs/heads/main"]
+    );
+    assert_eq!(
+      push_refspecs("main", "trunk", true, false),
+      vec![
+        "refs/heads/main:refs/heads/trunk",
+        "refs/tags/*:refs/tags/*"
+      ]
+    );
+    assert_eq!(
+      push_refspecs("main", "main", false, true),
+      vec!["+refs/heads/main:refs/heads/main"]
+    );
+    assert_eq!(
+      push_refspecs("main", "main", true, true),
+      vec![
+        "+refs/heads/main:refs/heads/main",
+        "+refs/tags/*:refs/tags/*"
+      ]
+    );
   }
 }

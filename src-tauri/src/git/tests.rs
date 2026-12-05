@@ -278,6 +278,8 @@ fn a_failing_pre_push_hook_stops_the_push() {
   let result = push_core(
     &root(&fixture),
     None,
+    false,
+    false,
     &AuthStore::default(),
     &locks(),
     not_canceled(),
@@ -1339,6 +1341,8 @@ fn push_now(root: &str) {
   push_core(
     root,
     None,
+    false,
+    false,
     &AuthStore::default(),
     &GitLocks::default(),
     not_canceled(),
@@ -1545,6 +1549,8 @@ fn local_remote_fetch_fast_forward_merge_conflict_and_push() {
   let error = match push_core(
     &root(&a),
     None,
+    false,
+    false,
     &AuthStore::default(),
     &GitLocks::default(),
     not_canceled(),

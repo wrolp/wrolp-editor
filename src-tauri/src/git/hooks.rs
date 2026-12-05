@@ -183,7 +183,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command \"if($env:WROLP_GIT_PROMP
 pub(crate) fn push(
   workdir: &Path,
   remote: &str,
-  refspec: &str,
+  refspecs: &[String],
   url: &str,
   auth: &AuthStore,
   cancel: &AtomicBool,
@@ -194,11 +194,13 @@ pub(crate) fn push(
     .current_dir(workdir)
     .arg("push")
     .arg(remote)
-    .arg(refspec)
     .stdin(Stdio::null())
     .stdout(Stdio::piped())
     .stderr(Stdio::piped())
     .env("GIT_TERMINAL_PROMPT", "0");
+  for refspec in refspecs {
+    command.arg(refspec);
+  }
 
   let askpass = askpass_for(url, auth);
   if let Some((helper, env)) = &askpass {

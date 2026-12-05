@@ -107,7 +107,11 @@ export interface GitController {
   removeRemote: (name: string) => Promise<boolean>
   fetchRemote: (remote?: string | null) => Promise<void>
   pullRemote: (remote?: string | null) => Promise<GitPullOutcome | null>
-  pushRemote: (remote?: string | null) => Promise<boolean>
+  /** Push the branch, optionally with every tag and with the remote refs forced. */
+  pushRemote: (
+    remote?: string | null,
+    options?: { tags?: boolean; force?: boolean }
+  ) => Promise<boolean>
   cancelNetwork: () => void
   closeAuthAsk: () => void
   saveHttpsCredential: (
@@ -852,14 +856,17 @@ export function useGit({
   )
 
   const pushRemote = useCallback(
-    async (remote: string | null = null) => {
+    async (
+      remote: string | null = null,
+      options: { tags?: boolean; force?: boolean } = {}
+    ) => {
       const root = rootRef.current
       if (!root) return false
       networkHostRef.current = hostForRemote(remote)
       const result = await runNetwork(
         'push',
-        (opId) => api.gitPush(root, remote, opId, setProgress),
-        () => void pushRemote(remote)
+        (opId) => api.gitPush(root, remote, opId, options, setProgress),
+        () => void pushRemote(remote, options)
       )
       return result !== null
     },

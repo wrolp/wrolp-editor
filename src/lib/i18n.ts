@@ -954,6 +954,12 @@ const EN: Table = {
   'git.fetch': 'Fetch from the remote',
   'git.pull': 'Pull (merge the remote branch)',
   'git.push': 'Push to the remote',
+  'git.pushTags': 'Push with tags',
+  'git.forcePush': 'Force push',
+  'git.forcePushAsk':
+    'Rewrite the remote branch with this one, whatever it holds now. Nothing here can undo it once the remote has accepted it.',
+  'git.forcePushTags':
+    'Also push every tag, overwriting a tag of the same name on the remote',
   'git.remote': 'Remote',
   'git.remotes.manage': 'Remote addresses',
   'git.moreActions': 'More actions',
@@ -2130,6 +2136,11 @@ const ZH: Table = {
   'git.fetch': '从远程获取',
   'git.pull': '拉取（合并远程分支）',
   'git.push': '推送到远程',
+  'git.pushTags': '连同标签推送',
+  'git.forcePush': '强制推送',
+  'git.forcePushAsk':
+    '用本地分支覆盖远端分支，无论远端现在是什么；远端接受之后，这里无法撤销。',
+  'git.forcePushTags': '同时推送全部标签，远端同名标签会被覆盖',
   'git.remote': '远程',
   'git.remotes.manage': '远程地址',
   'git.moreActions': '更多操作',

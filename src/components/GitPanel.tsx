@@ -404,6 +404,15 @@ export default function GitPanel({
   const [addMenu, setAddMenu] = useState<{ x: number; y: number } | null>(null)
   const addMenuRef = useRef<HTMLDivElement>(null)
   const addMenuAt = useMenuPlacement(addMenu, addMenuRef)
+  /** The push menu: the branch alone, with every tag, or forced. */
+  const [pushMenu, setPushMenu] = useState<{ x: number; y: number } | null>(
+    null
+  )
+  const pushMenuRef = useRef<HTMLDivElement>(null)
+  const pushMenuAt = useMenuPlacement(pushMenu, pushMenuRef)
+  /** The force-push question, and whether the answer sends the tags along. */
+  const [forcePushOpen, setForcePushOpen] = useState(false)
+  const [forcePushTags, setForcePushTags] = useState(false)
   /** The list as it is this render, for the measurement effect, which must not re-run per render. */
   const headActionsRef = useRef<HeadAction[]>([])
 
@@ -447,6 +456,17 @@ export default function GitPanel({
     window.addEventListener('mousedown', close)
     return () => window.removeEventListener('mousedown', close)
   }, [addMenu])
+
+  useEffect(() => {
+    if (!pushMenu) return
+    const close = (event: MouseEvent) => {
+      const target = event.target as Node | null
+      if (pushMenuRef.current?.contains(target)) return
+      setPushMenu(null)
+    }
+    window.addEventListener('mousedown', close)
+    return () => window.removeEventListener('mousedown', close)
+  }, [pushMenu])
 
   // The branch menu closes the same way: a click anywhere outside it, or Escape.
   useEffect(() => {
@@ -712,8 +732,18 @@ export default function GitPanel({
     onNotice(t(key, { n: result.conflicted.length }))
   }
 
-  const doPush = async () => {
-    if (await git.pushRemote(activeRemote)) onNotice(t('git.pushDone'))
+  const doPush = async (options: { tags?: boolean; force?: boolean } = {}) => {
+    if (await git.pushRemote(activeRemote, options)) onNotice(t('git.pushDone'))
+  }
+
+  /** The push button's menu, opened under it: plain, with tags, or forced. */
+  const openPushMenu = (anchor: HTMLElement) => {
+    if (pushMenu) {
+      setPushMenu(null)
+      return
+    }
+    const rect = anchor.getBoundingClientRect()
+    setPushMenu({ x: rect.left, y: rect.bottom + 2 })
   }
 
   const suggestedUser = git.auth?.credentials.find(
@@ -988,7 +1018,7 @@ export default function GitPanel({
       label: t('git.push'),
       icon: <IconPush size={13} />,
       disabled: busy || !activeRemote,
-      run: () => void doPush()
+      run: (anchor) => openPushMenu(anchor)
     },
     {
       key: 'refresh',
@@ -2349,6 +2379,85 @@ export default function GitPanel({
               <IconRemote size={14} />
             </span>
             {t('git.clone')}
+          </div>
+        </div>
+      )}
+
+      {pushMenu && (
+        <div
+          className="ctx-menu"
+          ref={pushMenuRef}
+          style={{
+            display: 'block',
+            left: pushMenuAt.left,
+            top: pushMenuAt.top
+          }}
+          onMouseDown={(event) => event.stopPropagation()}
+        >
+          <div
+            className="ctx-item"
+            onClick={() => {
+              setPushMenu(null)
+              void doPush()
+            }}
+          >
+            {t('git.push')}
+          </div>
+          <div
+            className="ctx-item"
+            onClick={() => {
+              setPushMenu(null)
+              void doPush({ tags: true })
+            }}
+          >
+            {t('git.pushTags')}
+          </div>
+          <div className="ws-sep" />
+          <div
+            className="ctx-item ctx-danger"
+            onClick={() => {
+              setPushMenu(null)
+              setForcePushTags(false)
+              setForcePushOpen(true)
+            }}
+          >
+            {t('git.forcePush')}
+          </div>
+        </div>
+      )}
+
+      {forcePushOpen && (
+        <div
+          className="modal-overlay"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setForcePushOpen(false)
+          }}
+        >
+          <div className="modal git-confirm-modal">
+            <h3 className="modal-title">{t('git.forcePush')}</h3>
+            <p className="git-confirm-text">{t('git.forcePushAsk')}</p>
+            <label className="git-auth-check">
+              <input
+                type="checkbox"
+                checked={forcePushTags}
+                onChange={(event) => setForcePushTags(event.target.checked)}
+              />
+              <span>{t('git.forcePushTags')}</span>
+            </label>
+            <div className="modal-actions">
+              <button
+                className="btn primary"
+                onClick={() => {
+                  setForcePushOpen(false)
+                  void doPush({ force: true, tags: forcePushTags })
+                }}
+              >
+                {t('git.forcePush')}
+              </button>
+              <button className="btn" onClick={() => setForcePushOpen(false)}>
+                {t('git.cancel')}
+              </button>
+            </div>
           </div>
         </div>
       )}
