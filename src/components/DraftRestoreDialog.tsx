@@ -1,19 +1,24 @@
-import { getLang, t } from "../lib/i18n";
-import { useModalDrag } from "../hooks/useModalDrag";
-import type { PendingRestore } from "../lib/types";
+import { getLang, t } from "../lib/i18n"
+import { useModalDrag } from "../hooks/useModalDrag"
+import type { PendingRestore } from "../lib/types"
 
 interface Props {
-  request: PendingRestore;
-  count: number;
-  onRestore: () => void;
-  onDiscard: () => void;
+  request: PendingRestore
+  count: number
+  onRestore: () => void
+  onDiscard: () => void
 }
 
-export default function DraftRestoreDialog({ request, count, onRestore, onDiscard }: Props) {
-  const drag = useModalDrag<HTMLDivElement>();
+export default function DraftRestoreDialog({
+  request,
+  count,
+  onRestore,
+  onDiscard
+}: Props) {
+  const drag = useModalDrag<HTMLDivElement>()
   const updated = new Date(request.draft.updatedAt).toLocaleString(
     getLang() === "zh" ? "zh-CN" : "en-US"
-  );
+  )
   return (
     <div className="modal-overlay">
       <div className="modal" ref={drag.ref}>
@@ -35,5 +40,5 @@ export default function DraftRestoreDialog({ request, count, onRestore, onDiscar
         </div>
       </div>
     </div>
-  );
+  )
 }

@@ -1,12 +1,12 @@
-import { t } from "../lib/i18n";
-import { useModalDrag } from "../hooks/useModalDrag";
+import { t } from "../lib/i18n"
+import { useModalDrag } from "../hooks/useModalDrag"
 
 interface Props {
   /** How many entries will be forgotten, shown so the decision is about a real number. */
-  count: number;
+  count: number
   /** Carries the clear out. Runs only after the user has said yes. */
-  onConfirm: () => void;
-  onCancel: () => void;
+  onConfirm: () => void
+  onCancel: () => void
 }
 
 /**
@@ -16,8 +16,12 @@ interface Props {
  * unsaved drafts live in a separate store — so the dialog says what is *not* lost, to keep the
  * confirmation from reading as scarier than the action is.
  */
-export default function ClearHistoryDialog({ count, onConfirm, onCancel }: Props) {
-  const drag = useModalDrag<HTMLDivElement>();
+export default function ClearHistoryDialog({
+  count,
+  onConfirm,
+  onCancel
+}: Props) {
+  const drag = useModalDrag<HTMLDivElement>()
   return (
     <div className="modal-overlay">
       <div className="modal" ref={drag.ref}>
@@ -36,5 +40,5 @@ export default function ClearHistoryDialog({ count, onConfirm, onCancel }: Props
         </div>
       </div>
     </div>
-  );
+  )
 }

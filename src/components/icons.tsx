@@ -1,5 +1,5 @@
 interface IconProps {
-  size?: number;
+  size?: number
 }
 
 const base = (size: number) => ({
@@ -10,20 +10,20 @@ const base = (size: number) => ({
   stroke: "currentColor",
   strokeWidth: 1.8,
   strokeLinecap: "round" as const,
-  strokeLinejoin: "round" as const,
-});
+  strokeLinejoin: "round" as const
+})
 
 export function IconSidebar({
   size = 18,
-  side = "left",
+  side = "left"
 }: IconProps & { side?: "left" | "right" }) {
-  const divider = side === "right" ? 15 : 9;
+  const divider = side === "right" ? 15 : 9
   return (
     <svg {...base(size)}>
       <rect x="3" y="3" width="18" height="18" rx="2" />
       <line x1={divider} y1="3" x2={divider} y2="21" />
     </svg>
-  );
+  )
 }
 
 export function IconChevron({ size = 16 }: IconProps) {
@@ -31,7 +31,7 @@ export function IconChevron({ size = 16 }: IconProps) {
     <svg {...base(size)} strokeWidth={2}>
       <polyline points="6 9 12 15 18 9" />
     </svg>
-  );
+  )
 }
 
 export function IconOpenFolder({ size = 18 }: IconProps) {
@@ -39,7 +39,7 @@ export function IconOpenFolder({ size = 18 }: IconProps) {
     <svg {...base(size)} strokeLinecap="butt">
       <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" />
     </svg>
-  );
+  )
 }
 
 /** Handing a file to another program: the window it leaves by, arrow and all. */
@@ -50,7 +50,7 @@ export function IconExternal({ size = 14 }: IconProps) {
       <polyline points="14 4 20 4 20 10" />
       <line x1="20" y1="4" x2="12" y2="12" />
     </svg>
-  );
+  )
 }
 
 /**
@@ -65,7 +65,7 @@ export function IconReveal({ size = 14 }: IconProps) {
       <line x1="14" y1="18.5" x2="21" y2="18.5" />
       <polyline points="18 15.5 21 18.5 18 21.5" />
     </svg>
-  );
+  )
 }
 
 export function IconSettings({ size = 18 }: IconProps) {
@@ -74,7 +74,7 @@ export function IconSettings({ size = 18 }: IconProps) {
       <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
       <circle cx="12" cy="12" r="3" />
     </svg>
-  );
+  )
 }
 
 /**
@@ -86,7 +86,7 @@ export function IconTreeChevron({ size = 12 }: IconProps) {
     <svg {...base(size)} strokeWidth={2.4}>
       <polyline points="9 5 16 12 9 19" />
     </svg>
-  );
+  )
 }
 
 /** A comparison tab: two documents, side by side. */
@@ -96,7 +96,7 @@ export function IconCompare({ size = 14 }: IconProps) {
       <rect x="3" y="4" width="8" height="16" rx="1.6" />
       <rect x="13" y="4" width="8" height="16" rx="1.6" />
     </svg>
-  );
+  )
 }
 
 /** A commit: a dot on a history line. */
@@ -107,7 +107,7 @@ export function IconCommit({ size = 14 }: IconProps) {
       <circle cx="12" cy="12" r="3" />
       <line x1="12" y1="16" x2="12" y2="21" />
     </svg>
-  );
+  )
 }
 
 /**
@@ -124,7 +124,7 @@ export function IconVersions({ size = 14 }: IconProps) {
       <line x1="10" y1="13" x2="17" y2="13" />
       <line x1="10" y1="19.5" x2="19" y2="19.5" />
     </svg>
-  );
+  )
 }
 
 /**
@@ -138,7 +138,7 @@ export function IconRecord({ size = 14 }: IconProps) {
       <circle cx="12" cy="12" r="8.5" />
       <circle cx="12" cy="12" r="3.2" fill="currentColor" stroke="none" />
     </svg>
-  );
+  )
 }
 
 /**
@@ -152,7 +152,7 @@ export function IconFold({ size = 14 }: IconProps) {
       <polyline points="8 8 12 4 16 8" />
       <polyline points="8 16 12 20 16 16" />
     </svg>
-  );
+  )
 }
 
 /**
@@ -166,7 +166,7 @@ export function IconWordWrap({ size = 14 }: IconProps) {
       <polyline points="9 9 6 12 9 15" />
       <line x1="3" y1="18" x2="13" y2="18" />
     </svg>
-  );
+  )
 }
 
 /** Git's view of a path, for the local-only state that lives outside the repository's history. */
@@ -176,7 +176,7 @@ export function IconEye({ size = 14 }: IconProps) {
       <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
       <circle cx="12" cy="12" r="2.6" />
     </svg>
-  );
+  )
 }
 
 /** Hidden from git's view: the same eye, struck through. */
@@ -187,7 +187,7 @@ export function IconEyeOff({ size = 14 }: IconProps) {
       <circle cx="12" cy="12" r="2.6" />
       <line x1="4" y1="20" x2="20" y2="4" />
     </svg>
-  );
+  )
 }
 
 /**
@@ -204,7 +204,7 @@ export function IconFreeze({ size = 14 }: IconProps) {
       <path d="M9.4 4.2L12 6.3l2.6-2.1" />
       <path d="M9.4 19.8L12 17.7l2.6 2.1" />
     </svg>
-  );
+  )
 }
 
 /** Stop assuming unchanged: the flake thawed back into a sun, so git watches the file again. */
@@ -221,7 +221,7 @@ export function IconThaw({ size = 14 }: IconProps) {
       <line x1="5.6" y1="18.4" x2="7.2" y2="16.8" />
       <line x1="16.8" y1="7.2" x2="18.4" y2="5.6" />
     </svg>
-  );
+  )
 }
 
 /** Local-only state: the machine the repository sits on, rather than the remote it talks to. */
@@ -232,7 +232,7 @@ export function IconLocal({ size = 14 }: IconProps) {
       <line x1="9" y1="20.5" x2="15" y2="20.5" />
       <line x1="12" y1="16.5" x2="12" y2="20.5" />
     </svg>
-  );
+  )
 }
 
 /** Swap the two sides of a comparison: one line each way, arrowheads at opposite ends. */
@@ -244,7 +244,7 @@ export function IconSwap({ size = 14 }: IconProps) {
       <line x1="20" y1="16" x2="6" y2="16" />
       <polyline points="9 13 6 16 9 19" />
     </svg>
-  );
+  )
 }
 
 /**
@@ -258,7 +258,7 @@ export function IconRevert({ size = 14 }: IconProps) {
       <polyline points="8 6 3 11 8 16" />
       <path d="M3 11h11a5 5 0 0 1 0 10h-4" />
     </svg>
-  );
+  )
 }
 
 /** Window controls, drawn at 16px inside a 46×40 button: anything smaller reads as a
@@ -269,7 +269,7 @@ export function IconMinimize({ size = 16 }: IconProps) {
     <svg {...base(size)} strokeWidth={2.4}>
       <line x1="4" y1="19" x2="20" y2="19" />
     </svg>
-  );
+  )
 }
 
 export function IconMaximize({ size = 16 }: IconProps) {
@@ -277,7 +277,7 @@ export function IconMaximize({ size = 16 }: IconProps) {
     <svg {...base(size)} strokeWidth={2.4}>
       <rect x="5" y="5" width="14" height="14" rx="1.5" />
     </svg>
-  );
+  )
 }
 
 /** Restore: the maximized box behind, the restored one in front of it. */
@@ -287,7 +287,7 @@ export function IconRestore({ size = 16 }: IconProps) {
       <path d="M5 15V5h10" />
       <rect x="9" y="9" width="10" height="10" rx="1.5" />
     </svg>
-  );
+  )
 }
 
 export function IconClose({ size = 16 }: IconProps) {
@@ -296,7 +296,7 @@ export function IconClose({ size = 16 }: IconProps) {
       <line x1="6" y1="6" x2="18" y2="18" />
       <line x1="18" y1="6" x2="6" y2="18" />
     </svg>
-  );
+  )
 }
 
 export function IconGoUp({ size = 14 }: IconProps) {
@@ -305,7 +305,7 @@ export function IconGoUp({ size = 14 }: IconProps) {
       <line x1="12" y1="20" x2="12" y2="5" />
       <polyline points="6 11 12 5 18 11" />
     </svg>
-  );
+  )
 }
 
 /** Save: a floppy, the shape that has meant "write this to disk" for longer than any other. */
@@ -316,7 +316,7 @@ export function IconSave({ size = 14 }: IconProps) {
       <path d="M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7" />
       <path d="M7 3v4a1 1 0 0 0 1 1h7" />
     </svg>
-  );
+  )
 }
 
 /** The printer: what "export as PDF" hands the document to. */
@@ -327,7 +327,7 @@ export function IconPrint({ size = 14 }: IconProps) {
       <path d="M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2" />
       <rect x="7" y="14" width="10" height="7" rx="1" />
     </svg>
-  );
+  )
 }
 
 /**
@@ -341,7 +341,7 @@ export function IconExport({ size = 14 }: IconProps) {
       <line x1="12" y1="15" x2="12" y2="3" />
       <polyline points="7 8 12 3 17 8" />
     </svg>
-  );
+  )
 }
 
 /** Sort: shrinking lines with a down arrow, the shape every file list uses for its order. */
@@ -354,7 +354,7 @@ export function IconSort({ size = 14 }: IconProps) {
       <line x1="17" y1="6" x2="17" y2="18" />
       <polyline points="14 15 17 18 20 15" />
     </svg>
-  );
+  )
 }
 
 export function IconFolder({ size = 14 }: IconProps) {
@@ -362,7 +362,7 @@ export function IconFolder({ size = 14 }: IconProps) {
     <svg {...base(size)} strokeWidth={1.6}>
       <path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4L10 6.75h9.5A1.5 1.5 0 0 1 21 8.25V17.5A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5v-11z" />
     </svg>
-  );
+  )
 }
 
 export function IconFile({ size = 14 }: IconProps) {
@@ -371,7 +371,7 @@ export function IconFile({ size = 14 }: IconProps) {
       <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5z" />
       <path d="M14 3v5h5" />
     </svg>
-  );
+  )
 }
 
 /** Editor only: lines of text, no preview pane. */
@@ -380,7 +380,7 @@ export function IconModeText({ size = 16 }: IconProps) {
     <svg {...base(size)}>
       <path d="M4 6h16M4 11h16M4 16h10" />
     </svg>
-  );
+  )
 }
 
 /** Editor and preview side by side. */
@@ -390,7 +390,7 @@ export function IconModeSplit({ size = 16 }: IconProps) {
       <rect x="3" y="4" width="18" height="16" rx="2" />
       <line x1="12" y1="4" x2="12" y2="20" />
     </svg>
-  );
+  )
 }
 
 /** Preview only: a rendered page. */
@@ -400,7 +400,7 @@ export function IconModePreview({ size = 16 }: IconProps) {
       <rect x="4" y="3" width="16" height="18" rx="2" />
       <path d="M8 8h8M8 12h8M8 16h5" />
     </svg>
-  );
+  )
 }
 
 /** Bytes: a grid of cells, the shape a hex dump is recognised by. */
@@ -410,7 +410,7 @@ export function IconHex({ size = 14 }: IconProps) {
       <rect x="3" y="4" width="18" height="16" rx="2" />
       <path d="M6.5 9h1.5M10.5 9h1.5M14.5 9h1.5M6.5 12.5h1.5M10.5 12.5h1.5M14.5 12.5h1.5M6.5 16h1.5M10.5 16h1.5M14.5 16h1.5" />
     </svg>
-  );
+  )
 }
 
 /** A table: what a CSV is read as. */
@@ -420,7 +420,7 @@ export function IconTable({ size = 16 }: IconProps) {
       <rect x="3" y="4" width="18" height="16" rx="2" />
       <path d="M3 10h18M9 10v10M15 10v10" />
     </svg>
-  );
+  )
 }
 
 /** A picture: a frame with a sun and a horizon, the shape a gallery is recognised by. */
@@ -431,7 +431,7 @@ export function IconImage({ size = 14 }: IconProps) {
       <circle cx="8.5" cy="9.5" r="1.4" />
       <path d="M21 15.5 15.5 10 5 20" />
     </svg>
-  );
+  )
 }
 
 /** A new file: the document, with a plus where its contents would go. */
@@ -442,7 +442,7 @@ export function IconFilePlus({ size = 14 }: IconProps) {
       <path d="M14 3v5h5" />
       <path d="M12 11v6M9 14h6" />
     </svg>
-  );
+  )
 }
 
 /** A new encrypted file: the document of a new file, with the padlock that says what is in it. */
@@ -454,7 +454,7 @@ export function IconFileLock({ size = 14 }: IconProps) {
       <path d="M10.6 15v-1.2a1.4 1.4 0 0 1 2.8 0V15" />
       <rect x="9.1" y="15" width="5.8" height="4.2" rx="1" />
     </svg>
-  );
+  )
 }
 
 /** A rule written into `.gitignore`: the file it goes in, struck through like the entry it hides. */
@@ -465,7 +465,7 @@ export function IconGitignore({ size = 14 }: IconProps) {
       <path d="M14 3v5h5" />
       <line x1="8" y1="18" x2="16" y2="10" />
     </svg>
-  );
+  )
 }
 
 /** A new folder: the folder, with the plus that says it does not exist yet. */
@@ -475,7 +475,7 @@ export function IconFolderPlus({ size = 14 }: IconProps) {
       <path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4L10 6.75h9.5A1.5 1.5 0 0 1 21 8.25V17.5A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5v-11z" />
       <path d="M12 10v6M9 13h6" />
     </svg>
-  );
+  )
 }
 
 /** Copy: the sheet behind is what is taken, the one in front is what is made. */
@@ -485,7 +485,7 @@ export function IconCopy({ size = 14 }: IconProps) {
       <rect x="9" y="9" width="12" height="12" rx="2" />
       <path d="M15 5.5A1.5 1.5 0 0 0 13.5 4h-9A1.5 1.5 0 0 0 3 5.5v9A1.5 1.5 0 0 0 4.5 16" />
     </svg>
-  );
+  )
 }
 
 /** Cut: the scissors that take the entry out of where it was. */
@@ -496,7 +496,7 @@ export function IconCut({ size = 14 }: IconProps) {
       <circle cx="6" cy="18" r="2.5" />
       <path d="M8.1 7.7L20 18M8.1 16.3L20 6" />
     </svg>
-  );
+  )
 }
 
 /** Paste: the clipboard the copy is waiting on. */
@@ -507,7 +507,7 @@ export function IconPaste({ size = 14 }: IconProps) {
       <path d="M9 4V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1" />
       <path d="M8 10h8M8 14h5" />
     </svg>
-  );
+  )
 }
 
 /** Rename: a pencil, because the name is what is being written over. */
@@ -517,7 +517,7 @@ export function IconPencil({ size = 14 }: IconProps) {
       <path d="M4 20h4L19 9l-4-4L4 16v4z" />
       <path d="M14.5 5.5l4 4" />
     </svg>
-  );
+  )
 }
 
 /**
@@ -532,7 +532,7 @@ export function IconBatchRename({ size = 14 }: IconProps) {
       <line x1="3" y1="16" x2="9" y2="16" />
       <path d="M12.5 19.5l.7-2.9 5.6-5.6a1.4 1.4 0 0 1 2 2l-5.6 5.6-2.7.9z" />
     </svg>
-  );
+  )
 }
 
 export function IconTrash({ size = 14 }: IconProps) {
@@ -543,7 +543,7 @@ export function IconTrash({ size = 14 }: IconProps) {
       <path d="M6.5 7l1 13a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1l1-13" />
       <path d="M10 11v6M14 11v6" />
     </svg>
-  );
+  )
 }
 
 /** Make this folder the one the Explorer shows: the rings a scope draws. */
@@ -553,7 +553,7 @@ export function IconTarget({ size = 14 }: IconProps) {
       <circle cx="12" cy="12" r="8" />
       <circle cx="12" cy="12" r="3" />
     </svg>
-  );
+  )
 }
 
 /** The sheet of facts about a file: the circled i a menu uses for "what is this". */
@@ -564,7 +564,7 @@ export function IconInfo({ size = 14 }: IconProps) {
       <line x1="12" y1="11" x2="12" y2="16.5" />
       <circle cx="12" cy="7.9" r="0.95" fill="currentColor" stroke="none" />
     </svg>
-  );
+  )
 }
 
 /** Reload from disk: the same turn the refresh button makes, with a head on it. */
@@ -574,7 +574,7 @@ export function IconReload({ size = 14 }: IconProps) {
       <path d="M20 12a8 8 0 1 1-2.6-5.9" />
       <polyline points="20 4 20 9 15 9" />
     </svg>
-  );
+  )
 }
 
 /** Hand a tab to another group: an arrow leaving one place for another. */
@@ -584,7 +584,7 @@ export function IconMoveTo({ size = 14 }: IconProps) {
       <path d="M4 12h15" />
       <polyline points="13 6 19 12 13 18" />
     </svg>
-  );
+  )
 }
 
 /** The minimap: a shrunken copy of the document down one side of the editor. */
@@ -594,7 +594,7 @@ export function IconMinimap({ size = 14 }: IconProps) {
       <rect x="3" y="4" width="11" height="16" rx="1.6" />
       <path d="M17 8h4M17 12h4M17 16h4" />
     </svg>
-  );
+  )
 }
 
 /**
@@ -609,7 +609,7 @@ export function IconWhitespace({ size = 14 }: IconProps) {
       <circle cx="17.5" cy="10" r="1.3" />
       <line x1="4" y1="16.5" x2="20" y2="16.5" />
     </svg>
-  );
+  )
 }
 
 /** Indentation width: a distance marked out between two ends. */
@@ -620,7 +620,7 @@ export function IconIndentWidth({ size = 14 }: IconProps) {
       <line x1="20" y1="6" x2="20" y2="18" />
       <line x1="5.5" y1="12" x2="18.5" y2="12" />
     </svg>
-  );
+  )
 }
 
 /** A tab stop: the arrow that runs up against a fixed column. */
@@ -631,7 +631,7 @@ export function IconTabStop({ size = 14 }: IconProps) {
       <line x1="4" y1="12" x2="15.5" y2="12" />
       <polyline points="12.5 8.5 16 12 12.5 15.5" />
     </svg>
-  );
+  )
 }
 
 /** Sticky scroll: the enclosing scope held at the top while the text runs on underneath. */
@@ -643,7 +643,7 @@ export function IconStickyScroll({ size = 14 }: IconProps) {
       <line x1="8" y1="14" x2="16" y2="14" />
       <line x1="8" y1="17.5" x2="14" y2="17.5" />
     </svg>
-  );
+  )
 }
 
 /** Detection: the magnifier that reads the file rather than a setting. */
@@ -653,7 +653,7 @@ export function IconDetect({ size = 14 }: IconProps) {
       <circle cx="10.5" cy="10.5" r="6" />
       <line x1="15" y1="15" x2="20" y2="20" />
     </svg>
-  );
+  )
 }
 
 /** A line ending: the return a paragraph makes at the end of its last line. */
@@ -663,7 +663,7 @@ export function IconLineEnding({ size = 14 }: IconProps) {
       <path d="M20 5v6a4 4 0 0 1-4 4H6" />
       <polyline points="9 11.5 5.5 15 9 18.5" />
     </svg>
-  );
+  )
 }
 
 /**
@@ -682,7 +682,7 @@ export function IconBranch({ size = 14 }: IconProps) {
       <path d="M6 7.2v9.6" />
       <path d="M18 11.2c0 3.4-3.6 4.4-7 4.9" />
     </svg>
-  );
+  )
 }
 
 export function IconMerge({ size = 14 }: IconProps) {
@@ -695,7 +695,7 @@ export function IconMerge({ size = 14 }: IconProps) {
       <path d="M8 5h2a4 4 0 0 1 4 4v1" />
       <path d="M8 19h2a4 4 0 0 0 4-4v-1" />
     </svg>
-  );
+  )
 }
 
 export function IconStage({ size = 14 }: IconProps) {
@@ -704,7 +704,7 @@ export function IconStage({ size = 14 }: IconProps) {
       <line x1="12" y1="5" x2="12" y2="19" />
       <line x1="5" y1="12" x2="19" y2="12" />
     </svg>
-  );
+  )
 }
 
 export function IconUnstage({ size = 14 }: IconProps) {
@@ -712,7 +712,7 @@ export function IconUnstage({ size = 14 }: IconProps) {
     <svg {...base(size)} strokeWidth={2}>
       <line x1="5" y1="12" x2="19" y2="12" />
     </svg>
-  );
+  )
 }
 
 export function IconCheck({ size = 14 }: IconProps) {
@@ -720,7 +720,7 @@ export function IconCheck({ size = 14 }: IconProps) {
     <svg {...base(size)} strokeWidth={2.2}>
       <polyline points="5 12.5 9.5 17 19 7" />
     </svg>
-  );
+  )
 }
 
 export function IconPlus({ size = 14 }: IconProps) {
@@ -729,7 +729,7 @@ export function IconPlus({ size = 14 }: IconProps) {
       <line x1="12" y1="5" x2="12" y2="19" />
       <line x1="5" y1="12" x2="19" y2="12" />
     </svg>
-  );
+  )
 }
 
 export function IconSearch({ size = 14 }: IconProps) {
@@ -738,7 +738,7 @@ export function IconSearch({ size = 14 }: IconProps) {
       <circle cx="11" cy="11" r="6.3" />
       <line x1="15.7" y1="15.7" x2="20.2" y2="20.2" />
     </svg>
-  );
+  )
 }
 
 /** The pill a sticky window folds down to. */
@@ -748,7 +748,7 @@ export function IconCapsule({ size = 14 }: IconProps) {
       <rect x="3.5" y="9" width="17" height="7" rx="3.5" />
       <line x1="9" y1="12.5" x2="15" y2="12.5" />
     </svg>
-  );
+  )
 }
 
 /** A pushpin: the window is pinned above the others, not a bookmark in a list. */
@@ -759,7 +759,7 @@ export function IconPushpin({ size = 14 }: IconProps) {
       <path d="M10 4l-.6 5.4L6.5 12h11l-2.9-2.6L14 4" />
       <line x1="12" y1="12" x2="12" y2="19.5" />
     </svg>
-  );
+  )
 }
 
 /**
@@ -782,7 +782,7 @@ export function IconFetch({ size = 14 }: IconProps) {
       <path d="M12 11.4v8.4" />
       <polyline points="9 16.8 12 19.8 15 16.8" />
     </svg>
-  );
+  )
 }
 
 /**
@@ -797,7 +797,7 @@ export function IconRemote({ size = 14 }: IconProps) {
       <path d="M9.8 16h4.4" />
       <path d="M10.8 19h2.4" />
     </svg>
-  );
+  )
 }
 
 export function IconPull({ size = 14 }: IconProps) {
@@ -807,7 +807,7 @@ export function IconPull({ size = 14 }: IconProps) {
       <polyline points="7.5 10.5 12 15 16.5 10.5" />
       <line x1="5" y1="20" x2="19" y2="20" />
     </svg>
-  );
+  )
 }
 
 export function IconPush({ size = 14 }: IconProps) {
@@ -817,7 +817,7 @@ export function IconPush({ size = 14 }: IconProps) {
       <polyline points="7.5 13.5 12 9 16.5 13.5" />
       <line x1="5" y1="4" x2="19" y2="4" />
     </svg>
-  );
+  )
 }
 
 export function IconStop({ size = 14 }: IconProps) {
@@ -825,10 +825,13 @@ export function IconStop({ size = 14 }: IconProps) {
     <svg {...base(size)}>
       <rect x="6" y="6" width="12" height="12" rx="1.5" />
     </svg>
-  );
+  )
 }
 
-export function IconLock({ size = 14, locked = true }: IconProps & { locked?: boolean }) {
+export function IconLock({
+  size = 14,
+  locked = true
+}: IconProps & { locked?: boolean }) {
   return (
     <svg {...base(size)} strokeWidth={1.8}>
       <rect x="4.5" y="10.5" width="15" height="10" rx="2" />
@@ -838,7 +841,7 @@ export function IconLock({ size = 14, locked = true }: IconProps & { locked?: bo
         <path d="M8 10.5V7.5a4 4 0 0 1 7.5-1.9" />
       )}
     </svg>
-  );
+  )
 }
 
 /**
@@ -858,7 +861,7 @@ export function IconSliders({ size = 14 }: IconProps) {
       <line x1="17.4" y1="17" x2="20" y2="17" />
       <circle cx="15" cy="17" r="2.4" />
     </svg>
-  );
+  )
 }
 
 /**
@@ -875,7 +878,7 @@ export function IconOutline({ size = 14 }: IconProps) {
       <line x1="9" y1="12" x2="20" y2="12" />
       <line x1="9" y1="18" x2="20" y2="18" />
     </svg>
-  );
+  )
 }
 
 /** A flat list: three lines of equal length, the opposite of the indented outline. */
@@ -886,7 +889,7 @@ export function IconList({ size = 14 }: IconProps) {
       <line x1="4" y1="12" x2="20" y2="12" />
       <line x1="4" y1="17" x2="20" y2="17" />
     </svg>
-  );
+  )
 }
 
 /** The pennant a PDF viewer puts beside every entry of its outline. */
@@ -895,7 +898,7 @@ export function IconBookmark({ size = 14 }: IconProps) {
     <svg {...base(size)} strokeWidth={1.7}>
       <path d="M7 4h10v17l-5-4-5 4V4z" />
     </svg>
-  );
+  )
 }
 
 /** Spread every branch open: two downward chevrons, the "expand all" glyph. */
@@ -905,7 +908,7 @@ export function IconExpandAll({ size = 14 }: IconProps) {
       <polyline points="6 8 12 13 18 8" />
       <polyline points="6 14 12 19 18 14" />
     </svg>
-  );
+  )
 }
 
 /** Pull every branch in: the same glyph turned over, the "collapse all" glyph. */
@@ -915,7 +918,7 @@ export function IconCollapseAll({ size = 14 }: IconProps) {
       <polyline points="6 11 12 6 18 11" />
       <polyline points="6 17 12 12 18 17" />
     </svg>
-  );
+  )
 }
 
 /**
@@ -927,9 +930,9 @@ export function IconCollapseAll({ size = 14 }: IconProps) {
  */
 export function IconCollapse({
   size = 14,
-  edge = "top",
+  edge = "top"
 }: IconProps & { edge?: "top" | "left" | "right" }) {
-  const turn = edge === "top" ? 0 : edge === "right" ? 90 : -90;
+  const turn = edge === "top" ? 0 : edge === "right" ? 90 : -90
   return (
     <svg {...base(size)} strokeWidth={2}>
       {/* Turned about the icon's own centre, or the chevron would swing out of its box. */}
@@ -937,7 +940,7 @@ export function IconCollapse({
         <polyline points="6 15 12 9 18 15" />
       </g>
     </svg>
-  );
+  )
 }
 
 /** Select all: the marquee around the whole sheet, the mark a "take everything" action uses. */
@@ -955,7 +958,7 @@ export function IconSelectAll({ size = 14 }: IconProps) {
         stroke="none"
       />
     </svg>
-  );
+  )
 }
 
 /** Asking about the selection: a speech bubble with the question mark in it. */
@@ -966,7 +969,7 @@ export function IconAsk({ size = 14 }: IconProps) {
       <path d="M10.2 9.1a1.9 1.9 0 1 1 2.7 1.8c-.5.2-.9.6-.9 1.1v.3" />
       <circle cx="12" cy="14.1" r="0.7" fill="currentColor" stroke="none" />
     </svg>
-  );
+  )
 }
 
 /** Send to the chat: the paper plane leaving for it. */
@@ -976,7 +979,7 @@ export function IconSend({ size = 14 }: IconProps) {
       <path d="M4 11.5 20 4l-6.5 16-2.3-6.5L4 11.5z" />
       <path d="M11.2 13.5 20 4" />
     </svg>
-  );
+  )
 }
 
 /** Optimize: the wand with its spark — an action that changes the text towards better. */
@@ -991,7 +994,7 @@ export function IconWand({ size = 14 }: IconProps) {
         stroke="none"
       />
     </svg>
-  );
+  )
 }
 
 /** Polish: the four-point sparkle, the "make it shine" mark. */
@@ -1005,7 +1008,7 @@ export function IconSparkle({ size = 14 }: IconProps) {
         stroke="none"
       />
     </svg>
-  );
+  )
 }
 
 /** Expand: the line pulled apart towards both ends. */
@@ -1016,7 +1019,7 @@ export function IconTextExpand({ size = 14 }: IconProps) {
       <polyline points="8.5 8 4.5 12 8.5 16" />
       <polyline points="15.5 8 19.5 12 15.5 16" />
     </svg>
-  );
+  )
 }
 
 /** Shorten: the line squeezed towards the middle. */
@@ -1027,7 +1030,7 @@ export function IconTextShorten({ size = 14 }: IconProps) {
       <polyline points="6 8 10 12 6 16" />
       <polyline points="18 8 14 12 18 16" />
     </svg>
-  );
+  )
 }
 
 /** Comment the selection: the bubble carrying lines of code. */
@@ -1037,7 +1040,7 @@ export function IconComment({ size = 14 }: IconProps) {
       <path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4V16H5.5A1.5 1.5 0 0 1 4 14.5v-9z" />
       <path d="M8 8.5h8M8 12h5" />
     </svg>
-  );
+  )
 }
 
 /** Language mode: a globe, the mark for "which language is this text in". */
@@ -1048,15 +1051,22 @@ export function IconGlobe({ size = 14 }: IconProps) {
       <ellipse cx="12" cy="12" rx="3.6" ry="8.5" />
       <line x1="3.5" y1="12" x2="20.5" y2="12" />
     </svg>
-  );
+  )
 }
 
 /** Compare against the saved file: the disk copy dashed, the buffer solid. */
 export function IconCompareSaved({ size = 14 }: IconProps) {
   return (
     <svg {...base(size)} strokeWidth={1.7}>
-      <rect x="3" y="4" width="8" height="16" rx="1.6" strokeDasharray="2.6 2.2" />
+      <rect
+        x="3"
+        y="4"
+        width="8"
+        height="16"
+        rx="1.6"
+        strokeDasharray="2.6 2.2"
+      />
       <rect x="13" y="4" width="8" height="16" rx="1.6" />
     </svg>
-  );
+  )
 }

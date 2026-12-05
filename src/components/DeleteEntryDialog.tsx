@@ -1,13 +1,13 @@
-import { t } from "../lib/i18n";
-import { useModalDrag } from "../hooks/useModalDrag";
+import { t } from "../lib/i18n"
+import { useModalDrag } from "../hooks/useModalDrag"
 
 interface Props {
   /** The name as the tree shows it, so the answer is about something the user can see. */
-  name: string;
-  isDir: boolean;
+  name: string
+  isDir: boolean
   /** Carries the delete out. Runs only after the user has said yes. */
-  onDelete: () => void;
-  onCancel: () => void;
+  onDelete: () => void
+  onCancel: () => void
 }
 
 /**
@@ -22,8 +22,13 @@ interface Props {
  * offered back if the same path ever opens again. The file case says so, because otherwise
  * "cannot be undone" would read as "your unsaved work is gone too", which is not true.
  */
-export default function DeleteEntryDialog({ name, isDir, onDelete, onCancel }: Props) {
-  const drag = useModalDrag<HTMLDivElement>();
+export default function DeleteEntryDialog({
+  name,
+  isDir,
+  onDelete,
+  onCancel
+}: Props) {
+  const drag = useModalDrag<HTMLDivElement>()
   return (
     <div className="modal-overlay">
       <div className="modal" ref={drag.ref}>
@@ -42,5 +47,5 @@ export default function DeleteEntryDialog({ name, isDir, onDelete, onCancel }: P
         </div>
       </div>
     </div>
-  );
+  )
 }

@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
-import { t } from "../lib/i18n";
-import { useModalDrag } from "../hooks/useModalDrag";
-import SettingCheck from "./SettingCheck";
+import { useEffect, useRef, useState } from "react"
+import { t } from "../lib/i18n"
+import { useModalDrag } from "../hooks/useModalDrag"
+import SettingCheck from "./SettingCheck"
 
 /**
  * What the dialog is asking for.
@@ -10,39 +10,39 @@ import SettingCheck from "./SettingCheck";
  * invent a password, which is the difference that shapes the rest: a wrong unlock fails and can
  * be retried, while a weak or mistyped new one is written into the file and stays there.
  */
-export type PasswordMode = "unlock" | "create" | "change" | "remove" | "archive";
+export type PasswordMode = "unlock" | "create" | "change" | "remove" | "archive"
 
 interface Props {
-  mode: PasswordMode;
+  mode: PasswordMode
   /** File name shown in the title, so a queue of several asks says which one is being answered. */
-  name: string;
+  name: string
   /** Asks waiting including this one; more than one reads as a queue rather than a surprise. */
-  count: number;
+  count: number
   /** Why the last attempt failed, already localized. The ask stays open so it can be retried. */
-  error: string | null;
+  error: string | null
   /** True while the password is being checked, which is long enough to notice at debug cost. */
-  busy: boolean;
+  busy: boolean
   /** `previous` is the current password, and only `change` mode has one to send. */
-  onSubmit: (password: string, remember: boolean, previous?: string) => void;
-  onCancel: () => void;
+  onSubmit: (password: string, remember: boolean, previous?: string) => void
+  onCancel: () => void
 }
 
 /** Shortest password a new container will accept. */
-const MIN_PASSWORD = 8;
+const MIN_PASSWORD = 8
 /** Below this the dialog says so, but does not stop the user: a memorable password that is a
  * little short beats an unmemorable one that gets written down next to the keyboard. */
-const WARN_PASSWORD = 12;
+const WARN_PASSWORD = 12
 
 interface FieldProps {
-  label: string;
-  value: string;
-  shown: boolean;
-  busy: boolean;
-  autoFocus?: boolean;
-  onValue: (value: string) => void;
-  onShown: (shown: boolean) => void;
-  onEnter: () => void;
-  onEscape: () => void;
+  label: string
+  value: string
+  shown: boolean
+  busy: boolean
+  autoFocus?: boolean
+  onValue: (value: string) => void
+  onShown: (shown: boolean) => void
+  onEnter: () => void
+  onEscape: () => void
 }
 
 /**
@@ -61,12 +61,12 @@ function PasswordField({
   onValue,
   onShown,
   onEnter,
-  onEscape,
+  onEscape
 }: FieldProps) {
-  const ref = useRef<HTMLInputElement>(null);
+  const ref = useRef<HTMLInputElement>(null)
   useEffect(() => {
-    if (autoFocus) ref.current?.focus();
-  }, [autoFocus]);
+    if (autoFocus) ref.current?.focus()
+  }, [autoFocus])
   return (
     <div className="pwd-field">
       <input
@@ -82,15 +82,15 @@ function PasswordField({
         placeholder={label}
         onChange={(e) => onValue(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter") onEnter();
-          if (e.key === "Escape" && !busy) onEscape();
+          if (e.key === "Enter") onEnter()
+          if (e.key === "Escape" && !busy) onEscape()
         }}
       />
       <button className="btn" disabled={busy} onClick={() => onShown(!shown)}>
         {t(shown ? "enc.hide" : "enc.show")}
       </button>
     </div>
-  );
+  )
 }
 
 /**
@@ -108,36 +108,36 @@ export default function PasswordDialog({
   error,
   busy,
   onSubmit,
-  onCancel,
+  onCancel
 }: Props) {
-  const [value, setValue] = useState("");
-  const [shown, setShown] = useState(false);
+  const [value, setValue] = useState("")
+  const [shown, setShown] = useState(false)
   /** The repeat of a new password, in create mode. */
-  const [confirm, setConfirm] = useState("");
-  const [confirmShown, setConfirmShown] = useState(false);
+  const [confirm, setConfirm] = useState("")
+  const [confirmShown, setConfirmShown] = useState(false)
   /** The password the file has now, in change mode. */
-  const [previous, setPrevious] = useState("");
-  const [previousShown, setPreviousShown] = useState(false);
-  const [remember, setRemember] = useState(false);
-  const drag = useModalDrag<HTMLDivElement>();
+  const [previous, setPrevious] = useState("")
+  const [previousShown, setPreviousShown] = useState(false)
+  const [remember, setRemember] = useState(false)
+  const drag = useModalDrag<HTMLDivElement>()
 
-  const inventing = mode === "create" || mode === "change";
-  const tooShort = inventing && value.length < MIN_PASSWORD;
-  const worthWarning = inventing && !tooShort && value.length < WARN_PASSWORD;
+  const inventing = mode === "create" || mode === "change"
+  const tooShort = inventing && value.length < MIN_PASSWORD
+  const worthWarning = inventing && !tooShort && value.length < WARN_PASSWORD
   // Only once something has been typed in the second field: an empty repeat is the dialog
   // waiting, not the user getting it wrong, and saying "these differ" at that point is noise.
-  const mismatched = mode === "create" && confirm !== "" && confirm !== value;
+  const mismatched = mode === "create" && confirm !== "" && confirm !== value
 
   const ready =
     value !== "" &&
     !tooShort &&
     (mode !== "create" || confirm === value) &&
-    (mode !== "change" || previous !== "");
+    (mode !== "change" || previous !== "")
 
   const submit = () => {
-    if (busy || !ready) return;
-    onSubmit(value, remember, mode === "change" ? previous : undefined);
-  };
+    if (busy || !ready) return
+    onSubmit(value, remember, mode === "change" ? previous : undefined)
+  }
 
   const title =
     mode === "create"
@@ -148,7 +148,7 @@ export default function PasswordDialog({
           ? t("enc.removeTitle", { name })
           : mode === "archive"
             ? t("arc.promptTitle", { name })
-            : t("enc.unlockTitle", { name });
+            : t("enc.unlockTitle", { name })
   const action =
     mode === "create"
       ? t("enc.create")
@@ -158,7 +158,7 @@ export default function PasswordDialog({
           ? t("enc.remove")
           : mode === "archive"
             ? t("arc.unlock")
-            : t("enc.unlock");
+            : t("enc.unlock")
 
   return (
     <div className="modal-overlay">
@@ -220,8 +220,14 @@ export default function PasswordDialog({
             {t("enc.strengthShort", { n: String(MIN_PASSWORD) })}
           </p>
         )}
-        {worthWarning && <p className="pwd-strength is-warn">{t("enc.strengthWeak", { n: String(WARN_PASSWORD) })}</p>}
-        {mismatched && <p className="pwd-strength is-block">{t("enc.mismatch")}</p>}
+        {worthWarning && (
+          <p className="pwd-strength is-warn">
+            {t("enc.strengthWeak", { n: String(WARN_PASSWORD) })}
+          </p>
+        )}
+        {mismatched && (
+          <p className="pwd-strength is-block">{t("enc.mismatch")}</p>
+        )}
         {error && <p className="modal-error">{error}</p>}
         {/* An archive has no "remember" to offer: its password is kept for this session only.
             An encrypted file's is the one the credential store holds. */}
@@ -235,10 +241,16 @@ export default function PasswordDialog({
           />
         )}
         {mode === "unlock" && count > 1 && (
-          <p className="muted">{t("enc.remaining", { n: String(count - 1) })}</p>
+          <p className="muted">
+            {t("enc.remaining", { n: String(count - 1) })}
+          </p>
         )}
         <div className="modal-actions">
-          <button className="btn primary" disabled={busy || !ready} onClick={submit}>
+          <button
+            className="btn primary"
+            disabled={busy || !ready}
+            onClick={submit}
+          >
             {action}
           </button>
           <button className="btn" disabled={busy} onClick={onCancel}>
@@ -247,5 +259,5 @@ export default function PasswordDialog({
         </div>
       </div>
     </div>
-  );
+  )
 }

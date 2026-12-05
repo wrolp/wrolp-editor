@@ -1,13 +1,20 @@
-import { Children, cloneElement, isValidElement, useId, type ReactElement, type ReactNode } from "react";
+import {
+  Children,
+  cloneElement,
+  isValidElement,
+  useId,
+  type ReactElement,
+  type ReactNode
+} from "react"
 
 interface Props {
-  label: string;
+  label: string
   /**
    * The control or controls, each a `<select>` or an `<input>`. Cloned to add their
    * accessible name. The prop type is what `cloneElement` will accept, so it has to be
    * spelled out rather than left as the default `unknown`.
    */
-  children: ReactNode;
+  children: ReactNode
 }
 
 /**
@@ -22,8 +29,8 @@ interface Props {
  * one thing this component exists to avoid.
  */
 export default function SettingField({ label, children }: Props) {
-  const id = useId();
-  const labelId = `${id}-label`;
+  const id = useId()
+  const labelId = `${id}-label`
   return (
     <div className="setting-row">
       <span className="setting-title" id={labelId}>
@@ -31,11 +38,14 @@ export default function SettingField({ label, children }: Props) {
       </span>
       {Children.map(children, (child) =>
         isValidElement(child)
-          ? cloneElement(child as ReactElement<{ "aria-labelledby"?: string }>, {
-              "aria-labelledby": labelId,
-            })
+          ? cloneElement(
+              child as ReactElement<{ "aria-labelledby"?: string }>,
+              {
+                "aria-labelledby": labelId
+              }
+            )
           : child
       )}
     </div>
-  );
+  )
 }

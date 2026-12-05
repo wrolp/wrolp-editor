@@ -2,20 +2,20 @@
 // local instance, so nothing is fetched from a CDN at runtime.
 // monaco-editor's exports map is "./*" -> "./esm/vs/*.js", so subpaths must not carry
 // the esm/vs prefix.
-import { loader } from "@monaco-editor/react";
-import * as monaco from "monaco-editor";
-import { registerExtraLanguages } from "./extraLanguages";
-import cssWorker from "monaco-editor/language/css/css.worker?worker";
-import editorWorker from "monaco-editor/editor/editor.worker?worker";
-import htmlWorker from "monaco-editor/language/html/html.worker?worker";
-import jsonWorker from "monaco-editor/language/json/json.worker?worker";
-import tsWorker from "monaco-editor/language/typescript/ts.worker?worker";
+import { loader } from "@monaco-editor/react"
+import * as monaco from "monaco-editor"
+import { registerExtraLanguages } from "./extraLanguages"
+import cssWorker from "monaco-editor/language/css/css.worker?worker"
+import editorWorker from "monaco-editor/editor/editor.worker?worker"
+import htmlWorker from "monaco-editor/language/html/html.worker?worker"
+import jsonWorker from "monaco-editor/language/json/json.worker?worker"
+import tsWorker from "monaco-editor/language/typescript/ts.worker?worker"
 
 declare global {
   interface Window {
     MonacoEnvironment?: {
-      getWorker?: (workerId: string | undefined, label: string) => Worker;
-    };
+      getWorker?: (workerId: string | undefined, label: string) => Worker
+    }
   }
 }
 
@@ -23,29 +23,29 @@ window.MonacoEnvironment = {
   getWorker(_workerId, label) {
     switch (label) {
       case "json":
-        return new jsonWorker();
+        return new jsonWorker()
       case "css":
       case "scss":
       case "less":
-        return new cssWorker();
+        return new cssWorker()
       case "html":
       case "handlebars":
       case "razor":
-        return new htmlWorker();
+        return new htmlWorker()
       case "typescript":
       case "javascript":
-        return new tsWorker();
+        return new tsWorker()
       default:
-        return new editorWorker();
+        return new editorWorker()
     }
-  },
-};
+  }
+}
 
-loader.config({ monaco });
+loader.config({ monaco })
 
 // The languages Monaco does not ship — the ones fences in a Markdown document keep asking
 // for. Registered before anything builds a language table; see `extraLanguages.ts`.
-registerExtraLanguages(monaco);
+registerExtraLanguages(monaco)
 
 // JSON Lines is one JSON value per line, so it cannot borrow the `json` language id: that id is
 // wired to Monaco's JSON language service, which parses the whole file as a single document and
@@ -57,8 +57,8 @@ monaco.languages.register({
   id: "jsonl",
   extensions: [".jsonl", ".ndjson"],
   aliases: ["JSON Lines", "jsonl", "ndjson"],
-  mimetypes: ["application/x-ndjson"],
-});
+  mimetypes: ["application/x-ndjson"]
+})
 
 monaco.languages.setLanguageConfiguration("jsonl", {
   wordPattern: /(-?\d*\.\d\w*)|([^\[\{\]\}\:\"\,\s]+)/g,
@@ -67,14 +67,14 @@ monaco.languages.setLanguageConfiguration("jsonl", {
   comments: { lineComment: "//" },
   brackets: [
     ["{", "}"],
-    ["[", "]"],
+    ["[", "]"]
   ],
   autoClosingPairs: [
     { open: "{", close: "}", notIn: ["string"] },
     { open: "[", close: "]", notIn: ["string"] },
-    { open: '"', close: '"', notIn: ["string"] },
-  ],
-});
+    { open: '"', close: '"', notIn: ["string"] }
+  ]
+})
 
 monaco.languages.setMonarchTokensProvider("jsonl", {
   // Empty on purpose: the names below are the JSON theme scopes themselves, not a
@@ -94,10 +94,10 @@ monaco.languages.setMonarchTokensProvider("jsonl", {
       [/-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][-+]?\d+)?/, "number.json"],
       [/\b(?:true|false|null)\b/, "keyword.json"],
       // An unterminated string colours to the end of its own line, not past it.
-      [/"(?:[^"\\]|\\.)*$/, "string.value.json"],
-    ],
-  },
-});
+      [/"(?:[^"\\]|\\.)*$/, "string.value.json"]
+    ]
+  }
+})
 
 // An ignore file has no extension to read and no language service behind it: its whole syntax
 // is a line comment, a leading `!` that re-includes a path, and the wildcards inside a path.
@@ -112,17 +112,17 @@ monaco.languages.register({
     ".prettierignore",
     ".stylelintignore",
     ".vscodeignore",
-    ".ignore",
+    ".ignore"
   ],
   aliases: ["Ignore", "ignore", "gitignore"],
-  mimetypes: ["text/x-ignore"],
-});
+  mimetypes: ["text/x-ignore"]
+})
 
 monaco.languages.setLanguageConfiguration("ignore", {
   comments: { lineComment: "#" },
   brackets: [["[", "]"]],
-  autoClosingPairs: [{ open: "[", close: "]" }],
-});
+  autoClosingPairs: [{ open: "[", close: "]" }]
+})
 
 monaco.languages.setMonarchTokensProvider("ignore", {
   defaultToken: "",
@@ -139,10 +139,10 @@ monaco.languages.setMonarchTokensProvider("ignore", {
       [/\*\*/, "regexp"],
       [/[*?]/, "regexp"],
       [/\[[^\]\r\n]*\]/, "regexp"],
-      [/\//, "delimiter"],
-    ],
-  },
-});
+      [/\//, "delimiter"]
+    ]
+  }
+})
 
 // Dotenv: `KEY=value` lines, `#` comments, an optional `export`, and `${OTHER}` references to
 // other entries. `ini` would paint it as sections and keys and lose the references, and there
@@ -152,12 +152,12 @@ monaco.languages.register({
   extensions: [".env"],
   filenames: [".env"],
   aliases: ["Dotenv", "dotenv", "env"],
-  mimetypes: ["text/x-dotenv"],
-});
+  mimetypes: ["text/x-dotenv"]
+})
 
 monaco.languages.setLanguageConfiguration("dotenv", {
-  comments: { lineComment: "#" },
-});
+  comments: { lineComment: "#" }
+})
 
 monaco.languages.setMonarchTokensProvider("dotenv", {
   defaultToken: "",
@@ -181,10 +181,10 @@ monaco.languages.setMonarchTokensProvider("dotenv", {
       [/\$\{[^}\r\n]*\}/, "variable"],
       [/\$[A-Za-z_][A-Za-z0-9_]*/, "variable"],
       [/[^\s"'$#]+/, ""],
-      [/./, ""],
-    ],
-  },
-});
+      [/./, ""]
+    ]
+  }
+})
 
 // Groovy, and therefore Gradle's build scripts: Monaco ships neither. The grammar is the
 // Java-shaped core plus what Groovy adds — `def`, GStrings, triple-quoted strings, closures —
@@ -246,31 +246,31 @@ const GROOVY_KEYWORDS = [
   "try",
   "void",
   "volatile",
-  "while",
-];
+  "while"
+]
 
 monaco.languages.register({
   id: "groovy",
   extensions: [".groovy", ".gradle", ".gvy", ".gy", ".gsh"],
   aliases: ["Groovy", "groovy", "gradle"],
-  mimetypes: ["text/x-groovy"],
-});
+  mimetypes: ["text/x-groovy"]
+})
 
 monaco.languages.setLanguageConfiguration("groovy", {
   comments: { lineComment: "//", blockComment: ["/*", "*/"] },
   brackets: [
     ["{", "}"],
     ["[", "]"],
-    ["(", ")"],
+    ["(", ")"]
   ],
   autoClosingPairs: [
     { open: "{", close: "}" },
     { open: "[", close: "]" },
     { open: "(", close: ")" },
     { open: '"', close: '"', notIn: ["string", "comment"] },
-    { open: "'", close: "'", notIn: ["string", "comment"] },
-  ],
-});
+    { open: "'", close: "'", notIn: ["string", "comment"] }
+  ]
+})
 
 monaco.languages.setMonarchTokensProvider("groovy", {
   defaultToken: "",
@@ -287,30 +287,33 @@ monaco.languages.setMonarchTokensProvider("groovy", {
       [/'(?:[^'\\]|\\.)*'/, "string"],
       [/\$\{[^}\r\n]*\}/, "variable"],
       [/@[A-Za-z_][\w.]*/, "annotation"],
-      [/[A-Za-z_$][\w$]*/, { cases: { "@keywords": "keyword", "@default": "" } }],
+      [
+        /[A-Za-z_$][\w$]*/,
+        { cases: { "@keywords": "keyword", "@default": "" } }
+      ],
       [/[0-9]+(?:\.[0-9]+)?[fFdDlL]?/, "number"],
       [/[{}()\[\]]/, "@brackets"],
       [/[;,.]/, "delimiter"],
-      [/=/, "operator"],
+      [/=/, "operator"]
     ],
     comment: [
       [/[^*/]+/, "comment"],
       [/\/\*/, "comment", "@push"],
       [/\*\//, "comment", "@pop"],
-      [/[*/]/, "comment"],
+      [/[*/]/, "comment"]
     ],
     tripleDouble: [
       [/[^"]+/, "string"],
       [/"""/, "string", "@pop"],
-      [/"/, "string"],
+      [/"/, "string"]
     ],
     tripleSingle: [
       [/[^']+/, "string"],
       [/'''/, "string", "@pop"],
-      [/'/, "string"],
-    ],
-  },
-});
+      [/'/, "string"]
+    ]
+  }
+})
 
 // Nginx configuration: Monaco has nothing for it either. Directives, blocks, variables and
 // quoted values are the whole language; the directive names worth recognising are listed and
@@ -319,13 +322,13 @@ monaco.languages.register({
   id: "nginx",
   extensions: [".nginx"],
   aliases: ["Nginx", "nginx"],
-  mimetypes: ["text/x-nginx-conf"],
-});
+  mimetypes: ["text/x-nginx-conf"]
+})
 
 monaco.languages.setLanguageConfiguration("nginx", {
   comments: { lineComment: "#" },
-  brackets: [["{", "}"]],
-});
+  brackets: [["{", "}"]]
+})
 
 monaco.languages.setMonarchTokensProvider("nginx", {
   defaultToken: "",
@@ -340,19 +343,19 @@ monaco.languages.setMonarchTokensProvider("nginx", {
       [/[{};]/, "delimiter"],
       [
         /\b(?:server|location|upstream|http|events|stream|include|listen|server_name|root|alias|index|proxy_pass|proxy_set_header|try_files|return|rewrite|if|set|add_header|worker_processes|worker_connections|error_log|access_log|gzip|ssl_certificate|ssl_certificate_key|keepalive_timeout|client_max_body_size|map|types|default_type|sendfile|tcp_nopush|tcp_nodelay|resolver|charset|limit_req|limit_conn)\b/,
-        "keyword",
+        "keyword"
       ],
       [/\b(?:on|off)\b/, "keyword"],
       [/-?\d+(?:\.\d+)?[kKmMgG]?/, "number"],
       [/[A-Za-z_][\w.-]*/, ""],
-      [/./, ""],
-    ],
-  },
-});
+      [/./, ""]
+    ]
+  }
+})
 
 // The editor draws its own right-click menu; the one Monaco command it still relies on is Paste,
 // which has to read the Tauri clipboard. Imported for that side effect, after `monaco-editor`
 // above so this registration is the one at the head of the command list.
-import "./editorMenu";
+import "./editorMenu"
 
-export default monaco;
+export default monaco

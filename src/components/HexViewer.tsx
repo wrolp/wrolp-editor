@@ -1,39 +1,39 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { t } from "../lib/i18n";
-import { api, errorMessage } from "../lib/tauri";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
+import { t } from "../lib/i18n"
+import { api, errorMessage } from "../lib/tauri"
 
 /** Bytes on one line: the width every hex editor uses, because it divides a power of two. */
-const ROW_BYTES = 16;
+const ROW_BYTES = 16
 /** One line's height in pixels. Fixed, so a scroll position maps to a line without measuring. */
-const ROW_HEIGHT = 20;
+const ROW_HEIGHT = 20
 /** The unit of reading. One request covers about four thousand lines of scrolling. */
-const CHUNK_BYTES = 64 * 1024;
+const CHUNK_BYTES = 64 * 1024
 /**
  * Browsers refuse to lay out an element taller than about 33 million pixels, so a huge file's
  * lines cannot each get their own pixel of scrollbar. Past this the scrollbar maps the file
  * proportionally instead, while the lines on screen keep their real height.
  */
-const MAX_SCROLL_HEIGHT = 24_000_000;
+const MAX_SCROLL_HEIGHT = 24_000_000
 /** Lines fetched beyond the visible edge, so a small scroll does not show an empty row. */
-const OVERSCAN = 12;
+const OVERSCAN = 12
 
 function formatBytes(bytes: number): string {
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${bytes} B`;
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`
+  return `${bytes} B`
 }
 
 interface Props {
-  path: string;
-  name: string;
+  path: string
+  name: string
   /** A range that could not be read, reported once instead of per line. */
-  onNotice: (message: string) => void;
+  onNotice: (message: string) => void
   /** Back to the pane that explains why the file could not be read as text. */
-  onDetails?: () => void;
+  onDetails?: () => void
   /** Hand the file to the OS's default application. */
-  onOpenSystem: () => void;
+  onOpenSystem: () => void
   /** Locate the file in Explorer. */
-  onReveal: () => void;
+  onReveal: () => void
 }
 
 /**
@@ -50,71 +50,71 @@ export default function HexViewer({
   onNotice,
   onDetails,
   onOpenSystem,
-  onReveal,
+  onReveal
 }: Props) {
-  const [size, setSize] = useState<number | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [readError, setReadError] = useState<string | null>(null);
-  const [scrollTop, setScrollTop] = useState(0);
-  const [viewportHeight, setViewportHeight] = useState(480);
-  const [goto, setGoto] = useState("");
-  const [, setVersion] = useState(0);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<number | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [readError, setReadError] = useState<string | null>(null)
+  const [scrollTop, setScrollTop] = useState(0)
+  const [viewportHeight, setViewportHeight] = useState(480)
+  const [goto, setGoto] = useState("")
+  const [, setVersion] = useState(0)
+  const scrollRef = useRef<HTMLDivElement>(null)
   /** Loaded ranges, keyed by chunk index. Cleared whenever the path changes. */
-  const chunks = useRef(new Map<number, Uint8Array>());
+  const chunks = useRef(new Map<number, Uint8Array>())
   /** Chunks asked for but not answered yet, so a scroll does not ask twice. */
-  const inflight = useRef(new Set<number>());
+  const inflight = useRef(new Set<number>())
   /** A late answer from a previous file must not land in the new file's map. */
-  const generation = useRef(0);
+  const generation = useRef(0)
 
   const reload = useCallback(() => {
-    generation.current += 1;
-    const current = generation.current;
-    setSize(null);
-    setError(null);
-    setReadError(null);
-    setScrollTop(0);
-    setGoto("");
-    chunks.current.clear();
-    inflight.current.clear();
+    generation.current += 1
+    const current = generation.current
+    setSize(null)
+    setError(null)
+    setReadError(null)
+    setScrollTop(0)
+    setGoto("")
+    chunks.current.clear()
+    inflight.current.clear()
     api.statFile(path).then(
       (stat) => {
-        if (current !== generation.current) return;
+        if (current !== generation.current) return
         // `null` is the file being gone, not a failure to look.
-        if (!stat) setError(t("err.file_missing"));
-        else setSize(stat.bytes);
+        if (!stat) setError(t("err.file_missing"))
+        else setSize(stat.bytes)
       },
       (e) => {
-        if (current === generation.current) setError(errorMessage(e));
+        if (current === generation.current) setError(errorMessage(e))
       }
-    );
-  }, [path]);
+    )
+  }, [path])
 
-  useEffect(reload, [reload]);
+  useEffect(reload, [reload])
   // An answer that was already on its way out must not write into a component that is gone.
   useEffect(
     () => () => {
-      generation.current += 1;
+      generation.current += 1
     },
     []
-  );
+  )
 
   // The window can be resized while a dump is on screen, and the number of lines to fetch
   // follows its height.
   useEffect(() => {
-    const viewport = scrollRef.current;
-    if (!viewport) return;
-    const measure = () => setViewportHeight(viewport.clientHeight);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(viewport);
-    return () => observer.disconnect();
-  }, [size]);
+    const viewport = scrollRef.current
+    if (!viewport) return
+    const measure = () => setViewportHeight(viewport.clientHeight)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(viewport)
+    return () => observer.disconnect()
+  }, [size])
 
-  const rowCount = size === null ? 0 : Math.ceil(size / ROW_BYTES);
+  const rowCount = size === null ? 0 : Math.ceil(size / ROW_BYTES)
   // Lines are addressed exactly until the scrollbar runs out of pixels, then proportionally.
-  const proportional = rowCount * ROW_HEIGHT > MAX_SCROLL_HEIGHT;
-  const contentHeight = Math.min(rowCount * ROW_HEIGHT, MAX_SCROLL_HEIGHT);
+  const proportional = rowCount * ROW_HEIGHT > MAX_SCROLL_HEIGHT
+  const contentHeight = Math.min(rowCount * ROW_HEIGHT, MAX_SCROLL_HEIGHT)
   const firstVisible =
     rowCount === 0
       ? 0
@@ -123,96 +123,101 @@ export default function HexViewer({
           proportional
             ? Math.floor((scrollTop / MAX_SCROLL_HEIGHT) * rowCount)
             : Math.floor(scrollTop / ROW_HEIGHT)
-        );
-  const startRow = Math.max(0, firstVisible - OVERSCAN);
+        )
+  const startRow = Math.max(0, firstVisible - OVERSCAN)
   const endRow = Math.min(
     rowCount,
     firstVisible + Math.ceil(viewportHeight / ROW_HEIGHT) + OVERSCAN
-  );
+  )
   // With an exact scrollbar the lines sit at their own scroll offset; with a proportional one
   // they start at the top of the viewport and keep their height, which is what keeps a huge
   // file readable instead of squeezing thousands of lines into one pixel each.
-  const rowsTop = proportional ? scrollTop : startRow * ROW_HEIGHT;
+  const rowsTop = proportional ? scrollTop : startRow * ROW_HEIGHT
 
   useEffect(() => {
-    if (size === null || endRow <= startRow) return;
-    const current = generation.current;
-    const first = Math.floor((startRow * ROW_BYTES) / CHUNK_BYTES);
-    const last = Math.floor(((endRow * ROW_BYTES) - 1) / CHUNK_BYTES);
+    if (size === null || endRow <= startRow) return
+    const current = generation.current
+    const first = Math.floor((startRow * ROW_BYTES) / CHUNK_BYTES)
+    const last = Math.floor((endRow * ROW_BYTES - 1) / CHUNK_BYTES)
     for (let index = first; index <= last; index += 1) {
-      if (chunks.current.has(index) || inflight.current.has(index)) continue;
-      inflight.current.add(index);
-      const begin = index * CHUNK_BYTES;
-      const end = Math.min(begin + CHUNK_BYTES, size);
+      if (chunks.current.has(index) || inflight.current.has(index)) continue
+      inflight.current.add(index)
+      const begin = index * CHUNK_BYTES
+      const end = Math.min(begin + CHUNK_BYTES, size)
       api
         .readFileRange(path, begin, end)
         .then((buffer) => {
-          if (current !== generation.current) return;
-          chunks.current.set(index, new Uint8Array(buffer));
-          setReadError(null);
-          setVersion((value) => value + 1);
+          if (current !== generation.current) return
+          chunks.current.set(index, new Uint8Array(buffer))
+          setReadError(null)
+          setVersion((value) => value + 1)
         })
         .catch((e) => {
-          if (current === generation.current) setReadError(errorMessage(e));
+          if (current === generation.current) setReadError(errorMessage(e))
         })
         .finally(() => {
-          if (current === generation.current) inflight.current.delete(index);
-        });
+          if (current === generation.current) inflight.current.delete(index)
+        })
     }
-  }, [path, size, startRow, endRow]);
+  }, [path, size, startRow, endRow])
 
   const byteAt = (offset: number): number | undefined => {
-    const index = Math.floor(offset / CHUNK_BYTES);
-    const chunk = chunks.current.get(index);
-    if (!chunk) return undefined;
-    return chunk[offset - index * CHUNK_BYTES];
-  };
+    const index = Math.floor(offset / CHUNK_BYTES)
+    const chunk = chunks.current.get(index)
+    if (!chunk) return undefined
+    return chunk[offset - index * CHUNK_BYTES]
+  }
 
   const jump = (event: FormEvent) => {
-    event.preventDefault();
-    const viewport = scrollRef.current;
-    if (!viewport || size === null || rowCount === 0) return;
-    const text = goto.trim().replace(/^0x/i, "").replace(/\s+/g, "");
+    event.preventDefault()
+    const viewport = scrollRef.current
+    if (!viewport || size === null || rowCount === 0) return
+    const text = goto.trim().replace(/^0x/i, "").replace(/\s+/g, "")
     if (!/^[0-9a-f]+$/i.test(text)) {
-      onNotice(t("hex.badOffset"));
-      return;
+      onNotice(t("hex.badOffset"))
+      return
     }
     // A value past the end is clamped rather than refused: the reader's intent is the last
     // bytes, which is still a useful place to land.
-    const offset = Math.min(size - 1, Number.parseInt(text, 16));
-    const row = Math.floor(offset / ROW_BYTES);
+    const offset = Math.min(size - 1, Number.parseInt(text, 16))
+    const row = Math.floor(offset / ROW_BYTES)
     viewport.scrollTop = proportional
       ? (row / rowCount) * MAX_SCROLL_HEIGHT
-      : row * ROW_HEIGHT;
-    setScrollTop(viewport.scrollTop);
-    setGoto("");
-  };
+      : row * ROW_HEIGHT
+    setScrollTop(viewport.scrollTop)
+    setGoto("")
+  }
 
-  const offsetWidth = Math.max(8, size === null ? 8 : (size - 1).toString(16).length);
-  const rows = [];
+  const offsetWidth = Math.max(
+    8,
+    size === null ? 8 : (size - 1).toString(16).length
+  )
+  const rows = []
   for (let row = startRow; row < endRow; row += 1) {
-    const base = row * ROW_BYTES;
-    const count = Math.min(ROW_BYTES, (size ?? 0) - base);
-    const hex: string[] = [];
-    let ascii = "";
+    const base = row * ROW_BYTES
+    const count = Math.min(ROW_BYTES, (size ?? 0) - base)
+    const hex: string[] = []
+    let ascii = ""
     for (let index = 0; index < ROW_BYTES; index += 1) {
       if (index >= count) {
-        hex.push("  ");
-        ascii += " ";
-        continue;
+        hex.push("  ")
+        ascii += " "
+        continue
       }
-      const byte = byteAt(base + index);
+      const byte = byteAt(base + index)
       if (byte === undefined) {
-        hex.push("--");
-        ascii += " ";
-        continue;
+        hex.push("--")
+        ascii += " "
+        continue
       }
-      hex.push(byte.toString(16).padStart(2, "0").toUpperCase());
-      ascii += byte >= 0x20 && byte < 0x7f ? String.fromCharCode(byte) : ".";
+      hex.push(byte.toString(16).padStart(2, "0").toUpperCase())
+      ascii += byte >= 0x20 && byte < 0x7f ? String.fromCharCode(byte) : "."
     }
     rows.push(
       <div className="hex-row" key={row}>
-        <span className="hex-offset">{base.toString(16).padStart(offsetWidth, "0").toUpperCase()}</span>
+        <span className="hex-offset">
+          {base.toString(16).padStart(offsetWidth, "0").toUpperCase()}
+        </span>
         <span className="hex-bytes">
           {hex.slice(0, 8).join(" ")}
           {"  "}
@@ -220,7 +225,7 @@ export default function HexViewer({
         </span>
         <span className="hex-ascii">{ascii}</span>
       </div>
-    );
+    )
   }
 
   return (
@@ -229,7 +234,9 @@ export default function HexViewer({
         <span className="hex-name" title={path}>
           {name}
         </span>
-        <span className="hex-size">{size === null ? "" : formatBytes(size)}</span>
+        <span className="hex-size">
+          {size === null ? "" : formatBytes(size)}
+        </span>
         {size !== null && size > 0 && (
           <form className="hex-goto" onSubmit={jump}>
             <input
@@ -270,12 +277,19 @@ export default function HexViewer({
           onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
         >
           <div className="hex-spacer" style={{ height: contentHeight }} />
-          <div className="hex-rows" style={{ transform: `translateY(${rowsTop}px)` }}>
+          <div
+            className="hex-rows"
+            style={{ transform: `translateY(${rowsTop}px)` }}
+          >
             {rows}
           </div>
         </div>
       )}
-      {readError && <div className="hex-read-error">{t("hex.readError", { detail: readError })}</div>}
+      {readError && (
+        <div className="hex-read-error">
+          {t("hex.readError", { detail: readError })}
+        </div>
+      )}
     </div>
-  );
+  )
 }

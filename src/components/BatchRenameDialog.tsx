@@ -1,24 +1,24 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { t } from "../lib/i18n";
-import { api } from "../lib/tauri";
-import { useModalDrag } from "../hooks/useModalDrag";
+import { useCallback, useEffect, useMemo, useState } from "react"
+import { t } from "../lib/i18n"
+import { api } from "../lib/tauri"
+import { useModalDrag } from "../hooks/useModalDrag"
 
 /** One row of a batch, as the tree knows it. */
 export interface BatchTarget {
-  path: string;
-  name: string;
-  isDir: boolean;
+  path: string
+  name: string
+  isDir: boolean
 }
 
 interface Props {
-  entries: BatchTarget[];
+  entries: BatchTarget[]
   /** Applies the names; resolves false when the disk refused the batch. */
-  onApply: (items: { path: string; name: string }[]) => Promise<boolean>;
-  onCancel: () => void;
+  onApply: (items: { path: string; name: string }[]) => Promise<boolean>
+  onCancel: () => void
 }
 
 /** Characters Windows refuses in one name segment, plus the control range it also refuses. */
-const ILLEGAL = /[\\/:*?"<>|\u0000-\u001f]/;
+const ILLEGAL = /[\\/:*?"<>|\u0000-\u001f]/
 
 /** Names Windows reserves at the top of a segment, extension or not. */
 const RESERVED = new Set([
@@ -43,30 +43,38 @@ const RESERVED = new Set([
   "lpt6",
   "lpt7",
   "lpt8",
-  "lpt9",
-]);
+  "lpt9"
+])
 
 /** The two halves a pattern works on: the extension keeps its dot, folders have none. */
-function splitName(name: string, isDir: boolean): { stem: string; ext: string } {
-  if (isDir) return { stem: name, ext: "" };
-  const dot = name.lastIndexOf(".");
+function splitName(
+  name: string,
+  isDir: boolean
+): { stem: string; ext: string } {
+  if (isDir) return { stem: name, ext: "" }
+  const dot = name.lastIndexOf(".")
   // A leading dot belongs to the name: `.gitignore` has no extension to keep.
-  return dot <= 0 ? { stem: name, ext: "" } : { stem: name.slice(0, dot), ext: name.slice(dot) };
+  return dot <= 0
+    ? { stem: name, ext: "" }
+    : { stem: name.slice(0, dot), ext: name.slice(dot) }
 }
 
 /** A folder arrives with its trailing separator; the name to work on is the bare one. */
 function displayName(entry: BatchTarget): string {
-  return entry.name.replace(/[\\/]+$/, "");
+  return entry.name.replace(/[\\/]+$/, "")
 }
 
 /** The name the backend will see: the same trim it applies to whatever is typed. */
 function clean(name: string): string {
-  return name.trim().replace(/^"+|"+$/g, "").trim();
+  return name
+    .trim()
+    .replace(/^"+|"+$/g, "")
+    .trim()
 }
 
 /** The row's number, with the leading zeros the dialog asks for. */
 function rowNumber(index: number, start: number, digits: number): string {
-  return String(start + index).padStart(Math.min(8, Math.max(1, digits)), "0");
+  return String(start + index).padStart(Math.min(8, Math.max(1, digits)), "0")
 }
 
 /**
@@ -83,15 +91,16 @@ function fillTokens(
   number: string,
   literalDollars: boolean
 ): string {
-  const { stem, ext } = splitName(name, isDir);
-  const put = (value: string) => (literalDollars ? value.replace(/\$/g, "$$$$") : value);
+  const { stem, ext } = splitName(name, isDir)
+  const put = (value: string) =>
+    literalDollars ? value.replace(/\$/g, "$$$$") : value
   // The tokens are inserted through a function, not as a replacement string: a string would
   // have the `$` escapes consumed here and leave a raw `$&` behind for the regex's own
   // replacement pass to expand, which is exactly what this is guarding against.
   return template
     .replace(/\{name\}/g, () => put(stem))
     .replace(/\{ext\}/g, () => put(ext))
-    .replace(/\{n\}/g, () => number);
+    .replace(/\{n\}/g, () => number)
 }
 
 /**
@@ -106,12 +115,14 @@ function resolve(
   start: number,
   digits: number
 ): string {
-  return clean(fillTokens(pattern, name, isDir, rowNumber(index, start, digits), false));
+  return clean(
+    fillTokens(pattern, name, isDir, rowNumber(index, start, digits), false)
+  )
 }
 
 /** Why the name cannot be used, in the words this dialog has for it, or null. */
 function nameProblem(name: string): string | null {
-  if (!name) return t("batch.errEmpty");
+  if (!name) return t("batch.errEmpty")
   if (
     ILLEGAL.test(name) ||
     name.endsWith(".") ||
@@ -119,22 +130,23 @@ function nameProblem(name: string): string | null {
     name === ".." ||
     name.length > 255
   ) {
-    return t("batch.errInvalid");
+    return t("batch.errInvalid")
   }
-  if (RESERVED.has(name.split(".")[0].toLowerCase())) return t("batch.errInvalid");
-  return null;
+  if (RESERVED.has(name.split(".")[0].toLowerCase()))
+    return t("batch.errInvalid")
+  return null
 }
 
 /** How the preview list can be ordered. `given` is what the caller handed over. */
-type SortKey = "given" | "name" | "ext" | "mtime" | "manual";
+type SortKey = "given" | "name" | "ext" | "mtime" | "manual"
 
 /** Names sort like a person reads them: `photo-10` after `photo-9`, not after `photo-1`. */
 const compareNames = (a: string, b: string) =>
-  a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" });
+  a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" })
 
 function extOfName(name: string): string {
-  const dot = name.lastIndexOf(".");
-  return dot <= 0 ? "" : name.slice(dot + 1).toLowerCase();
+  const dot = name.lastIndexOf(".")
+  return dot <= 0 ? "" : name.slice(dot + 1).toLowerCase()
 }
 
 /**
@@ -153,21 +165,23 @@ function sortEntries(
   const by = (a: BatchTarget, b: BatchTarget): number => {
     switch (key) {
       case "name":
-        return compareNames(displayName(a), displayName(b));
+        return compareNames(displayName(a), displayName(b))
       case "ext": {
-        const ea = extOfName(displayName(a));
-        const eb = extOfName(displayName(b));
-        return ea === eb ? compareNames(displayName(a), displayName(b)) : compareNames(ea, eb);
+        const ea = extOfName(displayName(a))
+        const eb = extOfName(displayName(b))
+        return ea === eb
+          ? compareNames(displayName(a), displayName(b))
+          : compareNames(ea, eb)
       }
       case "mtime": {
-        const ta = times[a.path] ?? 0;
-        const tb = times[b.path] ?? 0;
-        return ta === tb ? 0 : ta < tb ? -1 : 1;
+        const ta = times[a.path] ?? 0
+        const tb = times[b.path] ?? 0
+        return ta === tb ? 0 : ta < tb ? -1 : 1
       }
     }
-  };
-  const sorted = [...list].sort(by);
-  return desc ? sorted.reverse() : sorted;
+  }
+  const sorted = [...list].sort(by)
+  return desc ? sorted.reverse() : sorted
 }
 
 /** The two fields that decide what `{n}` is; both modes number their rows this way. */
@@ -175,12 +189,12 @@ function NumberFields({
   start,
   digits,
   onStart,
-  onDigits,
+  onDigits
 }: {
-  start: number;
-  digits: number;
-  onStart: (value: number) => void;
-  onDigits: (value: number) => void;
+  start: number
+  digits: number
+  onStart: (value: number) => void
+  onDigits: (value: number) => void
 }) {
   return (
     <>
@@ -202,11 +216,13 @@ function NumberFields({
           min={1}
           max={8}
           value={digits}
-          onChange={(e) => onDigits(Math.min(8, Math.max(1, Number(e.target.value) || 1)))}
+          onChange={(e) =>
+            onDigits(Math.min(8, Math.max(1, Number(e.target.value) || 1)))
+          }
         />
       </label>
     </>
-  );
+  )
 }
 
 /**
@@ -225,16 +241,20 @@ function NumberFields({
  * The order is part of the rule: `{n}` counts the rows as they are shown, so the list can be
  * sorted and then nudged by hand until the numbering reads the way the user wants it.
  */
-export default function BatchRenameDialog({ entries, onApply, onCancel }: Props) {
-  const drag = useModalDrag<HTMLDivElement>();
-  const [mode, setMode] = useState<"pattern" | "regex">("pattern");
-  const [pattern, setPattern] = useState("{name}{ext}");
-  const [start, setStart] = useState(1);
-  const [digits, setDigits] = useState(2);
-  const [regex, setRegex] = useState("");
-  const [replacement, setReplacement] = useState("");
-  const [ignoreCase, setIgnoreCase] = useState(false);
-  const [busy, setBusy] = useState(false);
+export default function BatchRenameDialog({
+  entries,
+  onApply,
+  onCancel
+}: Props) {
+  const drag = useModalDrag<HTMLDivElement>()
+  const [mode, setMode] = useState<"pattern" | "regex">("pattern")
+  const [pattern, setPattern] = useState("{name}{ext}")
+  const [start, setStart] = useState(1)
+  const [digits, setDigits] = useState(2)
+  const [regex, setRegex] = useState("")
+  const [replacement, setReplacement] = useState("")
+  const [ignoreCase, setIgnoreCase] = useState(false)
+  const [busy, setBusy] = useState(false)
   /**
    * The order of the preview, and how it was reached.
    *
@@ -242,20 +262,20 @@ export default function BatchRenameDialog({ entries, onApply, onCancel }: Props)
    * sort rewrites this list from the entries as they arrived; a drag or an arrow rewrites it
    * directly and says so, because from then on the order belongs to the user.
    */
-  const [order, setOrder] = useState<BatchTarget[]>(entries);
-  const [sort, setSort] = useState<SortKey>("given");
-  const [descending, setDescending] = useState(false);
+  const [order, setOrder] = useState<BatchTarget[]>(entries)
+  const [sort, setSort] = useState<SortKey>("given")
+  const [descending, setDescending] = useState(false)
   /** Modification times, asked for only while that is the order on screen. */
-  const [times, setTimes] = useState<Record<string, number>>({});
+  const [times, setTimes] = useState<Record<string, number>>({})
   /** The row being dragged, and the row it is over, while a reorder runs. */
-  const [dragIndex, setDragIndex] = useState<number | null>(null);
-  const [overIndex, setOverIndex] = useState<number | null>(null);
+  const [dragIndex, setDragIndex] = useState<number | null>(null)
+  const [overIndex, setOverIndex] = useState<number | null>(null)
 
   // One stat per row, and only for the order that needs them: a dialog sorting by name should
   // not pay for a question nobody asked.
   useEffect(() => {
-    if (sort !== "mtime") return;
-    let alive = true;
+    if (sort !== "mtime") return
+    let alive = true
     void Promise.all(
       entries.map((entry) =>
         api.statFile(entry.path).then(
@@ -264,12 +284,12 @@ export default function BatchRenameDialog({ entries, onApply, onCancel }: Props)
         )
       )
     ).then((pairs) => {
-      if (alive) setTimes(Object.fromEntries(pairs));
-    });
+      if (alive) setTimes(Object.fromEntries(pairs))
+    })
     return () => {
-      alive = false;
-    };
-  }, [sort, entries]);
+      alive = false
+    }
+  }, [sort, entries])
 
   /**
    * Put the rows in one of the named orders. Hand adjustments made before this are dropped:
@@ -278,99 +298,107 @@ export default function BatchRenameDialog({ entries, onApply, onCancel }: Props)
    */
   const applySort = useCallback(
     (key: SortKey, downwards: boolean) => {
-      setSort(key);
-      setDescending(downwards);
+      setSort(key)
+      setDescending(downwards)
       if (key === "given") {
-        setOrder(entries);
+        setOrder(entries)
       } else if (key !== "manual") {
-        setOrder(sortEntries(entries, key, downwards, times));
+        setOrder(sortEntries(entries, key, downwards, times))
       }
     },
     [entries, times]
-  );
+  )
 
   // Times land after the order was first put in from zeros, so it is put in again once they
   // are known — by then nothing has been dragged in any normal use of the dialog.
   useEffect(() => {
-    if (sort === "mtime") setOrder(sortEntries(entries, "mtime", descending, times));
-  }, [times, sort, descending, entries]);
+    if (sort === "mtime")
+      setOrder(sortEntries(entries, "mtime", descending, times))
+  }, [times, sort, descending, entries])
 
   /** One row to another position; the order is the user's from here on. */
   const move = (from: number, to: number) => {
-    if (from === to || to < 0 || to >= order.length) return;
+    if (from === to || to < 0 || to >= order.length) return
     setOrder((prev) => {
-      const next = [...prev];
-      const [moved] = next.splice(from, 1);
-      next.splice(to, 0, moved);
-      return next;
-    });
-    setSort("manual");
-  };
+      const next = [...prev]
+      const [moved] = next.splice(from, 1)
+      next.splice(to, 0, moved)
+      return next
+    })
+    setSort("manual")
+  }
 
   /**
    * The regular expression as it stands: null while nothing is typed (nothing changes yet),
    * "invalid" while it does not compile (every row says why), the expression otherwise.
    */
   const rule = useMemo<RegExp | "invalid" | null>(() => {
-    if (mode !== "regex" || !regex.trim()) return null;
+    if (mode !== "regex" || !regex.trim()) return null
     try {
-      return new RegExp(regex, ignoreCase ? "gi" : "g");
+      return new RegExp(regex, ignoreCase ? "gi" : "g")
     } catch {
-      return "invalid";
+      return "invalid"
     }
-  }, [mode, regex, ignoreCase]);
+  }, [mode, regex, ignoreCase])
 
   const rows = useMemo(() => {
     const names = order.map((entry, index) => {
-      const old = displayName(entry);
-      if (mode === "pattern") return resolve(pattern, old, entry.isDir, index, start, digits);
+      const old = displayName(entry)
+      if (mode === "pattern")
+        return resolve(pattern, old, entry.isDir, index, start, digits)
       // The subject is the whole name, extension included: what a regex sees is the name. The
       // replacement may carry the same tokens a pattern does, `{n}` included.
       return rule instanceof RegExp
         ? clean(
             old.replace(
               rule,
-              fillTokens(replacement, old, entry.isDir, rowNumber(index, start, digits), true)
+              fillTokens(
+                replacement,
+                old,
+                entry.isDir,
+                rowNumber(index, start, digits),
+                true
+              )
             )
           )
-        : old;
-    });
-    const counts = new Map<string, number>();
+        : old
+    })
+    const counts = new Map<string, number>()
     for (const name of names) {
-      const key = name.toLowerCase();
-      counts.set(key, (counts.get(key) ?? 0) + 1);
+      const key = name.toLowerCase()
+      counts.set(key, (counts.get(key) ?? 0) + 1)
     }
     return order.map((entry, index) => {
-      const name = names[index];
+      const name = names[index]
       const problem =
         mode === "regex" && rule === "invalid"
           ? t("batch.regexInvalid")
           : (counts.get(name.toLowerCase()) ?? 0) > 1
             ? t("batch.errDuplicate")
-            : nameProblem(name);
-      return { entry, old: displayName(entry), name, problem };
-    });
-  }, [order, mode, pattern, start, digits, rule, replacement]);
+            : nameProblem(name)
+      return { entry, old: displayName(entry), name, problem }
+    })
+  }, [order, mode, pattern, start, digits, rule, replacement])
 
-  const invalid = rows.some((row) => row.problem !== null);
+  const invalid = rows.some((row) => row.problem !== null)
   // Windows folds case, so a name that only changes spelling is not a rename at all.
   const unchanged = rows.every(
     (row) => row.name.toLowerCase() === row.old.toLowerCase()
-  );
+  )
 
   const apply = () => {
-    if (invalid || unchanged || busy) return;
-    setBusy(true);
+    if (invalid || unchanged || busy) return
+    setBusy(true)
     onApply(rows.map((row) => ({ path: row.entry.path, name: row.name }))).then(
       () => setBusy(false),
       (e) => {
         // `onApply` answers false for a refusal it has already reported in a toast; a rejection
         // is a bug, and the dialog stays up so the names are not lost along with it.
-        console.error("batch rename failed", e);
-        setBusy(false);
+        console.error("batch rename failed", e)
+        setBusy(false)
       }
-    );
-  };
+    )
+  }
 
   return (
     <div className="modal-overlay">
@@ -378,7 +406,7 @@ export default function BatchRenameDialog({ entries, onApply, onCancel }: Props)
         className="modal batch-modal"
         ref={drag.ref}
         onKeyDown={(e) => {
-          if (e.key === "Escape") onCancel();
+          if (e.key === "Escape") onCancel()
         }}
       >
         <h3 className="modal-title" {...drag.handleProps}>
@@ -503,19 +531,21 @@ export default function BatchRenameDialog({ entries, onApply, onCancel }: Props)
               draggable
               onDragStart={() => setDragIndex(index)}
               onDragOver={(e) => {
-                e.preventDefault();
-                setOverIndex(index);
+                e.preventDefault()
+                setOverIndex(index)
               }}
-              onDragLeave={() => setOverIndex((current) => (current === index ? null : current))}
+              onDragLeave={() =>
+                setOverIndex((current) => (current === index ? null : current))
+              }
               onDrop={(e) => {
-                e.preventDefault();
-                if (dragIndex !== null) move(dragIndex, index);
-                setDragIndex(null);
-                setOverIndex(null);
+                e.preventDefault()
+                if (dragIndex !== null) move(dragIndex, index)
+                setDragIndex(null)
+                setOverIndex(null)
               }}
               onDragEnd={() => {
-                setDragIndex(null);
-                setOverIndex(null);
+                setDragIndex(null)
+                setOverIndex(null)
               }}
             >
               {/* The handle is a hint, not the only way: the whole row drags, and the arrows
@@ -556,7 +586,9 @@ export default function BatchRenameDialog({ entries, onApply, onCancel }: Props)
             </div>
           ))}
         </div>
-        {unchanged && !invalid && <p className="muted batch-hint">{t("batch.unchanged")}</p>}
+        {unchanged && !invalid && (
+          <p className="muted batch-hint">{t("batch.unchanged")}</p>
+        )}
         <div className="modal-actions">
           <button
             className="btn primary"
@@ -571,5 +603,5 @@ export default function BatchRenameDialog({ entries, onApply, onCancel }: Props)
         </div>
       </div>
     </div>
-  );
+  )
 }

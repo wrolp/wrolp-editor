@@ -1,34 +1,34 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { t } from "../lib/i18n";
-import { parentOf } from "../lib/tauri";
-import { useModalDrag } from "../hooks/useModalDrag";
-import { useModalResize } from "../hooks/useModalResize";
-import { FileIcon } from "./FileIcon";
-import NameText from "./NameText";
+import { useEffect, useMemo, useRef, useState } from "react"
+import { t } from "../lib/i18n"
+import { parentOf } from "../lib/tauri"
+import { useModalDrag } from "../hooks/useModalDrag"
+import { useModalResize } from "../hooks/useModalResize"
+import { FileIcon } from "./FileIcon"
+import NameText from "./NameText"
 
 /** One open tab that can be the other side of a comparison. */
 interface Candidate {
   /** Side identity of the tab's buffer, so the left source can be dropped from the list. */
-  key: string;
-  tabId: number;
-  path: string;
-  name: string;
+  key: string
+  tabId: number
+  path: string
+  name: string
   /** The tab holds edits that were never saved. */
-  dirty: boolean;
+  dirty: boolean
   /** The tab has no file behind it: `Untitled-N`. */
-  untitled: boolean;
+  untitled: boolean
 }
 
 interface Props {
   /** Side identity of the source the comparison starts from; never the other side. */
-  leftKey: string;
-  leftName: string;
+  leftKey: string
+  leftName: string
   /** Open tabs that can be the other side. */
-  candidates: Candidate[];
-  onPick: (tabId: number) => void;
+  candidates: Candidate[]
+  onPick: (tabId: number) => void
   /** Falls back to the system file picker, for a file that is not open in a tab. */
-  onBrowse: () => void;
-  onCancel: () => void;
+  onBrowse: () => void
+  onCancel: () => void
 }
 
 /**
@@ -46,24 +46,26 @@ export default function ComparePickerDialog({
   candidates,
   onPick,
   onBrowse,
-  onCancel,
+  onCancel
 }: Props) {
-  const [query, setQuery] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
-  const drag = useModalDrag<HTMLDivElement>();
+  const [query, setQuery] = useState("")
+  const inputRef = useRef<HTMLInputElement>(null)
+  const drag = useModalDrag<HTMLDivElement>()
   /** The list is the reason this dialog can be as tall as the window: the size is the user's. */
-  const resize = useModalResize<HTMLDivElement>(drag.ref, false, { minWidth: 250 });
+  const resize = useModalResize<HTMLDivElement>(drag.ref, false, {
+    minWidth: 250
+  })
 
   useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
+    inputRef.current?.focus()
+  }, [])
 
   // The left source is dropped here rather than only at the call site: a source is never
   // the other side of its own comparison, and the list should hold even if the caller
   // forgets. Filtering matches the full path as well as the name — two files can share a
   // name, and the folder is what tells them apart.
   const shown = useMemo(() => {
-    const needle = query.trim().toLowerCase();
+    const needle = query.trim().toLowerCase()
     return candidates
       .filter((item) => item.key !== leftKey)
       .filter(
@@ -71,8 +73,8 @@ export default function ComparePickerDialog({
           !needle ||
           item.name.toLowerCase().includes(needle) ||
           item.path.toLowerCase().includes(needle)
-      );
-  }, [candidates, leftKey, query]);
+      )
+  }, [candidates, leftKey, query])
 
   return (
     <div className="modal-overlay">
@@ -92,10 +94,10 @@ export default function ComparePickerDialog({
           placeholder={t("cmp.pickSearch")}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Escape") onCancel();
+            if (e.key === "Escape") onCancel()
             // Enter takes the first match, so the keyboard alone is enough once the list
             // is filtered down to one row.
-            if (e.key === "Enter" && shown.length > 0) onPick(shown[0].tabId);
+            if (e.key === "Enter" && shown.length > 0) onPick(shown[0].tabId)
           }}
         />
 
@@ -105,15 +107,24 @@ export default function ComparePickerDialog({
           ) : (
             shown.map((item) => {
               // `untitled://` is an identity, not a path, so it has no folder to show.
-              const dir = item.untitled ? "" : parentOf(item.path);
+              const dir = item.untitled ? "" : parentOf(item.path)
               return (
                 // The name on the first line, the folder holding it underneath: two files can
                 // share a name, and the folder is what tells them apart.
-                <div key={item.key} className="pick-row" onClick={() => onPick(item.tabId)}>
+                <div
+                  key={item.key}
+                  className="pick-row"
+                  onClick={() => onPick(item.tabId)}
+                >
                   <FileIcon name={item.name} />
                   <div className="pick-text">
                     <div className="pick-head">
-                      <NameText name={item.name} mode="middle" className="pick-name" tooltip />
+                      <NameText
+                        name={item.name}
+                        mode="middle"
+                        className="pick-name"
+                        tooltip
+                      />
                       {/* An untitled buffer is unsaved by its name, so it carries only that
                           badge; a file with edits that were never saved says so instead. */}
                       {item.untitled ? (
@@ -123,11 +134,16 @@ export default function ComparePickerDialog({
                       ) : null}
                     </div>
                     {dir && (
-                      <NameText name={dir} mode="middle" className="pick-path" tooltip />
+                      <NameText
+                        name={dir}
+                        mode="middle"
+                        className="pick-path"
+                        tooltip
+                      />
                     )}
                   </div>
                 </div>
-              );
+              )
             })
           )}
         </div>
@@ -147,5 +163,5 @@ export default function ComparePickerDialog({
         <div className="resize-edge corner" {...resize.handleProps("xy")} />
       </div>
     </div>
-  );
+  )
 }

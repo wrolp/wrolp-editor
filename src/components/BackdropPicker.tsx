@@ -1,9 +1,9 @@
-import { t } from "../lib/i18n";
+import { t } from "../lib/i18n"
 
 interface Props {
   /** `checker`, or a `#rrggbb` colour. The backend keeps only those two shapes. */
-  value: string;
-  onChange: (value: string) => void;
+  value: string
+  onChange: (value: string) => void
 }
 
 /**
@@ -13,8 +13,8 @@ interface Props {
  */
 const PRESETS = [
   { value: "#ffffff", label: "img.backdropWhite" },
-  { value: "#000000", label: "img.backdropBlack" },
-];
+  { value: "#000000", label: "img.backdropBlack" }
+]
 
 /**
  * The row that picks what sits behind a picture's transparent pixels.
@@ -24,8 +24,8 @@ const PRESETS = [
  * Settings, the two places the app lets this be set.
  */
 export default function BackdropPicker({ value, onChange }: Props) {
-  const checker = value === "checker";
-  const preset = PRESETS.some((item) => item.value === value);
+  const checker = value === "checker"
+  const preset = PRESETS.some((item) => item.value === value)
   return (
     <div className="bd-picker" role="group" aria-label={t("img.backdrop")}>
       <button
@@ -65,5 +65,5 @@ export default function BackdropPicker({ value, onChange }: Props) {
         />
       </label>
     </div>
-  );
+  )
 }

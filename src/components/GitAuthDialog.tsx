@@ -1,25 +1,29 @@
-import { useEffect, useState } from "react";
-import { open } from "@tauri-apps/plugin-dialog";
-import type { GitAuthAsk } from "../hooks/useGit";
-import { t } from "../lib/i18n";
-import { api } from "../lib/tauri";
-import { useModalDrag } from "../hooks/useModalDrag";
+import { useEffect, useState } from "react"
+import { open } from "@tauri-apps/plugin-dialog"
+import type { GitAuthAsk } from "../hooks/useGit"
+import { t } from "../lib/i18n"
+import { api } from "../lib/tauri"
+import { useModalDrag } from "../hooks/useModalDrag"
 
 interface Props {
-  ask: GitAuthAsk;
+  ask: GitAuthAsk
   /** A username already stored for this host, when there is one. */
-  username?: string;
-  onClose: () => void;
-  onSaveHttps: (host: string, username: string, secret: string) => Promise<boolean>;
+  username?: string
+  onClose: () => void
+  onSaveHttps: (
+    host: string,
+    username: string,
+    secret: string
+  ) => Promise<boolean>
   onSaveSsh: (
     host: string,
     keyPath: string,
     passphrase: string | null,
     remember: boolean
-  ) => Promise<boolean>;
-  onTrustHost: (host: string, fingerprint: string) => Promise<boolean>;
+  ) => Promise<boolean>
+  onTrustHost: (host: string, fingerprint: string) => Promise<boolean>
   /** Accept an HTTPS certificate the system refused, for this host. */
-  onTrustCert: (host: string, fingerprint: string) => Promise<boolean>;
+  onTrustCert: (host: string, fingerprint: string) => Promise<boolean>
 }
 
 /**
@@ -34,57 +38,57 @@ export default function GitAuthDialog({
   onSaveHttps,
   onSaveSsh,
   onTrustHost,
-  onTrustCert,
+  onTrustCert
 }: Props) {
-  const [name, setName] = useState(username ?? "");
-  const [secret, setSecret] = useState("");
-  const [reveal, setReveal] = useState(false);
-  const [keyPath, setKeyPath] = useState("");
-  const [passphrase, setPassphrase] = useState("");
-  const [remember, setRemember] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const drag = useModalDrag<HTMLDivElement>();
+  const [name, setName] = useState(username ?? "")
+  const [secret, setSecret] = useState("")
+  const [reveal, setReveal] = useState(false)
+  const [keyPath, setKeyPath] = useState("")
+  const [passphrase, setPassphrase] = useState("")
+  const [remember, setRemember] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const drag = useModalDrag<HTMLDivElement>()
 
   // The dialog is the fallback after `~/.ssh` has been tried, so the first key found there is
   // filled in: the usual answer is one click on "Save and retry", not a file picker.
   useEffect(() => {
-    if (ask.kind !== "ssh") return;
-    let cancelled = false;
+    if (ask.kind !== "ssh") return
+    let cancelled = false
     void api
       .gitDefaultSshKey()
       .then((path) => {
-        if (!cancelled && path) setKeyPath((current) => current || path);
+        if (!cancelled && path) setKeyPath((current) => current || path)
       })
       .catch(() => {
         // No home directory or no keys: the field stays empty for the picker.
-      });
+      })
     return () => {
-      cancelled = true;
-    };
-  }, [ask.kind]);
+      cancelled = true
+    }
+  }, [ask.kind])
 
   const pickKey = async () => {
-    const picked = await open({ multiple: false, directory: false });
-    if (typeof picked === "string") setKeyPath(picked);
-  };
+    const picked = await open({ multiple: false, directory: false })
+    if (typeof picked === "string") setKeyPath(picked)
+  }
 
   const submit = async () => {
-    if (busy) return;
-    setBusy(true);
+    if (busy) return
+    setBusy(true)
     try {
       if (ask.kind === "host") {
-        await onTrustHost(ask.host, ask.fingerprint);
+        await onTrustHost(ask.host, ask.fingerprint)
       } else if (ask.kind === "cert") {
-        await onTrustCert(ask.host, ask.fingerprint);
+        await onTrustCert(ask.host, ask.fingerprint)
       } else if (ask.kind === "ssh") {
-        await onSaveSsh(ask.host, keyPath.trim(), passphrase || null, remember);
+        await onSaveSsh(ask.host, keyPath.trim(), passphrase || null, remember)
       } else {
-        await onSaveHttps(ask.host, name.trim(), secret);
+        await onSaveHttps(ask.host, name.trim(), secret)
       }
     } finally {
-      setBusy(false);
+      setBusy(false)
     }
-  };
+  }
 
   const title =
     ask.kind === "host"
@@ -93,14 +97,14 @@ export default function GitAuthDialog({
         ? t("git.authCertTitle", { host: ask.host })
         : ask.kind === "ssh"
           ? t("git.authSshTitle", { host: ask.host })
-          : t("git.authHttpsTitle", { host: ask.host });
+          : t("git.authHttpsTitle", { host: ask.host })
 
   const canSubmit =
     ask.kind === "host" || ask.kind === "cert"
       ? true
       : ask.kind === "ssh"
         ? keyPath.trim().length > 0
-        : name.trim().length > 0 && secret.length > 0;
+        : name.trim().length > 0 && secret.length > 0
 
   return (
     <div className="modal-overlay">
@@ -132,11 +136,14 @@ export default function GitAuthDialog({
                   value={secret}
                   onChange={(e) => setSecret(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" && canSubmit) void submit();
-                    if (e.key === "Escape") onClose();
+                    if (e.key === "Enter" && canSubmit) void submit()
+                    if (e.key === "Escape") onClose()
                   }}
                 />
-                <button className="git-small-btn" onClick={() => setReveal((on) => !on)}>
+                <button
+                  className="git-small-btn"
+                  onClick={() => setReveal((on) => !on)}
+                >
                   {reveal ? t("git.authHide") : t("git.authReveal")}
                 </button>
               </span>
@@ -150,7 +157,9 @@ export default function GitAuthDialog({
             <p className="git-auth-hint">
               {ask.failed ? t("git.authFailed") : t("git.authSshHint")}
             </p>
-            {ask.failed && <p className="git-auth-hint">{t("git.authSshTried")}</p>}
+            {ask.failed && (
+              <p className="git-auth-hint">{t("git.authSshTried")}</p>
+            )}
             <label className="git-auth-field">
               <span>{t("git.authKeyPath")}</span>
               <span className="git-auth-secret">
@@ -161,7 +170,10 @@ export default function GitAuthDialog({
                   autoFocus
                   onChange={(e) => setKeyPath(e.target.value)}
                 />
-                <button className="git-small-btn" onClick={() => void pickKey()}>
+                <button
+                  className="git-small-btn"
+                  onClick={() => void pickKey()}
+                >
                   {t("git.authBrowse")}
                 </button>
               </span>
@@ -175,11 +187,14 @@ export default function GitAuthDialog({
                   value={passphrase}
                   onChange={(e) => setPassphrase(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" && canSubmit) void submit();
-                    if (e.key === "Escape") onClose();
+                    if (e.key === "Enter" && canSubmit) void submit()
+                    if (e.key === "Escape") onClose()
                   }}
                 />
-                <button className="git-small-btn" onClick={() => setReveal((on) => !on)}>
+                <button
+                  className="git-small-btn"
+                  onClick={() => setReveal((on) => !on)}
+                >
                   {reveal ? t("git.authHide") : t("git.authReveal")}
                 </button>
               </span>
@@ -198,7 +213,9 @@ export default function GitAuthDialog({
         {ask.kind === "host" && (
           <>
             <p className="git-auth-hint">
-              {ask.changed ? t("git.authHostChanged") : t("git.authHostUnknown")}
+              {ask.changed
+                ? t("git.authHostChanged")
+                : t("git.authHostUnknown")}
             </p>
             <div className="git-auth-field">
               <span>{t("git.authHost")}</span>
@@ -214,7 +231,9 @@ export default function GitAuthDialog({
         {ask.kind === "cert" && (
           <>
             <p className="git-auth-hint">
-              {ask.changed ? t("git.authCertChanged") : t("git.authCertUnknown")}
+              {ask.changed
+                ? t("git.authCertChanged")
+                : t("git.authCertUnknown")}
             </p>
             <div className="git-auth-field">
               <span>{t("git.authHost")}</span>
@@ -229,7 +248,11 @@ export default function GitAuthDialog({
         )}
 
         <div className="modal-actions">
-          <button className="btn primary" disabled={!canSubmit || busy} onClick={() => void submit()}>
+          <button
+            className="btn primary"
+            disabled={!canSubmit || busy}
+            onClick={() => void submit()}
+          >
             {ask.kind === "host"
               ? t("git.authTrust")
               : ask.kind === "cert"
@@ -242,5 +265,5 @@ export default function GitAuthDialog({
         </div>
       </div>
     </div>
-  );
+  )
 }

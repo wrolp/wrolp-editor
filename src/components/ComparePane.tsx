@@ -1,35 +1,35 @@
-import { useEffect, useMemo, useState } from "react";
-import { foldPair, type FoldChange } from "../lib/diffFold";
-import { sideKey, type ComparePair, type DiffStats } from "../lib/types";
-import DiffView from "./DiffView";
+import { useEffect, useMemo, useState } from "react"
+import { foldPair, type FoldChange } from "../lib/diffFold"
+import { sideKey, type ComparePair, type DiffStats } from "../lib/types"
+import DiffView from "./DiffView"
 
 interface Props {
   /** The comparison's whole texts, as the tab holds them. The fold never writes into this. */
-  pair: ComparePair;
+  pair: ComparePair
   /**
    * The tab's synthetic identity (`compare://left|right`). A new pair resets the fold; a refresh
    * of the same pair keeps it, because this value does not change when only the text is re-read.
    */
-  identity: string;
-  fontSize: number;
-  renderWhitespace: "none" | "boundary" | "selection" | "all" | "trailing";
+  identity: string
+  fontSize: number
+  renderWhitespace: "none" | "boundary" | "selection" | "all" | "trailing"
   /** The remembered fold state, so the next comparison opens the way the last was left. */
-  foldDefault: boolean;
+  foldDefault: boolean
   /** The wrap state to start from: the remembered choice, or the global setting if none. */
-  wrapDefault: boolean;
+  wrapDefault: boolean
   /** The remembered side-by-side choice; null lets the pane's width decide. */
-  splitDefault: boolean | null;
-  tabSize: number;
-  insertSpaces: boolean;
-  detectIndentation: boolean;
-  scrollBeyondLastLine: boolean;
-  onStats: (stats: DiffStats) => void;
+  splitDefault: boolean | null
+  tabSize: number
+  insertSpaces: boolean
+  detectIndentation: boolean
+  scrollBeyondLastLine: boolean
+  onStats: (stats: DiffStats) => void
   /** Remember a switch when it is flipped: how a diff is read is a habit, not a property. */
-  onFoldChange: (value: boolean) => void;
-  onWrapChange: (value: boolean) => void;
-  onSplitChange: (value: boolean) => void;
+  onFoldChange: (value: boolean) => void
+  onWrapChange: (value: boolean) => void
+  onSplitChange: (value: boolean) => void
   /** A click on one side's name: the caller opens whatever that side stands for. */
-  onOpenSide?: (side: "left" | "right") => void;
+  onOpenSide?: (side: "left" | "right") => void
 }
 
 /**
@@ -56,47 +56,47 @@ export default function ComparePane({
   onFoldChange,
   onWrapChange,
   onSplitChange,
-  onOpenSide,
+  onOpenSide
 }: Props) {
-  const [fold, setFold] = useState(foldDefault);
-  const [changes, setChanges] = useState<readonly FoldChange[] | null>(null);
+  const [fold, setFold] = useState(foldDefault)
+  const [changes, setChanges] = useState<readonly FoldChange[] | null>(null)
   /**
    * The wrap state starts from what was remembered (or the global setting when nothing was
    * remembered) and follows nothing else afterwards: a click is a choice about how this user
    * reads diffs, and a later change to the global wrap is about editing, not reading.
    */
-  const [wrap, setWrap] = useState(wrapDefault);
+  const [wrap, setWrap] = useState(wrapDefault)
 
   // A different pair is a different question: drop the ranges, but keep the switches. The
   // pair changed, not the person reading it.
   useEffect(() => {
-    setChanges(null);
-  }, [identity]);
+    setChanges(null)
+  }, [identity])
   // The same pair re-read: the ranges belonged to the text that was replaced.
   useEffect(() => {
-    setChanges(null);
-  }, [pair]);
+    setChanges(null)
+  }, [pair])
 
   // The editor reports an empty change list on mount, before the diff is computed; that empty
   // list must not count as "nothing to fold", or the first real update would be discarded.
-  const ready = !!changes && changes.length > 0;
+  const ready = !!changes && changes.length > 0
   const folded = useMemo(
     () =>
       fold && ready && changes
         ? foldPair(pair.left.content, pair.right.content, changes)
         : null,
     [fold, ready, changes, pair]
-  );
+  )
   const shown = useMemo<ComparePair>(
     () =>
       folded
         ? {
             left: { ...pair.left, content: folded.left },
-            right: { ...pair.right, content: folded.right },
+            right: { ...pair.right, content: folded.right }
           }
         : pair,
     [folded, pair]
-  );
+  )
 
   return (
     <DiffView
@@ -112,7 +112,9 @@ export default function ComparePane({
       // A folded model renumbers its lines from 1 in every hunk; these keep the gutter naming
       // the lines of the file the user actually has.
       lineNumbers={
-        folded ? { left: folded.leftNumbers, right: folded.rightNumbers } : undefined
+        folded
+          ? { left: folded.leftNumbers, right: folded.rightNumbers }
+          : undefined
       }
       fontSize={fontSize}
       renderWhitespace={renderWhitespace}
@@ -138,19 +140,19 @@ export default function ComparePane({
           : null,
         nothingHidden: fold && ready && !folded?.folded,
         onToggle: () => {
-          const next = !fold;
-          setFold(next);
-          onFoldChange(next);
-        },
+          const next = !fold
+          setFold(next)
+          onFoldChange(next)
+        }
       }}
       wrap={{
         on: wrap,
         onToggle: () => {
-          const next = !wrap;
-          setWrap(next);
-          onWrapChange(next);
-        },
+          const next = !wrap
+          setWrap(next)
+          onWrapChange(next)
+        }
       }}
     />
-  );
+  )
 }

@@ -1,4 +1,4 @@
-import DOMPurify from "dompurify";
+import DOMPurify from "dompurify"
 
 /**
  * The preview's policy for raw HTML inside a document, as one source of truth.
@@ -18,35 +18,130 @@ import DOMPurify from "dompurify";
  */
 export const SANITIZE = {
   ALLOWED_TAGS: [
-    "h1", "h2", "h3", "h4", "h5", "h6",
-    "p", "br", "hr",
-    "strong", "em", "del", "code", "pre", "blockquote",
-    "ul", "ol", "li",
-    "a", "img",
-    "table", "thead", "tbody", "tfoot", "tr", "th", "td", "caption", "colgroup", "col",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "p",
+    "br",
+    "hr",
+    "strong",
+    "em",
+    "del",
+    "code",
+    "pre",
+    "blockquote",
+    "ul",
+    "ol",
+    "li",
+    "a",
+    "img",
+    "table",
+    "thead",
+    "tbody",
+    "tfoot",
+    "tr",
+    "th",
+    "td",
+    "caption",
+    "colgroup",
+    "col",
     // For the highlighter's token spans, and for the diagram placeholders.
-    "span", "div",
+    "span",
+    "div",
     // A document's own emphasis and annotations, which used to arrive as bare text.
-    "b", "i", "u", "s", "strike", "small", "big", "sup", "sub", "ins", "mark", "kbd", "samp",
-    "var", "abbr", "dfn", "time", "cite", "q", "ruby", "rt", "rp", "bdi", "bdo", "font", "center",
+    "b",
+    "i",
+    "u",
+    "s",
+    "strike",
+    "small",
+    "big",
+    "sup",
+    "sub",
+    "ins",
+    "mark",
+    "kbd",
+    "samp",
+    "var",
+    "abbr",
+    "dfn",
+    "time",
+    "cite",
+    "q",
+    "ruby",
+    "rt",
+    "rp",
+    "bdi",
+    "bdo",
+    "font",
+    "center",
     // Grouping, including the one element that carries behaviour of its own: `details` opens and
     // closes, which is markup plus a click, with nothing a document can reach through it.
-    "details", "summary", "figure", "figcaption", "dl", "dt", "dd",
-    "article", "section", "aside", "nav", "header", "footer", "main",
+    "details",
+    "summary",
+    "figure",
+    "figcaption",
+    "dl",
+    "dt",
+    "dd",
+    "article",
+    "section",
+    "aside",
+    "nav",
+    "header",
+    "footer",
+    "main",
     // The box a GFM task list is rendered as (`marked` emits a disabled checkbox input).
     "input",
     // Media. A frame is fenced by the hook below rather than left to its own attributes.
-    "picture", "video", "audio", "source", "iframe",
+    "picture",
+    "video",
+    "audio",
+    "source",
+    "iframe"
   ],
   ALLOWED_ATTR: [
-    "href", "src", "alt", "title", "align", "valign",
-    "width", "height", "colspan", "rowspan", "scope", "headers",
-    "open", "summary", "start", "reversed", "type", "disabled", "checked",
-    "controls", "poster", "preload", "loop", "muted", "playsinline",
-    "datetime", "dir", "lang", "cite", "span", "color", "face", "size", "decoding",
+    "href",
+    "src",
+    "alt",
+    "title",
+    "align",
+    "valign",
+    "width",
+    "height",
+    "colspan",
+    "rowspan",
+    "scope",
+    "headers",
+    "open",
+    "summary",
+    "start",
+    "reversed",
+    "type",
+    "disabled",
+    "checked",
+    "controls",
+    "poster",
+    "preload",
+    "loop",
+    "muted",
+    "playsinline",
+    "datetime",
+    "dir",
+    "lang",
+    "cite",
+    "span",
+    "color",
+    "face",
+    "size",
+    "decoding",
     // Kept, but never verbatim: what lands in the DOM is whatever the two functions below
     // return for them.
-    "style", "class",
+    "style",
+    "class"
   ],
   // `srcset` stays out because the asset rewriting in the preview only knows `src`; the handlers
   // are belt-and-braces over an allow-list that would not name them anyway.
@@ -61,8 +156,8 @@ export const SANITIZE = {
    * with a colon has to be named here, which is what keeps `javascript:` and `data:`
    * out except for the `<img>` data-URI case DOMPurify allows on its own.
    */
-  ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|tel):|[^:]+$)/i,
-};
+  ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|tel):|[^:]+$)/i
+}
 
 /**
  * A second, narrower boundary for diagram SVG.
@@ -96,11 +191,19 @@ export const SVG_SANITIZE = {
   // governs the children of a node that was disallowed in the first place.
   ADD_TAGS: ["style"],
   FORBID_TAGS: [
-    "script", "foreignObject", "iframe", "object", "embed",
-    "animate", "animateMotion", "animateTransform", "set", "handler",
+    "script",
+    "foreignObject",
+    "iframe",
+    "object",
+    "embed",
+    "animate",
+    "animateMotion",
+    "animateTransform",
+    "set",
+    "handler"
   ],
-  FORBID_ATTR: ["onload", "onerror", "onclick", "onbegin", "onend", "onrepeat"],
-};
+  FORBID_ATTR: ["onload", "onerror", "onclick", "onbegin", "onend", "onrepeat"]
+}
 
 /**
  * The same profile for a drawing that came out of the document rather than out of a diagram tool.
@@ -114,13 +217,30 @@ export const SVG_SANITIZE = {
 export const INLINE_SVG_SANITIZE = {
   USE_PROFILES: { svg: true, svgFilters: true },
   FORBID_TAGS: [
-    "script", "foreignObject", "iframe", "object", "embed", "style",
-    "animate", "animateMotion", "animateTransform", "set", "handler",
+    "script",
+    "foreignObject",
+    "iframe",
+    "object",
+    "embed",
+    "style",
+    "animate",
+    "animateMotion",
+    "animateTransform",
+    "set",
+    "handler"
   ],
-  FORBID_ATTR: ["style", "onload", "onerror", "onclick", "onbegin", "onend", "onrepeat"],
-};
+  FORBID_ATTR: [
+    "style",
+    "onload",
+    "onerror",
+    "onclick",
+    "onbegin",
+    "onend",
+    "onrepeat"
+  ]
+}
 
-const SVG_NS = "http://www.w3.org/2000/svg";
+const SVG_NS = "http://www.w3.org/2000/svg"
 
 /**
  * The two attributes the allow-list cannot express as a yes/no.
@@ -138,23 +258,23 @@ DOMPurify.addHook("uponSanitizeAttribute", (node, event) => {
   // and inline `style` in the same embedded stylesheet, so stripping either left grey slabs with
   // no labels; and the document's own `<svg>` never reaches here at all — it is set aside before
   // this pass and comes back through the inline-SVG profile, which still forbids both.
-  if (node.namespaceURI === SVG_NS) return;
+  if (node.namespaceURI === SVG_NS) return
   if (event.attrName === "style") {
-    const kept = filterInlineStyle(event.attrValue);
-    if (kept) event.attrValue = kept;
-    else event.keepAttr = false;
-    return;
+    const kept = filterInlineStyle(event.attrValue)
+    if (kept) event.attrValue = kept
+    else event.keepAttr = false
+    return
   }
-  if (event.attrName !== "class") return;
+  if (event.attrName !== "class") return
   // `closest` matches the element itself, so this covers `<code class="language-x">` as well as
   // the token spans inside it — the highlighter's classes are the app's own output and stay
   // verbatim, because `app.css` colours code through them.
   if ((node as Element).closest("pre > code")) {
-    event.forceKeepAttr = true;
-    return;
+    event.forceKeepAttr = true
+    return
   }
-  event.attrValue = scopeDocClasses(event.attrValue);
-});
+  event.attrValue = scopeDocClasses(event.attrValue)
+})
 
 /**
  * The two tags that need more than a name on the allow-list.
@@ -164,26 +284,27 @@ DOMPurify.addHook("uponSanitizeAttribute", (node, event) => {
  * the one this app decided on, whatever the document asked for.
  */
 DOMPurify.addHook("afterSanitizeAttributes", (node) => {
-  const el = node as Element;
+  const el = node as Element
   if (el.tagName === "IFRAME") {
-    const src = el.getAttribute("src") ?? "";
+    const src = el.getAttribute("src") ?? ""
     // A frame is the one allowed tag that brings a whole second page in, so it gets the same
     // bargain `HtmlPreview` strikes for an `.html` file: the page runs its own scripts, in an
     // opaque origin where it cannot reach this document. Nothing local is offered — no path
     // here is ever rewritten into an asset URL, so an empty frame keeps the line intact instead
     // of showing a page that cannot load.
-    el.setAttribute("src", /^https:\/\/\S/i.test(src) ? src : "about:blank");
-    el.setAttribute("sandbox", "allow-scripts");
-    el.setAttribute("loading", "lazy");
-    el.setAttribute("referrerpolicy", "no-referrer");
-    return;
+    el.setAttribute("src", /^https:\/\/\S/i.test(src) ? src : "about:blank")
+    el.setAttribute("sandbox", "allow-scripts")
+    el.setAttribute("loading", "lazy")
+    el.setAttribute("referrerpolicy", "no-referrer")
+    return
   }
   if (el.tagName === "INPUT") {
     // Only the task-list box survives a document's spelling of some other control.
-    if (el.getAttribute("type") !== "checkbox") el.setAttribute("type", "checkbox");
-    el.setAttribute("disabled", "");
+    if (el.getAttribute("type") !== "checkbox")
+      el.setAttribute("type", "checkbox")
+    el.setAttribute("disabled", "")
   }
-});
+})
 
 /**
  * The parts of that policy that are pure string work, kept apart so they can be run and checked
@@ -322,16 +443,17 @@ const STYLE_PROPS = new Set([
   "tab-size",
   "user-select",
   "-webkit-line-clamp",
-  "-webkit-box-orient",
-]);
+  "-webkit-box-orient"
+])
 
 /** A value that names a resource, a script, or an engine hook. */
-const STYLE_VALUE_BANNED = /url\s*\(|expression|javascript|behaviou?r|binding|@|\\|</i;
+const STYLE_VALUE_BANNED =
+  /url\s*\(|expression|javascript|behaviou?r|binding|@|\\|</i
 
-const POSITION_VALUES = /^(?:static|relative|absolute|sticky)$/i;
+const POSITION_VALUES = /^(?:static|relative|absolute|sticky)$/i
 
-const MAX_STYLE_LENGTH = 4000;
-const MAX_DECLARATIONS = 40;
+const MAX_STYLE_LENGTH = 4000
+const MAX_DECLARATIONS = 40
 
 /**
  * Keep the declarations this file may have meant, drop everything else.
@@ -342,29 +464,29 @@ const MAX_DECLARATIONS = 40;
  * string or a `url()`, and both are rejected above.
  */
 export function filterInlineStyle(value: string): string {
-  const source = value.trim();
-  if (!source || source.length > MAX_STYLE_LENGTH) return "";
-  const kept: string[] = [];
+  const source = value.trim()
+  if (!source || source.length > MAX_STYLE_LENGTH) return ""
+  const kept: string[] = []
   for (const part of source.split(";")) {
-    if (kept.length >= MAX_DECLARATIONS) break;
-    const at = part.indexOf(":");
-    if (at < 1) continue;
-    const prop = part.slice(0, at).trim().toLowerCase();
-    const declaration = part.slice(at + 1).trim();
-    if (!declaration || STYLE_VALUE_BANNED.test(declaration)) continue;
+    if (kept.length >= MAX_DECLARATIONS) break
+    const at = part.indexOf(":")
+    if (at < 1) continue
+    const prop = part.slice(0, at).trim().toLowerCase()
+    const declaration = part.slice(at + 1).trim()
+    if (!declaration || STYLE_VALUE_BANNED.test(declaration)) continue
     if (prop.startsWith("--")) {
-      kept.push(`${prop}: ${declaration}`);
-      continue;
+      kept.push(`${prop}: ${declaration}`)
+      continue
     }
-    if (!STYLE_PROPS.has(prop)) continue;
+    if (!STYLE_PROPS.has(prop)) continue
     // `position: fixed` is the one property that lets a document cover the app's own chrome.
-    if (prop === "position" && !POSITION_VALUES.test(declaration)) continue;
-    kept.push(`${prop}: ${declaration}`);
+    if (prop === "position" && !POSITION_VALUES.test(declaration)) continue
+    kept.push(`${prop}: ${declaration}`)
   }
-  return kept.join("; ");
+  return kept.join("; ")
 }
 
-export const DOC_CLASS_PREFIX = "doc-";
+export const DOC_CLASS_PREFIX = "doc-"
 
 /**
  * A document's class names are renamed rather than dropped.
@@ -377,6 +499,8 @@ export function scopeDocClasses(value: string): string {
   return value
     .split(/\s+/)
     .filter(Boolean)
-    .map((name) => (name.startsWith(DOC_CLASS_PREFIX) ? name : DOC_CLASS_PREFIX + name))
-    .join(" ");
+    .map((name) =>
+      name.startsWith(DOC_CLASS_PREFIX) ? name : DOC_CLASS_PREFIX + name
+    )
+    .join(" ")
 }

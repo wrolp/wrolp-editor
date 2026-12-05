@@ -8,17 +8,17 @@ export function badgeTone(letter: string): string {
   switch (letter) {
     case "A":
     case "?":
-      return "add";
+      return "add"
     case "D":
-      return "del";
+      return "del"
     case "R":
     case "C":
-      return "ren";
+      return "ren"
     case "U":
-      return "conflict";
+      return "conflict"
     case "T":
-      return "type";
+      return "type"
     default:
-      return "mod";
+      return "mod"
   }
 }

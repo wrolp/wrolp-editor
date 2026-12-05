@@ -1,15 +1,15 @@
-import { t } from "../lib/i18n";
-import { useModalDrag } from "../hooks/useModalDrag";
-import { isUntitled } from "../lib/path";
-import type { Tab } from "../lib/types";
+import { t } from "../lib/i18n"
+import { useModalDrag } from "../hooks/useModalDrag"
+import { isUntitled } from "../lib/path"
+import type { Tab } from "../lib/types"
 
 interface Props {
-  tab: Tab;
+  tab: Tab
   /** Writes the file first, and closes only if that happened. */
-  onSave: () => void;
+  onSave: () => void
   /** Closes without writing. */
-  onDiscard: () => void;
-  onCancel: () => void;
+  onDiscard: () => void
+  onCancel: () => void
 }
 
 /**
@@ -20,10 +20,15 @@ interface Props {
  * only in the group that is showing it, so closing it really does lose the work. The dialog
  * says which one the user is looking at instead of offering one blanket warning.
  */
-export default function CloseConfirmDialog({ tab, onSave, onDiscard, onCancel }: Props) {
-  const drag = useModalDrag<HTMLDivElement>();
-  const scratch = isUntitled(tab.path);
-  const merging = !!tab.merge;
+export default function CloseConfirmDialog({
+  tab,
+  onSave,
+  onDiscard,
+  onCancel
+}: Props) {
+  const drag = useModalDrag<HTMLDivElement>()
+  const scratch = isUntitled(tab.path)
+  const merging = !!tab.merge
   return (
     <div className="modal-overlay">
       <div className="modal" ref={drag.ref}>
@@ -32,7 +37,13 @@ export default function CloseConfirmDialog({ tab, onSave, onDiscard, onCancel }:
         </h3>
         <p>{t("close.body", { name: tab.name })}</p>
         <p className="muted">
-          {t(merging ? "close.mergeNote" : scratch ? "close.untitledNote" : "close.draftNote")}
+          {t(
+            merging
+              ? "close.mergeNote"
+              : scratch
+                ? "close.untitledNote"
+                : "close.draftNote"
+          )}
         </p>
         <div className="modal-actions">
           {!merging && (
@@ -40,8 +51,17 @@ export default function CloseConfirmDialog({ tab, onSave, onDiscard, onCancel }:
               {t("close.save")}
             </button>
           )}
-          <button className={`btn${merging ? " primary" : ""}`} onClick={onDiscard}>
-            {t(merging ? "close.discardMerge" : scratch ? "close.discardScratch" : "close.discard")}
+          <button
+            className={`btn${merging ? " primary" : ""}`}
+            onClick={onDiscard}
+          >
+            {t(
+              merging
+                ? "close.discardMerge"
+                : scratch
+                  ? "close.discardScratch"
+                  : "close.discard"
+            )}
           </button>
           <button className="btn" onClick={onCancel}>
             {t("close.cancel")}
@@ -49,5 +69,5 @@ export default function CloseConfirmDialog({ tab, onSave, onDiscard, onCancel }:
         </div>
       </div>
     </div>
-  );
+  )
 }

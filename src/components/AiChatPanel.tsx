@@ -3,21 +3,21 @@ import {
   useMemo,
   useRef,
   useState,
-  type PointerEvent as ReactPointerEvent,
-} from "react";
-import DOMPurify from "dompurify";
-import { marked } from "marked";
-import type { AiChatController, AiToolCard } from "../hooks/useAiChat";
-import { t, translateError } from "../lib/i18n";
+  type PointerEvent as ReactPointerEvent
+} from "react"
+import DOMPurify from "dompurify"
+import { marked } from "marked"
+import type { AiChatController, AiToolCard } from "../hooks/useAiChat"
+import { t, translateError } from "../lib/i18n"
 import {
   copyText,
   openUrl,
   type AiContextScope,
   type AiSession,
-  type AiStoredMessage,
-} from "../lib/tauri";
-import { SANITIZE } from "../lib/markdownHtml";
-import { IconPencil, IconStop, IconTrash } from "./icons";
+  type AiStoredMessage
+} from "../lib/tauri"
+import { SANITIZE } from "../lib/markdownHtml"
+import { IconPencil, IconStop, IconTrash } from "./icons"
 
 /**
  * The document policy minus everything that fetches a second resource. An answer is untrusted
@@ -31,48 +31,48 @@ const AI_BLOCKED_TAGS = new Set([
   "audio",
   "source",
   "iframe",
-  "input",
-]);
+  "input"
+])
 const AI_SANITIZE = {
   ...SANITIZE,
-  ALLOWED_TAGS: SANITIZE.ALLOWED_TAGS.filter((tag) => !AI_BLOCKED_TAGS.has(tag)),
-};
-const EXTERNAL_SCHEME = /^(?:https?|mailto|tel):/i;
+  ALLOWED_TAGS: SANITIZE.ALLOWED_TAGS.filter((tag) => !AI_BLOCKED_TAGS.has(tag))
+}
+const EXTERNAL_SCHEME = /^(?:https?|mailto|tel):/i
 
 /** One selection handed over from the editor's menu: the text, and which hand-off it is. */
 export interface ChatHandoff {
   /** Increments per hand-off; the panel reacts to the change, not to the text. */
-  token: number;
-  text: string;
+  token: number
+  text: string
 }
 
 interface Props {
-  chat: AiChatController;
+  chat: AiChatController
   /** What would be attached right now, for the bar above the composer. */
-  contextLabel: string | null;
-  contextScope: AiContextScope;
-  onContextScope: (scope: AiContextScope) => void;
+  contextLabel: string | null
+  contextScope: AiContextScope
+  onContextScope: (scope: AiContextScope) => void
   /** Put a code block at the caret in the editor behind the panel. */
-  onInsert: (text: string) => void;
-  onOpenSettings: () => void;
+  onInsert: (text: string) => void
+  onOpenSettings: () => void
   /** Whether the chat may ask to read and change the file on screen. */
-  filesEnabled: boolean;
-  onToggleFiles: () => void;
+  filesEnabled: boolean
+  onToggleFiles: () => void
   /** The editor's "Send to chat": the text goes into the composer, the caret follows it. */
-  handoff?: ChatHandoff;
+  handoff?: ChatHandoff
 }
 
 /** One read or edit waiting for the reader's answer. */
 function ToolCard({
   card,
   onAllow,
-  onDeny,
+  onDeny
 }: {
-  card: AiToolCard;
-  onAllow: () => void;
-  onDeny: () => void;
+  card: AiToolCard
+  onAllow: () => void
+  onDeny: () => void
 }) {
-  const editing = card.kind === "edit";
+  const editing = card.kind === "edit"
   return (
     <div className="ai-tool-card">
       <div className="ai-tool-head">
@@ -103,7 +103,7 @@ function ToolCard({
         </button>
       </div>
     </div>
-  );
+  )
 }
 
 function escapeHtml(text: string): string {
@@ -111,11 +111,11 @@ function escapeHtml(text: string): string {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
 }
 
 function sessionTitle(session: AiSession): string {
-  return session.title.trim() || t("ai.newChat");
+  return session.title.trim() || t("ai.newChat")
 }
 
 /**
@@ -128,73 +128,73 @@ function sessionTitle(session: AiSession): string {
  */
 export function MarkdownAnswer({
   text,
-  onInsert,
+  onInsert
 }: {
-  text: string;
-  onInsert?: (text: string) => void;
+  text: string
+  onInsert?: (text: string) => void
 }) {
-  const hostRef = useRef<HTMLDivElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null)
   const html = useMemo(() => {
-    const renderer = new marked.Renderer();
+    const renderer = new marked.Renderer()
     renderer.code = ({ text: source, lang }) => {
-      const info = (lang ?? "").trim().split(/\s+/, 1)[0] ?? "";
-      const cls = info ? ` class="language-${escapeHtml(info)}"` : "";
-      return `<pre><code${cls}>${escapeHtml(source)}</code></pre>\n`;
-    };
+      const info = (lang ?? "").trim().split(/\s+/, 1)[0] ?? ""
+      const cls = info ? ` class="language-${escapeHtml(info)}"` : ""
+      return `<pre><code${cls}>${escapeHtml(source)}</code></pre>\n`
+    }
     const raw = marked.parse(text, {
       async: false,
       gfm: true,
       breaks: true,
-      renderer,
-    }) as string;
-    return DOMPurify.sanitize(raw, AI_SANITIZE);
-  }, [text]);
+      renderer
+    }) as string
+    return DOMPurify.sanitize(raw, AI_SANITIZE)
+  }, [text])
 
   useEffect(() => {
-    const host = hostRef.current;
-    if (!host) return;
-    const cleanups: (() => void)[] = [];
+    const host = hostRef.current
+    if (!host) return
+    const cleanups: (() => void)[] = []
     for (const pre of host.querySelectorAll("pre")) {
-      if (pre.querySelector(":scope > .ai-code-tools")) continue;
-      const code = pre.querySelector("code");
-      if (!code) continue;
-      const tools = document.createElement("div");
-      tools.className = "ai-code-tools";
-      const copy = document.createElement("button");
-      copy.type = "button";
-      copy.className = "ai-code-btn";
-      copy.textContent = t("ai.copy");
+      if (pre.querySelector(":scope > .ai-code-tools")) continue
+      const code = pre.querySelector("code")
+      if (!code) continue
+      const tools = document.createElement("div")
+      tools.className = "ai-code-tools"
+      const copy = document.createElement("button")
+      copy.type = "button"
+      copy.className = "ai-code-btn"
+      copy.textContent = t("ai.copy")
       const onCopy = () => {
         void copyText(code.textContent ?? "").then((ok) => {
-          copy.textContent = ok ? t("ai.copied") : t("ai.copyFailed");
+          copy.textContent = ok ? t("ai.copied") : t("ai.copyFailed")
           window.setTimeout(() => {
-            copy.textContent = t("ai.copy");
-          }, 1_200);
-        });
-      };
-      copy.addEventListener("click", onCopy);
-      tools.append(copy);
-      let insert: HTMLButtonElement | null = null;
-      const onPut = onInsert ? () => onInsert(code.textContent ?? "") : null;
-      if (onPut) {
-        insert = document.createElement("button");
-        insert.type = "button";
-        insert.className = "ai-code-btn";
-        insert.textContent = t("ai.insert");
-        insert.addEventListener("click", onPut);
-        tools.append(insert);
+            copy.textContent = t("ai.copy")
+          }, 1_200)
+        })
       }
-      pre.prepend(tools);
+      copy.addEventListener("click", onCopy)
+      tools.append(copy)
+      let insert: HTMLButtonElement | null = null
+      const onPut = onInsert ? () => onInsert(code.textContent ?? "") : null
+      if (onPut) {
+        insert = document.createElement("button")
+        insert.type = "button"
+        insert.className = "ai-code-btn"
+        insert.textContent = t("ai.insert")
+        insert.addEventListener("click", onPut)
+        tools.append(insert)
+      }
+      pre.prepend(tools)
       cleanups.push(() => {
-        copy.removeEventListener("click", onCopy);
-        if (insert && onPut) insert.removeEventListener("click", onPut);
-        tools.remove();
-      });
+        copy.removeEventListener("click", onCopy)
+        if (insert && onPut) insert.removeEventListener("click", onPut)
+        tools.remove()
+      })
     }
     return () => {
-      for (const cleanup of cleanups) cleanup();
-    };
-  }, [html, onInsert]);
+      for (const cleanup of cleanups) cleanup()
+    }
+  }, [html, onInsert])
 
   return (
     <div
@@ -202,24 +202,24 @@ export function MarkdownAnswer({
       className="md-body ai-md"
       dangerouslySetInnerHTML={{ __html: html }}
     />
-  );
+  )
 }
 
 function Bubble({
   message,
   streaming,
-  onInsert,
+  onInsert
 }: {
-  message: AiStoredMessage;
-  streaming: boolean;
-  onInsert: (text: string) => void;
+  message: AiStoredMessage
+  streaming: boolean
+  onInsert: (text: string) => void
 }) {
   if (message.role === "user") {
     return (
       <div className="ai-msg user">
         <div className="ai-bubble">{message.content}</div>
       </div>
-    );
+    )
   }
   return (
     <div className="ai-msg assistant">
@@ -236,7 +236,7 @@ function Bubble({
         ) : null}
       </div>
     </div>
-  );
+  )
 }
 
 export default function AiChatPanel({
@@ -248,25 +248,30 @@ export default function AiChatPanel({
   onOpenSettings,
   filesEnabled,
   onToggleFiles,
-  handoff,
+  handoff
 }: Props) {
-  const [draft, setDraft] = useState("");
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [renaming, setRenaming] = useState<{ id: string; value: string } | null>(null);
-  const listRef = useRef<HTMLDivElement>(null);
-  const composerRef = useRef<HTMLTextAreaElement>(null);
+  const [draft, setDraft] = useState("")
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [renaming, setRenaming] = useState<{
+    id: string
+    value: string
+  } | null>(null)
+  const listRef = useRef<HTMLDivElement>(null)
+  const composerRef = useRef<HTMLTextAreaElement>(null)
   /** Enter and Escape close the rename box themselves; the blur that follows must not save again. */
-  const skipRenameBlur = useRef(false);
-  const lastHandoff = useRef(-1);
+  const skipRenameBlur = useRef(false)
+  const lastHandoff = useRef(-1)
   /** The composer height while a drag set one; null leaves the two default rows. */
-  const [composerHeight, setComposerHeight] = useState<number | null>(null);
-  const [composerDragging, setComposerDragging] = useState(false);
-  const composerDrag = useRef<{ startY: number; startHeight: number; max: number } | null>(
-    null
-  );
+  const [composerHeight, setComposerHeight] = useState<number | null>(null)
+  const [composerDragging, setComposerDragging] = useState(false)
+  const composerDrag = useRef<{
+    startY: number
+    startHeight: number
+    max: number
+  } | null>(null)
 
-  const session = chat.active;
-  const messages = session?.messages ?? [];
+  const session = chat.active
+  const messages = session?.messages ?? []
 
   /**
    * Drag the composer's top edge to give the question more room. The conversation above
@@ -274,75 +279,78 @@ export default function AiChatPanel({
    * over the whole dock.
    */
   const startComposerDrag = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const field = composerRef.current;
-    const panel = e.currentTarget.closest(".ai-panel") as HTMLElement | null;
-    if (!field || !panel) return;
-    e.preventDefault();
+    const field = composerRef.current
+    const panel = e.currentTarget.closest(".ai-panel") as HTMLElement | null
+    if (!field || !panel) return
+    e.preventDefault()
     composerDrag.current = {
       startY: e.clientY,
       startHeight: field.offsetHeight,
       // Matches the textarea's own cap, and never leaves the conversation less than two turns.
-      max: Math.max(48, Math.min(panel.clientHeight - 96, 420)),
-    };
-    setComposerDragging(true);
-    document.body.classList.add("resizing-v");
-  };
+      max: Math.max(48, Math.min(panel.clientHeight - 96, 420))
+    }
+    setComposerDragging(true)
+    document.body.classList.add("resizing-v")
+  }
 
   useEffect(() => {
-    if (!composerDragging) return;
+    if (!composerDragging) return
     const move = (event: PointerEvent) => {
-      const drag = composerDrag.current;
-      if (!drag) return;
+      const drag = composerDrag.current
+      if (!drag) return
       const next = Math.round(
-        Math.min(drag.max, Math.max(48, drag.startHeight + drag.startY - event.clientY))
-      );
-      setComposerHeight(next);
-    };
+        Math.min(
+          drag.max,
+          Math.max(48, drag.startHeight + drag.startY - event.clientY)
+        )
+      )
+      setComposerHeight(next)
+    }
     const finish = () => {
-      composerDrag.current = null;
-      setComposerDragging(false);
-      document.body.classList.remove("resizing-v");
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", finish);
-    window.addEventListener("pointercancel", finish);
+      composerDrag.current = null
+      setComposerDragging(false)
+      document.body.classList.remove("resizing-v")
+    }
+    window.addEventListener("pointermove", move)
+    window.addEventListener("pointerup", finish)
+    window.addEventListener("pointercancel", finish)
     return () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", finish);
-      window.removeEventListener("pointercancel", finish);
-    };
-  }, [composerDragging]);
+      window.removeEventListener("pointermove", move)
+      window.removeEventListener("pointerup", finish)
+      window.removeEventListener("pointercancel", finish)
+    }
+  }, [composerDragging])
 
   // A selection sent from the editor's menu lands here: the composer takes the text — after
   // anything already typed, so a draft is never lost — and the caret moves to its end.
   useEffect(() => {
-    if (!handoff || handoff.token === lastHandoff.current) return;
-    lastHandoff.current = handoff.token;
-    if (handoff.token <= 0) return;
+    if (!handoff || handoff.token === lastHandoff.current) return
+    lastHandoff.current = handoff.token
+    if (handoff.token <= 0) return
     if (handoff.text) {
       setDraft((current) =>
         current.trim()
           ? `${current.replace(/\s+$/, "")}\n\n${handoff.text}`
           : handoff.text
-      );
+      )
     }
     requestAnimationFrame(() => {
-      const el = composerRef.current;
-      if (!el) return;
-      el.focus();
-      el.setSelectionRange(el.value.length, el.value.length);
-    });
-  }, [handoff]);
+      const el = composerRef.current
+      if (!el) return
+      el.focus()
+      el.setSelectionRange(el.value.length, el.value.length)
+    })
+  }, [handoff])
 
   useEffect(() => {
-    setConfirmDelete(false);
-    setRenaming(null);
-  }, [chat.activeId]);
+    setConfirmDelete(false)
+    setRenaming(null)
+  }, [chat.activeId])
 
   useEffect(() => {
-    const el = listRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [chat.activeId, chat.ready]);
+    const el = listRef.current
+    if (el) el.scrollTop = el.scrollHeight
+  }, [chat.activeId, chat.ready])
 
   // Follow a stream only while the reader is already at the bottom; scrolling away is a
   // request to stay there.
@@ -352,53 +360,53 @@ export default function AiChatPanel({
       chat.turnText.length +
       (chat.toolCard ? 1 : 0),
     [messages, chat.turnText, chat.toolCard]
-  );
+  )
   useEffect(() => {
-    const el = listRef.current;
-    if (!el) return;
-    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
-    if (nearBottom) el.scrollTop = el.scrollHeight;
-  }, [contentLength, chat.busy, chat.error]);
+    const el = listRef.current
+    if (!el) return
+    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 120
+    if (nearBottom) el.scrollTop = el.scrollHeight
+  }, [contentLength, chat.busy, chat.error])
 
   useEffect(() => {
-    const el = composerRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
-  }, [draft]);
+    const el = composerRef.current
+    if (!el) return
+    el.style.height = "auto"
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`
+  }, [draft])
 
   // A link in an answer must not move the app window: a hash would rewrite its URL, a relative
   // path would try to navigate the webview away, and an external one belongs in the OS browser.
   useEffect(() => {
-    const host = listRef.current;
-    if (!host) return;
+    const host = listRef.current
+    if (!host) return
     const onClick = (e: MouseEvent) => {
-      if (e.defaultPrevented || e.button !== 0) return;
-      const link = (e.target as Element).closest?.("a");
-      const href = link?.getAttribute("href");
-      if (!href) return;
-      e.preventDefault();
+      if (e.defaultPrevented || e.button !== 0) return
+      const link = (e.target as Element).closest?.("a")
+      const href = link?.getAttribute("href")
+      if (!href) return
+      e.preventDefault()
       if (EXTERNAL_SCHEME.test(href)) {
-        void openUrl(href).catch(() => undefined);
+        void openUrl(href).catch(() => undefined)
       }
-    };
-    host.addEventListener("click", onClick);
-    return () => host.removeEventListener("click", onClick);
-  }, []);
+    }
+    host.addEventListener("click", onClick)
+    return () => host.removeEventListener("click", onClick)
+  }, [])
 
   const submit = () => {
-    const text = draft.trim();
-    if (!text || chat.busy) return;
-    chat.send(text);
-    setDraft("");
-  };
+    const text = draft.trim()
+    if (!text || chat.busy) return
+    chat.send(text)
+    setDraft("")
+  }
 
   const errorText = chat.error
     ? translateError(
         `${chat.error.code}${chat.error.detail ? `:${chat.error.detail}` : ""}`
       )
-    : "";
-  const canRetry = messages.some((message) => message.role === "user");
+    : ""
+  const canRetry = messages.some((message) => message.role === "user")
 
   return (
     <div className="ai-panel">
@@ -408,24 +416,28 @@ export default function AiChatPanel({
             className="settings-text ai-rename"
             autoFocus
             value={renaming.value}
-            onChange={(e) => setRenaming({ id: renaming.id, value: e.target.value })}
+            onChange={(e) =>
+              setRenaming({ id: renaming.id, value: e.target.value })
+            }
             onBlur={() => {
               if (skipRenameBlur.current) {
-                skipRenameBlur.current = false;
-                return;
+                skipRenameBlur.current = false
+                return
               }
-              if (renaming.value.trim()) chat.renameSession(renaming.id, renaming.value);
-              setRenaming(null);
+              if (renaming.value.trim())
+                chat.renameSession(renaming.id, renaming.value)
+              setRenaming(null)
             }}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
-                skipRenameBlur.current = true;
-                if (renaming.value.trim()) chat.renameSession(renaming.id, renaming.value);
-                setRenaming(null);
+                skipRenameBlur.current = true
+                if (renaming.value.trim())
+                  chat.renameSession(renaming.id, renaming.value)
+                setRenaming(null)
               }
               if (e.key === "Escape") {
-                skipRenameBlur.current = true;
-                setRenaming(null);
+                skipRenameBlur.current = true
+                setRenaming(null)
               }
             }}
           />
@@ -448,8 +460,11 @@ export default function AiChatPanel({
           className="ai-icon-btn"
           title={t("ai.rename")}
           onClick={() => {
-            skipRenameBlur.current = false;
-            setRenaming({ id: chat.activeId, value: session?.title.trim() ?? "" });
+            skipRenameBlur.current = false
+            setRenaming({
+              id: chat.activeId,
+              value: session?.title.trim() ?? ""
+            })
           }}
           disabled={!session}
         >
@@ -469,8 +484,8 @@ export default function AiChatPanel({
               className="ai-icon-btn ai-danger"
               title={t("ai.delete")}
               onClick={() => {
-                chat.deleteSession(chat.activeId);
-                setConfirmDelete(false);
+                chat.deleteSession(chat.activeId)
+                setConfirmDelete(false)
               }}
             >
               ✓
@@ -574,7 +589,10 @@ export default function AiChatPanel({
               <option value="file">{t("ai.scopeFile")}</option>
               <option value="none">{t("ai.scopeNone")}</option>
             </select>
-            <span className="ai-context-label" title={contextLabel ?? undefined}>
+            <span
+              className="ai-context-label"
+              title={contextLabel ?? undefined}
+            >
               {contextLabel ?? t("ai.contextNone")}
             </span>
           </>
@@ -601,15 +619,19 @@ export default function AiChatPanel({
           className="ai-input"
           value={draft}
           rows={2}
-          style={composerHeight === null ? undefined : { height: composerHeight }}
-          placeholder={filesEnabled ? t("ai.filesPlaceholder") : t("ai.placeholder")}
+          style={
+            composerHeight === null ? undefined : { height: composerHeight }
+          }
+          placeholder={
+            filesEnabled ? t("ai.filesPlaceholder") : t("ai.placeholder")
+          }
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key !== "Enter" || e.shiftKey) return;
+            if (e.key !== "Enter" || e.shiftKey) return
             // Chinese input uses Enter to pick a candidate; that key never sends.
-            if (e.nativeEvent.isComposing) return;
-            e.preventDefault();
-            submit();
+            if (e.nativeEvent.isComposing) return
+            e.preventDefault()
+            submit()
           }}
         />
         <div className="ai-compose-actions">
@@ -630,5 +652,5 @@ export default function AiChatPanel({
         </div>
       </div>
     </div>
-  );
+  )
 }

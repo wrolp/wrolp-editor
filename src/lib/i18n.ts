@@ -2,16 +2,19 @@
 // Backend commands return stable error codes ("code" or "code:detail") that are mapped here,
 // so error text shown in the UI follows the selected language.
 
-export type Lang = "en" | "zh";
+export type Lang = "en" | "zh"
 
-type Table = Record<string, string>;
+type Table = Record<string, string>
 
 const EN: Table = {
   "app.name": "WROLP Editor",
-  "app.empty": "Open a file with the button above, or pick one from the Explorer sidebar,\nor right-click a file and choose \"Open with WROLP\".",
+  "app.empty":
+    'Open a file with the button above, or pick one from the Explorer sidebar,\nor right-click a file and choose "Open with WROLP".',
   "app.loading": "Loading editor…",
-  "app.tipMenu": "Tip: add \"Open with WROLP\" to the file context menu from Settings.",
-  "app.tipStaleMenu": "The context menu launches a different build. Re-enable it in Settings.",
+  "app.tipMenu":
+    'Tip: add "Open with WROLP" to the file context menu from Settings.',
+  "app.tipStaleMenu":
+    "The context menu launches a different build. Re-enable it in Settings.",
 
   "tab.empty": "No open files",
   "tab.settings": "Settings",
@@ -53,18 +56,23 @@ const EN: Table = {
   "merge.resultHead": "Result",
   "merge.readonly": "read only",
   "merge.editable": "editable",
-  "merge.diff3": "This repository uses diff3 conflict markers; use the three quick actions in the panel.",
-  "merge.unterminated": "The conflict markers are incomplete; use the three quick actions in the panel.",
-  "merge.unordered": "The conflict markers are out of order; use the three quick actions in the panel.",
+  "merge.diff3":
+    "This repository uses diff3 conflict markers; use the three quick actions in the panel.",
+  "merge.unterminated":
+    "The conflict markers are incomplete; use the three quick actions in the panel.",
+  "merge.unordered":
+    "The conflict markers are out of order; use the three quick actions in the panel.",
   "merge.oneDeleted": "The other side deleted this file.",
   "merge.bothDeleted": "Both sides deleted this file.",
   "merge.deleteFile": "Delete file",
   "merge.deleteConfirm": "Delete",
   "merge.cancel": "Cancel",
   "merge.binary": "This conflict is binary; use ours/theirs in the panel.",
-  "merge.tooLarge": "This file is too large for the merge view; use the markers action.",
+  "merge.tooLarge":
+    "This file is too large for the merge view; use the markers action.",
   "merge.dirty": "Unapplied merge",
-  "close.mergeNote": "The merge result has not been applied. Discarding it leaves the conflict in place.",
+  "close.mergeNote":
+    "The merge result has not been applied. Discarding it leaves the conflict in place.",
   "close.discardMerge": "Discard result",
 
   "title.menuReveal": "Reveal in Explorer",
@@ -99,7 +107,8 @@ const EN: Table = {
   "side.clearHistory": "Clear history",
   "side.clearTitle": "Clear history?",
   "side.clearBody": "Forget the {n} files the History view lists.",
-  "side.clearNote": "The files themselves and your unsaved drafts are not touched.",
+  "side.clearNote":
+    "The files themselves and your unsaved drafts are not touched.",
   "side.clearConfirm": "Clear history",
   "side.historyCleared": "History cleared",
   "side.menuOpenSystem": "Open with the default app",
@@ -130,7 +139,8 @@ const EN: Table = {
   "hex.badOffset": "Enter a hexadecimal offset",
   "hex.readError": "Could not read the file: {detail}",
   "run.title": "Run this file?",
-  "run.body": "{name} is a program or script. Opening it will run it, not show it.",
+  "run.body":
+    "{name} is a program or script. Opening it will run it, not show it.",
   "run.confirm": "Run",
   "side.recentFolders": "Recent folders",
   "side.noFolderHistory": "No folders yet",
@@ -178,7 +188,8 @@ const EN: Table = {
   "note.save": "Save",
   "note.cancel": "Cancel",
   "note.deleteTitle": "Delete this note?",
-  "note.deleteBody": "Delete {name} from disk. Its unsaved draft is removed too.",
+  "note.deleteBody":
+    "Delete {name} from disk. Its unsaved draft is removed too.",
   "note.deleteConfirm": "Delete",
   "note.deleted": "Deleted {name}",
 
@@ -199,8 +210,10 @@ const EN: Table = {
   "status.aiReady": "ready",
   "status.aiBusy": "busy",
   "status.aiOff": "off",
-  "status.aiHint": "Inline completion is on for this file — click for its settings",
-  "status.aiOffHint": "Inline completion is off for this file — click to turn it on or pick its length",
+  "status.aiHint":
+    "Inline completion is on for this file — click for its settings",
+  "status.aiOffHint":
+    "Inline completion is off for this file — click to turn it on or pick its length",
   "status.aiMenuToggle": "Completion in this file",
   "status.aiLengthLine": "Line",
   "status.aiLengthBlock": "Block (multi-line)",
@@ -219,36 +232,45 @@ const EN: Table = {
   "menu.removed": "Context menu removed",
 
   "dialog.title": "Unsaved draft found",
-  "dialog.body": "\"{name}\" has edits that were never saved (draft updated {time}).",
+  "dialog.body":
+    '"{name}" has edits that were never saved (draft updated {time}).',
   "dialog.more": "{count} more file(s) waiting.",
   "dialog.ask": "Restore the edits from the last session?",
   "dialog.restore": "Restore draft",
   "dialog.discard": "Discard and open file",
 
   "close.title": "Unsaved changes",
-  "close.body": "\"{name}\" has edits that were never saved.",
-  "close.draftNote": "Closing it keeps those edits as a draft, which is offered back the next time this file opens.",
-  "close.untitledNote": "This buffer has no file yet, and its text lives only in the group showing it, so closing it loses the edits.",
+  "close.body": '"{name}" has edits that were never saved.',
+  "close.draftNote":
+    "Closing it keeps those edits as a draft, which is offered back the next time this file opens.",
+  "close.untitledNote":
+    "This buffer has no file yet, and its text lives only in the group showing it, so closing it loses the edits.",
   "close.save": "Save and close",
   "close.discard": "Close without saving",
   "close.discardScratch": "Close and lose it",
   "close.cancel": "Cancel",
 
   "reload.title": "Discard unsaved changes?",
-  "reload.body": "\"{name}\" has edits that were never saved.",
-  "reload.note": "Reloading replaces them with the text now on disk, and drops the draft kept for them.",
+  "reload.body": '"{name}" has edits that were never saved.',
+  "reload.note":
+    "Reloading replaces them with the text now on disk, and drops the draft kept for them.",
   "reload.confirm": "Reload and discard",
 
   "del.title": "Delete permanently?",
-  "del.body": "\"{name}\" will be deleted from disk.",
-  "del.folderNote": "Everything inside the folder goes with it, and nothing is moved to the Recycle Bin — this cannot be undone from here.",
-  "del.fileNote": "The file does not go to the Recycle Bin, so this cannot be undone from here. Edits you never saved are kept as a draft and offered back if the same path opens again.",
+  "del.body": '"{name}" will be deleted from disk.',
+  "del.folderNote":
+    "Everything inside the folder goes with it, and nothing is moved to the Recycle Bin — this cannot be undone from here.",
+  "del.fileNote":
+    "The file does not go to the Recycle Bin, so this cannot be undone from here. Edits you never saved are kept as a draft and offered back if the same path opens again.",
   "del.confirm": "Delete",
 
   "stale.title": "Changed on disk",
-  "stale.body": "\"{name}\" was written by another program since this tab read it.",
-  "stale.bodyDirty": "This tab has edits that were never saved, so one of the two versions has to lose — and taking the disk version drops the draft kept for them too.",
-  "stale.note": "Nothing is written or replaced until you choose. Saving from the comparison settles this prompt too.",
+  "stale.body":
+    '"{name}" was written by another program since this tab read it.',
+  "stale.bodyDirty":
+    "This tab has edits that were never saved, so one of the two versions has to lose — and taking the disk version drops the draft kept for them too.",
+  "stale.note":
+    "Nothing is written or replaced until you choose. Saving from the comparison settles this prompt too.",
   "stale.diff": "Compare",
   "stale.reload": "Take the disk version",
   "stale.keep": "Keep my edits",
@@ -258,9 +280,11 @@ const EN: Table = {
   "stale.mineSide": "{name} · unsaved",
 
   "gone.title": "The file is gone from disk",
-  "gone.body": "\"{name}\" no longer exists: it was deleted or moved while it was open.",
+  "gone.body":
+    '"{name}" no longer exists: it was deleted or moved while it was open.',
   "gone.bodyDirty": "It also has edits that were never saved.",
-  "gone.note": "Keeping it writes the text out under the same name in a folder this app keeps, so it stays editable and can be opened again later. Closing throws the text away.",
+  "gone.note":
+    "Keeping it writes the text out under the same name in a folder this app keeps, so it stays editable and can be opened again later. Closing throws the text away.",
   "gone.keep": "Keep the text",
   "gone.close": "Close the tab",
   "gone.kept": "Kept {name}",
@@ -275,43 +299,57 @@ const EN: Table = {
   "settings.notesDir": "Notes folder",
   "settings.notesChoose": "Choose…",
   "settings.notesDefault": "Use the app's folder",
-  "settings.notesDirDesc": "Changing this moves the pointer, not the files: the old folder keeps everything it had. The default is the app's own data folder.",
+  "settings.notesDirDesc":
+    "Changing this moves the pointer, not the files: the old folder keeps everything it had. The default is the app's own data folder.",
   "settings.stickyIdleOpacity": "Sticky note idle opacity",
-  "settings.stickyIdleOpacityDesc": "How solid a sticky note stays while the pointer is away. Hovering brings it back to 100%; 100 disables the fade and 0 leaves only the writing.",
+  "settings.stickyIdleOpacityDesc":
+    "How solid a sticky note stays while the pointer is away. Hovering brings it back to 100%; 100 disables the fade and 0 leaves only the writing.",
   "settings.stickyTextOpaque": "Text stays opaque",
-  "settings.stickyTextOpaqueDesc": "On keeps the writing readable while the paper fades to nothing; off fades the text with the paper.",
+  "settings.stickyTextOpaqueDesc":
+    "On keeps the writing readable while the paper fades to nothing; off fades the text with the paper.",
   "settings.stickyFadeDelay": "Fade after the pointer leaves",
   "settings.stickyFadeDelayUnit": "seconds",
-  "settings.stickyFadeDelayDesc": "How long a note stays fully visible after the pointer leaves it. 0 fades at once.",
+  "settings.stickyFadeDelayDesc":
+    "How long a note stays fully visible after the pointer leaves it. 0 fades at once.",
   "settings.stickyColors": "Sticky note colors",
   "settings.stickyColor": "Background color",
-  "settings.stickyColorsDesc": "The colors a board draws from. Each note keeps one by its path, so several notes on a board show the whole group.",
+  "settings.stickyColorsDesc":
+    "The colors a board draws from. Each note keeps one by its path, so several notes on a board show the whole group.",
   "settings.stickyColorAdd": "Add a color",
   "settings.stickyColorRemove": "Remove this color",
   "settings.stickyColorsReset": "Reset colors",
   "settings.catAi": "AI",
   "settings.aiEnabled": "Enable AI features",
-  "settings.aiEnabledDesc": "Off, the AI panel, inline completion and the commit-message button stay away; the selection actions in the editor's right-click menu still run whenever an endpoint and key are set.",  "settings.aiFiles": "Let the AI work on the current file",
-  "settings.aiFilesDesc": "Off, the chat cannot see or change any file. On, it may ask to read the file on screen and propose exact replacements; every read and every edit still needs your approval. Nothing outside that file is reachable.",
+  "settings.aiEnabledDesc":
+    "Off, the AI panel, inline completion and the commit-message button stay away; the selection actions in the editor's right-click menu still run whenever an endpoint and key are set.",
+  "settings.aiFiles": "Let the AI work on the current file",
+  "settings.aiFilesDesc":
+    "Off, the chat cannot see or change any file. On, it may ask to read the file on screen and propose exact replacements; every read and every edit still needs your approval. Nothing outside that file is reachable.",
   "settings.aiEndpoint": "Endpoint",
-  "settings.aiEndpointDesc": "The endpoint the AI features use. Add another to keep a local Ollama, a work gateway and a cloud account side by side.",
+  "settings.aiEndpointDesc":
+    "The endpoint the AI features use. Add another to keep a local Ollama, a work gateway and a cloud account side by side.",
   "settings.aiCompletionEndpoint": "Completion endpoint",
   "settings.aiCompletionSame": "Same as chat",
-  "settings.aiCompletionEndpointDesc": "Inline completion can use a different endpoint than the chat. Point it at a small, fast model: a large local model often finishes a line after the reader has already typed past it.",
+  "settings.aiCompletionEndpointDesc":
+    "Inline completion can use a different endpoint than the chat. Point it at a small, fast model: a large local model often finishes a line after the reader has already typed past it.",
   "settings.aiCompletionLength": "Completion length",
   "settings.aiCompletionLengthLine": "Line — finish the line at the caret",
-  "settings.aiCompletionLengthBlock": "Block — finish the whole statement or block",
-  "settings.aiCompletionLengthDesc": "Block lets the model keep going past one line, so it can complete a statement, a block or a paragraph. It needs far more tokens, so on a slow local model it will usually land after you have typed past it.",
+  "settings.aiCompletionLengthBlock":
+    "Block — finish the whole statement or block",
+  "settings.aiCompletionLengthDesc":
+    "Block lets the model keep going past one line, so it can complete a statement, a block or a paragraph. It needs far more tokens, so on a slow local model it will usually land after you have typed past it.",
   "settings.aiEndpointAdd": "Add",
   "settings.aiEndpointRemove": "Remove",
   "settings.aiEndpointName": "Name",
   "settings.aiEndpointNamePlaceholder": "Shown in the list",
   "settings.aiBaseUrl": "Base URL",
-  "settings.aiBaseUrlDesc": "Any OpenAI-compatible service — Ollama at http://localhost:11434/v1, DeepSeek, Qwen and the like. https:// for anything on the internet; plain http only for your own machine.",
+  "settings.aiBaseUrlDesc":
+    "Any OpenAI-compatible service — Ollama at http://localhost:11434/v1, DeepSeek, Qwen and the like. https:// for anything on the internet; plain http only for your own machine.",
   "settings.aiModel": "Model",
   "settings.aiModelsFetch": "Fetch models",
   "settings.aiModelsBusy": "Fetching…",
-  "settings.aiModelsDesc": "Ask the endpoint for its model list with the button above, or type a name.",
+  "settings.aiModelsDesc":
+    "Ask the endpoint for its model list with the button above, or type a name.",
   "settings.aiModelsLoaded": "{n} models available — pick one from the list.",
   "settings.aiModelPick": "Pick from list",
   "settings.aiModelManual": "Type manually",
@@ -322,13 +360,15 @@ const EN: Table = {
   "settings.aiKeyClear": "Clear",
   "settings.aiKeyShow": "Show",
   "settings.aiKeyHide": "Hide",
-  "settings.aiKeySet": "Stored encrypted in settings.json. Configuration backups copy it, but only this Windows account can decrypt it.",
+  "settings.aiKeySet":
+    "Stored encrypted in settings.json. Configuration backups copy it, but only this Windows account can decrypt it.",
   "settings.aiKeyNone": "No key stored yet.",
   "settings.aiContext": "Context",
   "settings.aiContextSelection": "Selection",
   "settings.aiContextFile": "Whole file",
   "settings.aiContextNone": "Nothing",
-  "settings.aiContextDesc": "What the chat attaches to a message. A selection is sent as it stands; a dirty buffer sends its last saved text; nothing sends no document at all.",
+  "settings.aiContextDesc":
+    "What the chat attaches to a message. A selection is sent as it stands; a dirty buffer sends its last saved text; nothing sends no document at all.",
   "ai.newChat": "New chat",
   "ai.switch": "Switch chat",
   "ai.rename": "Rename this chat",
@@ -347,8 +387,10 @@ const EN: Table = {
   "ai.settings": "Settings",
   "ai.openSettings": "Open AI settings",
   "ai.emptyTitle": "Ask about the file in front of you",
-  "ai.emptyBody": "Choose a selection or the whole file below, then ask a question. Answers appear here and never change the file by themselves.",
-  "ai.placeholder": "Ask a question… (Enter to send, Shift+Enter for a new line)",
+  "ai.emptyBody":
+    "Choose a selection or the whole file below, then ask a question. Answers appear here and never change the file by themselves.",
+  "ai.placeholder":
+    "Ask a question… (Enter to send, Shift+Enter for a new line)",
   "ai.contextScope": "What to attach",
   "ai.scopeSelection": "Selection",
   "ai.scopeFile": "Whole file",
@@ -360,15 +402,24 @@ const EN: Table = {
   "ai.contextSaved": "{name} (saved version)",
   "ai.contextLine": "{name}, line {line}",
   "ai.contextLines": "{name}, lines {from}–{to}",
-  "ai.insertUnavailable": "Open a text file first; there is no editor to insert into.",
-  "ai.askExplain": "Explain the selected text. Say what it does and anything surprising about it.",
-  "ai.enhanceOptimize": "Improve the selected code: make it cleaner and more correct while keeping its behavior. Return only the new code, with no explanation.",
-  "ai.enhancePolish": "Polish the selected text: make it read smoother and more natural, keeping its meaning and language.",
-  "ai.enhanceExpand": "Expand the selected text with the detail it is missing, keeping its language and tone.",
-  "ai.enhanceShorten": "Shorten the selected text: drop the redundancy, keep the key points and the language.",
-  "ai.enhanceTranslateEn": "Translate the selected text into English. Return only the translation.",
-  "ai.enhanceTranslateZh": "Translate the selected text into Simplified Chinese.",
-  "ai.enhanceComment": "Add comments to the selected code, keeping the code itself unchanged.",
+  "ai.insertUnavailable":
+    "Open a text file first; there is no editor to insert into.",
+  "ai.askExplain":
+    "Explain the selected text. Say what it does and anything surprising about it.",
+  "ai.enhanceOptimize":
+    "Improve the selected code: make it cleaner and more correct while keeping its behavior. Return only the new code, with no explanation.",
+  "ai.enhancePolish":
+    "Polish the selected text: make it read smoother and more natural, keeping its meaning and language.",
+  "ai.enhanceExpand":
+    "Expand the selected text with the detail it is missing, keeping its language and tone.",
+  "ai.enhanceShorten":
+    "Shorten the selected text: drop the redundancy, keep the key points and the language.",
+  "ai.enhanceTranslateEn":
+    "Translate the selected text into English. Return only the translation.",
+  "ai.enhanceTranslateZh":
+    "Translate the selected text into Simplified Chinese.",
+  "ai.enhanceComment":
+    "Add comments to the selected code, keeping the code itself unchanged.",
   "ai.busy": "Wait for the current answer to finish, or stop it first.",
   "ai.editTitle": "AI edit",
   "ai.answerTitle": "AI answer",
@@ -386,14 +437,16 @@ const EN: Table = {
   "ai.editClose": "Close",
   "ai.editRetry": "Retry",
   "ai.filesLabel": "Files",
-  "ai.filesToggle": "Let the AI read and change the current file; every read and every edit needs approval",
+  "ai.filesToggle":
+    "Let the AI read and change the current file; every read and every edit needs approval",
   "ai.filesScope": "Current file · every read needs approval",
   "ai.filesPlaceholder": "Ask about the current file… (reads need approval)",
   "ai.filesThinking": "Working with the file…",
   "ai.filesReadTitle": "AI wants to read the file",
   "ai.filesEditTitle": "AI wants to change the file",
   "ai.filesReadNote": "Only the file on screen is shared, and only this once.",
-  "ai.filesEditNote": "The old text must still match exactly once; applying is an ordinary undoable edit.",
+  "ai.filesEditNote":
+    "The old text must still match exactly once; applying is an ordinary undoable edit.",
   "ai.filesAllow": "Allow read",
   "ai.filesApply": "Apply edit",
   "ai.filesDeny": "Deny",
@@ -403,21 +456,29 @@ const EN: Table = {
   "ai.filesNotReadable": "This file cannot be read by the AI.",
   "ai.filesNotEditable": "This file cannot be edited right now.",
   "ai.filesSwitchBack": "Switch back to this file before applying the edit.",
-  "ai.filesOldMissing": "The quoted text is no longer in the file; ask the AI to read it again.",
-  "ai.filesOldMultiple": "The quoted text appears more than once; ask for a more specific passage.",
+  "ai.filesOldMissing":
+    "The quoted text is no longer in the file; ask the AI to read it again.",
+  "ai.filesOldMultiple":
+    "The quoted text appears more than once; ask for a more specific passage.",
   "settings.contextHeading": "Explorer context menu",
   "settings.contextAdd": "Add to the context menu",
-  "settings.contextDesc": "Shows \"Open with WROLP\" when right-clicking a file in Explorer",
+  "settings.contextDesc":
+    'Shows "Open with WROLP" when right-clicking a file in Explorer',
   "settings.contextBusy": "Writing to the registry…",
   "settings.contextRegistered": "Shown for every file; {n} type(s) excluded",
   "settings.menuExclude": "Excluded file types",
   "settings.menuExcludePlaceholder": "png, jpg, exe",
-  "settings.menuExcludeDesc": "Types that must not show \"Open with WROLP\". Applied when you leave the field or press Enter; the registry is rewritten right away, so no restart is needed.",
-  "settings.contextMissing": "Not installed. Writes to HKCU for the current user, no administrator rights needed.",
+  "settings.menuExcludeDesc":
+    'Types that must not show "Open with WROLP". Applied when you leave the field or press Enter; the registry is rewritten right away, so no restart is needed.',
+  "settings.contextMissing":
+    "Not installed. Writes to HKCU for the current user, no administrator rights needed.",
   "settings.currentlyLaunches": "Currently launches",
-  "settings.warnStale": "That entry points at a different build than the one running now. Switch the box off and on again to repoint it at this executable.",
-  "settings.warnLayout": "The entries were written in a way Windows never read, so the menu could not appear. This build rewrote them on startup; switch the box off and on if it is still missing.",
-  "settings.warnDebug": "This is a debug build: it loads the Vite dev server, so the context menu only opens files while `npm run tauri dev` is running.",
+  "settings.warnStale":
+    "That entry points at a different build than the one running now. Switch the box off and on again to repoint it at this executable.",
+  "settings.warnLayout":
+    "The entries were written in a way Windows never read, so the menu could not appear. This build rewrote them on startup; switch the box off and on if it is still missing.",
+  "settings.warnDebug":
+    "This is a debug build: it loads the Vite dev server, so the context menu only opens files while `npm run tauri dev` is running.",
   "settings.generalHeading": "General",
   "settings.groupInterface": "Interface",
   "settings.groupText": "Text size",
@@ -432,7 +493,8 @@ const EN: Table = {
     "Interface language, saved with the other settings. Follow the system picks 中文 on a Chinese Windows and English elsewhere.",
   "settings.fontSize": "Editor font size",
   "settings.sidebarFont": "Sidebar text size",
-  "settings.sidebarFontDesc": "The file tree, the recent-files names and the folder menu. The sidebar's tabs, buttons and row tooltips keep their own sizes.",
+  "settings.sidebarFontDesc":
+    "The file tree, the recent-files names and the folder menu. The sidebar's tabs, buttons and row tooltips keep their own sizes.",
   "settings.explorerEllipsis": "Long file names",
   "settings.explorerEllipsis.middle": "Cut in the middle",
   "settings.explorerEllipsis.end": "Cut at the end",
@@ -440,12 +502,14 @@ const EN: Table = {
     "How a name too wide for its column or tab is shortened. Cutting in the middle keeps both ends, so the extension and the part that tells two similar names apart stay readable.",
   "settings.minimap": "Show minimap",
   "settings.showStatusBar": "Show status bar",
-  "settings.showStatusBarDesc": "The bar along the bottom: file size, cursor position, selection counts, encoding and line ending",
+  "settings.showStatusBarDesc":
+    "The bar along the bottom: file size, cursor position, selection counts, encoding and line ending",
   "settings.theme": "Theme",
   "settings.theme.system": "Follow the system",
   "settings.theme.dark": "Dark",
   "settings.theme.light": "Light",
-  "settings.persisted": "Changes apply immediately and are stored in <app data>/wrolp/state/settings.json.",
+  "settings.persisted":
+    "Changes apply immediately and are stored in <app data>/wrolp/state/settings.json.",
   "settings.aboutHeading": "About WROLP Editor",
   "settings.version": "Version {version}",
   "settings.updates": "Version updates",
@@ -454,33 +518,42 @@ const EN: Table = {
   "settings.autoCheckUpdates": "Check for updates automatically",
   "settings.autoCheckUpdatesDesc":
     "After startup and every six hours. A new version is announced, and installing it stays your choice.",
-  "settings.updateAvailable": "Version {version} is available — Settings → About installs it",
+  "settings.updateAvailable":
+    "Version {version} is available — Settings → About installs it",
   "settings.updateCheck": "Check for updates",
   "settings.updateChecking": "Checking…",
   "settings.updateLatest": "This is the latest version (v{version}).",
   "settings.updateFound": "Version {version} is available.",
   "settings.updateDownloading": "Downloading the update… {percent}%",
-  "settings.updateInstalling": "Installing — the app will restart when it finishes.",
+  "settings.updateInstalling":
+    "Installing — the app will restart when it finishes.",
   "settings.updateInstall": "Install the update",
   "settings.updateInstallAction": "Download and install",
-  "settings.aboutLine": "A lightweight local text editor built on Tauri v2 + Monaco Editor.",
-  "settings.draftLine": "Unsaved edits go to wrolp/drafts/<name>-<sha256>.draft and come back the next time the same file is opened.",
+  "settings.aboutLine":
+    "A lightweight local text editor built on Tauri v2 + Monaco Editor.",
+  "settings.draftLine":
+    "Unsaved edits go to wrolp/drafts/<name>-<sha256>.draft and come back the next time the same file is opened.",
   "settings.stateDir": "Settings and session folder",
   "settings.draftsDir": "Drafts folder",
   "settings.openFolder": "Open in Explorer",
   "settings.restoreSession": "Reopen tabs from last time",
-  "settings.restoreSessionDesc": "Each group keeps its own tabs; startup restores the one you left open",
+  "settings.restoreSessionDesc":
+    "Each group keeps its own tabs; startup restores the one you left open",
   "settings.compareReuseTab": "Reuse one comparison tab",
-  "settings.compareReuseTabDesc": "A new comparison replaces the comparison tab on screen instead of opening another. Running the same pair again still refreshes in place; turn this off to keep every comparison in its own tab.",
+  "settings.compareReuseTabDesc":
+    "A new comparison replaces the comparison tab on screen instead of opening another. Running the same pair again still refreshes in place; turn this off to keep every comparison in its own tab.",
   "settings.draftRestore": "Unsaved drafts on reopen",
   "settings.draftRestore.auto": "Load them without asking",
   "settings.draftRestore.ask": "Ask before loading each one",
-  "settings.draftRestoreDesc": "A draft is the part of your typing that never reached the disk. Loading it leaves the tab marked unsaved, so nothing is written until you save.",
+  "settings.draftRestoreDesc":
+    "A draft is the part of your typing that never reached the disk. Loading it leaves the tab marked unsaved, so nothing is written until you save.",
   "settings.expandFolders": "Expand folders in the Explorer",
   "settings.expandDepth": "Levels to expand",
-  "settings.expandFoldersDesc": "Off by default, so a folder opens showing only its top level. Applies when a folder is opened; refreshing keeps the folders you expanded or folded as they are.",
+  "settings.expandFoldersDesc":
+    "Off by default, so a folder opens showing only its top level. Applies when a folder is opened; refreshing keeps the folders you expanded or folded as they are.",
   "settings.compactMode": "Compact mode",
-  "settings.compactModeDesc": "Tighten the title bar, tabs, sidebar rows and status bar. The editor font size is unchanged",
+  "settings.compactModeDesc":
+    "Tighten the title bar, tabs, sidebar rows and status bar. The editor font size is unchanged",
   "settings.renderWhitespace": "Show whitespace",
   "settings.whitespace.none": "None",
   "settings.whitespace.boundary": "Boundary",
@@ -489,17 +562,22 @@ const EN: Table = {
   "settings.whitespace.trailing": "Trailing",
   "settings.wordWrap": "Wrap long lines",
   "settings.stickyScroll": "Sticky scroll",
-  "settings.stickyScrollDesc": "Pin the enclosing scope to the top while scrolling a long file",
+  "settings.stickyScrollDesc":
+    "Pin the enclosing scope to the top while scrolling a long file",
   "settings.tabSize": "Indentation width",
   "settings.insertSpaces": "Insert spaces",
   "settings.detectIndentation": "Detect indentation from file",
-  "settings.detectIndentationDesc": "When on, a file keeps the indentation style it was written with and the settings above only apply where it cannot be guessed.",
+  "settings.detectIndentationDesc":
+    "When on, a file keeps the indentation style it was written with and the settings above only apply where it cannot be guessed.",
   "settings.scrollBeyondLastLine": "Scroll past the last line",
-  "settings.scrollBeyondLastLineDesc": "Let the text and the preview scroll past their end, so the last line can sit above the bottom edge.",
+  "settings.scrollBeyondLastLineDesc":
+    "Let the text and the preview scroll past their end, so the last line can sit above the bottom edge.",
   "settings.previewLayout": "Default preview layout",
-  "settings.previewLayoutDesc": "How a file that can be previewed opens. A picture always opens as the picture.",
+  "settings.previewLayoutDesc":
+    "How a file that can be previewed opens. A picture always opens as the picture.",
   "settings.dotTheme": "DOT drawing theme",
-  "settings.dotThemeDesc": "Which colours a Graphviz drawing is drawn in. Follow the app theme, or pin one palette.",
+  "settings.dotThemeDesc":
+    "Which colours a Graphviz drawing is drawn in. Follow the app theme, or pin one palette.",
   "settings.dotTheme.auto": "Follow the app theme",
   "settings.dotTheme.light": "Light",
   "settings.dotTheme.dark": "Dark",
@@ -546,35 +624,47 @@ const EN: Table = {
   "settings.width.wide": "Wide (1200px)",
   "settings.width.full": "Fill the pane",
   "settings.encoding": "Encoding",
-  "settings.encodingDesc": "Auto sniffs each file (BOM, then UTF-8, then GB18030). A file is always saved back in the encoding it was read in.",
+  "settings.encodingDesc":
+    "Auto sniffs each file (BOM, then UTF-8, then GB18030). A file is always saved back in the encoding it was read in.",
   "settings.lineEnding": "Line ending for new files",
   "settings.lineEnding.lf": "LF",
   "settings.lineEnding.crlf": "CRLF",
-  "settings.lineEndingDesc": "What the first Enter inserts in a document that has no line endings of its own yet. A file that already has them is saved back with the ones it came with; to force a particular ending on one file, set it under that tab's File settings.",
+  "settings.lineEndingDesc":
+    "What the first Enter inserts in a document that has no line endings of its own yet. A file that already has them is saved back with the ones it came with; to force a particular ending on one file, set it under that tab's File settings.",
   "settings.trimTrailing": "Trim trailing whitespace on save",
-  "settings.trimTrailingDesc": "Strips spaces and tabs at the ends of lines. The tidying is written back into the editor as you save, so the screen shows what the file holds, and one Ctrl+Z puts the lines back.",
+  "settings.trimTrailingDesc":
+    "Strips spaces and tabs at the ends of lines. The tidying is written back into the editor as you save, so the screen shows what the file holds, and one Ctrl+Z puts the lines back.",
   "settings.finalNewline": "Add the missing final line break on save",
-  "settings.finalNewlineDesc": "Uses the break that file already has, and leaves an empty file empty.",
+  "settings.finalNewlineDesc":
+    "Uses the break that file already has, and leaves an empty file empty.",
   "settings.autoSave": "Save changes automatically",
   "settings.autoSaveInterval": "After a pause of (seconds)",
-  "settings.autoSaveDesc": "Writes back the file on screen once it has gone this many seconds without an edit — typing starts that file's countdown again, so a write lands on a pause rather than in the middle of a sentence. A tab you are not looking at neither starts a countdown nor loses one already running; its unsaved text is held by its draft, which survives a quit. A timer never names an untitled buffer, and a file another program has changed is left to the question already on screen.",
+  "settings.autoSaveDesc":
+    "Writes back the file on screen once it has gone this many seconds without an edit — typing starts that file's countdown again, so a write lands on a pause rather than in the middle of a sentence. A tab you are not looking at neither starts a countdown nor loses one already running; its unsaved text is held by its draft, which survives a quit. A timer never names an untitled buffer, and a file another program has changed is left to the question already on screen.",
   "ver.category": "Versions",
   "ver.defaultEnabled": "Record a version of each saved file",
-  "ver.defaultEnabledDesc": "Keeps the text of every file you save by hand, so an earlier version can be compared or brought back. The automatic save is not included until the switch below says so: a timer writing a file is not somebody answering \"keep this\". Recorded text is kept in this app's own data folder, the same place as unsaved drafts, and never leaves the machine.",
+  "ver.defaultEnabledDesc":
+    'Keeps the text of every file you save by hand, so an earlier version can be compared or brought back. The automatic save is not included until the switch below says so: a timer writing a file is not somebody answering "keep this". Recorded text is kept in this app\'s own data folder, the same place as unsaved drafts, and never leaves the machine.',
   "ver.autoSaveVersions": "Record versions for automatic saves too",
   "ver.askNote": "Ask for a note when I save",
-  "ver.askNoteDesc": "On a save you ask for — Ctrl+S, or the mark on the tab — the word about that version is asked first, because the note is kept inside the record it describes and cannot be added afterwards. Leaving it empty is the ordinary answer and saves without a note; Escape saves nothing. The automatic save is never asked, and a file versioning does not cover can still be answered: typing a note is asking for that file's history, the same decision *Create version* makes.",
-  "ver.autoSaveVersionsDesc": "Off: the automatic save writes the file and keeps no history. A pause is not the same as a decision to keep — and with history that is never trimmed, recording every pause fills the list faster and keeps the moments you would not have chosen. On, those writes are recorded like any other, over the same files versioning already covers.",
+  "ver.askNoteDesc":
+    "On a save you ask for — Ctrl+S, or the mark on the tab — the word about that version is asked first, because the note is kept inside the record it describes and cannot be added afterwards. Leaving it empty is the ordinary answer and saves without a note; Escape saves nothing. The automatic save is never asked, and a file versioning does not cover can still be answered: typing a note is asking for that file's history, the same decision *Create version* makes.",
+  "ver.autoSaveVersionsDesc":
+    "Off: the automatic save writes the file and keeps no history. A pause is not the same as a decision to keep — and with history that is never trimmed, recording every pause fills the list faster and keeps the moments you would not have chosen. On, those writes are recorded like any other, over the same files versioning already covers.",
   "ver.showLimit": "Versions to list (per file)",
-  "ver.showLimitDesc": "How deep the list reads. Older versions are not deleted by this number and cannot be removed one at a time; only clearing the whole store gives disk space back.",
+  "ver.showLimitDesc":
+    "How deep the list reads. Older versions are not deleted by this number and cannot be removed one at a time; only clearing the whole store gives disk space back.",
   "ver.maxFileSize": "Largest file to record",
-  "ver.maxFileSizeDesc": "A file bigger than this is saved normally but left out of versioning: keeping a whole copy of it every save is a backup rather than a history. The unit can be B, KB or MB, all 1024-based like the status bar's size, and what is stored is a byte count — which is more than the character count the status bar shows for text with accented or Asian characters.",
+  "ver.maxFileSizeDesc":
+    "A file bigger than this is saved normally but left out of versioning: keeping a whole copy of it every save is a backup rather than a history. The unit can be B, KB or MB, all 1024-based like the status bar's size, and what is stored is a byte count — which is more than the character count the status bar shows for text with accented or Asian characters.",
   "ver.clear": "Clear all versions",
   "ver.clearNow": "Clear all versions",
   "ver.clearAgain": "Click again to clear everything",
-  "ver.clearDesc": "Deletes every recorded version of every file, including the ones forced on or off per file — those switches stay, the history they govern goes. There is no undo, and nothing else is touched: unsaved drafts and the files on disk are left as they are.",
+  "ver.clearDesc":
+    "Deletes every recorded version of every file, including the ones forced on or off per file — those switches stay, the history they govern goes. There is no undo, and nothing else is touched: unsaved drafts and the files on disk are left as they are.",
   "ver.dir": "Version history folder",
-  "ver.dirAbsent": "Nothing has been recorded yet, so this folder does not exist",
+  "ver.dirAbsent":
+    "Nothing has been recorded yet, so this folder does not exist",
   "ver.on": "Record",
   "ver.off": "Do not record",
   "ver.followDefault": "Follow the default ({mode})",
@@ -588,10 +678,12 @@ const EN: Table = {
   "ver.noteTitle": "Note for this version of {name}",
   "ver.notePlaceholder": "What this version is — one line",
   "ver.noteBodyPlaceholder": "Say more, if this needs it — optional",
-  "ver.noteHint": "The first line is what the list shows; what is written under it is kept with the version and read back when it is opened. Neither can be edited afterwards: a note lives inside the record it describes. Leaving both empty records the version without one. A version is of the file as it stands on disk, so text you have not saved yet is written first. A note is also what records a version when nothing has changed since the last row — that moment is then marked on purpose, rather than by the clock.",
+  "ver.noteHint":
+    "The first line is what the list shows; what is written under it is kept with the version and read back when it is opened. Neither can be edited afterwards: a note lives inside the record it describes. Leaving both empty records the version without one. A version is of the file as it stands on disk, so text you have not saved yet is written first. A note is also what records a version when nothing has changed since the last row — that moment is then marked on purpose, rather than by the clock.",
   "ver.noteRecord": "Record",
   "ver.noteSaveTitle": "Note for this save of {name}",
-  "ver.noteHintSave": "The save waits for this answer. The first line is what the list shows and what is written under it is kept with the version; neither can be edited afterwards. Both empty is the ordinary answer — it saves without a note. Escape saves nothing.",
+  "ver.noteHintSave":
+    "The save waits for this answer. The first line is what the list shows and what is written under it is kept with the version; neither can be edited afterwards. Both empty is the ordinary answer — it saves without a note. Escape saves nothing.",
   "ver.noteSave": "Save",
   "ver.unchanged": "Already the newest version, so nothing was added",
   "ver.baseline": "Initial version",
@@ -600,7 +692,8 @@ const EN: Table = {
   "ver.restoreTitle": "Put “{version}” into the editor, unsaved",
   "ver.compare": "Compare with what is open",
   "ver.current": "What is open now",
-  "ver.tooLarge": "This file is too big to keep versions of; it was saved anyway",
+  "ver.tooLarge":
+    "This file is too big to keep versions of; it was saved anyway",
   "ver.noBuffer": "Nothing open to compare against",
   "ver.cleared": "All recorded versions deleted",
   "ver.diffTitle": "{name} — {version}",
@@ -613,22 +706,27 @@ const EN: Table = {
   "ver.restoreSize": "Back to the size it had",
   "ver.newest": "newest",
   "ver.oldest": "oldest",
-  "ver.noneForThis": "No versions of this file yet. Saving it with versioning on records the first one.",
+  "ver.noneForThis":
+    "No versions of this file yet. Saving it with versioning on records the first one.",
   "ver.noFile": "No file is open. Open one to see its versions.",
   "ver.otherFiles": "Other files with history",
   "ver.noneTracked": "No file has any versions recorded yet.",
 
   "backup.heading": "Configuration backups",
-  "backup.desc": "Snapshots of groups, settings, recent files and folder history. Drafts and version history are not included — those are user data rather than configuration.",
+  "backup.desc":
+    "Snapshots of groups, settings, recent files and folder history. Drafts and version history are not included — those are user data rather than configuration.",
   "backup.dir": "Backup folder",
-  "backup.defaultHint": "Empty means the default: wrolp/backups, beside the app's state folder.",
+  "backup.defaultHint":
+    "Empty means the default: wrolp/backups, beside the app's state folder.",
   "backup.changeDir": "Change…",
   "backup.useDefault": "Use the default folder",
   "backup.retain": "Snapshots to keep",
-  "backup.retainDesc": "Older snapshots are deleted when a new one is written, so the folder stays bounded. A restore also takes one before it replaces anything.",
+  "backup.retainDesc":
+    "Older snapshots are deleted when a new one is written, so the folder stays bounded. A restore also takes one before it replaces anything.",
   "backup.now": "Back up now",
   "backup.openFolder": "Open folder",
-  "backup.autoHint": "The day's automatic snapshot is updated when the app opens and closes; a window left open across midnight gets one from the hourly check.",
+  "backup.autoHint":
+    "The day's automatic snapshot is updated when the app opens and closes; a window left open across midnight gets one from the hourly check.",
   "backup.empty": "No backups yet",
   "backup.kindAuto": "Automatic",
   "backup.kindManual": "Manual",
@@ -636,7 +734,8 @@ const EN: Table = {
   "backup.summary": "Groups {groups} · Tabs {tabs}",
   "backup.restore": "Restore",
   "backup.confirmTitle": "Restore this backup?",
-  "backup.confirmBody": "Settings, groups, recent files and folder history will be replaced with the snapshot from {when}. A safety snapshot of the current state is taken first, then the window reloads. Drafts and version history are not touched.",
+  "backup.confirmBody":
+    "Settings, groups, recent files and folder history will be replaced with the snapshot from {when}. A safety snapshot of the current state is taken first, then the window reloads. Drafts and version history are not touched.",
   "backup.confirm": "Restore and reload",
   "backup.cancel": "Cancel",
   "backup.done": "Backup created: {file}",
@@ -664,10 +763,13 @@ const EN: Table = {
   "git.pageSearchPlaceholder": "Filter by message, author or hash",
   "git.pageClearFilters": "Clear",
   "git.pageNoMatch": "No commits match the filter",
-  "git.pageFilteredNoGraph": "The graph is hidden while a text filter is active",
-  "git.pageScanCapped": "The search stopped early — narrow the filter to read further",
+  "git.pageFilteredNoGraph":
+    "The graph is hidden while a text filter is active",
+  "git.pageScanCapped":
+    "The search stopped early — narrow the filter to read further",
   "git.pageLoading": "Reading…",
-  "git.pageReadOnlyNote": "This page reads the repository; changes are made in Source Control.",
+  "git.pageReadOnlyNote":
+    "This page reads the repository; changes are made in Source Control.",
   "git.pageColGraph": "Graph",
   "git.pageColSha": "SHA-1",
   "git.pageColChanges": "Changes",
@@ -712,7 +814,8 @@ const EN: Table = {
   "git.conflicted": "Conflicts",
   "git.clean": "Working tree clean",
   "git.truncated": "Showing the first {n} changed paths.",
-  "git.discardAsk": "Discard changes to {n} file(s)? Untracked files are deleted.",
+  "git.discardAsk":
+    "Discard changes to {n} file(s)? Untracked files are deleted.",
   "git.discard": "Discard",
   "git.discardFile": "Discard changes in this file",
   "git.discardAll": "Discard all",
@@ -730,9 +833,11 @@ const EN: Table = {
   "git.amendCommit": "Amend",
   "git.genMessage": "Generate message",
   "git.genStop": "Stop",
-  "git.amendHint": "Replace the last commit with the staged changes and this message",
+  "git.amendHint":
+    "Replace the last commit with the staged changes and this message",
   "git.local.settings": "Local Git Settings",
-  "git.local.intro": "These settings affect only this machine's copy and never enter a commit.",
+  "git.local.intro":
+    "These settings affect only this machine's copy and never enter a commit.",
   "git.local.ignoresTitle": "Local ignores (.git/info/exclude)",
   "git.local.assumedTitle": "Assume unchanged (index)",
   "git.local.ignoresEmpty": "No local ignore entries.",
@@ -741,10 +846,14 @@ const EN: Table = {
   "git.local.remove": "Remove",
   "git.local.unassume": "Stop assuming",
   "git.local.unassumeAll": "Stop assuming all",
-  "git.local.truncated": "Showing the first 500 entries; open the exclude file for the rest.",
-  "git.local.assumeWarning": "Assume unchanged is a promise: if another tool changes these files, a checkout can overwrite them.",
-  "git.local.commentsNote": "Comments and blank lines stay in the file; only the active lines are listed.",
-  "git.local.excludeMissing": "The exclude file does not exist yet; opening it creates an empty one.",
+  "git.local.truncated":
+    "Showing the first 500 entries; open the exclude file for the rest.",
+  "git.local.assumeWarning":
+    "Assume unchanged is a promise: if another tool changes these files, a checkout can overwrite them.",
+  "git.local.commentsNote":
+    "Comments and blank lines stay in the file; only the active lines are listed.",
+  "git.local.excludeMissing":
+    "The exclude file does not exist yet; opening it creates an empty one.",
   "git.local.retry": "Retry",
   "git.committing": "Committing…",
   "git.stagedCount": "{n} staged",
@@ -799,7 +908,8 @@ const EN: Table = {
   "git.resetHard": "Hard reset — discard files",
   "git.copyBranch": "Copy branch name",
   "git.confirmDelete": "Confirm",
-  "git.branchUnmergedAsk": "Branch {name} has commits that are not merged anywhere. Delete it anyway?",
+  "git.branchUnmergedAsk":
+    "Branch {name} has commits that are not merged anywhere. Delete it anyway?",
   "git.forceDelete": "Delete anyway",
   "git.remoteBranches": "Remote branches",
   "git.newBranch": "New branch name",
@@ -822,17 +932,22 @@ const EN: Table = {
   "git.repos.heading": "Repositories",
   "git.repos.add": "Add repository…",
   "git.switchFolder": "Switch folder…",
-  "git.switchFolderHint": "Move the Explorer to another folder; the panel follows it to that folder's repository",
+  "git.switchFolderHint":
+    "Move the Explorer to another folder; the panel follows it to that folder's repository",
   "git.repos.remove": "Remove from list",
   "git.repos.rescan": "Rescan subdirectories",
   "git.repos.scanning": "Scanning for repositories…",
   "git.repos.empty": "No git repositories found.",
   "git.repos.unavailable": "unavailable",
   "git.repos.manualTitle": "Added by hand: {path}",
-  "git.repos.truncated": "The scan stopped at its limit; add deeper repositories by hand.",
-  "git.repos.decorateLimited": "More than 12 repositories: Explorer marks cover the selected repository and the group folder's own repository.",
-  "git.repos.tooMany": "This group already has the maximum number of hand-added repositories (20).",
-  "git.statusTitle": "{branch} · {ahead} ahead, {behind} behind · {changed} changed",
+  "git.repos.truncated":
+    "The scan stopped at its limit; add deeper repositories by hand.",
+  "git.repos.decorateLimited":
+    "More than 12 repositories: Explorer marks cover the selected repository and the group folder's own repository.",
+  "git.repos.tooMany":
+    "This group already has the maximum number of hand-added repositories (20).",
+  "git.statusTitle":
+    "{branch} · {ahead} ahead, {behind} behind · {changed} changed",
   "git.fetch": "Fetch from the remote",
   "git.pull": "Pull (merge the remote branch)",
   "git.push": "Push to the remote",
@@ -840,7 +955,8 @@ const EN: Table = {
   "git.remotes.manage": "Remote addresses",
   "git.moreActions": "More actions",
   "git.remotes.title": "Remote addresses",
-  "git.remotes.intro": "A remote is a name for an address this repository fetches from and pushes to.",
+  "git.remotes.intro":
+    "A remote is a name for an address this repository fetches from and pushes to.",
   "git.remotes.empty": "No remote yet — add one below to fetch and push.",
   "git.remotes.edit": "Edit",
   "git.remotes.remove": "Remove",
@@ -851,7 +967,8 @@ const EN: Table = {
   "git.remotes.update": "Update",
   "git.remotes.namePlaceholder": "origin",
   "git.remotes.urlPlaceholder": "https://host/repo.git or git@host:repo.git",
-  "git.remotes.urlNote": "An address's user name and token are never shown; saving writes exactly what the box holds.",
+  "git.remotes.urlNote":
+    "An address's user name and token are never shown; saving writes exactly what the box holds.",
   "git.remotes.urlRequired": "Enter a URL for the remote",
   "git.remotes.bothRequired": "A remote needs both a name and a URL",
   "git.progressStarting": "Connecting…",
@@ -869,14 +986,16 @@ const EN: Table = {
   "git.pushDone": "Push finished.",
   "git.mergeInProgress": "Merge in progress · {n} conflict(s)",
   "git.abortMerge": "Abort merge",
-  "git.abortMergeAsk": "Abort the merge and put the files back as they were before it?",
+  "git.abortMergeAsk":
+    "Abort the merge and put the files back as they were before it?",
   "git.ours": "Ours",
   "git.theirs": "Theirs",
   "git.markers": "Markers",
   "git.oursHint": "Take this file as it is on our branch",
   "git.theirsHint": "Take this file as it is on the branch being merged",
   "git.markersHint": "Write both versions with conflict markers for editing",
-  "git.identityNeeded": "This repository has no user.name/user.email. Set an identity for commits made here:",
+  "git.identityNeeded":
+    "This repository has no user.name/user.email. Set an identity for commits made here:",
   "git.identityName": "Name",
   "git.identityEmail": "Email",
   "git.identitySave": "Save identity",
@@ -884,16 +1003,20 @@ const EN: Table = {
   "git.authHttpsTitle": "Sign in to {host}",
   "git.authSshTitle": "SSH key for {host}",
   "git.authHostTitle": "Trust this SSH host?",
-  "git.authHttpsHint": "Enter a personal access token. It is stored in this app's state folder, in plain text.",
-  "git.authSshHint": "Choose the private key for this host. Its passphrase can be stored or asked for again each time.",
+  "git.authHttpsHint":
+    "Enter a personal access token. It is stored in this app's state folder, in plain text.",
+  "git.authSshHint":
+    "Choose the private key for this host. Its passphrase can be stored or asked for again each time.",
   "git.authSshTried":
     "The ssh agent and the keys in ~/.ssh were already tried; pick another key below.",
-  "git.authFailed": "The remote refused these credentials. Check them and try again.",
+  "git.authFailed":
+    "The remote refused these credentials. Check them and try again.",
   "git.authUsername": "Username",
   "git.authToken": "Token or password",
   "git.authReveal": "Show",
   "git.authHide": "Hide",
-  "git.authStored": "Saved credentials are kept in state/git.json, not in configuration backups.",
+  "git.authStored":
+    "Saved credentials are kept in state/git.json, not in configuration backups.",
   "git.authKeyPath": "Private key",
   "git.authKeyPlaceholder": "Path to the private key file",
   "git.authBrowse": "Browse…",
@@ -901,25 +1024,34 @@ const EN: Table = {
   "git.authRemember": "Remember this passphrase",
   "git.authHost": "Host",
   "git.authFingerprint": "SHA-256 fingerprint",
-  "git.authHostUnknown": "This host has not been seen before. Compare the fingerprint with the one the server publishes before trusting it.",
-  "git.authHostChanged": "The host key differs from the one trusted earlier. This can be a reinstall — or an interception. Do not trust it without checking.",
+  "git.authHostUnknown":
+    "This host has not been seen before. Compare the fingerprint with the one the server publishes before trusting it.",
+  "git.authHostChanged":
+    "The host key differs from the one trusted earlier. This can be a reinstall — or an interception. Do not trust it without checking.",
   "git.authTrust": "Trust and continue",
   "git.authCertTitle": "Accept this certificate for {host}?",
-  "git.authCertUnknown": "The server's HTTPS certificate could not be verified. A self-signed certificate or a private certificate authority does this.",
-  "git.authCertChanged": "The server's HTTPS certificate differs from the one accepted earlier. This can be a renewal — or an interception.",
-  "git.authCertWarning": "Continuing accepts this certificate for this host until it changes. Only do this after comparing the fingerprint with the one the server administrator published.",
+  "git.authCertUnknown":
+    "The server's HTTPS certificate could not be verified. A self-signed certificate or a private certificate authority does this.",
+  "git.authCertChanged":
+    "The server's HTTPS certificate differs from the one accepted earlier. This can be a renewal — or an interception.",
+  "git.authCertWarning":
+    "Continuing accepts this certificate for this host until it changes. Only do this after comparing the fingerprint with the one the server administrator published.",
   "git.authCertTrust": "Accept certificate and continue",
   "git.settingsCerts": "Accepted HTTPS certificates",
-  "git.settingsCertsDesc": "Certificates accepted after the system refused them. Removing one makes the next connection to that host ask again.",
+  "git.settingsCertsDesc":
+    "Certificates accepted after the system refused them. Removing one makes the next connection to that host ask again.",
   "git.settingsNoCerts": "No HTTPS certificates accepted.",
   "git.authSave": "Save and retry",
   "git.settingsHeading": "Git",
-  "git.settingsHint": "Credentials and trusted host keys used by the Source Control panel. They are stored in the app's state folder as plain text (state/git.json); configuration backups do not copy that file.",
+  "git.settingsHint":
+    "Credentials and trusted host keys used by the Source Control panel. They are stored in the app's state folder as plain text (state/git.json); configuration backups do not copy that file.",
   "git.settingsScan": "Repository scan",
   "git.settingsScanDepth": "Subdirectory depth",
-  "git.settingsScanDesc": "How many folder levels below the group's folder are searched for repositories (0–5, default 2). A repository found on the way is not entered; add deeper repositories by hand.",
+  "git.settingsScanDesc":
+    "How many folder levels below the group's folder are searched for repositories (0–5, default 2). A repository found on the way is not entered; add deeper repositories by hand.",
   "git.settingsIdentity": "Commit identity",
-  "git.settingsIdentityDesc": "Used only when the repository itself has no user.name/user.email. Repository configuration always wins.",
+  "git.settingsIdentityDesc":
+    "Used only when the repository itself has no user.name/user.email. Repository configuration always wins.",
   "git.settingsCredentials": "Saved credentials",
   "git.settingsNoCredentials": "No credentials saved.",
   "git.settingsHosts": "Trusted SSH hosts",
@@ -942,17 +1074,20 @@ const EN: Table = {
   "err.git_bare": "This is a bare repository; it has no working tree",
   "err.git_busy": "Another git operation is already running",
   "err.git_path_outside": "That path is outside the repository",
-  "err.git_index_locked": "Another git process holds the index lock. Finish it, then try again.",
+  "err.git_index_locked":
+    "Another git process holds the index lock. Finish it, then try again.",
   "err.git_discard_dir": "Only files can be discarded, not folders",
   "err.git_conflicted": "Resolve the conflicts before doing that",
   "err.git_empty_message": "A commit needs a message",
   "err.git_nothing_staged": "Nothing is staged",
-  "err.git_no_identity": "Set user.name and user.email in git before committing",
+  "err.git_no_identity":
+    "Set user.name and user.email in git before committing",
   "err.git_branch_name": "That is not a valid branch name",
   "err.git_branch_missing": "That branch does not exist",
   "err.git_branch_current": "The current branch cannot be deleted",
   "err.git_branch_exists": "A local branch with that name already exists",
-  "err.git_branch_unmerged": "The branch has commits that are not merged anywhere",
+  "err.git_branch_unmerged":
+    "The branch has commits that are not merged anywhere",
   "err.git_dirty": "Commit or discard your changes first",
   "err.git_unborn": "Create the first commit before branching",
   "err.git_status": "Could not read the repository status: {detail}",
@@ -972,7 +1107,8 @@ const EN: Table = {
   "err.git_log": "Could not read the history: {detail}",
   "err.git_diff": "Could not read the diff: {detail}",
   "err.git_blob": "Could not read the file from the repository: {detail}",
-  "err.git_blob_missing": "This file's content was never downloaded — the repository is a partial clone. Fetching it on demand needs the git command, which was not found.",
+  "err.git_blob_missing":
+    "This file's content was never downloaded — the repository is a partial clone. Fetching it on demand needs the git command, which was not found.",
   "err.git_blob_fetch": "Could not download the missing file content: {detail}",
   "err.git_tree": "Could not read the commit tree: {detail}",
   "err.git_rev": "Could not find that commit: {detail}",
@@ -988,9 +1124,11 @@ const EN: Table = {
   "err.git_remote_name": "That is not a valid remote name",
   "err.git_remote_url": "Enter a URL for the remote",
   "err.git_remote_missing": "That remote no longer exists",
-  "err.git_no_upstream": "The current branch has no upstream branch on this remote",
+  "err.git_no_upstream":
+    "The current branch has no upstream branch on this remote",
   "err.git_detached": "HEAD is detached; check out a branch first",
-  "err.git_pull_unsupported": "This pull needs a merge strategy this panel does not support",
+  "err.git_pull_unsupported":
+    "This pull needs a merge strategy this panel does not support",
   "err.git_push_rejected": "The remote refused the push: {detail}",
   "err.git_fetch": "Fetch failed: {detail}",
   "err.git_pull": "Pull failed: {detail}",
@@ -1015,8 +1153,10 @@ const EN: Table = {
   "err.git_resolve": "Could not resolve the conflict: {detail}",
   "err.git_no_merge": "No merge is in progress",
   "err.git_state_busy": "Finish or abort the merge/rebase in progress first",
-  "err.git_tracked": "That path is tracked; use \"Assume unchanged\" for a tracked file",
-  "err.git_untracked": "That path is not tracked; use \"Ignore locally\" for an untracked file",
+  "err.git_tracked":
+    'That path is tracked; use "Assume unchanged" for a tracked file',
+  "err.git_untracked":
+    'That path is not tracked; use "Ignore locally" for an untracked file',
   "err.git_already_ignored": "Another ignore rule already covers that path",
   "err.git_no_local_ignore": "That line is not in .git/info/exclude",
   "err.git_pattern_invalid": "That is not a valid ignore pattern",
@@ -1024,7 +1164,8 @@ const EN: Table = {
   "err.git_paths_empty": "No paths were given",
   "err.git_no_head": "There is no commit to amend yet",
   "err.git_amend_merge": "Finish the merge before amending",
-  "err.git_nothing_to_amend": "Nothing to amend: stage a change or edit the message",
+  "err.git_nothing_to_amend":
+    "Nothing to amend: stage a change or edit the message",
   "err.git_exclude": "Could not write .git/info/exclude: {detail}",
   "err.git_assume": "Could not update the index: {detail}",
   "err.git_ignore": "Could not read the ignore rules: {detail}",
@@ -1043,11 +1184,13 @@ const EN: Table = {
   "settings.enc.euc-kr": "EUC-KR",
   "settings.enc.utf-16le": "UTF-16 LE",
   "settings.enc.utf-16be": "UTF-16 BE",
-  "err.file_undecodable": "This file is not valid text in any supported encoding",
+  "err.file_undecodable":
+    "This file is not valid text in any supported encoding",
   "err.binary_content": "This file is not text, so it cannot be opened as one",
   "err.open_system": "Could not open it with the default application",
   "err.encoding_unsupported": "Unsupported encoding: {detail}",
-  "err.text_not_encodable": "The text contains characters this file's encoding cannot hold. Save as UTF-8 instead.",
+  "err.text_not_encodable":
+    "The text contains characters this file's encoding cannot hold. Save as UTF-8 instead.",
 
   "title.menuFileSettings": "File settings…",
   "title.menuFileSettingsGroup": "File settings",
@@ -1124,23 +1267,26 @@ const EN: Table = {
   "side.pastedFilesSome": "Pasted {count} item(s); {failed} could not be",
   "side.droppedFiles": "Copied {count} item(s) in",
   "side.droppedFilesSome": "Copied {count} item(s); {failed} could not be",
-  "side.copyReady": "Copied \"{name}\" — paste it into another folder",
-  "side.cutReady": "Cut \"{name}\" — paste it into another folder",
-  "side.pasted": "Pasted \"{name}\"",
-  "side.pastedImage": "Pasted the picture as \"{name}\"",
-  "side.moved": "Moved \"{name}\"",
+  "side.copyReady": 'Copied "{name}" — paste it into another folder',
+  "side.cutReady": 'Cut "{name}" — paste it into another folder',
+  "side.pasted": 'Pasted "{name}"',
+  "side.pastedImage": 'Pasted the picture as "{name}"',
+  "side.moved": 'Moved "{name}"',
   "side.menuDelete": "Delete",
   "side.menuLocalIgnore": "Ignore locally",
   "side.menuGitignore": "Add to .gitignore",
-  "side.gitignoreDone": "Added \"{name}\" to .gitignore — commit it to share the rule",
+  "side.gitignoreDone":
+    'Added "{name}" to .gitignore — commit it to share the rule',
   "side.menuUnignore": "Stop ignoring locally",
   "side.menuAssume": "Assume unchanged",
   "side.menuUnassume": "Stop assuming unchanged",
   "side.menuLocalSettings": "Local Git Settings…",
-  "side.localIgnoreDone": "Added \"{name}\" to .git/info/exclude — this machine only",
-  "side.localUnignoreDone": "Removed \"{name}\" from .git/info/exclude",
-  "side.assumeDone": "Assuming \"{name}\" is unchanged — a checkout may overwrite it",
-  "side.unassumeDone": "\"{name}\" is tracked normally again",
+  "side.localIgnoreDone":
+    'Added "{name}" to .git/info/exclude — this machine only',
+  "side.localUnignoreDone": 'Removed "{name}" from .git/info/exclude',
+  "side.assumeDone":
+    'Assuming "{name}" is unchanged — a checkout may overwrite it',
+  "side.unassumeDone": '"{name}" is tracked normally again',
   "side.newFileName": "file name",
   "side.newFolderName": "folder name",
   "side.newEncryptedName": "encrypted file name",
@@ -1151,13 +1297,15 @@ const EN: Table = {
   "batch.pattern": "Name",
   "batch.start": "Start at",
   "batch.digits": "Digits",
-  "batch.hint": "Use {name} for the old name without its extension, {ext} for the extension, {n} for the row number.",
+  "batch.hint":
+    "Use {name} for the old name without its extension, {ext} for the extension, {n} for the row number.",
   "batch.modePattern": "Pattern",
   "batch.modeRegex": "Regex",
   "batch.regex": "Regex",
   "batch.replacement": "Replace with",
   "batch.ignoreCase": "Ignore case",
-  "batch.regexHint": "Matches the whole name, extension included. $1 refers to a group; the replacement also takes {name}, {ext} and {n}, numbered by the fields above. Rows the expression does not match keep their name.",
+  "batch.regexHint":
+    "Matches the whole name, extension included. $1 refers to a group; the replacement also takes {name}, {ext} and {n}, numbered by the fields above. Rows the expression does not match keep their name.",
   "batch.regexInvalid": "That is not a valid regular expression",
   "batch.emptyFolder": "That folder has nothing to rename",
   "batch.sort": "Order",
@@ -1168,7 +1316,8 @@ const EN: Table = {
   "batch.sortManual": "Manual",
   "batch.sortAsc": "Ascending",
   "batch.sortDesc": "Descending",
-  "batch.orderHint": "Drag a row, or use the arrows, to fine-tune the order — {n} counts them this way.",
+  "batch.orderHint":
+    "Drag a row, or use the arrows, to fine-tune the order — {n} counts them this way.",
   "batch.moveUp": "Move up",
   "batch.moveDown": "Move down",
   "batch.apply": "Rename {count} items",
@@ -1218,7 +1367,8 @@ const EN: Table = {
   "pane.error": "This view could not be drawn: {detail}",
   "pane.errorDetails": "Details",
   "img.retryAsset": "Load from file",
-  "img.malformed": "This SVG is not valid XML, so no browser can draw it (a repeated attribute is the usual cause).",
+  "img.malformed":
+    "This SVG is not valid XML, so no browser can draw it (a repeated attribute is the usual cause).",
   "img.openSystem": "Show in Windows Explorer",
   "img.viaAsset": "via file",
   "img.browseFolder": "Browse folder",
@@ -1241,7 +1391,8 @@ const EN: Table = {
   "imgName.title": "Paste picture",
   "imgName.hint": "File name",
   "imgName.empty": "Enter a file name",
-  "imgName.invalid": "A file name cannot contain < > : \" / \\ | ? * and cannot end with a dot",
+  "imgName.invalid":
+    'A file name cannot contain < > : " / \\ | ? * and cannot end with a dot',
   "imgName.save": "Save",
   "imgName.saving": "Saving…",
   "gal.modes": "Gallery view",
@@ -1323,16 +1474,19 @@ const EN: Table = {
   "dot.size": "Drawing size",
   "dot.rendering": "Drawing…",
   "dot.empty": "This file has no diagram yet.",
-  "dot.missing": "Graphviz (dot) is not available. Install it and add it to PATH, then try again.",
+  "dot.missing":
+    "Graphviz (dot) is not available. Install it and add it to PATH, then try again.",
   "dot.error": "This diagram could not be drawn.",
   "dot.timeout": "The drawing took too long and was stopped.",
   "fileSettings.title": "Settings for {name}",
   "fileSettings.aiCompletion": "Inline completion",
-  "fileSettings.detected": "This file was read as {encoding}. It is always saved back in that encoding.",
+  "fileSettings.detected":
+    "This file was read as {encoding}. It is always saved back in that encoding.",
   "fileSettings.follow": "Follow global ({value})",
   "fileSettings.keepAsIs": "Leave this file alone ({eol})",
   "fileSettings.inherits": "currently {value}",
-  "fileSettings.scopeNote": "Only this file is affected. Everything else keeps the global default.",
+  "fileSettings.scopeNote":
+    "Only this file is affected. Everything else keeps the global default.",
   "fileSettings.resetAll": "Reset to global",
   "fileSettings.cancel": "Cancel",
   "fileSettings.save": "Save",
@@ -1371,7 +1525,8 @@ const EN: Table = {
   "grp.movedCount": "Moved {n} tabs to {grp}",
   "grp.alreadyThere": "{grp} already has {name} open",
 
-  "win.relocated": "The monitor this window was on is gone, so it moved back onto this one",
+  "win.relocated":
+    "The monitor this window was on is gone, so it moved back onto this one",
 
   "draft.summaryTitle": "{n} files have unsaved drafts",
   "draft.summaryDesc": "Drafts are the text that never made it to disk.",
@@ -1388,9 +1543,12 @@ const EN: Table = {
   "editor.copy": "Copy",
   "editor.paste": "Paste",
   "editor.selectAll": "Select All",
-  "editor.imagePasteMarkdown": "A screenshot can only be pasted into a Markdown file",
-  "editor.imagePasteSaveFirst": "Save this file first; the screenshot will be stored beside it",
-  "editor.imagePasteLocked": "Unlock this file before pasting a picture into it",
+  "editor.imagePasteMarkdown":
+    "A screenshot can only be pasted into a Markdown file",
+  "editor.imagePasteSaveFirst":
+    "Save this file first; the screenshot will be stored beside it",
+  "editor.imagePasteLocked":
+    "Unlock this file before pasting a picture into it",
   // The application groups of that same menu. The editor names the action; the app runs it.
   "editor.menuFile": "File",
   "editor.menuCompare": "Compare",
@@ -1424,12 +1582,14 @@ const EN: Table = {
   "editor.aiTranslateZh": "Translate to Chinese",
 
   "enc.unlockTitle": "Unlock {name}",
-  "enc.unlockHint": "This file is encrypted. Its password is needed to read it.",
+  "enc.unlockHint":
+    "This file is encrypted. Its password is needed to read it.",
   "enc.password": "Password",
   "enc.show": "Show",
   "enc.hide": "Hide",
   "enc.remember": "Remember this password on this computer",
-  "enc.rememberHint": "Kept in the Windows credential store, encrypted for your account.",
+  "enc.rememberHint":
+    "Kept in the Windows credential store, encrypted for your account.",
   "enc.unlock": "Unlock",
   "enc.cancel": "Cancel",
   "enc.remaining": "{n} encrypted files are waiting",
@@ -1440,11 +1600,14 @@ const EN: Table = {
   "enc.statusEncrypted": "Encrypted",
   "enc.statusLocked": "Locked",
   "enc.createTitle": "Encrypt {name}",
-  "enc.createHint": "Choose a password for this file. Without it the file cannot be read again — there is no way back in.",
+  "enc.createHint":
+    "Choose a password for this file. Without it the file cannot be read again — there is no way back in.",
   "enc.changeTitle": "Change the password of {name}",
-  "enc.changeHint": "The file is decrypted and encrypted again whole, under a new key. The password it has now is checked first.",
+  "enc.changeHint":
+    "The file is decrypted and encrypted again whole, under a new key. The password it has now is checked first.",
   "enc.removeTitle": "Remove the encryption from {name}",
-  "enc.removeHint": "The password is checked, then the text is written back as plain UTF-8.",
+  "enc.removeHint":
+    "The password is checked, then the text is written back as plain UTF-8.",
   "enc.create": "Encrypt",
   "enc.change": "Change password",
   "enc.remove": "Remove encryption",
@@ -1463,7 +1626,8 @@ const EN: Table = {
   "enc.idleMinutes": "Lock encrypted files after",
   "enc.idleNever": "Never",
   "enc.idleMinutesValue": "{n} minutes",
-  "enc.idleHint": "Minutes without a keystroke before the keys held in memory are dropped. Text already on screen stays; it can no longer be saved until the password is entered again.",
+  "enc.idleHint":
+    "Minutes without a keystroke before the keys held in memory are dropped. Text already on screen stays; it can no longer be saved until the password is entered again.",
   "enc.remembered": "Passwords remembered on this computer",
   "enc.rememberedNone": "None remembered",
   "enc.rememberedCount": "{n} remembered, in the Windows credential store",
@@ -1523,7 +1687,8 @@ const EN: Table = {
   "err.file_access": "Cannot access the file: {detail}",
   "err.file_missing": "The file is no longer there",
   "err.file_not_file": "Not a file",
-  "err.file_too_large": "File too large ({detail} MB); this editor does not support it yet",
+  "err.file_too_large":
+    "File too large ({detail} MB); this editor does not support it yet",
   "err.file_read": "Read failed: {detail}",
   "err.file_not_utf8": "Only UTF-8 text files are supported",
   "err.file_write": "Write failed: {detail}",
@@ -1534,7 +1699,8 @@ const EN: Table = {
     "This archive is encrypted in a way this build cannot open",
   "err.archive_unsupported":
     "This kind of archive cannot be opened here: zip, 7z, tar and tar.gz are",
-  "err.archive_too_large": "This archive is larger than the size this app will unpack",
+  "err.archive_too_large":
+    "This archive is larger than the size this app will unpack",
   "err.archive_broken": "This archive is damaged or incomplete",
   "err.archive_empty": "This archive holds no files",
   "err.archive_no_images": "This archive has no pictures",
@@ -1547,7 +1713,8 @@ const EN: Table = {
   "err.asset_scope_refused":
     "That folder is a system or user folder this app does not read. Open a folder inside it instead.",
   "err.rename_name_empty": "Type a name",
-  "err.rename_name_invalid": "That name cannot be used: it may not contain a separator, and a drive or folder name belongs to the path",
+  "err.rename_name_invalid":
+    "That name cannot be used: it may not contain a separator, and a drive or folder name belongs to the path",
   "err.rename_exists": "Something with that name is already here",
   "err.rename_not_found": "There is nothing there to rename: {detail}",
   "err.rename_no_parent": "A drive or share root cannot be renamed",
@@ -1555,10 +1722,13 @@ const EN: Table = {
   "err.rename_failed": "Rename failed: {detail}",
   "err.rename_batch_empty": "Nothing was selected to rename",
   "err.rename_batch_duplicate": "Two items would get the same name",
-  "err.rename_batch_nested": "A folder and something inside it cannot be renamed in one batch",
+  "err.rename_batch_nested":
+    "A folder and something inside it cannot be renamed in one batch",
   "err.create_name_empty": "Type a name",
-  "err.create_name_invalid": "That name cannot be used: it may not contain a separator, and a drive or folder name belongs to the path",
-  "err.create_name_too_long": "That name is too long once its extension is added",
+  "err.create_name_invalid":
+    "That name cannot be used: it may not contain a separator, and a drive or folder name belongs to the path",
+  "err.create_name_too_long":
+    "That name is too long once its extension is added",
   "err.create_exists": "Something with that name is already here",
   "err.create_no_parent": "That folder is no longer there",
   "err.create_failed": "Cannot create: {detail}",
@@ -1567,7 +1737,8 @@ const EN: Table = {
   "err.remove_failed": "Delete failed: {detail}",
   "err.copy_not_found": "There is nothing there to copy: {detail}",
   "err.copy_no_target": "There is no such folder to paste into",
-  "err.copy_refused": "System and profile folders are not pasted into from here",
+  "err.copy_refused":
+    "System and profile folders are not pasted into from here",
   "err.copy_link": "A shortcut is not copied: paste what it points at instead",
   "err.copy_into_itself": "A folder cannot be pasted into itself",
   "err.copy_name_full": "Every numbered name for this is taken",
@@ -1588,9 +1759,11 @@ const EN: Table = {
     "This presentation could not be read here — open it in its own program",
   "err.fs_read": "Cannot read the file: {detail}",
   "err.clipboard_empty": "The clipboard holds no files or pictures to paste",
-  "err.clipboard_busy": "The clipboard is in use by another program — try again",
+  "err.clipboard_busy":
+    "The clipboard is in use by another program — try again",
   "err.clipboard_read": "Could not read the clipboard: {detail}",
-  "err.clipboard_image_too_large": "This clipboard picture is too large to paste",
+  "err.clipboard_image_too_large":
+    "This clipboard picture is too large to paste",
   "err.clipboard_image_invalid": "The clipboard picture could not be read",
   "err.clipboard_image_write": "Could not save the pasted picture: {detail}",
   "err.state_parse": "Cannot read the saved state: {detail}",
@@ -1607,27 +1780,41 @@ const EN: Table = {
   "err.draft_replace": "Cannot replace the draft: {detail}",
   "err.draft_delete": "Cannot delete the draft: {detail}",
   "err.menu_windows_only": "The context menu integration is Windows-only",
-  "err.encrypted_bad_password": "Wrong password, or the file has been altered since it was written",
-  "err.encrypted_locked": "This file is encrypted and locked — unlock it before saving",
-  "err.encrypted_weak_password": "An encrypted file needs a password; an empty one is not accepted",
-  "err.encrypted_foreign_format": "That file is encrypted by another program, which this editor cannot read",
-  "err.encrypted_version_unknown": "Unknown encryption format version: {detail}",
+  "err.encrypted_bad_password":
+    "Wrong password, or the file has been altered since it was written",
+  "err.encrypted_locked":
+    "This file is encrypted and locked — unlock it before saving",
+  "err.encrypted_weak_password":
+    "An encrypted file needs a password; an empty one is not accepted",
+  "err.encrypted_foreign_format":
+    "That file is encrypted by another program, which this editor cannot read",
+  "err.encrypted_version_unknown":
+    "Unknown encryption format version: {detail}",
   "err.encrypted_kdf_unknown": "Unknown key derivation function: {detail}",
-  "err.encrypted_params_invalid": "The encryption parameters in this file are not valid",
+  "err.encrypted_params_invalid":
+    "The encryption parameters in this file are not valid",
   "err.encrypted_corrupt": "The encrypted file is damaged and cannot be read",
   "err.encrypted_not_container": "That file is not encrypted",
-  "err.encrypted_random": "The system would not give out random bytes: {detail}",
-  "err.encrypted_keyring_unavailable": "The Windows credential store is not available",
-  "err.encrypted_remembered_full": "Too many passwords are remembered, and the oldest would not be dropped",
-  "err.git_auth_keyring_unavailable": "The Windows credential store is not available, so the git credential was not changed",
+  "err.encrypted_random":
+    "The system would not give out random bytes: {detail}",
+  "err.encrypted_keyring_unavailable":
+    "The Windows credential store is not available",
+  "err.encrypted_remembered_full":
+    "Too many passwords are remembered, and the oldest would not be dropped",
+  "err.git_auth_keyring_unavailable":
+    "The Windows credential store is not available, so the git credential was not changed",
   "err.ai_disabled": "AI is switched off in Settings",
   "err.ai_key_missing": "No API key is stored for this endpoint",
   "err.ai_key_empty": "The key was empty",
-  "err.ai_key_protect": "The key could not be encrypted for this Windows account",
-  "err.ai_key_unreadable": "This key was saved on another account or machine, so it cannot be read here",
-  "err.ai_key_unsupported": "Saving an encrypted key is not supported on this platform",
+  "err.ai_key_protect":
+    "The key could not be encrypted for this Windows account",
+  "err.ai_key_unreadable":
+    "This key was saved on another account or machine, so it cannot be read here",
+  "err.ai_key_unsupported":
+    "Saving an encrypted key is not supported on this platform",
   "err.ai_auth_failed": "The model service rejected the key",
-  "err.ai_rate_limited": "The model service rate-limited the request; try again later",
+  "err.ai_rate_limited":
+    "The model service rate-limited the request; try again later",
   "err.ai_http": "The model service answered {detail}",
   "err.ai_timeout": "The model did not answer in time",
   "err.ai_network": "Could not reach the model service: {detail}",
@@ -1642,33 +1829,40 @@ const EN: Table = {
   "err.ai_empty": "The model returned an empty answer",
   "err.ai_session_write": "The chat history could not be saved: {detail}",
   "err.ai_no_instruction": "Describe the change first",
-  "err.ai_selection_too_large": "The selection is too large to edit; select a smaller part",
-  "err.ai_selection_changed": "The document changed while the AI was writing; try again",
-  "err.ai_files_no_file": "Open a text file first; file access only works on the file on screen",
+  "err.ai_selection_too_large":
+    "The selection is too large to edit; select a smaller part",
+  "err.ai_selection_changed":
+    "The document changed while the AI was writing; try again",
+  "err.ai_files_no_file":
+    "Open a text file first; file access only works on the file on screen",
   "err.ai_files_disabled": "File access is off in Settings",
   "err.ai_bad_tool": "The model asked for an unavailable file action",
   "err.ai_files": "The model's file answer could not be read: {detail}",
   "err.ai_context_too_large": "The conversation is too large to send",
   "err.ocr_unsupported": "Text recognition is only available on Windows",
-  "err.ocr_unavailable": "Windows has no OCR language installed. Add one under Settings → Time & language → Language.",
+  "err.ocr_unavailable":
+    "Windows has no OCR language installed. Add one under Settings → Time & language → Language.",
   "err.ocr_decode": "This picture could not be decoded for text recognition",
   "err.ocr_read": "The picture could not be read: {detail}",
   "err.ocr_too_large": "This picture is too large to recognize",
   "err.ocr_language_unavailable": "That OCR language is not installed",
   "err.ocr_thread": "The text recognizer could not start",
-  "err.note_dirty": "This note has unsaved changes; save it before changing its details",
+  "err.note_dirty":
+    "This note has unsaved changes; save it before changing its details",
   "err.note_changed": "The note changed on disk; the text was not saved",
-  "err.note_out_of_scope": "That file is not a note in the current notes folder",
+  "err.note_out_of_scope":
+    "That file is not a note in the current notes folder",
   "err.note_unnamed": "Enter a title for the note",
   "err.note_due": "The due date must be written YYYY-MM-DD",
   "err.note_read": "The note could not be read: {detail}",
   "err.note_write": "The note could not be written: {detail}",
-  "err.note_delete": "The note could not be deleted: {detail}",
-};
+  "err.note_delete": "The note could not be deleted: {detail}"
+}
 
 const ZH: Table = {
   "app.name": "WROLP 编辑器",
-  "app.empty": "点右上角「打开」选择文件，或从左侧资源管理器里选，\n也可以在文件管理器中右键「用 WROLP 打开」",
+  "app.empty":
+    "点右上角「打开」选择文件，或从左侧资源管理器里选，\n也可以在文件管理器中右键「用 WROLP 打开」",
   "app.loading": "编辑器加载中…",
   "app.tipMenu": "提示：可在设置里把「用 WROLP 打开」加到右键菜单。",
   "app.tipStaleMenu": "右键菜单指向的是另一个构建，请在设置里重新开关一次。",
@@ -1836,7 +2030,8 @@ const ZH: Table = {
   "git.local.unassume": "取消",
   "git.local.unassumeAll": "全部取消",
   "git.local.truncated": "只显示前 500 条；其余请打开 exclude 文件查看。",
-  "git.local.assumeWarning": "假设未修改是一个承诺：这些文件被其他工具改动后，切换分支可能覆盖本机内容。",
+  "git.local.assumeWarning":
+    "假设未修改是一个承诺：这些文件被其他工具改动后，切换分支可能覆盖本机内容。",
   "git.local.commentsNote": "注释与空行保留在文件里，这里只列出生效的条目。",
   "git.local.excludeMissing": "exclude 文件还不存在；打开时会创建一个空文件。",
   "git.local.retry": "重试",
@@ -1847,7 +2042,8 @@ const ZH: Table = {
   "git.notRepo": "这个文件夹不在 git 仓库中。",
   "git.init": "初始化仓库",
   "git.clone": "克隆仓库",
-  "git.cloneIntro": "把远程仓库克隆到下面的目录——默认是分组所在的文件夹，也可以另选。",
+  "git.cloneIntro":
+    "把远程仓库克隆到下面的目录——默认是分组所在的文件夹，也可以另选。",
   "git.cloneUrl": "仓库地址",
   "git.cloneUrlPlaceholder": "https://host/owner/repo.git",
   "git.cloneDir": "目录",
@@ -1923,9 +2119,11 @@ const ZH: Table = {
   "git.repos.unavailable": "不可用",
   "git.repos.manualTitle": "手动添加：{path}",
   "git.repos.truncated": "扫描达到上限；更深的仓库可以手动添加。",
-  "git.repos.decorateLimited": "仓库超过 12 个：资源管理器标记只覆盖选中的仓库和分组目录自身的仓库。",
+  "git.repos.decorateLimited":
+    "仓库超过 12 个：资源管理器标记只覆盖选中的仓库和分组目录自身的仓库。",
   "git.repos.tooMany": "这个分组的手动仓库已达到上限（20 个）。",
-  "git.statusTitle": "{branch} · 领先 {ahead}，落后 {behind} · {changed} 个改动",
+  "git.statusTitle":
+    "{branch} · 领先 {ahead}，落后 {behind} · {changed} 个改动",
   "git.fetch": "从远程获取",
   "git.pull": "拉取（合并远程分支）",
   "git.push": "推送到远程",
@@ -1944,7 +2142,8 @@ const ZH: Table = {
   "git.remotes.update": "更新",
   "git.remotes.namePlaceholder": "origin",
   "git.remotes.urlPlaceholder": "https://host/repo.git 或 git@host:repo.git",
-  "git.remotes.urlNote": "地址里的用户名与令牌不会显示；保存时以输入框内容为准。",
+  "git.remotes.urlNote":
+    "地址里的用户名与令牌不会显示；保存时以输入框内容为准。",
   "git.remotes.urlRequired": "请填写远程地址",
   "git.remotes.bothRequired": "远程需要名称和地址",
   "git.progressStarting": "正在连接…",
@@ -1969,7 +2168,8 @@ const ZH: Table = {
   "git.oursHint": "按我方分支保留这个文件",
   "git.theirsHint": "按被合并分支保留这个文件",
   "git.markersHint": "写入两边的版本和冲突标记，供手工编辑",
-  "git.identityNeeded": "这个仓库没有 user.name / user.email。请为在此处的提交设置身份：",
+  "git.identityNeeded":
+    "这个仓库没有 user.name / user.email。请为在此处的提交设置身份：",
   "git.identityName": "名称",
   "git.identityEmail": "邮箱",
   "git.identitySave": "保存身份",
@@ -1979,7 +2179,8 @@ const ZH: Table = {
   "git.authHostTitle": "信任这个 SSH 主机？",
   "git.authHttpsHint": "填写个人访问令牌。它会以明文保存在本应用的状态目录中。",
   "git.authSshHint": "选择该主机对应的私钥。口令可以保存，也可以每次重新输入。",
-  "git.authSshTried": "已尝试 ssh agent 与 ~/.ssh 下的默认密钥；请在下面换一个私钥。",
+  "git.authSshTried":
+    "已尝试 ssh agent 与 ~/.ssh 下的默认密钥；请在下面换一个私钥。",
   "git.authFailed": "远程拒绝了这个凭据。请检查后重试。",
   "git.authUsername": "用户名",
   "git.authToken": "令牌或密码",
@@ -1993,25 +2194,34 @@ const ZH: Table = {
   "git.authRemember": "记住这个口令",
   "git.authHost": "主机",
   "git.authFingerprint": "SHA-256 指纹",
-  "git.authHostUnknown": "之前没有见过这个主机。请先与服务器公布的指纹核对，再决定是否信任。",
-  "git.authHostChanged": "主机密钥与此前信任的不一致。这可能是重装，也可能是中间人。未经核对不要信任。",
+  "git.authHostUnknown":
+    "之前没有见过这个主机。请先与服务器公布的指纹核对，再决定是否信任。",
+  "git.authHostChanged":
+    "主机密钥与此前信任的不一致。这可能是重装，也可能是中间人。未经核对不要信任。",
   "git.authTrust": "信任并继续",
   "git.authCertTitle": "接受 {host} 的证书？",
-  "git.authCertUnknown": "无法验证服务器的 HTTPS 证书。自签名证书或私有 CA 会这样。",
-  "git.authCertChanged": "服务器的 HTTPS 证书与此前接受的不一致。这可能是正常续期，也可能是中间人。",
-  "git.authCertWarning": "继续后会为该主机接受这张证书，直到它再次变化。请先与服务器管理员公布的指纹核对。",
+  "git.authCertUnknown":
+    "无法验证服务器的 HTTPS 证书。自签名证书或私有 CA 会这样。",
+  "git.authCertChanged":
+    "服务器的 HTTPS 证书与此前接受的不一致。这可能是正常续期，也可能是中间人。",
+  "git.authCertWarning":
+    "继续后会为该主机接受这张证书，直到它再次变化。请先与服务器管理员公布的指纹核对。",
   "git.authCertTrust": "接受证书并继续",
   "git.settingsCerts": "已接受的 HTTPS 证书",
-  "git.settingsCertsDesc": "系统拒绝后由你接受过的证书。删除后，下次连接该主机会重新询问。",
+  "git.settingsCertsDesc":
+    "系统拒绝后由你接受过的证书。删除后，下次连接该主机会重新询问。",
   "git.settingsNoCerts": "还没有接受过 HTTPS 证书。",
   "git.authSave": "保存并重试",
   "git.settingsHeading": "Git",
-  "git.settingsHint": "源码管理面板使用的凭据与已信任的主机密钥。它们以明文保存在应用的状态目录（state/git.json）中；配置备份不会复制这个文件。",
+  "git.settingsHint":
+    "源码管理面板使用的凭据与已信任的主机密钥。它们以明文保存在应用的状态目录（state/git.json）中；配置备份不会复制这个文件。",
   "git.settingsScan": "仓库扫描",
   "git.settingsScanDepth": "子目录深度",
-  "git.settingsScanDesc": "在分组目录下最多向下搜索几层文件夹（0–5，默认 2）。路上遇到的仓库不会再进入；更深的仓库用“添加仓库”补上。",
+  "git.settingsScanDesc":
+    "在分组目录下最多向下搜索几层文件夹（0–5，默认 2）。路上遇到的仓库不会再进入；更深的仓库用“添加仓库”补上。",
   "git.settingsIdentity": "提交身份",
-  "git.settingsIdentityDesc": "仅在仓库自身没有 user.name / user.email 时使用；仓库配置始终优先。",
+  "git.settingsIdentityDesc":
+    "仅在仓库自身没有 user.name / user.email 时使用；仓库配置始终优先。",
   "git.settingsCredentials": "已保存的凭据",
   "git.settingsNoCredentials": "还没有保存凭据。",
   "git.settingsHosts": "已信任的 SSH 主机",
@@ -2059,12 +2269,14 @@ const ZH: Table = {
   "err.git_tag_missing": "这个标签不存在",
   "err.git_tag_invalid": "这不是有效的标签名称",
   "err.git_reset_unknown": "未知的重置模式",
-  "err.git_hooks_no_git": "该仓库配置了 git hook，但未找到 git 命令。请安装 Git 后重试。",
+  "err.git_hooks_no_git":
+    "该仓库配置了 git hook，但未找到 git 命令。请安装 Git 后重试。",
   "err.git_head": "无法读取 HEAD：{detail}",
   "err.git_log": "无法读取历史：{detail}",
   "err.git_diff": "无法读取差异：{detail}",
   "err.git_blob": "无法从仓库读取文件：{detail}",
-  "err.git_blob_missing": "这个文件的内容还没有下载到本地：仓库是部分克隆（partial clone），按需补拉需要 git 命令，但没有找到。",
+  "err.git_blob_missing":
+    "这个文件的内容还没有下载到本地：仓库是部分克隆（partial clone），按需补拉需要 git 命令，但没有找到。",
   "err.git_blob_fetch": "补拉缺失的文件内容失败：{detail}",
   "err.git_tree": "无法读取提交树：{detail}",
   "err.git_rev": "找不到该提交：{detail}",
@@ -2098,7 +2310,8 @@ const ZH: Table = {
   "err.git_cert_changed": "服务器的 HTTPS 证书已变化",
   "err.git_canceled": "已取消",
   "err.git_network": "无法连接到远程主机：{detail}",
-  "err.git_timeout": "远程主机长时间没有响应（超时）。请检查网络、VPN 或代理后重试。",
+  "err.git_timeout":
+    "远程主机长时间没有响应（超时）。请检查网络、VPN 或代理后重试。",
   "err.git_connection": "无法连接到远程主机。请检查网络、VPN 或代理后重试。",
   "err.git_not_conflicted": "该文件没有冲突",
   "err.git_resolve_unknown": "未知的冲突解决方式",
@@ -2272,7 +2485,8 @@ const ZH: Table = {
   "close.title": "有未保存的修改",
   "close.body": "「{name}」有你没保存的编辑。",
   "close.draftNote": "直接关闭会把编辑留成草稿，下次打开这个文件时再提示恢复。",
-  "close.untitledNote": "这个缓冲区还没有对应文件，内容只存在于当前分组里，关掉就找不回了。",
+  "close.untitledNote":
+    "这个缓冲区还没有对应文件，内容只存在于当前分组里，关掉就找不回了。",
   "close.save": "保存并关闭",
   "close.discard": "不保存直接关闭",
   "close.discardScratch": "关闭并丢弃",
@@ -2280,19 +2494,24 @@ const ZH: Table = {
 
   "reload.title": "要放弃未保存的修改吗？",
   "reload.body": "「{name}」有你没保存的编辑。",
-  "reload.note": "重新加载会用磁盘上的内容替换这些编辑，并为它们保留的草稿也会一并丢弃。",
+  "reload.note":
+    "重新加载会用磁盘上的内容替换这些编辑，并为它们保留的草稿也会一并丢弃。",
   "reload.confirm": "重新加载并丢弃",
 
   "del.title": "永久删除？",
   "del.body": "「{name}」将从磁盘上删除。",
-  "del.folderNote": "文件夹里的全部内容会一并删除。删除不会进入回收站，无法在此撤销。",
-  "del.fileNote": "文件不会进入回收站，无法在此撤销。没保存过的编辑仍会留成草稿，同一路径再次打开时会再提示恢复。",
+  "del.folderNote":
+    "文件夹里的全部内容会一并删除。删除不会进入回收站，无法在此撤销。",
+  "del.fileNote":
+    "文件不会进入回收站，无法在此撤销。没保存过的编辑仍会留成草稿，同一路径再次打开时会再提示恢复。",
   "del.confirm": "删除",
 
   "stale.title": "文件在磁盘上被改过了",
   "stale.body": "「{name}」在这个标签页读取之后，被另一个程序写入过。",
-  "stale.bodyDirty": "这个标签页里有你没保存的编辑，所以两个版本必然要丢掉一个——而改用磁盘上的版本，还会把为这些编辑保留的草稿一起丢掉。",
-  "stale.note": "在你做出选择之前，什么都不会被写入，也不会被替换。在对比窗口里保存，也会一并关掉这个提示。",
+  "stale.bodyDirty":
+    "这个标签页里有你没保存的编辑，所以两个版本必然要丢掉一个——而改用磁盘上的版本，还会把为这些编辑保留的草稿一起丢掉。",
+  "stale.note":
+    "在你做出选择之前，什么都不会被写入，也不会被替换。在对比窗口里保存，也会一并关掉这个提示。",
   "stale.diff": "查看差异",
   "stale.reload": "改用磁盘上的版本",
   "stale.keep": "保留我的修改",
@@ -2304,7 +2523,8 @@ const ZH: Table = {
   "gone.title": "文件已从磁盘上消失",
   "gone.body": "「{name}」已不存在：它在打开期间被删除或移动了。",
   "gone.bodyDirty": "而且它还有没保存过的编辑。",
-  "gone.note": "选择保留会把这些文本按原文件名写入本程序保留的目录，之后仍可继续编辑，也能再打开；关闭则会丢弃这些文本。",
+  "gone.note":
+    "选择保留会把这些文本按原文件名写入本程序保留的目录，之后仍可继续编辑，也能再打开；关闭则会丢弃这些文本。",
   "gone.keep": "保留这些文本",
   "gone.close": "关闭标签",
   "gone.kept": "已保留 {name}",
@@ -2319,44 +2539,56 @@ const ZH: Table = {
   "settings.notesDir": "便签目录",
   "settings.notesChoose": "选择…",
   "settings.notesDefault": "使用内置目录",
-  "settings.notesDirDesc": "换目录只改指针，不会搬文件：旧目录里的东西原样留着。默认使用应用自己的数据目录。",
+  "settings.notesDirDesc":
+    "换目录只改指针，不会搬文件：旧目录里的东西原样留着。默认使用应用自己的数据目录。",
   "settings.stickyIdleOpacity": "便签非悬停透明度",
-  "settings.stickyIdleOpacityDesc": "指针不在便签上时保留的不透明度；悬停会恢复 100%，100 表示不淡出，0 表示纸面完全透明、只剩文字。",
+  "settings.stickyIdleOpacityDesc":
+    "指针不在便签上时保留的不透明度；悬停会恢复 100%，100 表示不淡出，0 表示纸面完全透明、只剩文字。",
   "settings.stickyTextOpaque": "文字保持不透明",
-  "settings.stickyTextOpaqueDesc": "开启时纸面可以淡到全透明、文字仍然清晰；关闭后文字随纸面一起淡出。",
+  "settings.stickyTextOpaqueDesc":
+    "开启时纸面可以淡到全透明、文字仍然清晰；关闭后文字随纸面一起淡出。",
   "settings.stickyFadeDelay": "鼠标离开后延迟淡出",
   "settings.stickyFadeDelayUnit": "秒",
-  "settings.stickyFadeDelayDesc": "指针离开便签后保持完全不透明的秒数；0 表示立即淡出。",
+  "settings.stickyFadeDelayDesc":
+    "指针离开便签后保持完全不透明的秒数；0 表示立即淡出。",
   "settings.stickyColors": "便签背景色",
   "settings.stickyColor": "背景色",
-  "settings.stickyColorsDesc": "便签板使用的颜色组。每条便签按路径固定取其中一色，多个便签同板时就会呈现这组配色。",
+  "settings.stickyColorsDesc":
+    "便签板使用的颜色组。每条便签按路径固定取其中一色，多个便签同板时就会呈现这组配色。",
   "settings.stickyColorAdd": "添加颜色",
   "settings.stickyColorRemove": "移除这个颜色",
   "settings.stickyColorsReset": "恢复默认颜色",
   "settings.catAi": "AI",
   "settings.aiEnabled": "启用 AI 功能",
-  "settings.aiEnabledDesc": "关闭时 AI 面板、行内补全和提交信息按钮不出现；只要设好了端点与密钥，编辑器右键菜单里对选中内容的 AI 操作仍然可用。",
+  "settings.aiEnabledDesc":
+    "关闭时 AI 面板、行内补全和提交信息按钮不出现；只要设好了端点与密钥，编辑器右键菜单里对选中内容的 AI 操作仍然可用。",
   "settings.aiFiles": "允许 AI 读写当前文件",
-  "settings.aiFilesDesc": "关闭时对话看不到也改不了任何文件；开启后，AI 可以申请读取当前文件并提出精确替换，但每次读取和每次修改仍需你批准。除当前文件之外的内容不可达。",
+  "settings.aiFilesDesc":
+    "关闭时对话看不到也改不了任何文件；开启后，AI 可以申请读取当前文件并提出精确替换，但每次读取和每次修改仍需你批准。除当前文件之外的内容不可达。",
   "settings.aiEndpoint": "接口",
-  "settings.aiEndpointDesc": "所有 AI 功能都使用这个接口。可以再添加几个，把本机 Ollama、公司网关和云端账号并排放着。",
+  "settings.aiEndpointDesc":
+    "所有 AI 功能都使用这个接口。可以再添加几个，把本机 Ollama、公司网关和云端账号并排放着。",
   "settings.aiCompletionEndpoint": "补全接口",
   "settings.aiCompletionSame": "与对话相同",
-  "settings.aiCompletionEndpointDesc": "行内补全可以单独使用一个接口。指向小而快的模型：本地大模型经常在你已经打过去之后才补完这一行。",
+  "settings.aiCompletionEndpointDesc":
+    "行内补全可以单独使用一个接口。指向小而快的模型：本地大模型经常在你已经打过去之后才补完这一行。",
   "settings.aiCompletionLength": "补全长度",
   "settings.aiCompletionLengthLine": "行内 —— 只补完光标所在这一行",
   "settings.aiCompletionLengthBlock": "整块 —— 补完整个语句或代码块",
-  "settings.aiCompletionLengthDesc": "整块会允许模型写到一行之后，补完一个语句、一个代码块或一段文字；token 用量大得多，慢的本地模型往往在你已经打过去之后才返回。",
+  "settings.aiCompletionLengthDesc":
+    "整块会允许模型写到一行之后，补完一个语句、一个代码块或一段文字；token 用量大得多，慢的本地模型往往在你已经打过去之后才返回。",
   "settings.aiEndpointAdd": "添加",
   "settings.aiEndpointRemove": "删除",
   "settings.aiEndpointName": "名称",
   "settings.aiEndpointNamePlaceholder": "显示在列表中的名称",
   "settings.aiBaseUrl": "接口地址",
-  "settings.aiBaseUrlDesc": "任意 OpenAI 兼容服务——Ollama 用 http://localhost:11434/v1，还有 DeepSeek、通义等。互联网服务必须用 https://；只有本机才允许 http://。",
+  "settings.aiBaseUrlDesc":
+    "任意 OpenAI 兼容服务——Ollama 用 http://localhost:11434/v1，还有 DeepSeek、通义等。互联网服务必须用 https://；只有本机才允许 http://。",
   "settings.aiModel": "模型",
   "settings.aiModelsFetch": "获取模型",
   "settings.aiModelsBusy": "获取中…",
-  "settings.aiModelsDesc": "用上面的按钮向接口获取模型列表，也可以直接输入模型名。",
+  "settings.aiModelsDesc":
+    "用上面的按钮向接口获取模型列表，也可以直接输入模型名。",
   "settings.aiModelsLoaded": "已获取 {n} 个模型，可从列表选择。",
   "settings.aiModelPick": "从列表选择",
   "settings.aiModelManual": "手动输入",
@@ -2367,13 +2599,15 @@ const ZH: Table = {
   "settings.aiKeyClear": "清除",
   "settings.aiKeyShow": "显示",
   "settings.aiKeyHide": "隐藏",
-  "settings.aiKeySet": "已加密保存在 settings.json 中。配置备份会一并复制，但只有当前 Windows 账户能解密。",
+  "settings.aiKeySet":
+    "已加密保存在 settings.json 中。配置备份会一并复制，但只有当前 Windows 账户能解密。",
   "settings.aiKeyNone": "尚未保存密钥。",
   "settings.aiContext": "上下文",
   "settings.aiContextSelection": "选区",
   "settings.aiContextFile": "整个文件",
   "settings.aiContextNone": "不附带",
-  "settings.aiContextDesc": "对话时随消息附带的内容。选区按当前内容发送；文件有未保存修改时发送上次保存的文本；选「不附带」则不发送文档。",
+  "settings.aiContextDesc":
+    "对话时随消息附带的内容。选区按当前内容发送；文件有未保存修改时发送上次保存的文本；选「不附带」则不发送文档。",
   "ai.newChat": "新对话",
   "ai.switch": "切换对话",
   "ai.rename": "重命名这个对话",
@@ -2392,7 +2626,8 @@ const ZH: Table = {
   "ai.settings": "设置",
   "ai.openSettings": "打开 AI 设置",
   "ai.emptyTitle": "针对眼前的文件提问",
-  "ai.emptyBody": "在下方选择选区或整个文件，然后提问。回答只出现在这里，不会自行改动文件。",
+  "ai.emptyBody":
+    "在下方选择选区或整个文件，然后提问。回答只出现在这里，不会自行改动文件。",
   "ai.placeholder": "输入问题…（Enter 发送，Shift+Enter 换行）",
   "ai.contextScope": "附带内容",
   "ai.scopeSelection": "选区",
@@ -2407,7 +2642,8 @@ const ZH: Table = {
   "ai.contextLines": "{name}，第 {from}–{to} 行",
   "ai.insertUnavailable": "先打开一个文本文件，当前没有可插入的编辑器。",
   "ai.askExplain": "解释选中的内容，说明它做了什么，以及有什么值得注意的地方。",
-  "ai.enhanceOptimize": "优化选中的代码：在不改变行为的前提下让它更清晰、更正确，只返回改进后的代码，不要附带说明。",
+  "ai.enhanceOptimize":
+    "优化选中的代码：在不改变行为的前提下让它更清晰、更正确，只返回改进后的代码，不要附带说明。",
   "ai.enhancePolish": "润色选中的内容，让它更通顺自然，保持原意和原有语言。",
   "ai.enhanceExpand": "扩写选中的内容，补充缺失的细节，保持原有语言和语气。",
   "ai.enhanceShorten": "精简选中的内容，去掉冗余，保留关键信息，保持原有语言。",
@@ -2452,17 +2688,23 @@ const ZH: Table = {
   "ai.filesOldMultiple": "原文在文件中出现多次，请让 AI 选更精确的一段。",
   "settings.contextHeading": "资源管理器右键菜单",
   "settings.contextAdd": "添加到右键菜单",
-  "settings.contextDesc": "在 Windows 资源管理器右键菜单中显示「用 WROLP 打开」",
+  "settings.contextDesc":
+    "在 Windows 资源管理器右键菜单中显示「用 WROLP 打开」",
   "settings.contextBusy": "正在写入注册表…",
   "settings.contextRegistered": "对所有文件生效，已排除 {n} 种类型",
   "settings.menuExclude": "排除的文件类型",
   "settings.menuExcludePlaceholder": "png, jpg, exe",
-  "settings.menuExcludeDesc": "这些类型不会显示「用 WROLP 打开」。离开输入框或按 Enter 即生效，会立即重写注册表，无需重启。",
-  "settings.contextMissing": "未安装。写入当前用户注册表 HKCU，无需管理员权限。",
+  "settings.menuExcludeDesc":
+    "这些类型不会显示「用 WROLP 打开」。离开输入框或按 Enter 即生效，会立即重写注册表，无需重启。",
+  "settings.contextMissing":
+    "未安装。写入当前用户注册表 HKCU，无需管理员权限。",
   "settings.currentlyLaunches": "当前启动的是",
-  "settings.warnStale": "该项指向的是另一个构建，而不是当前运行的这个。把开关关掉再打开即可重指向本程序。",
-  "settings.warnLayout": "之前的注册项写在了 Windows 不会读取的位置，所以菜单没能出现。本版启动时已重写；若仍然缺失，把开关关掉再打开一次。",
-  "settings.warnDebug": "这是 debug 构建：它加载 Vite dev server，所以只有 `npm run tauri dev` 在跑时右键菜单才能打开文件。",
+  "settings.warnStale":
+    "该项指向的是另一个构建，而不是当前运行的这个。把开关关掉再打开即可重指向本程序。",
+  "settings.warnLayout":
+    "之前的注册项写在了 Windows 不会读取的位置，所以菜单没能出现。本版启动时已重写；若仍然缺失，把开关关掉再打开一次。",
+  "settings.warnDebug":
+    "这是 debug 构建：它加载 Vite dev server，所以只有 `npm run tauri dev` 在跑时右键菜单才能打开文件。",
   "settings.generalHeading": "常规",
   "settings.groupInterface": "界面",
   "settings.groupText": "文字大小",
@@ -2477,7 +2719,8 @@ const ZH: Table = {
     "界面显示语言，与其他设置一起保存。「跟随系统」在中文 Windows 上用中文，其它语言环境用英文。",
   "settings.fontSize": "编辑器字号",
   "settings.sidebarFont": "侧栏文字大小",
-  "settings.sidebarFontDesc": "影响文件树、最近打开的名称和文件夹菜单。侧栏的标签页、按钮和行内提示气泡保持各自的大小。",
+  "settings.sidebarFontDesc":
+    "影响文件树、最近打开的名称和文件夹菜单。侧栏的标签页、按钮和行内提示气泡保持各自的大小。",
   "settings.explorerEllipsis": "过长的文件名",
   "settings.explorerEllipsis.middle": "中间省略",
   "settings.explorerEllipsis.end": "末尾省略",
@@ -2485,18 +2728,22 @@ const ZH: Table = {
     "文件名或标签页宽度不够时如何截断。中间省略会保留首尾两端，扩展名和区分两个相似文件名的那一截都能看见。",
   "settings.minimap": "显示缩略图（minimap）",
   "settings.showStatusBar": "显示状态栏",
-  "settings.showStatusBarDesc": "窗口底部的信息栏：文件大小、光标位置、选区计数、编码与换行符",
+  "settings.showStatusBarDesc":
+    "窗口底部的信息栏：文件大小、光标位置、选区计数、编码与换行符",
   "settings.theme": "主题",
   "settings.theme.system": "跟随系统",
   "settings.theme.dark": "深色",
   "settings.theme.light": "浅色",
-  "settings.persisted": "修改立即生效，并写入 <应用数据目录>/wrolp/state/settings.json。",
+  "settings.persisted":
+    "修改立即生效，并写入 <应用数据目录>/wrolp/state/settings.json。",
   "settings.aboutHeading": "关于 WROLP 编辑器",
   "settings.version": "版本 {version}",
   "settings.updates": "版本更新",
-  "settings.updateIdle": "手动检查 GitHub 上的最新版本；自动检查会在启动后与每六小时各跑一次。",
+  "settings.updateIdle":
+    "手动检查 GitHub 上的最新版本；自动检查会在启动后与每六小时各跑一次。",
   "settings.autoCheckUpdates": "自动检查更新",
-  "settings.autoCheckUpdatesDesc": "启动后检查一次，之后每六小时一次。发现新版本会提示，是否安装仍由你决定。",
+  "settings.autoCheckUpdatesDesc":
+    "启动后检查一次，之后每六小时一次。发现新版本会提示，是否安装仍由你决定。",
   "settings.updateAvailable": "发现新版本 {version} —— 打开 设置 → 关于 安装",
   "settings.updateCheck": "检查更新",
   "settings.updateChecking": "正在检查…",
@@ -2507,23 +2754,29 @@ const ZH: Table = {
   "settings.updateInstall": "安装更新",
   "settings.updateInstallAction": "下载并安装",
   "settings.aboutLine": "基于 Tauri v2 + Monaco Editor 的轻量本地文本编辑器。",
-  "settings.draftLine": "未保存的编辑会写入 wrolp/drafts/<文件名>-<sha256>.draft，下次打开同一文件时再取回来。",
+  "settings.draftLine":
+    "未保存的编辑会写入 wrolp/drafts/<文件名>-<sha256>.draft，下次打开同一文件时再取回来。",
   "settings.stateDir": "设置与会话文件目录",
   "settings.draftsDir": "草稿目录",
   "settings.openFolder": "在资源管理器中打开",
   "settings.restoreSession": "启动时重新打开上次的标签",
-  "settings.restoreSessionDesc": "每个分组各自记住标签，启动时恢复上次停用的那一个",
+  "settings.restoreSessionDesc":
+    "每个分组各自记住标签，启动时恢复上次停用的那一个",
   "settings.compareReuseTab": "比对复用同一个标签页",
-  "settings.compareReuseTabDesc": "打开新的对比时替换屏幕上已有的比对标签，而不是再开一个。重跑同一对仍是原地刷新；关闭后每次对比各自占用一个标签。",
+  "settings.compareReuseTabDesc":
+    "打开新的对比时替换屏幕上已有的比对标签，而不是再开一个。重跑同一对仍是原地刷新；关闭后每次对比各自占用一个标签。",
   "settings.draftRestore": "重新打开时的未保存草稿",
   "settings.draftRestore.auto": "直接加载，不提示",
   "settings.draftRestore.ask": "每个文件先问一次",
-  "settings.draftRestoreDesc": "草稿就是没写回磁盘的那部分内容。直接加载后，标签仍标记为未保存，不保存就不会写进文件。",
+  "settings.draftRestoreDesc":
+    "草稿就是没写回磁盘的那部分内容。直接加载后，标签仍标记为未保存，不保存就不会写进文件。",
   "settings.expandFolders": "在资源管理器中展开文件夹",
   "settings.expandDepth": "展开层数",
-  "settings.expandFoldersDesc": "默认关闭，打开目录时只显示第一层。在打开目录时生效；刷新会保留你已展开或折叠的状态。",
+  "settings.expandFoldersDesc":
+    "默认关闭，打开目录时只显示第一层。在打开目录时生效；刷新会保留你已展开或折叠的状态。",
   "settings.compactMode": "紧凑模式",
-  "settings.compactModeDesc": "收紧标题栏、标签栏、侧栏行与状态栏；编辑器字号不变",
+  "settings.compactModeDesc":
+    "收紧标题栏、标签栏、侧栏行与状态栏；编辑器字号不变",
   "settings.renderWhitespace": "显示空格",
   "settings.whitespace.none": "不显示",
   "settings.whitespace.boundary": "边界",
@@ -2536,13 +2789,17 @@ const ZH: Table = {
   "settings.tabSize": "缩进宽度",
   "settings.insertSpaces": "插入空格",
   "settings.detectIndentation": "按文件内容检测缩进",
-  "settings.detectIndentationDesc": "开启后文件沿用它原本的缩进风格，上面两项只在无法判断时生效。",
+  "settings.detectIndentationDesc":
+    "开启后文件沿用它原本的缩进风格，上面两项只在无法判断时生效。",
   "settings.scrollBeyondLastLine": "可滚动到最后一行之后",
-  "settings.scrollBeyondLastLineDesc": "文本与预览都可以滚动过末尾，让最后一行离开底边。",
+  "settings.scrollBeyondLastLineDesc":
+    "文本与预览都可以滚动过末尾，让最后一行离开底边。",
   "settings.previewLayout": "默认预览布局",
-  "settings.previewLayoutDesc": "可预览的文件默认以哪种布局打开。图片始终以图片打开。",
+  "settings.previewLayoutDesc":
+    "可预览的文件默认以哪种布局打开。图片始终以图片打开。",
   "settings.dotTheme": "DOT 图形主题",
-  "settings.dotThemeDesc": "Graphviz 图形用哪种配色：跟随应用主题，或固定为亮色、暗色。",
+  "settings.dotThemeDesc":
+    "Graphviz 图形用哪种配色：跟随应用主题，或固定为亮色、暗色。",
   "settings.dotTheme.auto": "跟随应用主题",
   "settings.dotTheme.light": "亮色",
   "settings.dotTheme.dark": "暗色",
@@ -2551,7 +2808,8 @@ const ZH: Table = {
   "settings.layout.split": "左边文本，右边预览",
   "settings.layout.preview": "只显示预览",
   "settings.previewWidth": "Markdown 预览宽度",
-  "settings.previewWidthDesc": "预览面板内正文的宽度。HTML 与图片预览仍由各自的文档决定宽度。",
+  "settings.previewWidthDesc":
+    "预览面板内正文的宽度。HTML 与图片预览仍由各自的文档决定宽度。",
   "settings.tocSide": "Markdown 目录位置",
   "settings.tocSideDesc":
     "Markdown 以「只显示预览」打开时，目录列显示在哪一侧。默认靠右，不与左侧边栏并排。",
@@ -2565,16 +2823,20 @@ const ZH: Table = {
   "settings.pdfOutlineOpenDesc":
     "打开带书签的 PDF 时就把书签列展开，而不是先收在角落里。对改动之后打开的文档生效；角落的按钮仍然可以把它收起来。",
   "settings.galleryInterval": "轮播间隔",
-  "settings.galleryIntervalDesc": "每张图片停留的秒数，切换后从下一张开始生效。",
+  "settings.galleryIntervalDesc":
+    "每张图片停留的秒数，切换后从下一张开始生效。",
   "settings.gallerySeconds": "{n} 秒",
   "settings.galleryLoop": "轮播循环",
   "settings.galleryLoopDesc": "最后一张之后重新开始，而不是停在最后一张。",
   "settings.imageBackdrop": "图片底色",
-  "settings.imageBackdropDesc": "透明像素背后垫什么：跟随主题的棋盘格，或者自己挑一个颜色——棋盘格跟画面打架时就换掉。预览和画廊（缩略图也算）都按它来，图片自己的工具条上也能直接改。",
+  "settings.imageBackdropDesc":
+    "透明像素背后垫什么：跟随主题的棋盘格，或者自己挑一个颜色——棋盘格跟画面打架时就换掉。预览和画廊（缩略图也算）都按它来，图片自己的工具条上也能直接改。",
   "settings.ocrAuto": "自动识别图片文字",
-  "settings.ocrAutoDesc": "默认关闭：除非你要求，看图就是看图。打开后图片一显示就识别其中的文字，不必先点「提取文字」就能直接选择。识别用 Windows 自带的 OCR，在本机完成。",
+  "settings.ocrAutoDesc":
+    "默认关闭：除非你要求，看图就是看图。打开后图片一显示就识别其中的文字，不必先点「提取文字」就能直接选择。识别用 Windows 自带的 OCR，在本机完成。",
   "settings.archiveCache": "压缩包缓存",
-  "settings.archiveCacheDesc": "从压缩包解出的副本，以及由它们生成的缩略图。默认在退出程序时删除：需要口令的压缩包，不应该在窗口关掉之后还留着一份能直接读的文件。保留几天则重新打开同一个包时无需再解压。",
+  "settings.archiveCacheDesc":
+    "从压缩包解出的副本，以及由它们生成的缩略图。默认在退出程序时删除：需要口令的压缩包，不应该在窗口关掉之后还留着一份能直接读的文件。保留几天则重新打开同一个包时无需再解压。",
   "settings.archiveCacheExit": "退出程序后清理",
   "settings.archiveCacheDays": "保留 {n} 天",
   "settings.tocSide.left": "左侧",
@@ -2583,33 +2845,43 @@ const ZH: Table = {
   "settings.width.wide": "宽（1200px）",
   "settings.width.full": "占满内容区",
   "settings.encoding": "编码方式",
-  "settings.encodingDesc": "自动会逐个文件判断（先 BOM，再 UTF-8，再 GB18030）。文件保存时始终写回读取时的编码。",
+  "settings.encodingDesc":
+    "自动会逐个文件判断（先 BOM，再 UTF-8，再 GB18030）。文件保存时始终写回读取时的编码。",
   "settings.lineEnding": "新文件的换行符",
   "settings.lineEnding.lf": "LF",
   "settings.lineEnding.crlf": "CRLF",
-  "settings.lineEndingDesc": "还没有换行符的文档，第一次按回车插入的就是它。已经有换行符的文件仍按原来的样子保存；要让某个文件固定用某种换行符，请到那个标签的「文件设置」里指定。",
+  "settings.lineEndingDesc":
+    "还没有换行符的文档，第一次按回车插入的就是它。已经有换行符的文件仍按原来的样子保存；要让某个文件固定用某种换行符，请到那个标签的「文件设置」里指定。",
   "settings.trimTrailing": "保存时去除行尾空格",
-  "settings.trimTrailingDesc": "去掉每行末尾的空格和制表符。整理结果会随保存写回编辑器，屏幕上看到的就是文件里的内容，按一次 Ctrl+Z 可以再退回去。",
+  "settings.trimTrailingDesc":
+    "去掉每行末尾的空格和制表符。整理结果会随保存写回编辑器，屏幕上看到的就是文件里的内容，按一次 Ctrl+Z 可以再退回去。",
   "settings.finalNewline": "保存时补上行末换行",
   "settings.finalNewlineDesc": "用该文件已有的换行符补上，空文件保持为空。",
   "settings.autoSave": "自动保存修改",
   "settings.autoSaveInterval": "静默多久后保存（秒）",
-  "settings.autoSaveDesc": "当前标签上的文件连续这么久没有再被编辑就写回——你再打字，这个文件的倒计时会重来，所以保存落在一次停顿之后，而不是句子中间。没在看的标签既不会起新的倒计时，也不会作废正在跑的；它未保存的文本由草稿兜着，退出也还在。定时器不会替未命名标签起名；被其他程序改过的文件仍交给屏幕上那个问题来决定。",
+  "settings.autoSaveDesc":
+    "当前标签上的文件连续这么久没有再被编辑就写回——你再打字，这个文件的倒计时会重来，所以保存落在一次停顿之后，而不是句子中间。没在看的标签既不会起新的倒计时，也不会作废正在跑的；它未保存的文本由草稿兜着，退出也还在。定时器不会替未命名标签起名；被其他程序改过的文件仍交给屏幕上那个问题来决定。",
   "ver.category": "版本",
   "ver.defaultEnabled": "为保存过的文件记录版本",
-  "ver.defaultEnabledDesc": "把你手动保存的每一次内容留下来，以便日后比对或取回。自动保存默认不在其中，要下面那个开关才生效：定时器写文件，不等于有人答了「这一版要留」。记录的内容放在本应用自己的数据目录里，和未保存的草稿同一处，绝不离开这台机器。",
+  "ver.defaultEnabledDesc":
+    "把你手动保存的每一次内容留下来，以便日后比对或取回。自动保存默认不在其中，要下面那个开关才生效：定时器写文件，不等于有人答了「这一版要留」。记录的内容放在本应用自己的数据目录里，和未保存的草稿同一处，绝不离开这台机器。",
   "ver.autoSaveVersions": "自动保存也记录版本",
   "ver.askNote": "保存时问我留言",
-  "ver.askNoteDesc": "只作用于你主动发起的保存（Ctrl+S，或标签上那个脏标记）：先把这一次版本问一句，因为说明是存在那条记录里面的，事后补不进去。留空是正常答案，就是不带说明地保存；按 Esc 则什么都不保存。自动保存永远不会问。版本记录本来没覆盖的这个文件也可以作答：写了说明就等于要这个文件的历史，与点「创建版本」是同一个表态。",
-  "ver.autoSaveVersionsDesc": "关：自动保存只写文件、不留历史。停顿不等于「这一版要留」，而历史又从不裁剪——把每次停顿都记下来，列表会涨得更快，留下的也是你未必会挑的节点。开：这些写入与其它保存一样记录，范围仍是版本记录已覆盖的那些文件。",
+  "ver.askNoteDesc":
+    "只作用于你主动发起的保存（Ctrl+S，或标签上那个脏标记）：先把这一次版本问一句，因为说明是存在那条记录里面的，事后补不进去。留空是正常答案，就是不带说明地保存；按 Esc 则什么都不保存。自动保存永远不会问。版本记录本来没覆盖的这个文件也可以作答：写了说明就等于要这个文件的历史，与点「创建版本」是同一个表态。",
+  "ver.autoSaveVersionsDesc":
+    "关：自动保存只写文件、不留历史。停顿不等于「这一版要留」，而历史又从不裁剪——把每次停顿都记下来，列表会涨得更快，留下的也是你未必会挑的节点。开：这些写入与其它保存一样记录，范围仍是版本记录已覆盖的那些文件。",
   "ver.showLimit": "每个文件列出多少条",
-  "ver.showLimitDesc": "只决定列表读多深。更早的版本不会被这个数字删掉，也无法逐条删除；只有清空整个记录才归还磁盘。",
+  "ver.showLimitDesc":
+    "只决定列表读多深。更早的版本不会被这个数字删掉，也无法逐条删除；只有清空整个记录才归还磁盘。",
   "ver.maxFileSize": "纳入记录的最大文件",
-  "ver.maxFileSizeDesc": "比这更大的文件照常保存，但不纳入版本记录：每次保存都留一份完整副本，那是备份而不是历史。单位可选 B、KB 或 MB（均为 1024 进制，与状态栏的大小读法一致），存的是字节数——对含重音或中日韩字符的文本，会比状态栏的字符数大。",
+  "ver.maxFileSizeDesc":
+    "比这更大的文件照常保存，但不纳入版本记录：每次保存都留一份完整副本，那是备份而不是历史。单位可选 B、KB 或 MB（均为 1024 进制，与状态栏的大小读法一致），存的是字节数——对含重音或中日韩字符的文本，会比状态栏的字符数大。",
   "ver.clear": "清空所有版本",
   "ver.clearNow": "清空所有版本",
   "ver.clearAgain": "再点一次即全部删除",
-  "ver.clearDesc": "删除每个文件记录下的每个版本。每个文件的开关会留下，它们管辖的历史会消失。此操作不可撤销，也不涉及别的东西：未保存的草稿和磁盘上的文件都原样保留。",
+  "ver.clearDesc":
+    "删除每个文件记录下的每个版本。每个文件的开关会留下，它们管辖的历史会消失。此操作不可撤销，也不涉及别的东西：未保存的草稿和磁盘上的文件都原样保留。",
   "ver.dir": "版本记录目录",
   "ver.dirAbsent": "还没有任何记录，这个目录尚不存在",
   "ver.on": "记录",
@@ -2625,10 +2897,12 @@ const ZH: Table = {
   "ver.noteTitle": "为「{name}」的这次记录留言",
   "ver.notePlaceholder": "这一版是什么——一行",
   "ver.noteBodyPlaceholder": "还想多说的——可不填",
-  "ver.noteHint": "第一行就是列表里显示的那句；写在它下面的会跟着这个版本一起存下，打开时才读出来。两段都事后改不了：说明就存在它所描述的那条记录里。两头都留空，就是不带说明地记下这一版。版本记的是文件在磁盘上的样子，所以还没保存的内容会先写盘。内容和上一条完全相同时，也只有写了说明才会真的记一条——那一刻就成了有意打的标记，而不是被时钟撞上的。",
+  "ver.noteHint":
+    "第一行就是列表里显示的那句；写在它下面的会跟着这个版本一起存下，打开时才读出来。两段都事后改不了：说明就存在它所描述的那条记录里。两头都留空，就是不带说明地记下这一版。版本记的是文件在磁盘上的样子，所以还没保存的内容会先写盘。内容和上一条完全相同时，也只有写了说明才会真的记一条——那一刻就成了有意打的标记，而不是被时钟撞上的。",
   "ver.noteRecord": "记录",
   "ver.noteSaveTitle": "为「{name}」的这次保存留言",
-  "ver.noteHintSave": "这次保存在等这个答案。第一行是列表里显示的那句，写在它下面的会跟着这一版一起存下；两段都事后改不了。两头都留空是正常答案——就是不带说明地保存。按 Esc 则什么都不保存。",
+  "ver.noteHintSave":
+    "这次保存在等这个答案。第一行是列表里显示的那句，写在它下面的会跟着这一版一起存下；两段都事后改不了。两头都留空是正常答案——就是不带说明地保存。按 Esc 则什么都不保存。",
   "ver.noteSave": "保存",
   "ver.unchanged": "内容与最新一条相同，没有新增",
   "ver.baseline": "初始版本",
@@ -2656,16 +2930,19 @@ const ZH: Table = {
   "ver.noneTracked": "还没有任何文件被记录过版本。",
 
   "backup.heading": "配置备份",
-  "backup.desc": "分组、设置、最近打开的文件和文件夹历史的快照。不包含草稿和版本历史——那些是用户数据，不是配置。",
+  "backup.desc":
+    "分组、设置、最近打开的文件和文件夹历史的快照。不包含草稿和版本历史——那些是用户数据，不是配置。",
   "backup.dir": "备份目录",
   "backup.defaultHint": "留空即使用默认目录：wrolp/backups，与状态目录同级。",
   "backup.changeDir": "更改…",
   "backup.useDefault": "改用默认目录",
   "backup.retain": "保留快照数",
-  "backup.retainDesc": "写入新快照时会删除更早的，目录因此不会无限增长。恢复前也会先自动存一份当前状态。",
+  "backup.retainDesc":
+    "写入新快照时会删除更早的，目录因此不会无限增长。恢复前也会先自动存一份当前状态。",
   "backup.now": "立即备份",
   "backup.openFolder": "打开目录",
-  "backup.autoHint": "当天自动快照会在应用打开和关闭时各更新一次；窗口跨夜一直开着时，由每小时检查补上。",
+  "backup.autoHint":
+    "当天自动快照会在应用打开和关闭时各更新一次；窗口跨夜一直开着时，由每小时检查补上。",
   "backup.empty": "还没有备份",
   "backup.kindAuto": "自动",
   "backup.kindManual": "手动",
@@ -2673,7 +2950,8 @@ const ZH: Table = {
   "backup.summary": "分组 {groups} · 标签 {tabs}",
   "backup.restore": "恢复",
   "backup.confirmTitle": "恢复这个备份？",
-  "backup.confirmBody": "设置、分组、最近打开的文件和文件夹历史将替换为 {when} 的快照。替换前会先为当前状态做一次安全备份，然后窗口重新加载。草稿和版本历史不受影响。",
+  "backup.confirmBody":
+    "设置、分组、最近打开的文件和文件夹历史将替换为 {when} 的快照。替换前会先为当前状态做一次安全备份，然后窗口重新加载。草稿和版本历史不受影响。",
   "backup.confirm": "恢复并重新加载",
   "backup.cancel": "取消",
   "backup.done": "已创建备份：{file}",
@@ -2693,7 +2971,8 @@ const ZH: Table = {
   "err.binary_content": "这不是文本文件，无法当作文本打开",
   "err.open_system": "无法用默认应用打开",
   "err.encoding_unsupported": "不支持的编码：{detail}",
-  "err.text_not_encodable": "文本中含有该文件编码无法表示的字符，请改存为 UTF-8。",
+  "err.text_not_encodable":
+    "文本中含有该文件编码无法表示的字符，请改存为 UTF-8。",
 
   "title.menuFileSettings": "文件设置…",
   "title.menuFileSettingsGroup": "文件设置",
@@ -2750,7 +3029,8 @@ const ZH: Table = {
   "side.menuBrowseArchiveImages": "浏览包内图片",
   "side.menuExport": "导出到…",
   "side.exported": "{name} 已导出",
-  "tab.archiveReadOnly": "这是压缩包内的副本，请先导出到目录，再在导出后的文件上保存",
+  "tab.archiveReadOnly":
+    "这是压缩包内的副本，请先导出到目录，再在导出后的文件上保存",
   "side.archiveNote": "{name} · {count} 个文件 · {size}",
   "side.archiveReveal": "显示压缩包",
   "side.archiveClose": "关闭并清理",
@@ -2777,12 +3057,14 @@ const ZH: Table = {
   "side.menuDelete": "删除",
   "side.menuLocalIgnore": "本地忽略",
   "side.menuGitignore": "添加到 .gitignore",
-  "side.gitignoreDone": "已将「{name}」加入 .gitignore——提交后这条规则对所有克隆生效",
+  "side.gitignoreDone":
+    "已将「{name}」加入 .gitignore——提交后这条规则对所有克隆生效",
   "side.menuUnignore": "取消本地忽略",
   "side.menuAssume": "假设未修改",
   "side.menuUnassume": "取消假设未修改",
   "side.menuLocalSettings": "本地 Git 设置…",
-  "side.localIgnoreDone": "已将「{name}」加入 .git/info/exclude（只在本机生效）",
+  "side.localIgnoreDone":
+    "已将「{name}」加入 .git/info/exclude（只在本机生效）",
   "side.localUnignoreDone": "已从 .git/info/exclude 移除「{name}」",
   "side.assumeDone": "已假设「{name}」未修改——切换分支时可能覆盖本机内容",
   "side.unassumeDone": "已恢复「{name}」的正常跟踪",
@@ -2796,13 +3078,15 @@ const ZH: Table = {
   "batch.pattern": "命名规则",
   "batch.start": "起始序号",
   "batch.digits": "补零位数",
-  "batch.hint": "用 {name} 表示原名（不含扩展名）、{ext} 表示扩展名、{n} 表示序号。",
+  "batch.hint":
+    "用 {name} 表示原名（不含扩展名）、{ext} 表示扩展名、{n} 表示序号。",
   "batch.modePattern": "规则",
   "batch.modeRegex": "正则",
   "batch.regex": "正则表达式",
   "batch.replacement": "替换为",
   "batch.ignoreCase": "忽略大小写",
-  "batch.regexHint": "对完整文件名（含扩展名）匹配；$1 引用分组，替换里同样支持 {name}、{ext}、{n}（{n} 按上面的起始序号和位数编号）。没有匹配到的行保持原名。",
+  "batch.regexHint":
+    "对完整文件名（含扩展名）匹配；$1 引用分组，替换里同样支持 {name}、{ext}、{n}（{n} 按上面的起始序号和位数编号）。没有匹配到的行保持原名。",
   "batch.regexInvalid": "正则表达式无效",
   "batch.emptyFolder": "这个文件夹里没有可重命名的条目",
   "batch.sort": "排序",
@@ -2863,7 +3147,8 @@ const ZH: Table = {
   "pane.error": "无法绘制这个视图：{detail}",
   "pane.errorDetails": "详细信息",
   "img.retryAsset": "改用文件方式加载",
-  "img.malformed": "这个 SVG 不是合法的 XML，浏览器无法绘制（最常见的原因是同一个属性写了两次）。",
+  "img.malformed":
+    "这个 SVG 不是合法的 XML，浏览器无法绘制（最常见的原因是同一个属性写了两次）。",
   "img.openSystem": "在资源管理器中显示",
   "img.viaAsset": "来自文件",
   "img.browseFolder": "浏览所在文件夹",
@@ -2886,7 +3171,7 @@ const ZH: Table = {
   "imgName.title": "粘贴图片",
   "imgName.hint": "文件名",
   "imgName.empty": "请填写文件名",
-  "imgName.invalid": "文件名不能包含 < > : \" / \\ | ? *，也不能以点结尾",
+  "imgName.invalid": '文件名不能包含 < > : " / \\ | ? *，也不能以点结尾',
   "imgName.save": "保存",
   "imgName.saving": "正在保存…",
   "gal.modes": "画廊视图",
@@ -3079,7 +3364,8 @@ const ZH: Table = {
   "enc.statusEncrypted": "已加密",
   "enc.statusLocked": "已锁定",
   "enc.createTitle": "加密 {name}",
-  "enc.createHint": "为这个文件设一个口令。丢了口令就读不回来了，没有别的入口。",
+  "enc.createHint":
+    "为这个文件设一个口令。丢了口令就读不回来了，没有别的入口。",
   "enc.changeTitle": "修改 {name} 的口令",
   "enc.changeHint": "整个文件会解密后用新钥重新加密。先核对现在的口令。",
   "enc.removeTitle": "移除 {name} 的加密",
@@ -3102,7 +3388,8 @@ const ZH: Table = {
   "enc.idleMinutes": "加密文件的自动锁定",
   "enc.idleNever": "从不",
   "enc.idleMinutesValue": "{n} 分钟",
-  "enc.idleHint": "无操作多少分钟后丢掉内存里的钥匙。屏上已有的明文仍在，但要重新输入口令才能再保存。",
+  "enc.idleHint":
+    "无操作多少分钟后丢掉内存里的钥匙。屏上已有的明文仍在，但要重新输入口令才能再保存。",
   "enc.remembered": "这台电脑上记住的口令",
   "enc.rememberedNone": "没有记住的口令",
   "enc.rememberedCount": "已记住 {n} 条，存放在 Windows 凭据管理器",
@@ -3149,7 +3436,8 @@ const ZH: Table = {
     "规则与默认口令都打不开这个压缩包。口令只在本机验证，不会发送到任何地方。",
   "arc.unlock": "打开",
   "err.archive_password_required": "这个压缩包需要口令",
-  "err.archive_bad_password": "口令打不开这个压缩包——可能不对，也可能文件在那之后被改动过",
+  "err.archive_bad_password":
+    "口令打不开这个压缩包——可能不对，也可能文件在那之后被改动过",
   "err.archive_password_empty": "口令为空",
   "err.archive_password_too_long": "口令太长",
   "err.archive_pattern_invalid": "这不是一个合法的正则表达式",
@@ -3169,19 +3457,22 @@ const ZH: Table = {
   "err.dir_read": "读取目录失败：{detail}",
   "err.not_a_directory": "目标不是目录",
   "err.archive_encrypted": "压缩包已加密，本版本无法打开",
-  "err.archive_unsupported": "暂不支持这种压缩包，目前可以打开 zip、7z、tar 与 tar.gz",
+  "err.archive_unsupported":
+    "暂不支持这种压缩包，目前可以打开 zip、7z、tar 与 tar.gz",
   "err.archive_too_large": "压缩包解压后超过本应用允许的大小",
   "err.archive_broken": "压缩包已损坏或不完整",
   "err.archive_empty": "压缩包里没有文件",
   "err.archive_no_images": "压缩包里没有图片",
-  "err.archive_stream_only": "只有 zip 和 7z 可以不解压直接读，请先用「浏览压缩包内容」展开",
+  "err.archive_stream_only":
+    "只有 zip 和 7z 可以不解压直接读，请先用「浏览压缩包内容」展开",
   "err.archive_not_file": "目标不是文件",
   "err.archive_bad_path": "这个目录不是本应用解压出来的",
   "err.archive_read_only": "这是从压缩包解压出来的只读副本，不能在这里修改",
   "err.asset_scope_refused":
     "这一层是系统或用户目录，应用不授予读取权限，请进入下一层再试。",
   "err.rename_name_empty": "请输入名称",
-  "err.rename_name_invalid": "这个名称不能用：不能包含分隔符，也不能写成盘符或带路径的名字",
+  "err.rename_name_invalid":
+    "这个名称不能用：不能包含分隔符，也不能写成盘符或带路径的名字",
   "err.rename_exists": "这里已经有同名的文件或文件夹",
   "err.rename_not_found": "要重命名的目标已不存在：{detail}",
   "err.rename_no_parent": "盘符或共享根目录不能重命名",
@@ -3191,7 +3482,8 @@ const ZH: Table = {
   "err.rename_batch_duplicate": "有两个条目会重名",
   "err.rename_batch_nested": "不能在同一批里同时重命名一个文件夹和它里面的条目",
   "err.create_name_empty": "请输入名称",
-  "err.create_name_invalid": "这个名称不能用：不能包含分隔符，也不能写成盘符或带路径的名字",
+  "err.create_name_invalid":
+    "这个名称不能用：不能包含分隔符，也不能写成盘符或带路径的名字",
   "err.create_name_too_long": "加上扩展名后这个名称太长了",
   "err.create_exists": "这里已经有同名的文件或文件夹",
   "err.create_no_parent": "目标文件夹已不存在",
@@ -3251,7 +3543,8 @@ const ZH: Table = {
   "err.encrypted_random": "系统拒绝提供随机字节：{detail}",
   "err.encrypted_keyring_unavailable": "Windows 凭据管理器不可用",
   "err.encrypted_remembered_full": "记住的口令太多，而最旧的一条也不肯让位",
-  "err.git_auth_keyring_unavailable": "Windows 凭据管理器不可用，Git 凭据未能更新",
+  "err.git_auth_keyring_unavailable":
+    "Windows 凭据管理器不可用，Git 凭据未能更新",
   "err.ai_disabled": "AI 功能尚未在设置中开启",
   "err.ai_key_missing": "这个接口还没有保存密钥",
   "err.ai_key_empty": "密钥为空",
@@ -3282,15 +3575,16 @@ const ZH: Table = {
   "err.ai_files": "无法解析模型的文件回答：{detail}",
   "err.ai_context_too_large": "对话内容太大，无法发送",
   "err.ocr_unsupported": "文字识别仅在 Windows 上可用",
-  "err.ocr_unavailable": "Windows 没有安装可用的 OCR 语言，请在 设置 → 时间和语言 → 语言 中添加。",
+  "err.ocr_unavailable":
+    "Windows 没有安装可用的 OCR 语言，请在 设置 → 时间和语言 → 语言 中添加。",
   "err.ocr_decode": "无法解码这张图片进行文字识别",
   "err.ocr_read": "无法读取图片：{detail}",
   "err.ocr_too_large": "图片太大，无法识别",
   "err.ocr_language_unavailable": "没有安装这个 OCR 语言",
-  "err.ocr_thread": "文字识别引擎无法启动",
-};
+  "err.ocr_thread": "文字识别引擎无法启动"
+}
 
-const TABLES: Record<Lang, Table> = { en: EN, zh: ZH };
+const TABLES: Record<Lang, Table> = { en: EN, zh: ZH }
 
 /**
  * Languages offered in Settings. Labels stay in their own language on purpose; `system` is not a
@@ -3300,10 +3594,10 @@ const TABLES: Record<Lang, Table> = { en: EN, zh: ZH };
 export const LANGUAGES: { value: string; label: string }[] = [
   { value: "system", label: "Follow the system" },
   { value: "en", label: "English" },
-  { value: "zh", label: "中文" },
-];
+  { value: "zh", label: "中文" }
+]
 
-let current: Lang = "en";
+let current: Lang = "en"
 
 /**
  * The language a stored setting means.
@@ -3315,48 +3609,48 @@ let current: Lang = "en";
  */
 export function resolveLang(setting: string): Lang {
   if (setting === "system") {
-    const locale = typeof navigator === "undefined" ? "" : navigator.language;
-    return locale.toLowerCase().startsWith("zh") ? "zh" : "en";
+    const locale = typeof navigator === "undefined" ? "" : navigator.language
+    return locale.toLowerCase().startsWith("zh") ? "zh" : "en"
   }
-  return setting in TABLES ? (setting as Lang) : "en";
+  return setting in TABLES ? (setting as Lang) : "en"
 }
 
 export function setLang(lang: string): void {
-  current = resolveLang(lang);
+  current = resolveLang(lang)
 }
 
 export function getLang(): Lang {
-  return current;
+  return current
 }
 
-type Params = Record<string, string | number>;
+type Params = Record<string, string | number>
 
 function fill(template: string, params?: Params): string {
-  if (!params) return template;
+  if (!params) return template
   return template.replace(/\{(\w+)\}/g, (whole, key: string) =>
     key in params ? String(params[key]) : whole
-  );
+  )
 }
 
 export function t(key: string, params?: Params): string {
-  const table = TABLES[current];
-  const text = table[key] ?? EN[key];
+  const table = TABLES[current]
+  const text = table[key] ?? EN[key]
   if (text === undefined) {
     // A key missing from every table would otherwise render as itself in the UI.
-    if (import.meta.env.DEV) console.warn(`i18n: missing key "${key}"`);
-    return fill(key, params);
+    if (import.meta.env.DEV) console.warn(`i18n: missing key "${key}"`)
+    return fill(key, params)
   }
-  return fill(text, params);
+  return fill(text, params)
 }
 
 /** Turn a backend error ("code" or "code:detail") into localized text. */
 export function translateError(raw: string): string {
-  const colon = raw.indexOf(":");
-  const code = colon < 0 ? raw : raw.slice(0, colon);
-  const detail = colon < 0 ? "" : raw.slice(colon + 1).trim();
-  const template = TABLES[current][`err.${code}`] ?? EN[`err.${code}`];
-  if (!template) return raw;
-  return fill(template, { detail });
+  const colon = raw.indexOf(":")
+  const code = colon < 0 ? raw : raw.slice(0, colon)
+  const detail = colon < 0 ? "" : raw.slice(colon + 1).trim()
+  const template = TABLES[current][`err.${code}`] ?? EN[`err.${code}`]
+  if (!template) return raw
+  return fill(template, { detail })
 }
 
 /**
@@ -3368,12 +3662,12 @@ export function translateError(raw: string): string {
  * row keeps the ISO string as its title for anybody who wants to be sure.
  */
 export function formatWhen(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  const two = (n: number) => String(n).padStart(2, "0");
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return iso
+  const two = (n: number) => String(n).padStart(2, "0")
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())} ${two(
-    date.getHours(),
-  )}:${two(date.getMinutes())}:${two(date.getSeconds())}`;
+    date.getHours()
+  )}:${two(date.getMinutes())}:${two(date.getSeconds())}`
 }
 
 /**
@@ -3384,8 +3678,8 @@ export function formatWhen(iso: string): string {
  * tooltip either way.
  */
 export function formatClock(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  const two = (n: number) => String(n).padStart(2, "0");
-  return `${two(date.getHours())}:${two(date.getMinutes())}`;
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return iso
+  const two = (n: number) => String(n).padStart(2, "0")
+  return `${two(date.getHours())}:${two(date.getMinutes())}`
 }

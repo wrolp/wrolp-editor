@@ -1,12 +1,12 @@
-import { t } from "../lib/i18n";
-import { useModalDrag } from "../hooks/useModalDrag";
-import type { Tab } from "../lib/types";
+import { t } from "../lib/i18n"
+import { useModalDrag } from "../hooks/useModalDrag"
+import type { Tab } from "../lib/types"
 
 interface Props {
-  tab: Tab;
+  tab: Tab
   /** Write the text out under this name in the folder the app keeps, and keep the tab. */
-  onKeep: () => void;
-  onClose: () => void;
+  onKeep: () => void
+  onClose: () => void
 }
 
 /**
@@ -22,7 +22,7 @@ interface Props {
  * survives this tab, this session, and the app being closed in between.
  */
 export default function DeletedFileDialog({ tab, onKeep, onClose }: Props) {
-  const drag = useModalDrag<HTMLDivElement>();
+  const drag = useModalDrag<HTMLDivElement>()
   return (
     <div className="modal-overlay">
       <div className="modal" ref={drag.ref}>
@@ -42,5 +42,5 @@ export default function DeletedFileDialog({ tab, onKeep, onClose }: Props) {
         </div>
       </div>
     </div>
-  );
+  )
 }

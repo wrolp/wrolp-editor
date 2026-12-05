@@ -9,19 +9,19 @@
  */
 
 /** A day on its own. */
-export const DATE_FORMAT = "yyyy-mm-dd";
+export const DATE_FORMAT = "yyyy-mm-dd"
 /** A day with the time it was written with. */
-export const DATE_TIME_FORMAT = "yyyy-mm-dd hh:mm:ss";
+export const DATE_TIME_FORMAT = "yyyy-mm-dd hh:mm:ss"
 
 /** Whether a serial (days since the workbook's epoch) carries a time of day. */
 export function hasTimeOfDay(serial: number): boolean {
   // A serial's fraction is the time; the epsilon covers the binary error of a whole second.
-  return Math.abs(serial % 1) > 1e-9;
+  return Math.abs(serial % 1) > 1e-9
 }
 
 /** The format code to print a date serial with. */
 export function dateFormatFor(serial: number): string {
-  return hasTimeOfDay(serial) ? DATE_TIME_FORMAT : DATE_FORMAT;
+  return hasTimeOfDay(serial) ? DATE_TIME_FORMAT : DATE_FORMAT
 }
 
 /**
@@ -30,8 +30,12 @@ export function dateFormatFor(serial: number): string {
  * `SSF.is_date` is what SheetJS itself uses, and it is not in the published typings: the two
  * readers here reach it through this one place rather than each casting the module.
  */
-export function looksLikeDate(ssf: unknown, code: string | number | undefined): boolean {
-  if (code === undefined) return false;
-  const isDate = (ssf as { is_date?: (format: string | number) => boolean }).is_date;
-  return typeof isDate === "function" && isDate(code);
+export function looksLikeDate(
+  ssf: unknown,
+  code: string | number | undefined
+): boolean {
+  if (code === undefined) return false
+  const isDate = (ssf as { is_date?: (format: string | number) => boolean })
+    .is_date
+  return typeof isDate === "function" && isDate(code)
 }

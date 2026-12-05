@@ -1,209 +1,209 @@
-import { Channel, invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
-import { open, save } from "@tauri-apps/plugin-dialog";
-import { openPath, openUrl, revealItemInDir } from "@tauri-apps/plugin-opener";
-import { t, translateError } from "./i18n";
+import { Channel, invoke } from "@tauri-apps/api/core"
+import { listen } from "@tauri-apps/api/event"
+import { open, save } from "@tauri-apps/plugin-dialog"
+import { openPath, openUrl, revealItemInDir } from "@tauri-apps/plugin-opener"
+import { t, translateError } from "./i18n"
 
 export interface OpenedFile {
-  path: string;
+  path: string
   /**
    * The file's own name, spelled the way the filesystem holds it. `path` is the case-folded
    * identity on Windows, so it is the wrong string to put on a tab: a file opened from the
    * Explorer would read `readme.md` there while the row that opened it says `README.md`.
    */
-  name: string;
-  content: string;
-  mtime: number;
+  name: string
+  content: string
+  mtime: number
   /** Encoding the bytes actually turned out to be. */
-  encoding: string;
+  encoding: string
   /** The file carried a BOM that was stripped from `content`. */
-  bom: boolean;
+  bom: boolean
   /** Size on disk in bytes. */
-  bytes: number;
+  bytes: number
   /**
    * A file with no text to give: a picture the previews draw, or a PDF the reader draws.
    * `content` is empty and the editor must stay out of the way.
    */
-  binary: boolean;
+  binary: boolean
   /** The file on disk is an encrypted container. `mtime` and `bytes` then describe the
    * ciphertext, which is what a later save has to beat. */
-  encrypted: boolean;
+  encrypted: boolean
   /** Encrypted with no key available, so `content` is empty because nothing was decrypted.
    * This is a lock to be shown, not an empty buffer to be typed into. */
-  locked: boolean;
+  locked: boolean
 }
 
 export interface SavedFile {
-  path: string;
+  path: string
   /** The name the write landed under, in the case the filesystem kept. */
-  name: string;
-  mtime: number;
+  name: string
+  mtime: number
   /** Encoding actually written, after resolving aliases. */
-  encoding: string;
+  encoding: string
   /** Bytes actually written; differs from the text length for legacy encodings. */
-  bytes: number;
+  bytes: number
 }
 
 /** What a file on disk currently is, without reading its bytes. */
 export interface FileStat {
-  path: string;
-  mtime: number;
-  bytes: number;
+  path: string
+  mtime: number
+  bytes: number
 }
 
 /** What the Explorer's Properties dialog shows about one file or folder. */
 export interface FileProperties {
-  path: string;
-  name: string;
-  isDir: boolean;
+  path: string
+  name: string
+  isDir: boolean
   /** Bytes on disk; 0 for a folder, whose size is what is inside it. */
-  bytes: number;
+  bytes: number
   /** Entries directly inside a folder, or `null` for a file. */
-  entries: number | null;
+  entries: number | null
   /** ISO-8601 in UTC; shown in the reader's own timezone. */
-  created: string | null;
-  modified: string | null;
-  readonly: boolean;
-  hidden: boolean;
+  created: string | null
+  modified: string | null
+  readonly: boolean
+  hidden: boolean
 }
 
 /** One entry of a batch stat: a `null` stat is "gone", an error is "could not look". */
 export interface StatResult {
-  path: string;
-  stat: FileStat | null;
-  error: string | null;
+  path: string
+  stat: FileStat | null
+  error: string | null
 }
 
 export interface Draft {
-  path: string;
-  content: string;
-  cursor: number;
-  updatedAt: string;
+  path: string
+  content: string
+  cursor: number
+  updatedAt: string
 }
 
 export interface FsEntry {
-  name: string;
-  path: string;
-  isDir: boolean;
+  name: string
+  path: string
+  isDir: boolean
   /** Last write time, epoch milliseconds; 0 when the filesystem reports none. */
-  mtime: number;
+  mtime: number
   /** Size in bytes. A folder reports 0. */
-  bytes: number;
+  bytes: number
 }
 
 /** A folder's own modification time, epoch milliseconds; 0 when it cannot be read. */
 export interface DirStamp {
-  path: string;
-  mtime: number;
+  path: string
+  mtime: number
 }
 
 /** One picture in a gallery listing. Metadata only; the image itself is read by the webview. */
 export interface ImageEntry {
-  name: string;
-  path: string;
-  bytes: number;
+  name: string
+  path: string
+  bytes: number
 }
 
 /** Pictures in a folder, in natural order, plus what the walk did. */
 export interface ImageList {
-  items: ImageEntry[];
+  items: ImageEntry[]
   /** The folder held more pictures than one listing returns. */
-  truncated: boolean;
+  truncated: boolean
   /** Directory entries examined to build the list. */
-  scanned: number;
+  scanned: number
 }
 
 /** One entry of an archive, as the archive itself describes it. */
 export interface ArchiveEntry {
   /** Relative path inside the archive, with forward slashes. */
-  path: string;
-  isDir: boolean;
+  path: string
+  isDir: boolean
   /** Unpacked size, from the header: good enough to refuse early, not to trust in a loop. */
-  bytes: number;
-  packed: number;
-  encrypted: boolean;
+  bytes: number
+  packed: number
+  encrypted: boolean
 }
 
 /** What an archive holds, listed without unpacking any of it. */
 export interface ArchiveListing {
   /** `zip`, `7z`, `tar` or `tarGz`. */
-  format: string;
-  entries: ArchiveEntry[];
-  totalBytes: number;
-  encrypted: boolean;
+  format: string
+  entries: ArchiveEntry[]
+  totalBytes: number
+  encrypted: boolean
   /** The listing stopped at its cap: the extract would refuse this archive. */
-  truncated: boolean;
+  truncated: boolean
 }
 
 /** One picture inside an archive, addressed by its entry name. */
 export interface ArchiveImageEntry {
   /** Relative path inside the archive; what the picture URL is built from. */
-  entry: string;
+  entry: string
   /** Last segment, for a card's title. */
-  name: string;
-  bytes: number;
+  name: string
+  bytes: number
 }
 
 /** The pictures under one folder inside an archive. */
 export interface ArchiveImageList {
-  items: ArchiveImageEntry[];
+  items: ArchiveImageEntry[]
   /** More than the gallery's cap: the list is a prefix. */
-  truncated: boolean;
+  truncated: boolean
   /** File entries examined to build the list. */
-  scanned: number;
+  scanned: number
 }
 
 /** One archive password rule, as the settings panel sees it: metadata only, never a secret. */
 export interface ArchiveRuleView {
-  id: string;
-  pattern: string;
-  flags: string;
-  enabled: boolean;
+  id: string
+  pattern: string
+  flags: string
+  enabled: boolean
   /** `name` or `path`: what the pattern is matched against. */
-  target: string;
-  note: string;
+  target: string
+  note: string
 }
 
 /** A rule being saved. An empty `id` adds; an empty `password` keeps the existing secret. */
 export interface ArchiveRuleInput extends ArchiveRuleView {
-  password?: string;
+  password?: string
 }
 
 export interface ArchivePasswordState {
-  defaultSet: boolean;
-  rules: ArchiveRuleView[];
+  defaultSet: boolean
+  rules: ArchiveRuleView[]
 }
 
 export interface ArchiveRuleTest {
-  rule: ArchiveRuleView | null;
-  defaultSet: boolean;
+  rule: ArchiveRuleView | null
+  defaultSet: boolean
 }
 
 /** Why one entry was left out of an unpacked copy. `reason` is a code, not a sentence. */
 export interface ArchiveSkip {
-  path: string;
-  reason: string;
+  path: string
+  reason: string
 }
 
 /** Where an archive was unpacked, and what happened on the way. */
 export interface ArchiveExtract {
   /** The folder the archive now lives in, normalized like every other path. */
-  dir: string;
-  entries: number;
-  skipped: ArchiveSkip[];
-  bytes: number;
+  dir: string
+  entries: number
+  skipped: ArchiveSkip[]
+  bytes: number
 }
 
 /** What pasting the system clipboard produced: the copies made, and sources it could not take. */
 export interface ClipboardPaste {
-  copied: FsEntry[];
-  failed: number;
+  copied: FsEntry[]
+  failed: number
 }
 
 export interface HistoryEntry {
-  path: string;
-  name: string;
-  openedAt: string;
+  path: string
+  name: string
+  openedAt: string
 }
 
 /**
@@ -213,16 +213,16 @@ export interface HistoryEntry {
  * the app was closed greys its row instead of offering somewhere that is not there.
  */
 export interface FolderHistoryEntry {
-  path: string;
-  name: string;
-  openedAt: string;
-  exists: boolean;
+  path: string
+  name: string
+  openedAt: string
+  exists: boolean
 }
 
 /** What moved after a rename: both spellings are backend-normalized. */
 export interface Renamed {
-  oldPath: string;
-  path: string;
+  oldPath: string
+  path: string
   /**
    * The name the entry now carries, in the spelling the filesystem holds.
    *
@@ -230,257 +230,257 @@ export interface Renamed {
    * read `readme.md` over `README.md` — a rename that only changes case leaves `path` as it
    * was and changes nothing but this.
    */
-  name: string;
+  name: string
 }
 
 /** One entry of a batch rename: a bare name for the entry at `path`. */
 export interface RenameInput {
-  path: string;
-  name: string;
+  path: string
+  name: string
 }
 
 export interface Settings {
-  fontSize: number;
-  minimap: boolean;
-  sidebarVisible: boolean;
+  fontSize: number
+  minimap: boolean
+  sidebarVisible: boolean
   /** Show the status bar along the bottom of the window. */
-  showStatusBar: boolean;
-  sidebarView: string;
-  sidebarWidth: number;
+  showStatusBar: boolean
+  sidebarView: string
+  sidebarWidth: number
   /** Sidebar text size in CSS pixels, 11 to 20. 12 is the size the file tree was pinned at. */
-  sidebarFont: number;
+  sidebarFont: number
   /**
    * Where a name too wide for its column or tab loses characters: `middle` keeps both ends
    * and cuts between them, `end` keeps the head and runs into an ellipsis at the right edge.
    * `middle` by default: the end of a name carries the extension, and usually the half that
    * tells two names apart. Unknown values read as `middle`.
    */
-  explorerNameEllipsis: string;
+  explorerNameEllipsis: string
   /**
    * The Explorer's row order, as `<name|date|type|size>-<asc|desc>`. `name-asc` is the
    * order a listing arrived in before this was a choice. Unknown values read as `name-asc`.
    */
-  explorerSort: string;
+  explorerSort: string
   /** Language code; unknown values are stored as-is and fall back to English in the UI. */
-  language: string;
+  language: string
   /** Reopen the tabs of the active group on startup. */
-  restoreSession: boolean;
+  restoreSession: boolean
   /** Replace the comparison tab on screen with the next comparison instead of opening another. */
-  compareReuseTab: boolean;
+  compareReuseTab: boolean
   /** The comparison view remembers whether it showed only the changed lines. */
-  compareFold: boolean;
+  compareFold: boolean
   /** `null` keeps following `wordWrap`; a boolean is an explicit choice of its own. */
-  compareWrap: boolean | null;
+  compareWrap: boolean | null
   /**
    * Side-by-side or one column, remembered globally. `null` lets the pane's width decide — what
    * a fresh install does — and a boolean is the reader's own choice, applied to every diff.
    */
-  compareSplit: boolean | null;
+  compareSplit: boolean | null
   /**
    * What a reopened session does with a draft the file on disk does not have: `auto` loads
    * it without asking, `ask` raises the Restore / Discard dialog per file. `auto` is the
    * default because the draft is the only copy of that typing and a dialog is one reflex
    * away from discarding it.
    */
-  draftRestore: string;
+  draftRestore: string
   /** Where the Explorer stood before groups kept their own folder; read once at startup. */
-  sidebarRoot: string;
+  sidebarRoot: string
   /** Expand folders when a directory is opened. Off by default. */
-  expandFolders: boolean;
+  expandFolders: boolean
   /** Levels to expand while `expandFolders` is on: 1 is the folders under the root. */
-  expandDepth: number;
+  expandDepth: number
   /**
    * File types that must not show "Open with WROLP" in Explorer's context menu, as
    * extensions without the dot. Changing this rewrites the registry entries.
    */
-  excludedExtensions: string[];
+  excludedExtensions: string[]
   /** Tighten the app chrome. Does not touch the editor's font size or line height. */
-  compactMode: boolean;
+  compactMode: boolean
   /** `auto` sniffs every file; the rest force one encoding. */
-  encoding: string;
+  encoding: string
   /** none | boundary | selection | all | trailing. */
-  renderWhitespace: string;
-  wordWrap: boolean;
-  stickyScroll: boolean;
+  renderWhitespace: string
+  wordWrap: boolean
+  stickyScroll: boolean
   /** system | dark | light. `system` follows the OS preference at runtime. */
-  theme: string;
+  theme: string
   /**
    * Which palette a Graphviz DOT drawing is rendered in: `auto` | `dark` | `light`. `auto`
    * follows the app theme; the other two pin the drawing's colours.
    */
-  dotTheme: string;
+  dotTheme: string
   /** Columns per indentation level, 1..8. */
-  tabSize: number;
+  tabSize: number
   /** Insert spaces rather than a tab character. */
-  insertSpaces: boolean;
+  insertSpaces: boolean
   /** Let a file's own content decide the indentation instead of the two settings above. */
-  detectIndentation: boolean;
+  detectIndentation: boolean
   /**
    * How a document with no line endings of its own is written: `lf` | `crlf`. A file that was
    * read with breaks in it keeps them whatever this says — only the per-file override rewrites
    * an existing file, and that is by design, because a setting must not turn a folder of CRLF
    * files into a diff nobody asked for.
    */
-  lineEnding: string;
+  lineEnding: string
   /** Drop spaces and tabs at the end of a line as the file is saved. Off by default. */
-  trimTrailingWhitespace: boolean;
+  trimTrailingWhitespace: boolean
   /** Add the line break a file is missing when it is saved. Off by default. */
-  insertFinalNewline: boolean;
+  insertFinalNewline: boolean
   /** Write dirty files back on a timer. Off by default, and it never touches an untitled buffer. */
-  autoSave: boolean;
+  autoSave: boolean
   /** Seconds between two sweeps of the automatic save; only read while `autoSave` is on. */
-  autoSaveInterval: number;
+  autoSaveInterval: number
   /** Allow scrolling past the end so the last line can sit above the bottom edge. */
-  scrollBeyondLastLine: boolean;
+  scrollBeyondLastLine: boolean
   /**
    * How a file that has a preview opens: `auto` | `text` | `split` | `preview`.
    * `text` is the default; `auto` is the per-kind behaviour (markdown and SVG side by side).
    * A picture is not covered by this — its bytes are not text, so it always opens as itself.
    */
-  previewLayout: string;
+  previewLayout: string
   /**
    * How wide the rendered markdown body is inside its pane: `narrow` | `wide` | `full`.
    * The first two cap the line length for readability and centre it; `full` lets the text
    * run the width of the pane. Only the markdown preview is measured this way — an HTML
    * preview renders a document that sets its own width.
    */
-  previewWidth: string;
+  previewWidth: string
   /**
    * Layout each previewable file was last left in, keyed by absolute path: `text` | `split` |
    * `preview`. A missing key means the file follows `previewLayout`; the backend drops values
    * it does not recognise, so this map only ever carries explicit choices.
    */
-  previewModes: Record<string, string>;
+  previewModes: Record<string, string>
   /**
    * Which side the markdown outline takes in preview-only mode: `left` | `right`. Right by
    * default, so the column does not sit against the Explorer.
    */
-  tocSide: string;
+  tocSide: string
   /**
    * Open the markdown outline as soon as a document has headings under it, rather than leaving
    * it folded into the tab in the corner. Off by default: the column takes width from the page.
    */
-  tocOpen: boolean;
+  tocOpen: boolean
   /** Width of the markdown outline column, in CSS pixels (140 to 560, default 216). */
-  tocWidth: number;
+  tocWidth: number
   /**
    * Which side a PDF's bookmark column takes: `left` | `right`. Apart from `tocSide` because the
    * two are read in different panes — a document and a drawing may want opposite edges.
    */
-  pdfOutlineSide: string;
+  pdfOutlineSide: string
   /**
    * Open a PDF's bookmark column as soon as the document has an outline, rather than leaving it
    * behind the tab. Off by default, for the same reason as `tocOpen`.
    */
-  pdfOutlineOpen: boolean;
+  pdfOutlineOpen: boolean
   /** Width of the PDF's bookmark column, in CSS pixels (140 to 560, default 220). */
-  pdfOutlineWidth: number;
+  pdfOutlineWidth: number
   /** Seconds a gallery slideshow keeps one picture on screen, 1 to 60. */
-  galleryInterval: number;
+  galleryInterval: number
   /** After the last picture, the slideshow starts over instead of stopping. */
-  galleryLoop: boolean;
+  galleryLoop: boolean
   /** The gallery layout last picked in the toolbar: `stack`, `single`, `slideshow` or `grid`. */
-  galleryMode: string;
+  galleryMode: string
   /**
    * How long an archive unpacked for browsing survives: 0 deletes it together with its
    * thumbnails when the app closes (the default), any other value keeps it that many days and
    * sweeps it on the next unpack. 0 is a choice, not a missing value.
    */
-  archiveKeepDays: number;
+  archiveKeepDays: number
   /**
    * What sits behind a picture's transparent pixels: `checker` for the theme's checkerboard, or
    * a lowercase `#rrggbb` colour. It is a colour rather than a swatch name because the picker is
    * the browser's own, and its output is the value. The backend keeps only those two shapes.
    */
-  imageBackdrop: string;
+  imageBackdrop: string
   /**
    * The paper a PDF page is drawn on: a lowercase `#rrggbb` colour, white when nothing is
    * tinted, or `night` to invert the page instead. A colour is a multiply layer over the page
    * rather than a backdrop behind it, so the black of the text stays black and only the sheet
    * takes the colour. The backend keeps only those two shapes.
    */
-  pdfPaper: string;
+  pdfPaper: string
   /**
    * The paper a Word page is drawn on: a lowercase `#rrggbb` colour, white by default. A colour
    * rather than a mode because a document may carry its own colours, which an inverted page
    * would distort rather than tone down.
    */
-  wordPaper: string;
+  wordPaper: string
   /**
    * Minutes an encrypted file stays unlocked without being touched. 0 means never lock
    * automatically, and is a choice rather than a missing value: the backend keeps it as
    * written, so the frontend has to carry it back or a save would reset it to the default.
    */
-  encryptIdleMinutes: number;
+  encryptIdleMinutes: number
   /**
    * Record a version of a file each time it is saved by hand. Off by default: versioning writes on
    * every save and does not clean up afterwards, so it is a thing to switch on rather than to find
    * switched on.
    */
-  versioningEnabled: boolean;
+  versioningEnabled: boolean
   /**
    * How many versions of one file the list reads. Not a retention limit — history is never trimmed
    * from the middle, so this only bounds how far it is walked.
    */
-  versioningShowLimit: number;
+  versioningShowLimit: number
   /** Files bigger than this are left out of versioning, in bytes. 0 is read as the default. */
-  versioningMaxFileSize: number;
+  versioningMaxFileSize: number
   /** Directory levels below the group folder scanned for repositories (0..=5). */
-  gitScanDepth: number;
+  gitScanDepth: number
   /** Whether the panel's file lists group their rows by folder instead of listing paths. */
-  gitTreeView: boolean;
+  gitTreeView: boolean
   /**
    * Whether a write made by the automatic save also records a version. Off by default: the timer
    * runs whether or not anybody is at the keyboard, and recording it fills the timeline with
    * whatever the interval happened to catch. Only ever applies to a file versioning tracks.
    */
-  autoSaveVersions: boolean;
+  autoSaveVersions: boolean
   /**
    * Whether a save asked for by hand is stopped first, to ask what that version is for. Its own
    * switch: a box in the way of `Ctrl+S` is only tolerable once somebody chose it.
    */
-  askNoteOnSave: boolean;
+  askNoteOnSave: boolean
   /** Where configuration snapshots are written; empty means `wrolp/backups`. */
-  backupDir: string;
+  backupDir: string
   /** Where notes live; empty means the app's own `wrolp/notes` folder. */
-  notesDir: string;
+  notesDir: string
   /** Percent opacity a sticky note keeps while the pointer is not over it; 100 is opaque. */
-  stickyIdleOpacity: number;
+  stickyIdleOpacity: number
   /** Whether the writing stays opaque while the paper fades. */
-  stickyTextOpaque: boolean;
+  stickyTextOpaque: boolean
   /** Seconds the pointer has to be away before a sticky note fades. */
-  stickyFadeDelay: number;
+  stickyFadeDelay: number
   /** Background colors sticky notes draw from; each note keeps one by its path. */
-  stickyColors: string[];
+  stickyColors: string[]
   /** Run OCR as soon as a picture is shown; off by default. */
-  ocrAuto: boolean;
+  ocrAuto: boolean
   /** How many snapshots are kept. Older ones are removed when a new one is written. */
-  backupRetain: number;
+  backupRetain: number
   /** Check the release endpoint after startup and every six hours; installing stays manual. */
-  autoCheckUpdates: boolean;
+  autoCheckUpdates: boolean
   /** Whether the AI features are switched on at all. */
-  aiEnabled: boolean;
+  aiEnabled: boolean
   /** Whether the right-hand chat dock is open, remembered across restarts. */
-  aiOpen: boolean;
+  aiOpen: boolean
   /** Let the chat ask to read and change the file on screen, one approval at a time. */
-  aiFilesEnabled: boolean;
+  aiFilesEnabled: boolean
   /** Width of the right-hand chat dock in CSS pixels, remembered across restarts. */
-  aiWidth: number;
+  aiWidth: number
   /** The configured services, at least one; `aiActive` names the one the commit generator uses. */
-  aiEndpoints: AiEndpoint[];
-  aiActive: string;
+  aiEndpoints: AiEndpoint[]
+  aiActive: string
   /** Endpoint id inline completion uses; empty follows `aiActive`. */
-  aiCompletionEndpoint: string;
+  aiCompletionEndpoint: string
   /**
    * How much one inline completion may cover: `line` finishes the text at the caret (usually
    * the rest of the line), `block` lets the model finish the whole construct. The backend
    * reads anything else as `line`.
    */
-  aiCompletionLength: "line" | "block";
+  aiCompletionLength: "line" | "block"
   /** How long one AI request may run, in milliseconds. */
-  aiTimeoutMs: number;
+  aiTimeoutMs: number
   /** What the chat attaches to a message by default. */
-  aiContextScope: AiContextScope;
+  aiContextScope: AiContextScope
 }
 
 /**
@@ -490,11 +490,11 @@ export interface Settings {
  * display through `aiKey(endpointId)`, and written through `aiSetKey`.
  */
 export interface AiEndpoint {
-  id: string;
-  name: string;
-  baseUrl: string;
+  id: string
+  name: string
+  baseUrl: string
   /** Model name, exactly as the provider expects it. */
-  model: string;
+  model: string
 }
 
 /**
@@ -503,69 +503,69 @@ export interface AiEndpoint {
  */
 export interface StoreDirs {
   /** settings.json, groups.json, history.json, window.json, file-settings.json. */
-  state: string;
+  state: string
   /** One file per document with unsaved edits. */
-  drafts: string;
+  drafts: string
   /** One shadow repository per versioned file. Only there once something has been recorded. */
-  versions: string;
+  versions: string
   /** Whether `versions` exists to be opened. */
-  versionsPresent: boolean;
+  versionsPresent: boolean
 }
 
 /** One configuration snapshot, as the backend found it on disk. */
 export interface BackupInfo {
-  path: string;
-  file: string;
+  path: string
+  file: string
   /** ISO-8601 with the local offset it was written at. */
-  createdAt: string;
+  createdAt: string
   /** `auto`, `manual` or `pre-restore`. */
-  kind: string;
-  bytes: number;
+  kind: string
+  bytes: number
   /** What restoring it would bring back, read from the snapshot rather than the live state. */
-  groups: number;
-  tabs: number;
-  files: number;
+  groups: number
+  tabs: number
+  files: number
 }
 
 export interface BackupList {
   /** The folder in use, after resolving an empty setting to the default. */
-  dir: string;
-  dirExists: boolean;
+  dir: string
+  dirExists: boolean
   /** Newest first. Damaged files are left out rather than offered for restore. */
-  backups: BackupInfo[];
+  backups: BackupInfo[]
 }
 
 /** One recorded version of a file: a point in its history, without its text. */
 export interface VersionEntry {
   /** Opaque id every later call needs — read it, never show it. */
-  oid: string;
+  oid: string
   /** ISO-8601 UTC. */
-  ts: string;
+  ts: string
   /** What the user called this version: one line, in the language it was written in. */
-  message: string | null;
+  message: string | null
   /** What they said under that line, if anything. Keep it out of the row; show it when opened. */
-  body: string | null;
+  body: string | null
 }
 
 /** A file that carries history, as the store reports it. */
 export interface VersionSummary {
-  path: string;
-  name: string;
+  path: string
+  name: string
   /** ISO-8601 UTC of the newest version. */
-  latestTs: string;
+  latestTs: string
 }
 
 /** What recording a version did. */
 export type AppendOutcome =
   | { status: "created"; oid: string }
-  | { status: "skipped" };
+  | { status: "skipped" }
 
 /** The versioning rules as they stand for one file. */
 export interface VersionState {
   /** Whether this file's saves are recorded. */
-  tracking: boolean;
+  tracking: boolean
   /** `on` / `off`, or null while the file follows the global default. */
-  override: string | null;
+  override: string | null
 }
 
 /**
@@ -573,483 +573,487 @@ export interface VersionState {
  * The store cannot have it — by the time a version is recorded, the file holds the new text.
  */
 export interface VersionBaseline {
-  content: string;
-  message: string | null;
+  content: string
+  message: string | null
   /** When the file last changed on disk, in epoch seconds, read before the save overwrote it. */
-  at: number | null;
+  at: number | null
 }
 
 /** What HEAD points at, as the Source Control panel reads it. */
 export interface GitHeadInfo {
   /** `main` for a branch; null when detached. */
-  branch: string | null;
-  oid: string | null;
-  short: string | null;
-  detached: boolean;
+  branch: string | null
+  oid: string | null
+  short: string | null
+  detached: boolean
   /** A branch with no commit yet: a repository right after `git init`. */
-  unborn: boolean;
+  unborn: boolean
   /** `origin/main` when the current branch tracks a remote one. */
-  upstream: string | null;
-  ahead: number;
-  behind: number;
+  upstream: string | null
+  ahead: number
+  behind: number
 }
 
 /** Where the repository is and what state it is in. */
 export interface GitRepoInfo {
   /** The work tree, which may sit above the group's folder. */
-  root: string;
-  gitDir: string;
+  root: string
+  gitDir: string
   /** The folder the panel asked about. */
-  requested: string;
-  head: GitHeadInfo;
+  requested: string
+  head: GitHeadInfo
   /** clean | merge | revert | cherry-pick | bisect | rebase | apply-mailbox */
-  state: string;
+  state: string
 }
 
 export interface GitStatusEntry {
   /** Repository-relative, forward slashes. */
-  path: string;
+  path: string
   /** Absolute path for opening, revealing and diffing. */
-  abs: string;
-  oldPath: string | null;
+  abs: string
+  oldPath: string | null
   /** One letter for the index half: A, M, D, R or T. */
-  index: string | null;
+  index: string | null
   /** One letter for the working-tree half: ?, M, D, R or T. */
-  workdir: string | null;
-  kind: "tracked" | "untracked" | "conflicted" | "ignored";
-  submodule: boolean;
+  workdir: string | null
+  kind: "tracked" | "untracked" | "conflicted" | "ignored"
+  submodule: boolean
 }
 
 export interface GitStatusView {
-  repo: GitRepoInfo;
-  files: GitStatusEntry[];
-  staged: number;
-  changed: number;
-  untracked: number;
-  conflicted: number;
+  repo: GitRepoInfo
+  files: GitStatusEntry[]
+  staged: number
+  changed: number
+  untracked: number
+  conflicted: number
   /** The repository had more changed paths than this answer carried. */
-  truncated: boolean;
+  truncated: boolean
 }
 
 export interface GitDiffSide {
-  path: string;
-  name: string;
-  text: string;
-  oid: string | null;
-  missing: boolean;
+  path: string
+  name: string
+  text: string
+  oid: string | null
+  missing: boolean
 }
 
 export interface GitDiffText {
-  left: GitDiffSide;
-  right: GitDiffSide;
-  binary: boolean;
-  tooLarge: boolean;
-  submodule: boolean;
-  encrypted: boolean;
+  left: GitDiffSide
+  right: GitDiffSide
+  binary: boolean
+  tooLarge: boolean
+  submodule: boolean
+  encrypted: boolean
 }
 
 export interface GitBranchInfo {
-  name: string;
-  remote: boolean;
-  current: boolean;
-  short: string | null;
-  upstream: string | null;
+  name: string
+  remote: boolean
+  current: boolean
+  short: string | null
+  upstream: string | null
 }
 
 /** A name pointing at a commit: HEAD, a branch, a remote-tracking branch or a tag. */
 export interface GitRefLabel {
-  name: string;
-  kind: "head" | "local" | "remote" | "tag";
+  name: string
+  kind: "head" | "local" | "remote" | "tag"
 }
 
 export interface GitLogEntry {
-  oid: string;
-  short: string;
-  summary: string;
-  message: string;
-  author: string;
-  email: string;
+  oid: string
+  short: string
+  summary: string
+  message: string
+  author: string
+  email: string
   /** ISO-8601 UTC. */
-  time: string;
-  parents: string[];
+  time: string
+  parents: string[]
   /** HEAD first, then local branches, remotes and tags. Empty is ordinary. */
-  refs: GitRefLabel[];
+  refs: GitRefLabel[]
 }
 
 /** One filtered page of history, with how much of the walk it cost. */
 export interface GitLogPage {
-  entries: GitLogEntry[];
+  entries: GitLogEntry[]
   /** Commits the walk looked at, including those the text filter rejected. */
-  scanned: number;
+  scanned: number
   /** The walk reached the end of the reachable history. */
-  reachedEnd: boolean;
+  reachedEnd: boolean
   /** The scan ceiling stopped the walk before the end could be known. */
-  scanCapped: boolean;
+  scanCapped: boolean
 }
 
 /** Whether a repository has git hooks, and which ones. */
 export interface GitHooksInfo {
-  enabled: boolean;
-  dir: string | null;
-  names: string[];
+  enabled: boolean
+  dir: string | null
+  names: string[]
 }
 
 /** How many files a commit touched, by kind, as the history table's change column shows it. */
 export interface CommitStats {
-  oid: string;
-  added: number;
-  modified: number;
-  deleted: number;
-  renamed: number;
+  oid: string
+  added: number
+  modified: number
+  deleted: number
+  renamed: number
 }
 
 /** One path a commit changed, as the commit view lists it. */
 export interface GitCommitFile {
-  path: string;
-  oldPath: string | null;
-  status: string;
-  abs: string;
+  path: string
+  oldPath: string | null
+  status: string
+  abs: string
   /** Lines added and deleted in this file; 0 / 0 for a binary file. */
-  added: number;
-  deleted: number;
+  added: number
+  deleted: number
 }
 
 /** One path's local-only git state, for the Explorer's context menu. */
 export interface GitLocalPathState {
-  repoRoot: string;
+  repoRoot: string
   /** An index entry exists at some stage, so ignore rules cannot hide it. */
-  tracked: boolean;
+  tracked: boolean
   /** The stage-0 entry carries assume-unchanged. */
-  assumed: boolean;
+  assumed: boolean
   /** Read-only for now: this feature never writes the skip-worktree bit. */
-  skipWorktree: boolean;
-  ignored: boolean;
+  skipWorktree: boolean
+  ignored: boolean
   /** The line in `info/exclude` covering this path, when the app can name one. */
-  localPattern: string | null;
-  excludePath: string;
+  localPattern: string | null
+  excludePath: string
 }
 
 export interface GitLocalFile {
-  path: string;
-  abs: string;
+  path: string
+  abs: string
 }
 
 /** What the local git settings dialog lists for one repository. */
 export interface GitLocalView {
-  repoRoot: string;
-  excludePath: string;
-  excludeExists: boolean;
+  repoRoot: string
+  excludePath: string
+  excludeExists: boolean
   /** Non-empty, non-comment lines of `info/exclude`, in file order. */
-  ignores: string[];
+  ignores: string[]
   /** Stage-0 entries carrying assume-unchanged. */
-  assumed: GitLocalFile[];
-  truncated: boolean;
+  assumed: GitLocalFile[]
+  truncated: boolean
 }
 
 export interface GitCommitResult {
-  oid: string;
-  short: string;
-  summary: string;
+  oid: string
+  short: string
+  summary: string
 }
 
 /** The commit HEAD points at, used to prefill the amend box. */
 export interface GitHeadCommit {
-  oid: string;
-  short: string;
-  message: string;
+  oid: string
+  short: string
+  message: string
 }
 
 /** One repository the Source Control panel lists. Manual entries are added by the frontend. */
 export interface GitRepoEntry {
   /** Work tree, in the spelling the filesystem uses. */
-  root: string;
-  gitDir: string;
-  name: string;
+  root: string
+  gitDir: string
+  name: string
   /** `.`, `../name`, `packages/app`, or an absolute path for a manual repository. */
-  relative: string;
-  source: "root" | "parent" | "scan" | "manual";
+  relative: string
+  source: "root" | "parent" | "scan" | "manual"
 }
 
 export interface GitScanView {
-  repos: GitRepoEntry[];
+  repos: GitRepoEntry[]
   /** The walk hit a directory or repository limit before finishing. */
-  truncated: boolean;
-  scannedDirs: number;
-  skipped: number;
+  truncated: boolean
+  scannedDirs: number
+  skipped: number
 }
 
 /** One repository row's counts, without the file list. */
 export interface GitRepoSummary {
-  repo: GitRepoInfo;
-  staged: number;
-  changed: number;
-  untracked: number;
-  conflicted: number;
-  files: number;
+  repo: GitRepoInfo
+  staged: number
+  changed: number
+  untracked: number
+  conflicted: number
+  files: number
 }
 
 /** What a diff is comparing: index → working tree, HEAD → index, or a commit's parent → it. */
-export type GitScope = "workdir" | "index" | "commit";
+export type GitScope = "workdir" | "index" | "commit"
 
 /** One event while a commit message is being written by the AI. */
 export type AiCommitEvent =
   | { type: "delta"; text: string }
   | { type: "done"; text: string }
-  | { type: "error"; code: string; detail: string };
+  | { type: "error"; code: string; detail: string }
 
 /** What the chat is allowed to attach to a message. */
-export type AiContextScope = "selection" | "file" | "none";
+export type AiContextScope = "selection" | "file" | "none"
 
 /** One message as the chat sends it; the backend checks the role against its own list. */
 export interface AiChatTurn {
-  role: "system" | "user" | "assistant";
-  content: string;
+  role: "system" | "user" | "assistant"
+  content: string
 }
 
 /** One request to the chat endpoint. */
 export interface AiChatRequest {
   /** Cancels this stream from the panel's stop button. */
-  opId: string;
-  messages: AiChatTurn[];
+  opId: string
+  messages: AiChatTurn[]
   /** The active file or selection, captured when the send button was pressed. */
-  context: string | null;
+  context: string | null
   /** What the context is, shown to the model (`src/main.rs, lines 4-9`). */
-  contextLabel: string | null;
+  contextLabel: string | null
 }
 
 /** One inline-edit request: what to change and the text around the selection. */
 export interface AiEditRequest {
-  opId: string;
-  instruction: string;
+  opId: string
+  instruction: string
   /** The selection, or the current line when nothing is selected. */
-  selected: string;
+  selected: string
   /** Everything before the selection; the backend keeps the nearest 100 lines. */
-  before: string;
+  before: string
   /** Everything after the selection; the backend keeps the nearest 100 lines. */
-  after: string;
-  language: string;
+  after: string
+  language: string
 }
 
 /** One tool call the model proposed; the arguments stay the JSON string it wrote. */
 export interface AiToolCall {
-  id: string;
-  name: string;
-  arguments: string;
+  id: string
+  name: string
+  arguments: string
 }
 
 /** What one file-access turn produced: prose and the actions it wants the reader to approve. */
 export interface AiFilesTurn {
-  text: string;
-  toolCalls: AiToolCall[];
+  text: string
+  toolCalls: AiToolCall[]
 }
 
 /** One message in the tool loop, in the shape the provider expects. */
 export interface AiWireToolCall {
-  id: string;
-  type: "function";
-  function: { name: string; arguments: string };
+  id: string
+  type: "function"
+  function: { name: string; arguments: string }
 }
 
 export type AiWireMessage =
-  | { role: "user" | "assistant"; content: string; tool_calls?: AiWireToolCall[] }
-  | { role: "tool"; tool_call_id: string; content: string };
+  | {
+      role: "user" | "assistant"
+      content: string
+      tool_calls?: AiWireToolCall[]
+    }
+  | { role: "tool"; tool_call_id: string; content: string }
 
 /** One event while a chat answer is being written. */
 export type AiChatEvent =
   | { type: "delta"; text: string }
   /** `reason` is the provider's finish reason: `stop` is the only clean ending. */
   | { type: "done"; text: string; reason: string }
-  | { type: "error"; code: string; detail: string; retryable: boolean };
+  | { type: "error"; code: string; detail: string; retryable: boolean }
 
 /** Where an OCR request reads its picture from. */
 export type OcrSource =
   | { kind: "path"; path: string }
-  | { kind: "archive"; archive: string; entry: string };
+  | { kind: "archive"; archive: string; entry: string }
 
 /** One note in the sidebar: an ordinary markdown file plus its small header. */
 export interface NoteMeta {
-  path: string;
-  title: string;
-  pinned: boolean;
-  tags: string[];
+  path: string
+  title: string
+  pinned: boolean
+  tags: string[]
   /** `YYYY-MM-DD`, or null. */
-  due: string | null;
+  due: string | null
   /** Epoch milliseconds. */
-  modifiedAt: number;
+  modifiedAt: number
 }
 
 /** The three header keys the sidebar writes. */
 export interface NoteMetaUpdate {
-  pinned: boolean;
-  tags: string[];
-  due: string | null;
+  pinned: boolean
+  tags: string[]
+  due: string | null
 }
 
 /** One recognized word, in the coordinate space of the bitmap the engine saw. */
 export interface OcrWord {
-  text: string;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
+  text: string
+  x: number
+  y: number
+  width: number
+  height: number
 }
 
 export interface OcrLine {
-  words: OcrWord[];
+  words: OcrWord[]
 }
 
 export interface OcrImage {
   /** The engine's bitmap size; the image may have been scaled down before recognition. */
-  width: number;
-  height: number;
-  lines: OcrLine[];
+  width: number
+  height: number
+  lines: OcrLine[]
 }
 
 export interface OcrLanguage {
   /** The tag a later `ocrImage` names. */
-  tag: string;
+  tag: string
   /** The name Windows shows for the language. */
-  name: string;
+  name: string
 }
 
 /** One message kept in the chat history. */
 export interface AiStoredMessage {
-  role: "user" | "assistant";
-  content: string;
-  at: string;
+  role: "user" | "assistant"
+  content: string
+  at: string
   /** The answer was stopped, cut off or interrupted; the text is what did arrive. */
-  partial?: boolean;
+  partial?: boolean
 }
 
 /** One conversation on disk. */
 export interface AiSession {
-  id: string;
+  id: string
   /** Derived from the first question when empty. */
-  title: string;
-  createdAt: string;
-  updatedAt: string;
-  messages: AiStoredMessage[];
+  title: string
+  createdAt: string
+  updatedAt: string
+  messages: AiStoredMessage[]
 }
 
 /** The whole chat history: at most 20 sessions of 100 messages. */
 export interface AiSessionStore {
-  active: string;
-  items: AiSession[];
+  active: string
+  items: AiSession[]
 }
 
 /** One step of a network operation, streamed while it runs. */
 export interface GitProgress {
   /** starting | receiving | sending | message | merging | writing | done */
-  phase: string;
-  received: number;
-  total: number;
-  bytes: number;
-  percent: number;
+  phase: string
+  received: number
+  total: number
+  bytes: number
+  percent: number
   /** A line of server output (sideband), when there is one. */
-  text: string | null;
+  text: string | null
 }
 
 export interface GitRemote {
-  name: string;
+  name: string
   /** With any user info stripped. */
-  url: string;
-  host: string | null;
+  url: string
+  host: string | null
 }
 
 export interface GitPullOutcome {
-  result: "up_to_date" | "fast_forward" | "merged" | "conflicted";
-  conflicted: string[];
-  repo: GitRepoInfo;
+  result: "up_to_date" | "fast_forward" | "merged" | "conflicted"
+  conflicted: string[]
+  repo: GitRepoInfo
 }
 
 export interface GitPushOutcome {
-  repo: GitRepoInfo;
-  upstream: string | null;
+  repo: GitRepoInfo
+  upstream: string | null
 }
 
 /** The three versions of a conflicted path the index holds; missing sides are null. */
 export interface GitConflictSides {
-  path: string;
-  base: string | null;
-  ours: string | null;
-  theirs: string | null;
+  path: string
+  base: string | null
+  ours: string | null
+  theirs: string | null
   /** The working-tree text, markers included; null for a deleted file. */
-  merged: string | null;
+  merged: string | null
   /** A graphical merge is not possible. */
-  binary: boolean;
+  binary: boolean
   /** Encoding of the working tree, for display only: the backend writes with the same rule. */
-  encoding: string;
-  bom: boolean;
+  encoding: string
+  bom: boolean
   /** lf | crlf | "" */
-  eol: string;
+  eol: string
   /** The working tree is above the diff ceiling. */
-  tooLarge: boolean;
+  tooLarge: boolean
   /**
    * A three-way merge of the three sides, when it settled at least one region. Regions both
    * sides changed differently are still marked, in git's spelling; null means git's own
    * working-tree text is all there is.
    */
-  autoMerged: string | null;
+  autoMerged: string | null
   /** How many regions that merge settled without asking. */
-  autosolved: number;
+  autosolved: number
 }
 
 export interface GitIdentity {
-  name: string;
-  email: string;
+  name: string
+  email: string
 }
 
 /** A stored credential, without the secret itself. */
 export interface GitCredentialView {
-  host: string;
-  kind: "https" | "ssh";
-  username: string | null;
-  keyPath: string | null;
-  hasSecret: boolean;
-  hasPassphrase: boolean;
+  host: string
+  kind: "https" | "ssh"
+  username: string | null
+  keyPath: string | null
+  hasSecret: boolean
+  hasPassphrase: boolean
 }
 
 export interface GitKnownHostView {
-  host: string;
-  fingerprint: string;
+  host: string
+  fingerprint: string
 }
 
 export interface GitAuthView {
-  identity: GitIdentity | null;
-  credentials: GitCredentialView[];
-  knownHosts: GitKnownHostView[];
+  identity: GitIdentity | null
+  credentials: GitCredentialView[]
+  knownHosts: GitKnownHostView[]
   /** HTTPS certificates accepted in spite of the system refusing them, by host. */
-  certs: GitKnownHostView[];
+  certs: GitKnownHostView[]
 }
 
 /** One restored tab: either a file (path + cursor) or scratch text (untitled + content). */
 export interface GroupTab {
-  path: string;
-  cursor: number;
-  untitled: string;
-  content: string;
+  path: string
+  cursor: number
+  untitled: string
+  content: string
 }
 
 export interface Group {
-  id: string;
+  id: string
   /** Chosen by the user; the only thing that tells one group from another. */
-  name: string;
-  tabs: GroupTab[];
+  name: string
+  tabs: GroupTab[]
   /** Key of the selected tab: its path, or `untitled://<name>`. Empty when none. */
-  active: string;
+  active: string
   /** Folder the Explorer shows while this group is on screen; empty when it has none. */
-  root: string;
+  root: string
   /** Repositories added by hand to the Source Control panel, outside the scan depth. */
-  gitRoots: string[];
+  gitRoots: string[]
   /** Repository the Source Control panel was showing; empty means "pick the usual one". */
-  gitSelected: string;
-  updatedAt: string;
+  gitSelected: string
+  updatedAt: string
 }
 
 export interface GroupStore {
-  version: number;
-  active: string;
-  items: Group[];
+  version: number
+  active: string
+  items: Group[]
 }
 
 /**
@@ -1059,9 +1063,9 @@ export interface GroupStore {
  */
 export interface PdfPosition {
   /** 1-based, the way the reader counts pages. */
-  page: number;
+  page: number
   /** 0 for the top of the page, 1 for its bottom. */
-  ratio: number;
+  ratio: number
 }
 
 /**
@@ -1071,96 +1075,100 @@ export interface PdfPosition {
  */
 export interface OfficeState {
   /** Records view rather than the grid. */
-  records: boolean;
+  records: boolean
   /** The record view's title block: drawn or not, the row it starts at, how many rows it takes. */
-  showTitles: boolean;
-  titleRow: number;
-  titleRows: number;
+  showTitles: boolean
+  titleRow: number
+  titleRows: number
   /** The dragged width of each label column, in CSS pixels, by level; empty when none. */
-  labelWidths: number[];
+  labelWidths: number[]
   /** Zero-based, as the viewer counts them. */
-  sheet: number;
-  record: number;
+  sheet: number
+  record: number
 }
 
 /** Where the window was left, in physical pixels. `maximized` is the state to enter with. */
 export interface WindowState {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  maximized: boolean;
+  x: number
+  y: number
+  width: number
+  height: number
+  maximized: boolean
 }
 
 export interface MonitorRect {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
+  x: number
+  y: number
+  width: number
+  height: number
 }
 
 /** A stored rectangle plus the monitors that exist today, judged on the Rust side. */
 export interface Placement extends WindowState {
   /** True when the saved rectangle could not be used as it was. */
-  adjusted: boolean;
+  adjusted: boolean
 }
 
 /** Re-homing a tab: `tab` is a tab key, or null for every tab of the source group. */
 export type TabTransfer =
   | { action: "move"; from: string; to: string; tab: string | null }
-  | { action: "copy"; from: string; to: string; tab: string | null };
+  | { action: "copy"; from: string; to: string; tab: string | null }
 
 export interface MenuTarget {
-  installed: boolean;
-  registered: string | null;
-  expected: string;
-  matchesCurrent: boolean;
+  installed: boolean
+  registered: string | null
+  expected: string
+  matchesCurrent: boolean
   /** How many file types are currently masked out of the menu. */
-  excludedCount: number;
+  excludedCount: number
   /**
    * Entries exist only under a key spelling that never worked, so the menu is invisible
    * even though the user had it switched on. The app repairs that on startup.
    */
-  staleLayout: boolean;
-  debugBuild: boolean;
+  staleLayout: boolean
+  debugBuild: boolean
 }
 
-export const EMPTY_GROUP_STORE: GroupStore = { version: 1, active: "", items: [] };
+export const EMPTY_GROUP_STORE: GroupStore = {
+  version: 1,
+  active: "",
+  items: []
+}
 
 /**
  * Per-file overrides. A missing field means "follow the global default", which is why
  * every one is optional rather than carrying a copy of the default.
  */
 export interface FileSettings {
-  renderWhitespace: string | null;
-  wordWrap: boolean | null;
-  stickyScroll: boolean | null;
-  minimap: boolean | null;
-  tabSize: number | null;
-  insertSpaces: boolean | null;
-  detectIndentation: boolean | null;
-  encoding: string | null;
+  renderWhitespace: string | null
+  wordWrap: boolean | null
+  stickyScroll: boolean | null
+  minimap: boolean | null
+  tabSize: number | null
+  insertSpaces: boolean | null
+  detectIndentation: boolean | null
+  encoding: string | null
   /**
    * Write this file's line breaks as `lf` or `crlf`. Unlike every other field here, `null` does
    * not mean "take the global setting": it means the file keeps the endings it was read with,
    * which is why the global value is never shown as this one's fallback.
    */
-  lineEnding: string | null;
+  lineEnding: string | null
   /**
    * Record this file's saves as versions: `on`, `off`, or null to follow the global default.
    * Unlike `lineEnding` the fallback is the setting, so the panel shows what following means.
    */
-  versioning: string | null;
+  versioning: string | null
   /**
    * Whether inline completion is on for this file: true turns it on; null (the default) and
    * false leave it off. Each file opts in on its own.
    */
-  aiCompletion: boolean | null;
+  aiCompletion: boolean | null
   /**
    * The language this file is highlighted as, or null to detect it from the name and the first
    * line. There is no global default here: what a file is depends on the file.
    */
-  language: string | null;
+  language: string | null
 }
 
 export const EMPTY_FILE_SETTINGS: FileSettings = {
@@ -1175,33 +1183,40 @@ export const EMPTY_FILE_SETTINGS: FileSettings = {
   lineEnding: null,
   versioning: null,
   aiCompletion: null,
-  language: null,
-};
+  language: null
+}
 
 export interface FileSettingsView {
-  defaults: FileSettings;
-  overrides: FileSettings;
+  defaults: FileSettings
+  overrides: FileSettings
   /** `[value, i18n key suffix]` pairs straight from the backend's accepted list. */
-  encodings: [string, string][];
-  whitespace: string[];
+  encodings: [string, string][]
+  whitespace: string[]
 }
 
 export const api = {
   takeStartupFiles: () => invoke<string[]>("take_startup_files"),
   /** `record: false` keeps a session restore from rewriting the recent-files history. */
   openFile: (path: string, record = true, encoding?: string) =>
-    invoke<OpenedFile>("open_file", { path, record, encoding: encoding ?? null }),
+    invoke<OpenedFile>("open_file", {
+      path,
+      record,
+      encoding: encoding ?? null
+    }),
   /** Hand a file to the OS's default application. Validated on the backend, not via scope. */
   openInSystem: (path: string) => invoke<void>("open_in_system", { path }),
   /**
    * Metadata for the Properties dialog: size, timestamps and the two attributes a reader may
    * need. Folders report the number of entries instead of a byte count.
    */
-  fileProperties: (path: string) => invoke<FileProperties>("file_properties", { path }),
+  fileProperties: (path: string) =>
+    invoke<FileProperties>("file_properties", { path }),
   /** Read one image a document references, as base64, under the asset-protocol scope. */
-  readExportAsset: (path: string) => invoke<string>("read_export_asset", { path }),
+  readExportAsset: (path: string) =>
+    invoke<string>("read_export_asset", { path }),
   /** Write an exported document (.docx/.pdf); base64 so big bytes stay off the JSON wire. */
-  writeExport: (path: string, data: string) => invoke<void>("write_export", { path, data }),
+  writeExport: (path: string, data: string) =>
+    invoke<void>("write_export", { path, data }),
   /**
    * Metadata only, so a background check of every open file stays cheap.
    *
@@ -1223,9 +1238,19 @@ export const api = {
    * editable, saveable, and openable later from the recent-files list.
    */
   keepFile: (path: string, content: string, encoding?: string, bom?: boolean) =>
-    invoke<SavedFile>("keep_file", { path, content, encoding: encoding ?? null, bom: bom ?? null }),
+    invoke<SavedFile>("keep_file", {
+      path,
+      content,
+      encoding: encoding ?? null,
+      bom: bom ?? null
+    }),
   saveFile: (path: string, content: string, encoding?: string, bom?: boolean) =>
-    invoke<SavedFile>("save_file", { path, content, encoding: encoding ?? null, bom: bom ?? null }),
+    invoke<SavedFile>("save_file", {
+      path,
+      content,
+      encoding: encoding ?? null,
+      bom: bom ?? null
+    }),
   /**
    * Rename a file or a folder on disk, and re-home every piece of state keyed by the old
    * path. `name` is a bare name: the backend refuses one carrying a separator, because
@@ -1284,12 +1309,14 @@ export const api = {
    * What a paste would take from the system clipboard: a file list, a picture, or nothing.
    * The caller asks before opening the picture-name dialog; file lists keep the old path.
    */
-  clipboardPasteKind: () => invoke<"files" | "image" | "empty">("clipboard_paste_kind"),
+  clipboardPasteKind: () =>
+    invoke<"files" | "image" | "empty">("clipboard_paste_kind"),
   /**
    * The stem a pasted picture's dialog should start with. The backend adds the timestamp and
    * numbers it until `<stem>.png` is free.
    */
-  pastedImageName: (dir: string) => invoke<string>("pasted_image_name", { dir }),
+  pastedImageName: (dir: string) =>
+    invoke<string>("pasted_image_name", { dir }),
   /**
    * Save the picture on the system clipboard into `dir` as a PNG. `name` is the stem the
    * dialog collected; without one the backend chooses a timestamped name.
@@ -1346,7 +1373,8 @@ export const api = {
    * Only whether a password is kept, never the password: it stays in Rust, because a value in
    * a JavaScript heap is a value in a devtools console.
    */
-  recallPassword: (path: string) => invoke<boolean>("recall_password", { path }),
+  recallPassword: (path: string) =>
+    invoke<boolean>("recall_password", { path }),
   rememberedPasswordCount: () => invoke<number>("remembered_password_count"),
   clearRememberedPasswords: () => invoke<number>("clear_remembered_passwords"),
   /** Drop the session key of one file, locking it without waiting for the idle limit. */
@@ -1388,20 +1416,27 @@ export const api = {
    * The archive format of a file, decided by its first bytes rather than its name, or `null`
    * when it is not an archive this build can open.
    */
-  archiveDetect: (path: string) => invoke<string | null>("archive_detect", { path }),
+  archiveDetect: (path: string) =>
+    invoke<string | null>("archive_detect", { path }),
   /**
    * What is inside an archive, read from its index without unpacking anything. `password` is
    * only ever the answer the user just typed: the automatic candidates are tried in Rust.
    */
   listArchive: (path: string, password?: string) =>
-    invoke<ArchiveListing>("list_archive", { path, password: password ?? null }),
+    invoke<ArchiveListing>("list_archive", {
+      path,
+      password: password ?? null
+    }),
   /**
    * Unpack an archive into the app's own cache and return where it landed. The copy is
    * read-only in the editor: it is a view of the archive, not a second place to edit it.
    * Asking twice for the same unchanged archive returns the same folder.
    */
   extractArchive: (path: string, password?: string) =>
-    invoke<ArchiveExtract>("extract_archive", { path, password: password ?? null }),
+    invoke<ArchiveExtract>("extract_archive", {
+      path,
+      password: password ?? null
+    }),
   /** Delete one unpacked archive (the folder the Explorer is showing), or all of them. */
   clearArchiveCache: (dir?: string | null) =>
     invoke<void>("clear_archive_cache", { dir: dir ?? null }),
@@ -1422,7 +1457,7 @@ export const api = {
       archive,
       inner,
       recursive,
-      password: password ?? null,
+      password: password ?? null
     }),
   /** Take one picture out of an archive into a folder the user chose. */
   archiveExportImage: (
@@ -1435,7 +1470,7 @@ export const api = {
       archive,
       entry,
       targetDir,
-      password: password ?? null,
+      password: password ?? null
     }),
   // ---- Archive password chain -------------------------------------------------------------
   /** Whether a default password is set, and the rule shapes. Never a password itself. */
@@ -1454,10 +1489,12 @@ export const api = {
   /** Which rule a name would hit, for the settings panel's test box. */
   archiveTestPasswordRule: (name: string, path: string) =>
     invoke<ArchiveRuleTest>("archive_test_password_rule", { name, path }),
-  fileSettingsView: (path: string) => invoke<FileSettingsView>("file_settings_view", { path }),
+  fileSettingsView: (path: string) =>
+    invoke<FileSettingsView>("file_settings_view", { path }),
   saveFileSettings: (path: string, settings: FileSettings) =>
     invoke<FileSettings>("save_file_settings", { path, settings }),
-  clearFileSettings: (path: string) => invoke<void>("clear_file_settings", { path }),
+  clearFileSettings: (path: string) =>
+    invoke<void>("clear_file_settings", { path }),
   /**
    * Grant the asset protocol read access to one directory, so markdown can render
    * relative images. Called with the opened file's own folder and nothing wider.
@@ -1476,7 +1513,8 @@ export const api = {
   renderDiagram: (kind: string, source: string) =>
     invoke<string>("render_diagram", { kind, source }),
   getHistory: () => invoke<HistoryEntry[]>("get_history"),
-  removeHistory: (path: string) => invoke<HistoryEntry[]>("remove_history", { path }),
+  removeHistory: (path: string) =>
+    invoke<HistoryEntry[]>("remove_history", { path }),
   removeHistoryMany: (paths: string[]) =>
     invoke<HistoryEntry[]>("remove_history_many", { paths }),
   clearHistory: () => invoke<void>("clear_history"),
@@ -1487,7 +1525,8 @@ export const api = {
   removeFolderHistory: (group: string, path: string) =>
     invoke<FolderHistoryEntry[]>("remove_folder_history", { group, path }),
   getSettings: () => invoke<Settings>("get_settings"),
-  saveSettings: (settings: Settings) => invoke<Settings>("save_settings", { settings }),
+  saveSettings: (settings: Settings) =>
+    invoke<Settings>("save_settings", { settings }),
   getStoreDirs: () => invoke<StoreDirs>("get_store_dirs"),
   createConfigBackup: () => invoke<BackupInfo>("create_config_backup"),
   listConfigBackups: () => invoke<BackupList>("list_config_backups"),
@@ -1504,7 +1543,8 @@ export const api = {
   maybeAutoBackup: (force = false) =>
     invoke<BackupInfo | null>("maybe_auto_backup", { force }),
   /** Which rule this file is under: the override it carries and what that resolves to. */
-  versioningState: (path: string) => invoke<VersionState>("versioning_state", { path }),
+  versioningState: (path: string) =>
+    invoke<VersionState>("versioning_state", { path }),
   /** `null` lets the file follow the global default again. */
   setVersionOverride: (path: string, mode: string | null) =>
     invoke<VersionState>("set_version_override", { path, mode }),
@@ -1520,8 +1560,16 @@ export const api = {
     message: string | null,
     baseline: VersionBaseline | null,
     automatic: boolean
-  ) => invoke<AppendOutcome>("add_version", { path, content, message, baseline, automatic }),
-  getVersions: (path: string) => invoke<VersionEntry[]>("get_versions", { path }),
+  ) =>
+    invoke<AppendOutcome>("add_version", {
+      path,
+      content,
+      message,
+      baseline,
+      automatic
+    }),
+  getVersions: (path: string) =>
+    invoke<VersionEntry[]>("get_versions", { path }),
   /** One version's text, read when it is about to be shown or restored. */
   getVersionContent: (path: string, oid: string) =>
     invoke<string>("get_version_content", { path, oid }),
@@ -1531,7 +1579,8 @@ export const api = {
   gitRepoInfo: (root: string) => invoke<GitRepoInfo>("git_repo_info", { root }),
   gitScanRepos: (root: string, depth: number) =>
     invoke<GitScanView>("git_scan_repos", { root, depth }),
-  gitRepoSummary: (root: string) => invoke<GitRepoSummary>("git_repo_summary", { root }),
+  gitRepoSummary: (root: string) =>
+    invoke<GitRepoSummary>("git_repo_summary", { root }),
   gitInit: (root: string) => invoke<void>("git_init", { root }),
   /**
    * A file's two texts for the diff editor. `scope` picks the pair; `oldPath` is the repository
@@ -1549,13 +1598,17 @@ export const api = {
       path,
       oldPath: oldPath ?? null,
       scope,
-      rev: rev ?? null,
+      rev: rev ?? null
     }),
-  gitStage: (root: string, paths: string[]) => invoke<void>("git_stage", { root, paths }),
-  gitUnstage: (root: string, paths: string[]) => invoke<void>("git_unstage", { root, paths }),
-  gitDiscard: (root: string, paths: string[]) => invoke<void>("git_discard", { root, paths }),
+  gitStage: (root: string, paths: string[]) =>
+    invoke<void>("git_stage", { root, paths }),
+  gitUnstage: (root: string, paths: string[]) =>
+    invoke<void>("git_unstage", { root, paths }),
+  gitDiscard: (root: string, paths: string[]) =>
+    invoke<void>("git_discard", { root, paths }),
   /** The repository's own exclude file and the index's assume-unchanged bit. */
-  gitLocalState: (path: string) => invoke<GitLocalPathState>("git_local_state", { path }),
+  gitLocalState: (path: string) =>
+    invoke<GitLocalPathState>("git_local_state", { path }),
   gitLocalIgnore: (path: string) => invoke<void>("git_local_ignore", { path }),
   /** Append the path to the repository's tracked `.gitignore` instead of `info/exclude`. */
   gitRepoIgnore: (path: string) => invoke<void>("git_repo_ignore", { path }),
@@ -1563,20 +1616,23 @@ export const api = {
     invoke<void>("git_local_unignore", { root, pattern }),
   gitAssumeUnchanged: (root: string, paths: string[], enabled: boolean) =>
     invoke<number>("git_assume_unchanged", { root, paths, enabled }),
-  gitLocalView: (root: string) => invoke<GitLocalView>("git_local_view", { root }),
-  gitExcludeOpen: (root: string) => invoke<string>("git_exclude_open", { root }),
+  gitLocalView: (root: string) =>
+    invoke<GitLocalView>("git_local_view", { root }),
+  gitExcludeOpen: (root: string) =>
+    invoke<string>("git_exclude_open", { root }),
   /** Commits what is staged. Nothing is added on the way; `amend` replaces HEAD instead. */
   gitCommit: (root: string, message: string, amend: boolean) =>
     invoke<GitCommitResult>("git_commit", { root, message, amend }),
   /** The message of the commit HEAD points at; null on an unborn branch. */
-  gitHeadCommit: (root: string) => invoke<GitHeadCommit | null>("git_head_commit", { root }),
+  gitHeadCommit: (root: string) =>
+    invoke<GitHeadCommit | null>("git_head_commit", { root }),
   /** `all` walks every branch, tag and remote-tracking ref instead of HEAD alone. */
   gitLog: (root: string, limit?: number, skip?: number, all = false) =>
     invoke<GitLogEntry[]>("git_log", {
       root,
       limit: limit ?? null,
       skip: skip ?? null,
-      all,
+      all
     }),
   /**
    * One page of history for the management page. `scope` is `all`, `head` or `ref:<name>`;
@@ -1594,7 +1650,7 @@ export const api = {
       limit: limit ?? null,
       skip: skip ?? null,
       scope: scope ?? null,
-      text: text ?? null,
+      text: text ?? null
     }),
   gitCommitFiles: (root: string, rev: string) =>
     invoke<GitCommitFile[]>("git_commit_files", { root, rev }),
@@ -1605,7 +1661,8 @@ export const api = {
   gitHooks: (root: string) => invoke<GitHooksInfo>("git_hooks", { root }),
   /** The user's first `~/.ssh/id_*`, for prefilling the private-key dialog. */
   gitDefaultSshKey: () => invoke<string | null>("git_default_ssh_key"),
-  gitBranches: (root: string) => invoke<GitBranchInfo[]>("git_branches", { root }),
+  gitBranches: (root: string) =>
+    invoke<GitBranchInfo[]>("git_branches", { root }),
   gitCreateBranch: (root: string, name: string, checkout: boolean) =>
     invoke<void>("git_create_branch", { root, name, checkout }),
   gitSwitchBranch: (root: string, name: string) =>
@@ -1618,8 +1675,12 @@ export const api = {
     invoke<void>("git_checkout_commit", { root, oid }),
   gitDeleteTag: (root: string, name: string) =>
     invoke<void>("git_delete_tag", { root, name }),
-  gitCreateTag: (root: string, name: string, message: string | null, oid: string | null) =>
-    invoke<void>("git_create_tag", { root, name, message, oid }),
+  gitCreateTag: (
+    root: string,
+    name: string,
+    message: string | null,
+    oid: string | null
+  ) => invoke<void>("git_create_tag", { root, name, message, oid }),
   gitRemotes: (root: string) => invoke<GitRemote[]>("git_remotes", { root }),
   /**
    * One byte range of a file, for a viewer that decodes content itself (the PDF reader).
@@ -1639,14 +1700,14 @@ export const api = {
     opId: string,
     onProgress: (progress: GitProgress) => void
   ) => {
-    const channel = new Channel<GitProgress>();
-    channel.onmessage = onProgress;
+    const channel = new Channel<GitProgress>()
+    channel.onmessage = onProgress
     return invoke<GitRepoInfo>("git_fetch", {
       root,
       remote,
       opId,
-      onProgress: channel,
-    });
+      onProgress: channel
+    })
   },
   gitPull: (
     root: string,
@@ -1654,14 +1715,14 @@ export const api = {
     opId: string,
     onProgress: (progress: GitProgress) => void
   ) => {
-    const channel = new Channel<GitProgress>();
-    channel.onmessage = onProgress;
+    const channel = new Channel<GitProgress>()
+    channel.onmessage = onProgress
     return invoke<GitPullOutcome>("git_pull", {
       root,
       remote,
       opId,
-      onProgress: channel,
-    });
+      onProgress: channel
+    })
   },
   gitPush: (
     root: string,
@@ -1669,14 +1730,14 @@ export const api = {
     opId: string,
     onProgress: (progress: GitProgress) => void
   ) => {
-    const channel = new Channel<GitProgress>();
-    channel.onmessage = onProgress;
+    const channel = new Channel<GitProgress>()
+    channel.onmessage = onProgress
     return invoke<GitPushOutcome>("git_push", {
       root,
       remote,
       opId,
-      onProgress: channel,
-    });
+      onProgress: channel
+    })
   },
   /** Clone into `<parent>/<name>`; resolves with the new work tree's path. */
   gitClone: (
@@ -1686,38 +1747,54 @@ export const api = {
     opId: string,
     onProgress: (progress: GitProgress) => void
   ) => {
-    const channel = new Channel<GitProgress>();
-    channel.onmessage = onProgress;
-    return invoke<string>("git_clone", { url, parent, name, opId, onProgress: channel });
+    const channel = new Channel<GitProgress>()
+    channel.onmessage = onProgress
+    return invoke<string>("git_clone", {
+      url,
+      parent,
+      name,
+      opId,
+      onProgress: channel
+    })
   },
   gitCancel: (opId: string) => invoke<void>("git_cancel", { opId }),
   /** The stored key of one endpoint, decrypted for display; "" when none is stored. */
   aiKey: (endpointId: string) => invoke<string>("ai_key", { endpointId }),
   aiSetKey: (endpointId: string, key: string) =>
     invoke<void>("ai_set_key", { endpointId, key }),
-  aiClearKey: (endpointId: string) => invoke<void>("ai_clear_key", { endpointId }),
+  aiClearKey: (endpointId: string) =>
+    invoke<void>("ai_clear_key", { endpointId }),
   /** Model ids the endpoint lists at `GET /models`, sorted. */
-  aiModels: (endpointId: string) => invoke<string[]>("ai_models", { endpointId }),
+  aiModels: (endpointId: string) =>
+    invoke<string[]>("ai_models", { endpointId }),
   /** Stream a commit message for what is staged. Cancellable via `aiCancel`. */
-  aiCommitMessage: (root: string, opId: string, onEvent: (event: AiCommitEvent) => void) => {
-    const channel = new Channel<AiCommitEvent>();
-    channel.onmessage = onEvent;
-    return invoke<void>("ai_commit_message", { root, opId, onEvent: channel });
+  aiCommitMessage: (
+    root: string,
+    opId: string,
+    onEvent: (event: AiCommitEvent) => void
+  ) => {
+    const channel = new Channel<AiCommitEvent>()
+    channel.onmessage = onEvent
+    return invoke<void>("ai_commit_message", { root, opId, onEvent: channel })
   },
   /** Stream one chat answer. Cancellable via `aiCancel`. */
   aiChat: (request: AiChatRequest, onEvent: (event: AiChatEvent) => void) => {
-    const channel = new Channel<AiChatEvent>();
-    channel.onmessage = onEvent;
-    return invoke<void>("ai_chat", { request, onEvent: channel });
+    const channel = new Channel<AiChatEvent>()
+    channel.onmessage = onEvent
+    return invoke<void>("ai_chat", { request, onEvent: channel })
   },
   /** One non-streaming inline completion. Cancellable via `aiCancel`. */
-  aiComplete: (opId: string, prefix: string, suffix: string, language: string) =>
-    invoke<string>("ai_complete", { opId, prefix, suffix, language }),
+  aiComplete: (
+    opId: string,
+    prefix: string,
+    suffix: string,
+    language: string
+  ) => invoke<string>("ai_complete", { opId, prefix, suffix, language }),
   /** Stream a replacement for the selection. Cancellable via `aiCancel`. */
   aiEdit: (request: AiEditRequest, onEvent: (event: AiChatEvent) => void) => {
-    const channel = new Channel<AiChatEvent>();
-    channel.onmessage = onEvent;
-    return invoke<void>("ai_edit", { request, onEvent: channel });
+    const channel = new Channel<AiChatEvent>()
+    channel.onmessage = onEvent
+    return invoke<void>("ai_edit", { request, onEvent: channel })
   },
   /** One non-streaming turn with the current-file tools. Cancellable via `aiCancel`. */
   aiFilesTurn: (opId: string, messages: AiWireMessage[]) =>
@@ -1763,8 +1840,15 @@ export const api = {
     keyPath: string,
     passphrase: string | null,
     rememberPassphrase: boolean
-  ) => invoke<void>("git_save_ssh", { host, keyPath, passphrase, rememberPassphrase }),
-  gitForgetCredential: (host: string) => invoke<void>("git_forget_credential", { host }),
+  ) =>
+    invoke<void>("git_save_ssh", {
+      host,
+      keyPath,
+      passphrase,
+      rememberPassphrase
+    }),
+  gitForgetCredential: (host: string) =>
+    invoke<void>("git_forget_credential", { host }),
   gitSaveIdentity: (name: string, email: string) =>
     invoke<void>("git_save_identity", { name, email }),
   gitClearIdentity: () => invoke<void>("git_clear_identity"),
@@ -1776,30 +1860,36 @@ export const api = {
     invoke<void>("git_trust_cert", { host, fingerprint }),
   gitForgetCert: (host: string) => invoke<void>("git_forget_cert", { host }),
   getGroups: () => invoke<GroupStore>("get_groups"),
-  saveGroups: (store: GroupStore) => invoke<GroupStore>("save_groups", { store }),
+  saveGroups: (store: GroupStore) =>
+    invoke<GroupStore>("save_groups", { store }),
   /**
    * The view an Office document was last left in: the sheet, whether its records view was on,
    * how that view was set up, and the item it was showing. `null` when never changed.
    */
-  getOfficeState: (path: string) => invoke<OfficeState | null>("get_office_state", { path }),
+  getOfficeState: (path: string) =>
+    invoke<OfficeState | null>("get_office_state", { path }),
   /** Remember that view, or clear it when the state is the default one. */
   saveOfficeState: (path: string, state: OfficeState) =>
     invoke<void>("save_office_state", { path, state }),
   /** Where this PDF was last left; null when it has never been read on this machine. */
-  getPdfPosition: (path: string) => invoke<PdfPosition | null>("get_pdf_position", { path }),
+  getPdfPosition: (path: string) =>
+    invoke<PdfPosition | null>("get_pdf_position", { path }),
   savePdfPosition: (path: string, page: number, ratio: number) =>
     invoke<void>("save_pdf_position", { path, page, ratio }),
   transferTabs: (store: GroupStore, transfer: TabTransfer) =>
     invoke<GroupStore>("transfer_tabs", { store, transfer }),
   getWindowState: () => invoke<WindowState | null>("get_window_state"),
-  saveWindowState: (state: WindowState) => invoke<WindowState>("save_window_state", { state }),
+  saveWindowState: (state: WindowState) =>
+    invoke<WindowState>("save_window_state", { state }),
   planWindowPlacement: (state: WindowState, monitors: MonitorRect[]) =>
     invoke<Placement>("plan_window_placement", { state, monitors }),
-  contextMenuTarget: (extensions: string[]) => invoke<MenuTarget>("context_menu_target", { extensions }),
+  contextMenuTarget: (extensions: string[]) =>
+    invoke<MenuTarget>("context_menu_target", { extensions }),
   installContextMenu: (extensions: string[], excluded: string[]) =>
     invoke<string>("install_context_menu", { extensions, excluded }),
-  uninstallContextMenu: (extensions: string[]) => invoke<void>("uninstall_context_menu", { extensions }),
-};
+  uninstallContextMenu: (extensions: string[]) =>
+    invoke<void>("uninstall_context_menu", { extensions })
+}
 
 /**
  * `openUrl` hands a URL to the OS default application. The `opener:default` capability already
@@ -1811,36 +1901,38 @@ export const api = {
  * opened by the backend instead (`openBackupFolder`), because it can be a folder the user
  * picked, which a compile-time allow-list cannot cover.
  */
-export { invoke, listen, open, save, revealItemInDir, openUrl, openPath };
+export { invoke, listen, open, save, revealItemInDir, openUrl, openPath }
 
-const fileFilters = () => [{ name: t("dialog.allFiles"), extensions: ["*"] }];
+const fileFilters = () => [{ name: t("dialog.allFiles"), extensions: ["*"] }]
 
 export function pickFiles(): Promise<string[]> {
   return open({ multiple: true, filters: fileFilters() }).then((r) =>
     Array.isArray(r) ? r : r ? [r] : []
-  );
+  )
 }
 
 /** One file, for a flow that needs a second path (currently: pick the other side of a diff). */
 export function pickFile(): Promise<string | null> {
-  return open({ multiple: false, filters: fileFilters() }).then((r) => (typeof r === "string" ? r : null));
+  return open({ multiple: false, filters: fileFilters() }).then((r) =>
+    typeof r === "string" ? r : null
+  )
 }
 
 export function pickSaveAs(defaultPath?: string): Promise<string | null> {
-  return save({ filters: fileFilters(), defaultPath }).then((r) => r ?? null);
+  return save({ filters: fileFilters(), defaultPath }).then((r) => r ?? null)
 }
 
 export function pickFolder(defaultPath?: string): Promise<string | null> {
   return open({ directory: true, defaultPath }).then((r) =>
     typeof r === "string" ? r : null
-  );
+  )
 }
 
 /** Backend errors arrive as "code" or "code:detail"; other throws carry a message. */
 export function errorMessage(e: unknown): string {
-  if (typeof e === "string") return translateError(e);
-  if (e instanceof Error) return e.message;
-  return String(e);
+  if (typeof e === "string") return translateError(e)
+  if (e instanceof Error) return e.message
+  return String(e)
 }
 
 /**
@@ -1853,22 +1945,22 @@ export function errorMessage(e: unknown): string {
  */
 export async function copyText(text: string): Promise<boolean> {
   try {
-    await navigator.clipboard.writeText(text);
-    return true;
+    await navigator.clipboard.writeText(text)
+    return true
   } catch {
-    const area = document.createElement("textarea");
-    area.value = text;
-    document.body.appendChild(area);
-    area.select();
-    const ok = document.execCommand("copy");
-    document.body.removeChild(area);
-    return ok;
+    const area = document.createElement("textarea")
+    area.value = text
+    document.body.appendChild(area)
+    area.select()
+    const ok = document.execCommand("copy")
+    document.body.removeChild(area)
+    return ok
   }
 }
 
 /** Path of the directory containing `path`, or "." when there is no parent. */
 /** A UNC share root, e.g. `\\server\share`. There is nothing above one. */
-const UNC_SHARE = /^\\\\[^\\]+\\[^\\]+$/;
+const UNC_SHARE = /^\\\\[^\\]+\\[^\\]+$/
 
 /**
  * Parent directory of a path, or `""` when the path is already a root.
@@ -1879,11 +1971,11 @@ const UNC_SHARE = /^\\\\[^\\]+\\[^\\]+$/;
  * returning itself. A bare `C:` designator and a UNC share root likewise have no parent.
  */
 export function parentOf(path: string): string {
-  const trimmed = path.replace(/[\\/]+$/, "");
-  if (/^[A-Za-z]:$/.test(trimmed) || UNC_SHARE.test(trimmed)) return "";
-  const cut = trimmed.replace(/[\\/][^\\/]*$/, "");
+  const trimmed = path.replace(/[\\/]+$/, "")
+  if (/^[A-Za-z]:$/.test(trimmed) || UNC_SHARE.test(trimmed)) return ""
+  const cut = trimmed.replace(/[\\/][^\\/]*$/, "")
   // Nothing was stripped, so the path was a bare name: `foo` is its own non-parent.
-  if (cut === trimmed) return "";
-  if (/^[A-Za-z]:$/.test(cut)) return `${cut}\\`;
-  return UNC_SHARE.test(cut) ? "" : cut;
+  if (cut === trimmed) return ""
+  if (/^[A-Za-z]:$/.test(cut)) return `${cut}\\`
+  return UNC_SHARE.test(cut) ? "" : cut
 }

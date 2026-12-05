@@ -1,23 +1,28 @@
-import { useCallback, useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  type PointerEvent as ReactPointerEvent
+} from "react"
 
 /** Where the drag currently stands. A ref, not state: see `useModalDrag`. */
 interface DragState {
-  active: boolean;
+  active: boolean
   /** Pointer position where the drag started, in client coordinates. */
-  fromX: number;
-  fromY: number;
+  fromX: number
+  fromY: number
   /** Offset the dialog already had when the drag started. */
-  baseX: number;
-  baseY: number;
+  baseX: number
+  baseY: number
   /** Offsets that put a dialog edge on a viewport edge, measured at drag start. */
-  minX: number;
-  maxX: number;
-  minY: number;
-  maxY: number;
+  minX: number
+  maxX: number
+  minY: number
+  maxY: number
 }
 
 /** Elements that keep their own click rather than starting a drag. */
-const INTERACTIVE = "button, a, input, select, textarea, [role='button']";
+const INTERACTIVE = "button, a, input, select, textarea, [role='button']"
 
 /**
  * Makes a dialog draggable by its title bar.
@@ -36,34 +41,41 @@ const INTERACTIVE = "button, a, input, select, textarea, [role='button']";
  * the window, which is what the `blur` listener is for.
  */
 export function useModalDrag<T extends HTMLElement>() {
-  const ref = useRef<T>(null);
-  const offset = useRef({ x: 0, y: 0 });
+  const ref = useRef<T>(null)
+  const offset = useRef({ x: 0, y: 0 })
   const drag = useRef<DragState>({
-    active: false, fromX: 0, fromY: 0, baseX: 0, baseY: 0,
-    minX: 0, maxX: 0, minY: 0, maxY: 0,
-  });
+    active: false,
+    fromX: 0,
+    fromY: 0,
+    baseX: 0,
+    baseY: 0,
+    minX: 0,
+    maxX: 0,
+    minY: 0,
+    maxY: 0
+  })
   /** Ends the current drag, and tidies up if the dialog unmounts mid-gesture. */
-  const stop = useRef<(() => void) | null>(null);
+  const stop = useRef<(() => void) | null>(null)
 
-  useEffect(() => () => stop.current?.(), []);
+  useEffect(() => () => stop.current?.(), [])
 
   const onPointerDown = useCallback((e: ReactPointerEvent<HTMLElement>) => {
     // Middle and right buttons open context menus; they must not move the dialog.
-    if (e.button !== 0) return;
-    if ((e.target as HTMLElement).closest(INTERACTIVE)) return;
-    const el = ref.current;
-    if (!el) return;
+    if (e.button !== 0) return
+    if ((e.target as HTMLElement).closest(INTERACTIVE)) return
+    const el = ref.current
+    if (!el) return
     // A dialog that was closed and reopened is a fresh node with no transform; the offset
     // kept from the last opening would otherwise throw it back there on the first move.
-    if (!el.style.transform) offset.current = { x: 0, y: 0 };
-    const rect = el.getBoundingClientRect();
+    if (!el.style.transform) offset.current = { x: 0, y: 0 }
+    const rect = el.getBoundingClientRect()
     // The bounds below are in *offset* space, so they have to be derived from where the
     // dialog sits before any transform. Reading them off the live rect instead silently
     // skews every bound by the current offset — which is invisible on the first drag, when
     // the offset is still zero, and lets the dialog walk off screen on every one after it.
-    const base = { x: offset.current.x, y: offset.current.y };
-    const left = rect.left - base.x;
-    const top = rect.top - base.y;
+    const base = { x: offset.current.x, y: offset.current.y }
+    const left = rect.left - base.x
+    const top = rect.top - base.y
     // The overlay centres the dialog with flexbox, so that untransformed position is the
     // zero point. These four are the offsets that bring each edge to a viewport edge, which
     // is what keeps a dialog from being dragged somewhere it cannot be reached from.
@@ -76,41 +88,49 @@ export function useModalDrag<T extends HTMLElement>() {
       minX: -left,
       maxX: window.innerWidth - (left + rect.width),
       minY: -top,
-      maxY: window.innerHeight - (top + rect.height),
-    };
-    el.dataset.dragging = "";
-    e.preventDefault();
+      maxY: window.innerHeight - (top + rect.height)
+    }
+    el.dataset.dragging = ""
+    e.preventDefault()
     const move = (ev: PointerEvent) => {
-      const state = drag.current;
-      const node = ref.current;
-      if (!state.active || !node) return;
-      const x = clamp(state.baseX + ev.clientX - state.fromX, state.minX, state.maxX);
-      const y = clamp(state.baseY + ev.clientY - state.fromY, state.minY, state.maxY);
-      offset.current = { x, y };
-      node.style.transform = `translate(${x}px, ${y}px)`;
-    };
+      const state = drag.current
+      const node = ref.current
+      if (!state.active || !node) return
+      const x = clamp(
+        state.baseX + ev.clientX - state.fromX,
+        state.minX,
+        state.maxX
+      )
+      const y = clamp(
+        state.baseY + ev.clientY - state.fromY,
+        state.minY,
+        state.maxY
+      )
+      offset.current = { x, y }
+      node.style.transform = `translate(${x}px, ${y}px)`
+    }
     const stopDrag = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", stopDrag);
-      window.removeEventListener("pointercancel", stopDrag);
-      window.removeEventListener("blur", stopDrag);
-      if (ref.current) delete ref.current.dataset.dragging;
-      drag.current.active = false;
-      stop.current = null;
-    };
-    stop.current = stopDrag;
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", stopDrag);
-    window.addEventListener("pointercancel", stopDrag);
-    window.addEventListener("blur", stopDrag);
-  }, []);
+      window.removeEventListener("pointermove", move)
+      window.removeEventListener("pointerup", stopDrag)
+      window.removeEventListener("pointercancel", stopDrag)
+      window.removeEventListener("blur", stopDrag)
+      if (ref.current) delete ref.current.dataset.dragging
+      drag.current.active = false
+      stop.current = null
+    }
+    stop.current = stopDrag
+    window.addEventListener("pointermove", move)
+    window.addEventListener("pointerup", stopDrag)
+    window.addEventListener("pointercancel", stopDrag)
+    window.addEventListener("blur", stopDrag)
+  }, [])
 
   return {
     /** Goes on the dialog element itself, the one that moves. */
     ref,
     /** Spread onto the title element. */
-    handleProps: { onPointerDown },
-  };
+    handleProps: { onPointerDown }
+  }
 }
 
 /**
@@ -119,6 +139,6 @@ export function useModalDrag<T extends HTMLElement>() {
  * and bottom on screen. Pinning to one end would make it jump as soon as the drag starts.
  */
 function clamp(value: number, min: number, max: number): number {
-  if (max < min) return value;
-  return Math.min(max, Math.max(min, value));
+  if (max < min) return value
+  return Math.min(max, Math.max(min, value))
 }

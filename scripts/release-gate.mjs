@@ -10,22 +10,22 @@
 // A plain `npm run tauri build` stays free of all of this. The checks are on the two scripts
 // that sign a build and put it in front of other people's machines.
 
-import { spawnSync } from 'node:child_process'
+import { spawnSync } from "node:child_process"
 
 function git(args, root) {
-  const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' })
-  return result.status === 0 ? result.stdout.trim() : ''
+  const result = spawnSync("git", args, { cwd: root, encoding: "utf8" })
+  return result.status === 0 ? result.stdout.trim() : ""
 }
 
 /** The commit a tag resolves to, following an annotated tag; "" when there is no such tag. */
 export function tagCommit(tag, root) {
-  return git(['rev-parse', '--quiet', '--verify', `${tag}^{commit}`], root)
+  return git(["rev-parse", "--quiet", "--verify", `${tag}^{commit}`], root)
 }
 
 /** Everything git does not call clean, untracked files included: the tag has to cover all of it. */
 export function dirtyPaths(root) {
-  return git(['status', '--porcelain', '--untracked-files=all'], root)
-    .split('\n')
+  return git(["status", "--porcelain", "--untracked-files=all"], root)
+    .split("\n")
     .filter(Boolean)
     .map((line) => line.trim())
 }
@@ -44,10 +44,12 @@ export function dirtyPaths(root) {
  */
 export function compareVersions(a, b) {
   const parse = (value) => {
-    const text = value.replace(/^v/, '').split('+')[0]
-    const dash = text.indexOf('-')
-    const core = (dash < 0 ? text : text.slice(0, dash)).split('.').map((n) => parseInt(n, 10) || 0)
-    const pre = dash < 0 ? null : text.slice(dash + 1).split('.')
+    const text = value.replace(/^v/, "").split("+")[0]
+    const dash = text.indexOf("-")
+    const core = (dash < 0 ? text : text.slice(0, dash))
+      .split(".")
+      .map((n) => parseInt(n, 10) || 0)
+    const pre = dash < 0 ? null : text.slice(dash + 1).split(".")
     return { core, pre }
   }
   const left = parse(a)
@@ -90,9 +92,9 @@ export function checkReleaseReady({ root, version, tag }) {
   const dirty = dirtyPaths(root)
   if (dirty.length) {
     problems.push(
-      'the working tree is not clean, and a release tag cannot point at what is not committed:\n' +
-        `  ${dirty.join('\n  ')}\n` +
-        '  commit or stash them first'
+      "the working tree is not clean, and a release tag cannot point at what is not committed:\n" +
+        `  ${dirty.join("\n  ")}\n` +
+        "  commit or stash them first"
     )
   }
   const commit = tagCommit(tag, root)
@@ -102,11 +104,11 @@ export function checkReleaseReady({ root, version, tag }) {
         `  git tag -a ${tag} -m "${version}" && git push origin ${tag}`
     )
   } else {
-    const head = git(['rev-parse', 'HEAD'], root)
+    const head = git(["rev-parse", "HEAD"], root)
     if (commit !== head) {
       problems.push(
         `${tag} points at ${commit.slice(0, 7)} but HEAD is ${head.slice(0, 7)}; the installer ` +
-          'would be built from a commit the tag does not describe — move the tag or build from the tagged commit'
+          "would be built from a commit the tag does not describe — move the tag or build from the tagged commit"
       )
     }
   }
@@ -116,20 +118,20 @@ export function checkReleaseReady({ root, version, tag }) {
 /** Every non-draft release tag GitHub has, versions without the leading `v`. Null when gh cannot answer. */
 export function publishedVersions(repo) {
   const result = spawnSync(
-    'gh',
+    "gh",
     [
-      'api',
+      "api",
       `repos/${repo}/releases`,
-      '--paginate',
-      '--jq',
-      '[.[] | select(.draft | not) | .tag_name] | join("\\n")',
+      "--paginate",
+      "--jq",
+      '[.[] | select(.draft | not) | .tag_name] | join("\\n")'
     ],
-    { encoding: 'utf8' }
+    { encoding: "utf8" }
   )
   if (result.status !== 0) return null
   return result.stdout
     .trim()
-    .split('\n')
+    .split("\n")
     .filter(Boolean)
-    .map((name) => name.replace(/^v/, ''))
+    .map((name) => name.replace(/^v/, ""))
 }

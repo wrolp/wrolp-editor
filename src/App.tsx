@@ -8,52 +8,54 @@ import {
   useRef,
   useState,
   type ComponentType,
-  type CSSProperties,
-} from "react";
-import { getCurrentWindow } from "@tauri-apps/api/window";
-import ImagePreview from "./components/ImagePreview";
-import ImageGallery from "./components/ImageGallery";
-import HtmlPreview from "./components/HtmlPreview";
-import Editor from "./components/Editor";
-import ComparePane from "./components/ComparePane";
-import ExportProgress from "./components/ExportProgress";
-import GitCloneDialog from "./components/GitCloneDialog";
-import MergeView from "./components/MergeView";
-import MarkdownPreview from "./components/MarkdownPreview";
-import DotPreview from "./components/DotPreview";
-import PaneErrorBoundary from "./components/PaneErrorBoundary";
-import DraftRestoreDialog from "./components/DraftRestoreDialog";
-import NewGroupDialog from "./components/NewGroupDialog";
-import NotesPanel from "./components/NotesPanel";
-import PasteImageDialog from "./components/PasteImageDialog";
-import SettingsPanel, { type SettingsCategory } from "./components/SettingsPanel";
-import FileSettingsDialog from "./components/FileSettingsDialog";
-import Sidebar, { type EntryKind } from "./components/Sidebar";
-import SidebarResizer from "./components/SidebarResizer";
-import StatusBar from "./components/StatusBar";
-import type { PdfViewerHandle } from "./components/PdfViewer";
-import TitleBar, { type PreviewMode } from "./components/TitleBar";
-import Toast, { type ToastKind } from "./components/Toast";
-import GlobalTip from "./components/GlobalTip";
-import GroupChip from "./components/GroupChip";
-import GitPanel from "./components/GitPanel";
-import GitPage from "./components/GitPage";
-import GitLocalSettingsDialog from "./components/GitLocalSettingsDialog";
-import CommitTabView from "./components/CommitTabView";
-import DraftRestoreSummary from "./components/DraftRestoreSummary";
-import ComparePickerDialog from "./components/ComparePickerDialog";
-import ClearHistoryDialog from "./components/ClearHistoryDialog";
-import RunConfirmDialog from "./components/RunConfirmDialog";
-import UnopenablePane from "./components/UnopenablePane";
-import HexViewer from "./components/HexViewer";
-import CloseConfirmDialog from "./components/CloseConfirmDialog";
-import ReloadConfirmDialog from "./components/ReloadConfirmDialog";
-import DeletedFileDialog from "./components/DeletedFileDialog";
-import StaleChangeDialog from "./components/StaleChangeDialog";
-import ConflictCompareModal from "./components/ConflictCompareModal";
-import VersionDiffModal from "./components/VersionDiffModal";
-import VersionNoteDialog from "./components/VersionNoteDialog";
-import PasswordDialog from "./components/PasswordDialog";
+  type CSSProperties
+} from "react"
+import { getCurrentWindow } from "@tauri-apps/api/window"
+import ImagePreview from "./components/ImagePreview"
+import ImageGallery from "./components/ImageGallery"
+import HtmlPreview from "./components/HtmlPreview"
+import Editor from "./components/Editor"
+import ComparePane from "./components/ComparePane"
+import ExportProgress from "./components/ExportProgress"
+import GitCloneDialog from "./components/GitCloneDialog"
+import MergeView from "./components/MergeView"
+import MarkdownPreview from "./components/MarkdownPreview"
+import DotPreview from "./components/DotPreview"
+import PaneErrorBoundary from "./components/PaneErrorBoundary"
+import DraftRestoreDialog from "./components/DraftRestoreDialog"
+import NewGroupDialog from "./components/NewGroupDialog"
+import NotesPanel from "./components/NotesPanel"
+import PasteImageDialog from "./components/PasteImageDialog"
+import SettingsPanel, {
+  type SettingsCategory
+} from "./components/SettingsPanel"
+import FileSettingsDialog from "./components/FileSettingsDialog"
+import Sidebar, { type EntryKind } from "./components/Sidebar"
+import SidebarResizer from "./components/SidebarResizer"
+import StatusBar from "./components/StatusBar"
+import type { PdfViewerHandle } from "./components/PdfViewer"
+import TitleBar, { type PreviewMode } from "./components/TitleBar"
+import Toast, { type ToastKind } from "./components/Toast"
+import GlobalTip from "./components/GlobalTip"
+import GroupChip from "./components/GroupChip"
+import GitPanel from "./components/GitPanel"
+import GitPage from "./components/GitPage"
+import GitLocalSettingsDialog from "./components/GitLocalSettingsDialog"
+import CommitTabView from "./components/CommitTabView"
+import DraftRestoreSummary from "./components/DraftRestoreSummary"
+import ComparePickerDialog from "./components/ComparePickerDialog"
+import ClearHistoryDialog from "./components/ClearHistoryDialog"
+import RunConfirmDialog from "./components/RunConfirmDialog"
+import UnopenablePane from "./components/UnopenablePane"
+import HexViewer from "./components/HexViewer"
+import CloseConfirmDialog from "./components/CloseConfirmDialog"
+import ReloadConfirmDialog from "./components/ReloadConfirmDialog"
+import DeletedFileDialog from "./components/DeletedFileDialog"
+import StaleChangeDialog from "./components/StaleChangeDialog"
+import ConflictCompareModal from "./components/ConflictCompareModal"
+import VersionDiffModal from "./components/VersionDiffModal"
+import VersionNoteDialog from "./components/VersionNoteDialog"
+import PasswordDialog from "./components/PasswordDialog"
 import {
   IconClose,
   IconCompare,
@@ -84,31 +86,31 @@ import {
   IconTabStop,
   IconVersions,
   IconWhitespace,
-  IconWordWrap,
-} from "./components/icons";
-import { createPortal } from "react-dom";
-import AiChatPanel from "./components/AiChatPanel";
-import AiInlineEditPanel from "./components/AiInlineEditPanel";
-import { useDraft } from "./hooks/useDraft";
+  IconWordWrap
+} from "./components/icons"
+import { createPortal } from "react-dom"
+import AiChatPanel from "./components/AiChatPanel"
+import AiInlineEditPanel from "./components/AiInlineEditPanel"
+import { useDraft } from "./hooks/useDraft"
 import {
   useAiChat,
   type AiContextSnippet,
-  type CurrentFileRef,
-} from "./hooks/useAiChat";
-import { useEditorTabs } from "./hooks/useEditorTabs";
-import { useInlineCompletion } from "./hooks/useInlineCompletion";
-import { useInlineEdit } from "./hooks/useInlineEdit";
-import { useGit } from "./hooks/useGit";
-import { useGitRepos } from "./hooks/useGitRepos";
-import { useGroups } from "./hooks/useGroups";
-import { useUpdateCheck } from "./hooks/useUpdateCheck";
-import { useVersions } from "./hooks/useVersions";
-import { useWindowFrame } from "./hooks/useWindowFrame";
-import { useMenuPlacement } from "./hooks/useMenuPlacement";
-import { setLang, t, translateError } from "./lib/i18n";
-import { DEFAULT_STICKY_COLORS } from "./lib/stickyColors";
-import { parseExplorerSort } from "./lib/explorerSort";
-import { parseConflicts } from "./lib/mergeConflicts";
+  type CurrentFileRef
+} from "./hooks/useAiChat"
+import { useEditorTabs } from "./hooks/useEditorTabs"
+import { useInlineCompletion } from "./hooks/useInlineCompletion"
+import { useInlineEdit } from "./hooks/useInlineEdit"
+import { useGit } from "./hooks/useGit"
+import { useGitRepos } from "./hooks/useGitRepos"
+import { useGroups } from "./hooks/useGroups"
+import { useUpdateCheck } from "./hooks/useUpdateCheck"
+import { useVersions } from "./hooks/useVersions"
+import { useWindowFrame } from "./hooks/useWindowFrame"
+import { useMenuPlacement } from "./hooks/useMenuPlacement"
+import { setLang, t, translateError } from "./lib/i18n"
+import { DEFAULT_STICKY_COLORS } from "./lib/stickyColors"
+import { parseExplorerSort } from "./lib/explorerSort"
+import { parseConflicts } from "./lib/mergeConflicts"
 import {
   basename,
   isBitmapImage,
@@ -126,10 +128,10 @@ import {
   modelUri,
   officeKind,
   openableExtensions,
-  rekeyPath,
-} from "./lib/path";
-import { printMarkdown } from "./lib/markdownExport";
-import { renderDocx, saveDocx } from "./lib/docxExport";
+  rekeyPath
+} from "./lib/path"
+import { printMarkdown } from "./lib/markdownExport"
+import { renderDocx, saveDocx } from "./lib/docxExport"
 import {
   LINE_ENDINGS,
   isFileTab,
@@ -147,8 +149,8 @@ import {
   type EditorHandle,
   type EditorMenuCommand,
   type SidebarView,
-  type Tab,
-} from "./lib/types";
+  type Tab
+} from "./lib/types"
 import {
   api,
   copyText,
@@ -173,32 +175,32 @@ import {
   type Settings,
   type VersionEntry,
   type VersionState,
-  type VersionSummary,
-} from "./lib/tauri";
-import type { GallerySource } from "./lib/gallerySource";
+  type VersionSummary
+} from "./lib/tauri"
+import type { GallerySource } from "./lib/gallerySource"
 
 /**
  * The reader pulls in pdf.js, which is larger than everything else the previews load put
  * together. Loading it only when a PDF is opened keeps it out of the startup bundle.
  */
-const PdfViewer = lazy(() => import("./components/PdfViewer"));
+const PdfViewer = lazy(() => import("./components/PdfViewer"))
 
 /**
  * The three Office renderers are loaded the same way, and for the same reason: together they
  * are several times the size of the editor, and a session that never opens a document pays
  * nothing for them.
  */
-const OfficeViewer = lazy(() => import("./components/OfficeViewer"));
+const OfficeViewer = lazy(() => import("./components/OfficeViewer"))
 
 /** The colour family of one `git status` letter, shared by the panel and the Explorer. */
 function gitTone(letter: string): GitMarkTone {
-  if (letter === "!") return "ignored";
-  if (letter === "A" || letter === "?") return "add";
-  if (letter === "D") return "del";
-  if (letter === "R" || letter === "C") return "ren";
-  if (letter === "U") return "conflict";
-  if (letter === "T") return "type";
-  return "mod";
+  if (letter === "!") return "ignored"
+  if (letter === "A" || letter === "?") return "add"
+  if (letter === "D") return "del"
+  if (letter === "R" || letter === "C") return "ren"
+  if (letter === "U") return "conflict"
+  if (letter === "T") return "type"
+  return "mod"
 }
 
 /**
@@ -210,33 +212,33 @@ function gatheredGitFiles(
   repoRoots: string[],
   shownRoot: string
 ): GitStatusEntry[] {
-  const byPath = new Map<string, GitStatusEntry>();
+  const byPath = new Map<string, GitStatusEntry>()
   // A parent repository can report files that belong to a nested repository as untracked.
   // Those files are the nested repository's business: keep only what the nearest listed
   // repository reports, so a clean nested repository does not colour its files in the Explorer.
   // Longest first, so the first root that contains a path is the nearest one: with dozens of
   // repositories and thousands of changed paths, scanning every root per path is what makes the
   // Explorer draw slowly.
-  const roots = [...repoRoots].sort((a, b) => b.length - a.length);
+  const roots = [...repoRoots].sort((a, b) => b.length - a.length)
   const nearestRoot = (path: string): string => {
     for (const root of roots) {
-      if (isUnder(path, root)) return root;
+      if (isUnder(path, root)) return root
     }
-    return "";
-  };
+    return ""
+  }
   for (const { root, status } of repos) {
     for (const file of status.files) {
-      if (!isUnder(file.abs, shownRoot)) continue;
-      if (pathKey(nearestRoot(file.abs)) !== pathKey(root)) continue;
-      byPath.set(pathKey(file.abs), file);
+      if (!isUnder(file.abs, shownRoot)) continue
+      if (pathKey(nearestRoot(file.abs)) !== pathKey(root)) continue
+      byPath.set(pathKey(file.abs), file)
     }
   }
-  return [...byPath.values()];
+  return [...byPath.values()]
 }
 
 /** The chat dock's draggable width; the backend only enforces the minimum. */
-const AI_DOCK_MIN_WIDTH = 300;
-const AI_DOCK_DEFAULT_WIDTH = 360;
+const AI_DOCK_MIN_WIDTH = 300
+const AI_DOCK_DEFAULT_WIDTH = 360
 
 const DEFAULT_SETTINGS: Settings = {
   fontSize: 14,
@@ -387,8 +389,8 @@ const DEFAULT_SETTINGS: Settings = {
       id: "default",
       name: "",
       baseUrl: "https://api.openai.com/v1",
-      model: "gpt-4o-mini",
-    },
+      model: "gpt-4o-mini"
+    }
   ],
   aiActive: "default",
   // Empty: completion follows the active endpoint until one is set aside for it.
@@ -399,7 +401,7 @@ const DEFAULT_SETTINGS: Settings = {
   aiTimeoutMs: 90000,
   // The chat starts by sending what is selected and nothing else: selecting text is the most
   // deliberate way to say "this is what I mean", and an empty selection sends no file at all.
-  aiContextScope: "selection",
+  aiContextScope: "selection"
 }
 
 /**
@@ -413,8 +415,8 @@ const AI_ENHANCE_PROMPT: Record<AiEnhanceAction, string> = {
   shorten: "ai.enhanceShorten",
   translateEn: "ai.enhanceTranslateEn",
   translateZh: "ai.enhanceTranslateZh",
-  comment: "ai.enhanceComment",
-};
+  comment: "ai.enhanceComment"
+}
 
 /**
  * The two tones a picture is drawn on behind its transparent pixels.
@@ -424,8 +426,8 @@ const AI_ENHANCE_PROMPT: Record<AiEnhanceAction, string> = {
  * a pale picture from disappearing into its own backdrop.
  */
 function backdropTones(value: string): CSSProperties | undefined {
-  if (value === "checker") return undefined;
-  return { "--img-tone-a": value, "--img-tone-b": value } as CSSProperties;
+  if (value === "checker") return undefined
+  return { "--img-tone-a": value, "--img-tone-b": value } as CSSProperties
 }
 
 /**
@@ -434,12 +436,15 @@ function backdropTones(value: string): CSSProperties | undefined {
  * The map arrives from settings.json, which an older build or a hand edit may have filled with
  * anything; a value with no meaning would leave a file in a layout that does not exist.
  */
-function storedPreviewModes(map: Record<string, string> | undefined): Record<string, PreviewMode> {
-  const out: Record<string, PreviewMode> = {};
+function storedPreviewModes(
+  map: Record<string, string> | undefined
+): Record<string, PreviewMode> {
+  const out: Record<string, PreviewMode> = {}
   for (const [path, mode] of Object.entries(map ?? {})) {
-    if (mode === "text" || mode === "split" || mode === "preview") out[path] = mode;
+    if (mode === "text" || mode === "split" || mode === "preview")
+      out[path] = mode
   }
-  return out;
+  return out
 }
 
 /**
@@ -448,14 +453,14 @@ function storedPreviewModes(map: Record<string, string> | undefined): Record<str
  * translated. Nothing to report comes out empty rather than as a guess.
  */
 function eolLabel(value: string | null): string {
-  return value ? value.trim().toUpperCase() : "";
+  return value ? value.trim().toUpperCase() : ""
 }
 
 /** The line ending a save of this tab writes. Empty for a tab that is not a text file: a
  * picture has no text to end, and Settings and comparison tabs are not files. */
 function eolShownFor(tab: Tab | null, defaultEol: string): string {
-  if (!tab || !isFileTab(tab) || tab.isBinary || tab.unopenable) return "";
-  return eolLabel(lineEndingFor(tab, defaultEol));
+  if (!tab || !isFileTab(tab) || tab.isBinary || tab.unopenable) return ""
+  return eolLabel(lineEndingFor(tab, defaultEol))
 }
 
 /**
@@ -463,28 +468,34 @@ function eolShownFor(tab: Tab | null, defaultEol: string): string {
  * minutes: the check is one subtraction, and being late by less than half a minute is not
  * something a user setting a ten-minute lock can tell.
  */
-const IDLE_LOCK_CHECK_MS = 30_000;
+const IDLE_LOCK_CHECK_MS = 30_000
 
 /**
  * How often a running window asks whether a backup is due. The backend only writes one per
  * day, so this is a cheap check; it is here so a window left open overnight still gets one.
  */
-const BACKUP_CHECK_MS = 60 * 60 * 1000;
+const BACKUP_CHECK_MS = 60 * 60 * 1000
 
 /** The only values Monaco accepts for `renderWhitespace`. */
-const WHITESPACE_MODES = ["none", "boundary", "selection", "all", "trailing"] as const;
+const WHITESPACE_MODES = [
+  "none",
+  "boundary",
+  "selection",
+  "all",
+  "trailing"
+] as const
 
 /** Narrows the stored setting; the backend already rejects anything else. */
 function whitespaceMode(value: string): (typeof WHITESPACE_MODES)[number] {
   return (WHITESPACE_MODES as readonly string[]).includes(value)
     ? (value as (typeof WHITESPACE_MODES)[number])
-    : "selection";
+    : "selection"
 }
 
 /** Never let a save-on-close turn into a window that cannot be closed. */
-const CLOSE_FLUSH_TIMEOUT_MS = 2000;
+const CLOSE_FLUSH_TIMEOUT_MS = 2000
 /** The same rule for the daily snapshot, which is worth writing but not worth holding a window. */
-const CLOSE_BACKUP_TIMEOUT_MS = 1000;
+const CLOSE_BACKUP_TIMEOUT_MS = 1000
 
 /**
  * Whether the OS is asking for a dark UI. `prefers-color-scheme: light` is the query to
@@ -495,149 +506,180 @@ const CLOSE_BACKUP_TIMEOUT_MS = 1000;
 function usePrefersDark(): boolean {
   const [dark, setDark] = useState(
     () => !window.matchMedia("(prefers-color-scheme: light)").matches
-  );
+  )
   useEffect(() => {
-    const mq = window.matchMedia("(prefers-color-scheme: light)");
-    const onChange = () => setDark(!mq.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-  return dark;
+    const mq = window.matchMedia("(prefers-color-scheme: light)")
+    const onChange = () => setDark(!mq.matches)
+    mq.addEventListener("change", onChange)
+    return () => mq.removeEventListener("change", onChange)
+  }, [])
+  return dark
 }
 
 /**
  * What fills the preview pane: rendered markdown, a Graphviz drawing, a picture, or a live
  * HTML page.
  */
-type PreviewKind = "markdown" | "dot" | "image" | "html" | null;
+type PreviewKind = "markdown" | "dot" | "image" | "html" | null
 
 /** A pasted picture held while the reader names the file it becomes. */
 interface ImageSaveAsk {
-  dir: string;
-  defaultName: string;
+  dir: string
+  defaultName: string
   /** Returns a localized failure to show in place, or null once the file is written. */
-  save: (name: string) => Promise<string | null>;
+  save: (name: string) => Promise<string | null>
   /** The dialog is finished; true only when the picture was saved. */
-  settle: (saved: boolean) => void;
+  settle: (saved: boolean) => void
 }
 
 /**
  * How long a toast stays up on its own. Long enough to read a two-line error once, without
  * being so long that the next message arrives before the last one has gone.
  */
-const TOAST_MS = 4000;
+const TOAST_MS = 4000
 /**
  * How long a toast stays after the pointer leaves it. A message worth hovering is worth a
  * moment to finish reading, and moving the hand away should not be the thing that closes it.
  * Separate from `TOAST_MS` because an auto-dismiss and a post-hover grace are different
  * decisions.
  */
-const TOAST_LINGER_MS = 2500;
+const TOAST_LINGER_MS = 2500
 
 /**
  * Width of the tab menu's flyout, in pixels. Kept in step with `.ctx-flyout` in the
  * stylesheet: it is what decides whether there is room to open beside the row or only over
  * it, and the measured correction afterwards can pull the flyout inward but not re-flip it.
  */
-const FLYOUT_WIDTH = 270;
+const FLYOUT_WIDTH = 270
 
 /**
  * The per-file settings the tab menu writes, in the order the dialog lists them. The label is
  * an i18n key, so the table is fixed and each read takes the language the window is in.
  */
 const FILE_SETTING_ROWS = [
-  { key: "renderWhitespace", label: "settings.renderWhitespace", icon: IconWhitespace },
+  {
+    key: "renderWhitespace",
+    label: "settings.renderWhitespace",
+    icon: IconWhitespace
+  },
   { key: "wordWrap", label: "settings.wordWrap", icon: IconWordWrap },
-  { key: "stickyScroll", label: "settings.stickyScroll", icon: IconStickyScroll },
+  {
+    key: "stickyScroll",
+    label: "settings.stickyScroll",
+    icon: IconStickyScroll
+  },
   { key: "tabSize", label: "settings.tabSize", icon: IconIndentWidth },
   { key: "insertSpaces", label: "settings.insertSpaces", icon: IconTabStop },
-  { key: "detectIndentation", label: "settings.detectIndentation", icon: IconDetect },
+  {
+    key: "detectIndentation",
+    label: "settings.detectIndentation",
+    icon: IconDetect
+  },
   { key: "minimap", label: "settings.minimap", icon: IconMinimap },
   { key: "aiCompletion", label: "fileSettings.aiCompletion", icon: IconPencil },
   { key: "encoding", label: "settings.encoding", icon: IconFile },
   { key: "lineEnding", label: "settings.lineEnding", icon: IconLineEnding },
-  { key: "versioning", label: "fileSettingsMenu.versioning", icon: IconVersions },
+  {
+    key: "versioning",
+    label: "fileSettingsMenu.versioning",
+    icon: IconVersions
+  }
   // `satisfies` rather than an annotation: the literal keys are what let the value table below
   // be checked against exactly the rows this menu lists, instead of against every field of
   // `FileSettings` — the language, for one, is chosen in the editor's own right-click menu.
 ] satisfies {
-  key: keyof FileSettings;
-  label: string;
-  icon: ComponentType<{ size?: number }>;
-}[];
+  key: keyof FileSettings
+  label: string
+  icon: ComponentType<{ size?: number }>
+}[]
 
 export default function App() {
   const [toastState, setToastState] = useState<{
-    message: string;
-    kind: ToastKind;
-    visible: boolean;
-  }>({ message: "", kind: "info", visible: false });
-  const toastTimer = useRef<number | undefined>(undefined);
+    message: string
+    kind: ToastKind
+    visible: boolean
+  }>({ message: "", kind: "info", visible: false })
+  const toastTimer = useRef<number | undefined>(undefined)
   /** Whether a pointer is resting on the toast, which is what stops the countdown. */
-  const toastHeld = useRef(false);
-  const hideToast = useCallback(() => setToastState((s) => ({ ...s, visible: false })), []);
+  const toastHeld = useRef(false)
+  const hideToast = useCallback(
+    () => setToastState((s) => ({ ...s, visible: false })),
+    []
+  )
   /** Replace whatever countdown is running with one that hides the toast after `ms`. */
   const scheduleHide = useCallback(
     (ms: number) => {
-      window.clearTimeout(toastTimer.current);
-      toastTimer.current = window.setTimeout(hideToast, ms);
+      window.clearTimeout(toastTimer.current)
+      toastTimer.current = window.setTimeout(hideToast, ms)
     },
     [hideToast]
-  );
+  )
   const toast = useCallback(
     (message: string, kind: ToastKind = "info") => {
-      setToastState({ message, kind, visible: true });
-      window.clearTimeout(toastTimer.current);
+      setToastState({ message, kind, visible: true })
+      window.clearTimeout(toastTimer.current)
       // A message that lands while the pointer is still on the previous one is shown held too,
       // so the toast never drops out from under the hand reading it.
-      if (!toastHeld.current) scheduleHide(TOAST_MS);
+      if (!toastHeld.current) scheduleHide(TOAST_MS)
     },
     [scheduleHide]
-  );
+  )
   const holdToast = useCallback(() => {
-    toastHeld.current = true;
-    window.clearTimeout(toastTimer.current);
-  }, []);
+    toastHeld.current = true
+    window.clearTimeout(toastTimer.current)
+  }, [])
   const releaseToast = useCallback(() => {
-    toastHeld.current = false;
-    scheduleHide(TOAST_LINGER_MS);
-  }, [scheduleHide]);
+    toastHeld.current = false
+    scheduleHide(TOAST_LINGER_MS)
+  }, [scheduleHide])
 
-  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
+  const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS)
   /** A settings category requested from outside the page (the AI dock's shortcut). */
   const [settingsFocus, setSettingsFocus] = useState<{
-    category: SettingsCategory;
-    seq: number;
-  } | null>(null);
+    category: SettingsCategory
+    seq: number
+  } | null>(null)
   // Asked on its own after startup and every six hours; a version it finds is announced, and
   // the install itself stays a click in Settings → About.
   useUpdateCheck(settings.autoCheckUpdates, (version) => {
-    toast(t("settings.updateAvailable", { version }));
-  });
+    toast(t("settings.updateAvailable", { version }))
+  })
   // `system` is resolved here rather than in the backend: the OS preference can change while
   // the app is open, and only the frontend is listening to it.
-  const systemDark = usePrefersDark();
-  const theme = settings.theme === "light" ? "light" : settings.theme === "dark" ? "dark" : systemDark ? "dark" : "light";
+  const systemDark = usePrefersDark()
+  const theme =
+    settings.theme === "light"
+      ? "light"
+      : settings.theme === "dark"
+        ? "dark"
+        : systemDark
+          ? "dark"
+          : "light"
 
   // The palette is keyed on :root[data-theme] rather than on the app node, and that is not
   // cosmetic: body and html sit outside .app, and the alias variables (--titlebar and
   // friends) are substituted where they are declared, so a theme that only reached .app
   // would leave the window background and the title bar on the dark palette.
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
-  const [sidebarVisible, setSidebarVisible] = useState(true);
-  const [aiOpen, setAiOpen] = useState(DEFAULT_SETTINGS.aiOpen);
+    document.documentElement.dataset.theme = theme
+  }, [theme])
+  const [sidebarVisible, setSidebarVisible] = useState(true)
+  const [aiOpen, setAiOpen] = useState(DEFAULT_SETTINGS.aiOpen)
   // Bumped when the editor's menu sends a selection to the dock; the panel puts the text into
   // its composer, so the dock being open already still shows the hand-off.
-  const [chatHandoff, setChatHandoff] = useState<{ token: number; text: string }>({
+  const [chatHandoff, setChatHandoff] = useState<{
+    token: number
+    text: string
+  }>({
     token: 0,
-    text: "",
-  });
-  const [aiWidth, setAiWidth] = useState(DEFAULT_SETTINGS.aiWidth);
-  const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_SETTINGS.sidebarWidth);
-  const [sidebarView, setSidebarView] = useState<SidebarView>("explorer");
-  const [rootDir, setRootDir] = useState<string | null>(null);
+    text: ""
+  })
+  const [aiWidth, setAiWidth] = useState(DEFAULT_SETTINGS.aiWidth)
+  const [sidebarWidth, setSidebarWidth] = useState(
+    DEFAULT_SETTINGS.sidebarWidth
+  )
+  const [sidebarView, setSidebarView] = useState<SidebarView>("explorer")
+  const [rootDir, setRootDir] = useState<string | null>(null)
   /**
    * The archive the Explorer is showing through its unpacked copy, if any.
    *
@@ -646,142 +688,156 @@ export default function App() {
    * pointed into the cache would reopen on a folder the next clean-up may have deleted.
    */
   const [archiveView, setArchiveView] = useState<{
-    dir: string;
-    source: string;
-    name: string;
-    entries: number;
-    bytes: number;
-  } | null>(null);
-  const [history, setHistory] = useState<HistoryEntry[]>([]);
+    dir: string
+    source: string
+    name: string
+    entries: number
+    bytes: number
+  } | null>(null)
+  const [history, setHistory] = useState<HistoryEntry[]>([])
   /** Folders the Explorer has been pointed at, newest first. */
-  const [folderHistory, setFolderHistory] = useState<FolderHistoryEntry[]>([]);
-  const [cursor, setCursor] = useState({ line: 1, column: 1 });
+  const [folderHistory, setFolderHistory] = useState<FolderHistoryEntry[]>([])
+  const [cursor, setCursor] = useState({ line: 1, column: 1 })
   /**
    * Preview layout per file. A missing key means "auto": markdown opens side by side,
    * anything else is text only. Kept in `settings.previewModes` across restarts, and mirrored
    * here so a toggle can compose with the previous one without waiting for a render.
    */
-  const [previewPref, setPreviewPref] = useState<Record<string, PreviewMode>>({});
-  const previewPrefRef = useRef(previewPref);
-  previewPrefRef.current = previewPref;
+  const [previewPref, setPreviewPref] = useState<Record<string, PreviewMode>>(
+    {}
+  )
+  const previewPrefRef = useRef(previewPref)
+  previewPrefRef.current = previewPref
   /** Files whose "open as text" hint the reader closed; the next file still gets told. */
-  const [hintClosed, setHintClosed] = useState<ReadonlySet<string>>(() => new Set());
-  const [scrollRatio, setScrollRatio] = useState(0);
+  const [hintClosed, setHintClosed] = useState<ReadonlySet<string>>(
+    () => new Set()
+  )
+  const [scrollRatio, setScrollRatio] = useState(0)
   /**
    * The ratio the preview's scroll just put on the editor. The editor's own report of that
    * move is not news: forwarding it moves the shared ratio to a number the preview then
    * scrolls itself to — a different place from the one the reader is at — and doing that on
    * every wheel tick is what made the HTML pane shake under the wheel.
    */
-  const editorEcho = useRef<number | null>(null);
+  const editorEcho = useRef<number | null>(null)
   const [stats, setStats] = useState<EditStats>({
     selectionChars: 0,
     selectionLines: 0,
-    totalChars: 0,
-  });
+    totalChars: 0
+  })
   /**
    * Bumped on every buffer change, and the signal the preview text is keyed on. `stats` cannot
    * serve: it also changes on caret moves, and reading a whole document for each arrow key is
    * exactly the cost this avoids.
    */
-  const [contentRev, setContentRev] = useState(0);
-  const [menuTarget, setMenuTarget] = useState<MenuTarget | null>(null);
+  const [contentRev, setContentRev] = useState(0)
+  const [menuTarget, setMenuTarget] = useState<MenuTarget | null>(null)
   /** Added/removed lines of the comparison on screen; null for every other tab. */
-  const [diffStats, setDiffStats] = useState<DiffStats | null>(null);
+  const [diffStats, setDiffStats] = useState<DiffStats | null>(null)
   /**
    * Where the PDF reader on screen stands, reported by the reader itself. Keyed by path so a
    * number left over from the last document cannot be shown against the next one.
    */
   const [pdfPlace, setPdfPlace] = useState<{
-    path: string;
-    page: number;
-    total: number;
-  } | null>(null);
+    path: string
+    page: number
+    total: number
+  } | null>(null)
   /** The reader's handle, so the status bar's page box can take it somewhere. */
-  const pdfRef = useRef<PdfViewerHandle | null>(null);
-  const [menuBusy, setMenuBusy] = useState(false);
-  const [fileSettingsPath, setFileSettingsPath] = useState<string | null>(null);
+  const pdfRef = useRef<PdfViewerHandle | null>(null)
+  const [menuBusy, setMenuBusy] = useState(false)
+  const [fileSettingsPath, setFileSettingsPath] = useState<string | null>(null)
   const [tabMenu, setTabMenu] = useState<{
-    tabId: number;
-    x: number;
-    y: number;
-    panel: "root" | "move" | "copy" | "moveAll";
-  } | null>(null);
-  const tabMenuRef = useRef<HTMLDivElement>(null);
-  const tabMenuAt = useMenuPlacement(tabMenu, tabMenuRef);
+    tabId: number
+    x: number
+    y: number
+    panel: "root" | "move" | "copy" | "moveAll"
+  } | null>(null)
+  const tabMenuRef = useRef<HTMLDivElement>(null)
+  const tabMenuAt = useMenuPlacement(tabMenu, tabMenuRef)
   /**
    * Where the file-settings flyout sits, or null while it is closed. A flyout beside the
    * row rather than a panel in place of the menu: the file actions stay where the eye left
    * them, and the settings are a side trip rather than a place the menu moved to.
    */
-  const [settingsMenuAt, setSettingsMenuAt] = useState<{ left: number; top: number } | null>(
-    null
-  );
-  const settingsMenuRef = useRef<HTMLDivElement>(null);
+  const [settingsMenuAt, setSettingsMenuAt] = useState<{
+    left: number
+    top: number
+  } | null>(null)
+  const settingsMenuRef = useRef<HTMLDivElement>(null)
   /**
    * Where the flyout sat when it opened. A choice list is hung from the row that was clicked,
    * lower down the list, so "back" has to put the flyout where it was rather than leave it at
    * that height — otherwise returning to the list reads as the menu having slid downward.
    */
-  const settingsMenuHome = useRef<{ left: number; top: number } | null>(null);
+  const settingsMenuHome = useRef<{ left: number; top: number } | null>(null)
   /**
    * The setting whose choices the flyout is showing, or null while it lists the settings.
    * A choice list replaces the list in the same flyout, the way the group rows swap the tab
    * menu: one surface, one back row.
    */
-  const [settingsPick, setSettingsPick] = useState<keyof FileSettings | null>(null);
+  const [settingsPick, setSettingsPick] = useState<keyof FileSettings | null>(
+    null
+  )
   /**
    * The encodings the backend accepts, as `[value, label]` pairs. Read from the backend once
    * per run rather than copied here, so this list and the dialog's cannot drift apart.
    */
-  const [settingsEncodings, setSettingsEncodings] = useState<[string, string][] | null>(null);
+  const [settingsEncodings, setSettingsEncodings] = useState<
+    [string, string][] | null
+  >(null)
   /** The tab whose name is being edited in place, or null. */
-  const [renamingTab, setRenamingTab] = useState<number | null>(null);
+  const [renamingTab, setRenamingTab] = useState<number | null>(null)
   /** The tabs waiting on the unsaved-changes prompt, in the order they were closed. */
-  const [closeAsk, setCloseAsk] = useState<number[]>([]);
+  const [closeAsk, setCloseAsk] = useState<number[]>([])
   /** The tab waiting on the reload-over-unsaved-edits prompt, or null. */
-  const [reloadAsk, setReloadAsk] = useState<number | null>(null);
+  const [reloadAsk, setReloadAsk] = useState<number | null>(null)
   /** "Review individually" in the batch dialog: walk the queue one file at a time. */
-  const [reviewEach, setReviewEach] = useState(false);
+  const [reviewEach, setReviewEach] = useState(false)
   /** A group is named by the user, so creating one needs a name first. */
-  const [newGroupOpen, setNewGroupOpen] = useState(false);
+  const [newGroupOpen, setNewGroupOpen] = useState(false)
   /** Path of the file a comparison starts from, while the other side is being chosen. */
-  const [compareFrom, setCompareFrom] = useState<CompareRef | null>(null);
+  const [compareFrom, setCompareFrom] = useState<CompareRef | null>(null)
   /** The repository whose local Git settings dialog is open, or null. */
-  const [localSettingsRoot, setLocalSettingsRoot] = useState<string | null>(null);
+  const [localSettingsRoot, setLocalSettingsRoot] = useState<string | null>(
+    null
+  )
   /** Cloning a remote into the group's folder, for a folder that has no repository yet. */
-  const [cloneOpen, setCloneOpen] = useState(false);
+  const [cloneOpen, setCloneOpen] = useState(false)
   /** The clear-history confirmation, shown before the whole recent-files list is dropped. */
-  const [confirmingClear, setConfirmingClear] = useState(false);
+  const [confirmingClear, setConfirmingClear] = useState(false)
   /** The file whose "open with the default app" is paused on the run-confirmation. */
-  const [runConfirm, setRunConfirm] = useState<{ path: string; name: string } | null>(null);
+  const [runConfirm, setRunConfirm] = useState<{
+    path: string
+    name: string
+  } | null>(null)
   /** The picture-name dialog a paste opens; see `requestImageSave`. */
-  const [imageSaveAsk, setImageSaveAsk] = useState<ImageSaveAsk | null>(null);
+  const [imageSaveAsk, setImageSaveAsk] = useState<ImageSaveAsk | null>(null)
   /** A second paste while that dialog is up must not overwrite the first request. */
-  const imageSaveBusy = useRef(false);
+  const imageSaveBusy = useRef(false)
   /**
    * A PDF export in flight: what it is doing and how far it got. The first export of a
    * picture-heavy document spends its time reading each image through the backend, and a
    * click that does nothing visible for several seconds reads as a broken command.
    */
   const [exportJob, setExportJob] = useState<{
-    stage: "render" | "print";
-    done: number;
-    total: number;
-  } | null>(null);
-  const exportAbort = useRef<AbortController | null>(null);
+    stage: "render" | "print"
+    done: number
+    total: number
+  } | null>(null)
+  const exportAbort = useRef<AbortController | null>(null)
 
-  const editorRef = useRef<EditorHandle | null>(null);
+  const editorRef = useRef<EditorHandle | null>(null)
   /** The same handle as state, because the inline provider is registered from an effect. */
-  const [editorHandle, setEditorHandle] = useState<EditorHandle | null>(null);
-  const draft = useDraft(toast);
+  const [editorHandle, setEditorHandle] = useState<EditorHandle | null>(null)
+  const draft = useDraft(toast)
 
   // Stable callback for useEditorTabs: the real work needs the group plumbing below,
   // which in turn needs the tabs, so it is reached through a ref instead of a dependency.
-  const fileOpened = useRef<(dir: string) => void>(() => {});
-  const onFileOpened = useCallback((dir: string) => fileOpened.current(dir), []);
+  const fileOpened = useRef<(dir: string) => void>(() => {})
+  const onFileOpened = useCallback((dir: string) => fileOpened.current(dir), [])
 
-  const versions = useVersions({ toast });
+  const versions = useVersions({ toast })
   const tabs = useEditorTabs({
     toast,
     draft,
@@ -792,10 +848,13 @@ export default function App() {
     lineEndingPref: settings.lineEnding,
     cleanupPref: {
       trimTrailingWhitespace: settings.trimTrailingWhitespace,
-      insertFinalNewline: settings.insertFinalNewline,
+      insertFinalNewline: settings.insertFinalNewline
     },
     compareReuseTab: settings.compareReuseTab,
-    autoSave: { enabled: settings.autoSave, intervalSec: settings.autoSaveInterval },
+    autoSave: {
+      enabled: settings.autoSave,
+      intervalSec: settings.autoSaveInterval
+    },
     versions: versions.recorder,
     autoSaveVersions: settings.autoSaveVersions,
     // Only the copy on screen, whose digest folder is the one the tab's path sits in: a tab
@@ -807,10 +866,10 @@ export default function App() {
       isUnder(path, archiveView.dir)
         ? {
             archive: archiveView.source,
-            entry: path.slice(archiveView.dir.length).replace(/^[\\/]+/, ""),
+            entry: path.slice(archiveView.dir.length).replace(/^[\\/]+/, "")
           }
-        : null,
-  });
+        : null
+  })
 
   /**
    * What the chat will attach, read at the moment the send button is pressed. A selection is
@@ -818,52 +877,69 @@ export default function App() {
    * message never carries edits the reader has not saved by accident.
    */
   const collectAiContext = useCallback((): AiContextSnippet | null => {
-    if (!settings.aiEnabled || settings.aiContextScope === "none") return null;
-    const tab = tabs.editorTab;
-    if (!tab || !isFileTab(tab) || tab.isBinary || tab.unopenable || tab.locked) return null;
+    if (!settings.aiEnabled || settings.aiContextScope === "none") return null
+    const tab = tabs.editorTab
+    if (!tab || !isFileTab(tab) || tab.isBinary || tab.unopenable || tab.locked)
+      return null
     if (settings.aiContextScope === "selection") {
-      const editor = editorRef.current?.editor;
-      const model = editor?.getModel();
-      const selection = editor?.getSelection();
-      if (!editor || !model || !selection || selection.isEmpty()) return null;
-      const text = model.getValueInRange(selection);
-      if (!text.trim()) return null;
+      const editor = editorRef.current?.editor
+      const model = editor?.getModel()
+      const selection = editor?.getSelection()
+      if (!editor || !model || !selection || selection.isEmpty()) return null
+      const text = model.getValueInRange(selection)
+      if (!text.trim()) return null
       const label =
         selection.startLineNumber === selection.endLineNumber
           ? t("ai.contextLine", {
               name: tab.name,
-              line: String(selection.startLineNumber),
+              line: String(selection.startLineNumber)
             })
           : t("ai.contextLines", {
               name: tab.name,
               from: String(selection.startLineNumber),
-              to: String(selection.endLineNumber),
-            });
-      return { label, text };
+              to: String(selection.endLineNumber)
+            })
+      return { label, text }
     }
-    const text = tab.dirty ? tab.original : tabs.tabText(tab.id) ?? tab.original;
-    if (!text.trim()) return null;
+    const text = tab.dirty
+      ? tab.original
+      : (tabs.tabText(tab.id) ?? tab.original)
+    if (!text.trim()) return null
     return {
       label: tab.dirty
         ? t("ai.contextSaved", { name: tab.name })
         : t("ai.contextFile", { name: tab.name }),
-      text,
-    };
-  }, [settings.aiEnabled, settings.aiContextScope, tabs.editorTab, tabs.tabText]);
+      text
+    }
+  }, [
+    settings.aiEnabled,
+    settings.aiContextScope,
+    tabs.editorTab,
+    tabs.tabText
+  ])
 
   /** The file a file-access turn may work on: the one the editor is showing. */
   const aiCurrentFile = useCallback((): CurrentFileRef | null => {
-    const tab = tabs.fileTab;
-    if (!tab || !isFileTab(tab) || tab.isBinary || tab.unopenable || tab.locked) {
-      return null;
+    const tab = tabs.fileTab
+    if (
+      !tab ||
+      !isFileTab(tab) ||
+      tab.isBinary ||
+      tab.unopenable ||
+      tab.locked
+    ) {
+      return null
     }
-    return { id: tab.id, path: tab.path, name: tab.name };
-  }, [tabs.fileTab]);
+    return { id: tab.id, path: tab.path, name: tab.name }
+  }, [tabs.fileTab])
 
   /** The captured tab's live text, read only after the reader approved. */
   const aiReadFile = useCallback(
-    (id: number, path: string): { text: string; truncated: boolean } | { error: string } => {
-      const tab = tabs.tabs.find((item) => item.id === id);
+    (
+      id: number,
+      path: string
+    ): { text: string; truncated: boolean } | { error: string } => {
+      const tab = tabs.tabs.find((item) => item.id === id)
       if (
         !tab ||
         tab.path !== path ||
@@ -872,17 +948,17 @@ export default function App() {
         tab.unopenable ||
         tab.locked
       ) {
-        return { error: t("ai.filesNotReadable") };
+        return { error: t("ai.filesNotReadable") }
       }
-      const text = tabs.tabText(id) ?? tab.original;
-      const limit = 32_768;
+      const text = tabs.tabText(id) ?? tab.original
+      const limit = 32_768
       if (text.length > limit) {
-        return { text: text.slice(0, limit), truncated: true };
+        return { text: text.slice(0, limit), truncated: true }
       }
-      return { text, truncated: false };
+      return { text, truncated: false }
     },
     [tabs.tabText, tabs.tabs]
-  );
+  )
 
   /** An approved exact replacement, applied as one ordinary undoable edit. */
   const aiApplyFileEdit = useCallback(
@@ -892,29 +968,29 @@ export default function App() {
       oldText: string,
       newText: string
     ): { ok: true } | { error: string } => {
-      const tab = tabs.tabs.find((item) => item.id === id);
+      const tab = tabs.tabs.find((item) => item.id === id)
       if (!tab || tab.path !== path || !isFileTab(tab) || tab.locked) {
-        return { error: t("ai.filesNotEditable") };
+        return { error: t("ai.filesNotEditable") }
       }
-      const handle = editorRef.current;
-      const editor = handle?.editor;
-      const model = editor?.getModel();
+      const handle = editorRef.current
+      const editor = handle?.editor
+      const model = editor?.getModel()
       const expected = handle
         ? handle.monaco.editor.getModel(handle.monaco.Uri.parse(modelUri(path)))
-        : null;
+        : null
       if (!handle || !editor || !model || !expected || model !== expected) {
-        return { error: t("ai.filesSwitchBack") };
+        return { error: t("ai.filesSwitchBack") }
       }
-      const text = model.getValue();
-      const at = text.indexOf(oldText);
-      if (at < 0) return { error: t("ai.filesOldMissing") };
+      const text = model.getValue()
+      const at = text.indexOf(oldText)
+      if (at < 0) return { error: t("ai.filesOldMissing") }
       if (text.indexOf(oldText, at + 1) >= 0) {
-        return { error: t("ai.filesOldMultiple") };
+        return { error: t("ai.filesOldMultiple") }
       }
-      const start = model.getPositionAt(at);
-      const end = model.getPositionAt(at + oldText.length);
+      const start = model.getPositionAt(at)
+      const end = model.getPositionAt(at + oldText.length)
       try {
-        editor.pushUndoStop();
+        editor.pushUndoStop()
         editor.executeEdits("ai-file-edit", [
           {
             range: new handle.monaco.Range(
@@ -924,17 +1000,17 @@ export default function App() {
               end.column
             ),
             text: newText,
-            forceMoveMarkers: true,
-          },
-        ]);
-        editor.pushUndoStop();
+            forceMoveMarkers: true
+          }
+        ])
+        editor.pushUndoStop()
       } catch {
-        return { error: t("ai.filesNotEditable") };
+        return { error: t("ai.filesNotEditable") }
       }
-      return { ok: true };
+      return { ok: true }
     },
     [tabs.tabs]
-  );
+  )
 
   const ai = useAiChat({
     enabled: settings.aiEnabled,
@@ -943,121 +1019,133 @@ export default function App() {
     filesEnabled: settings.aiFilesEnabled,
     currentFile: aiCurrentFile,
     readFile: aiReadFile,
-    applyFileEdit: aiApplyFileEdit,
-  });
+    applyFileEdit: aiApplyFileEdit
+  })
 
-  const aiCompletionFile = tabs.editorTab;
-  const aiCompletionToggleAvailable = settings.aiEnabled && !!aiCompletionFile;
+  const aiCompletionFile = tabs.editorTab
+  const aiCompletionToggleAvailable = settings.aiEnabled && !!aiCompletionFile
   // Per file, with no global switch to follow: only a file that was switched on completes.
   const inlineCompletionOn =
-    aiCompletionToggleAvailable && aiCompletionFile?.fileSettings.aiCompletion === true;
+    aiCompletionToggleAvailable &&
+    aiCompletionFile?.fileSettings.aiCompletion === true
 
   const toggleInlineCompletion = useCallback(() => {
-    const tab = tabs.editorTab;
-    if (!tab) return;
+    const tab = tabs.editorTab
+    if (!tab) return
     void tabs.setFileSettings(tab.path, {
       ...tab.fileSettings,
-      aiCompletion: tab.fileSettings.aiCompletion === true ? null : true,
-    });
-  }, [tabs]);
+      aiCompletion: tab.fileSettings.aiCompletion === true ? null : true
+    })
+  }, [tabs])
 
   const inlineAi = useInlineCompletion({
     enabled: inlineCompletionOn,
     handle: editorHandle,
-    maxFileSize: settings.versioningMaxFileSize,
-  });
+    maxFileSize: settings.versioningMaxFileSize
+  })
 
   const inlineEdit = useInlineEdit({
     enabled: settings.aiEnabled,
-    handle: editorHandle,
-  });
+    handle: editorHandle
+  })
 
   /** The same choice, worded for the bar above the composer; no text is read for it. */
   const aiContextLabel = useMemo(() => {
-    if (!settings.aiEnabled || settings.aiContextScope === "none") return null;
-    const tab = tabs.editorTab;
-    if (!tab || !isFileTab(tab) || tab.isBinary || tab.unopenable || tab.locked) {
-      return t("ai.contextNoFile");
+    if (!settings.aiEnabled || settings.aiContextScope === "none") return null
+    const tab = tabs.editorTab
+    if (
+      !tab ||
+      !isFileTab(tab) ||
+      tab.isBinary ||
+      tab.unopenable ||
+      tab.locked
+    ) {
+      return t("ai.contextNoFile")
     }
     if (settings.aiContextScope === "selection") {
-      const selection = editorRef.current?.editor.getSelection();
+      const selection = editorRef.current?.editor.getSelection()
       if (stats.selectionChars === 0 || !selection || selection.isEmpty()) {
-        return t("ai.contextNoSelection");
+        return t("ai.contextNoSelection")
       }
       return selection.startLineNumber === selection.endLineNumber
         ? t("ai.contextLine", {
             name: tab.name,
-            line: String(selection.startLineNumber),
+            line: String(selection.startLineNumber)
           })
         : t("ai.contextLines", {
             name: tab.name,
             from: String(selection.startLineNumber),
-            to: String(selection.endLineNumber),
-          });
+            to: String(selection.endLineNumber)
+          })
     }
     return tab.dirty
       ? t("ai.contextSaved", { name: tab.name })
-      : t("ai.contextFile", { name: tab.name });
+      : t("ai.contextFile", { name: tab.name })
   }, [
     settings.aiEnabled,
     settings.aiContextScope,
     settings.language,
     tabs.editorTab,
-    stats,
-  ]);
+    stats
+  ])
 
   /** Put a code block into the buffer as a normal edit: dirty, drafted, undoable. */
   const insertAiText = useCallback(
     (text: string) => {
-      const handle = editorRef.current;
-      const editor = handle?.editor;
-      const selection = editor?.getSelection();
+      const handle = editorRef.current
+      const editor = handle?.editor
+      const selection = editor?.getSelection()
       if (!editor || !selection || !editor.getModel()) {
-        toast(t("ai.insertUnavailable"));
-        return;
+        toast(t("ai.insertUnavailable"))
+        return
       }
-      editor.pushUndoStop();
+      editor.pushUndoStop()
       editor.executeEdits("ai-insert", [
-        { range: selection, text, forceMoveMarkers: true },
-      ]);
-      editor.pushUndoStop();
-      editor.focus();
+        { range: selection, text, forceMoveMarkers: true }
+      ])
+      editor.pushUndoStop()
+      editor.focus()
     },
     [toast]
-  );
+  )
 
   const groups = useGroups({
-    onError: (message: string) => toast(message, "error"),
-  });
+    onError: (message: string) => toast(message, "error")
+  })
   const activeGroup = useMemo(
-    () => groups.store.items.find((item) => item.id === groups.store.active) ?? null,
+    () =>
+      groups.store.items.find((item) => item.id === groups.store.active) ??
+      null,
     [groups.store]
-  );
-  const manualRoots = useMemo(() => activeGroup?.gitRoots ?? [], [activeGroup]);
+  )
+  const manualRoots = useMemo(() => activeGroup?.gitRoots ?? [], [activeGroup])
   const repos = useGitRepos({
     rootDir,
     manualRoots,
     savedSelected: activeGroup?.gitSelected ?? "",
     depth: settings.gitScanDepth,
     // Both views need the list: the Source panel shows it, the Explorer decorates from it.
-    active: sidebarVisible && (sidebarView === "git" || sidebarView === "explorer"),
+    active:
+      sidebarVisible && (sidebarView === "git" || sidebarView === "explorer"),
     decorating: sidebarVisible && sidebarView === "explorer",
     onError: (message: string) => toast(message, "error"),
-    onSelect: (root) => groups.setGitSelected(groups.store.active, root),
-  });
-  const selectedRepo = repos.selectedRoot;
+    onSelect: (root) => groups.setGitSelected(groups.store.active, root)
+  })
+  const selectedRepo = repos.selectedRoot
   // The Git page reads the same controller as the sidebar: one poller, one answer, whichever
   // surface is on screen.
-  const gitPageOpen = tabs.activeTab?.gitPage === true;
+  const gitPageOpen = tabs.activeTab?.gitPage === true
   const git = useGit({
     rootDir: selectedRepo,
     // The Explorer decorates rows with the selected repository's status, so it keeps this
     // controller polling too; the other repositories are read by useGitRepos.
     active:
-      (sidebarVisible && (sidebarView === "git" || sidebarView === "explorer")) || gitPageOpen,
+      (sidebarVisible &&
+        (sidebarView === "git" || sidebarView === "explorer")) ||
+      gitPageOpen,
     onError: (message: string) => toast(message, "error"),
-    onFilesChanged: () => void tabs.checkDisk(),
-  });
+    onFilesChanged: () => void tabs.checkDisk()
+  })
   const dirtyPaths = useMemo(
     () =>
       new Set(
@@ -1066,75 +1154,84 @@ export default function App() {
           .map((tab) => pathKey(tab.path))
       ),
     [tabs.tabs]
-  );
+  )
   // A save is not a folder event, so the panel would otherwise wait for its next poll to notice
   // that the working tree just changed. Only a shrinking dirty set is a save; typing is not.
-  const dirtyCount = dirtyPaths.size;
-  const dirtyWas = useRef(dirtyCount);
+  const dirtyCount = dirtyPaths.size
+  const dirtyWas = useRef(dirtyCount)
   useEffect(() => {
     if (
       dirtyWas.current > dirtyCount &&
       (sidebarView === "git" || sidebarView === "explorer")
     ) {
-      void git.refresh();
+      void git.refresh()
     }
-    dirtyWas.current = dirtyCount;
-  }, [dirtyCount, sidebarView, git.refresh]);
+    dirtyWas.current = dirtyCount
+  }, [dirtyCount, sidebarView, git.refresh])
 
   // Explorer decorations: a letter per changed file, and a count per folder above it. Every
   // repository under the group folder contributes; the nearest one wins when two cover a path.
   const repoStatuses = useMemo(() => {
-    const list: { root: string; status: GitStatusView }[] = [];
+    const list: { root: string; status: GitStatusView }[] = []
     for (const status of repos.statusByRepo.values()) {
-      list.push({ root: status.repo.root, status });
+      list.push({ root: status.repo.root, status })
     }
     if (git.status && selectedRepo) {
-      const key = pathKey(selectedRepo);
-      const index = list.findIndex((item) => pathKey(item.root) === key);
-      if (index >= 0) list[index] = { root: git.status.repo.root, status: git.status };
-      else list.push({ root: git.status.repo.root, status: git.status });
+      const key = pathKey(selectedRepo)
+      const index = list.findIndex((item) => pathKey(item.root) === key)
+      if (index >= 0)
+        list[index] = { root: git.status.repo.root, status: git.status }
+      else list.push({ root: git.status.repo.root, status: git.status })
     }
-    return list;
-  }, [repos.statusByRepo, selectedRepo, git.status]);
+    return list
+  }, [repos.statusByRepo, selectedRepo, git.status])
 
   const gitMarks = useMemo(() => {
-    const marks = new Map<string, GitMark>();
-    if (!rootDir) return marks;
-    for (const file of gatheredGitFiles(repoStatuses, repos.rows.map((row) => row.root), rootDir)) {
+    const marks = new Map<string, GitMark>()
+    if (!rootDir) return marks
+    for (const file of gatheredGitFiles(
+      repoStatuses,
+      repos.rows.map((row) => row.root),
+      rootDir
+    )) {
       const letter =
         file.kind === "ignored"
           ? "!"
           : file.kind === "conflicted"
             ? "U"
-            : (file.workdir ?? file.index ?? "?");
+            : (file.workdir ?? file.index ?? "?")
       marks.set(pathKey(file.abs), {
         letter,
         tone: gitTone(letter),
-        staged: file.index !== null,
-      });
+        staged: file.index !== null
+      })
     }
-    return marks;
-  }, [repoStatuses, rootDir]);
+    return marks
+  }, [repoStatuses, rootDir])
 
   const gitDirs = useMemo(() => {
-    const counts = new Map<string, number>();
-    if (!rootDir) return counts;
-    const rootKey = pathKey(rootDir);
-    for (const file of gatheredGitFiles(repoStatuses, repos.rows.map((row) => row.root), rootDir)) {
+    const counts = new Map<string, number>()
+    if (!rootDir) return counts
+    const rootKey = pathKey(rootDir)
+    for (const file of gatheredGitFiles(
+      repoStatuses,
+      repos.rows.map((row) => row.root),
+      rootDir
+    )) {
       // An ignored path is not a change, so it does not count towards a folder's badge.
-      if (file.kind === "ignored") continue;
-      let dir = parentOf(file.abs);
+      if (file.kind === "ignored") continue
+      let dir = parentOf(file.abs)
       while (isUnder(dir, rootDir) && pathKey(dir) !== rootKey) {
-        const key = pathKey(dir);
-        counts.set(key, (counts.get(key) ?? 0) + 1);
-        const parent = parentOf(dir);
+        const key = pathKey(dir)
+        counts.set(key, (counts.get(key) ?? 0) + 1)
+        const parent = parentOf(dir)
         // `""` is past the root: a drive root or a share has no parent to count.
-        if (!parent || parent === dir) break;
-        dir = parent;
+        if (!parent || parent === dir) break
+        dir = parent
       }
     }
-    return counts;
-  }, [repoStatuses, rootDir]);
+    return counts
+  }, [repoStatuses, rootDir])
   /**
    * A local-only git change (exclude line, assume bit) does not touch the worktree, so the file
    * watcher has nothing to report. Refresh the panel when the change belongs to the repository
@@ -1143,90 +1240,100 @@ export default function App() {
    */
   const refreshGitLocal = useCallback(
     (repoRoot: string) => {
-      if (selectedRepo && pathKey(selectedRepo) === pathKey(repoRoot)) void git.refresh();
-      void repos.refreshSummaries();
+      if (selectedRepo && pathKey(selectedRepo) === pathKey(repoRoot))
+        void git.refresh()
+      void repos.refreshSummaries()
     },
     [git.refresh, repos.refreshSummaries, selectedRepo]
-  );
+  )
   const addGitRepository = useCallback(async () => {
-    const chosen = await pickFolder();
-    if (!chosen) return;
+    const chosen = await pickFolder()
+    if (!chosen) return
     try {
-      const info = await api.gitRepoInfo(chosen);
+      const info = await api.gitRepoInfo(chosen)
       const existing = repos.rows.find(
         (row) => pathKey(row.root) === pathKey(info.root)
-      );
+      )
       if (existing) {
-        repos.select(info.root);
-        return;
+        repos.select(info.root)
+        return
       }
       if (manualRoots.length >= 20) {
-        toast(t("git.repos.tooMany"), "warn");
-        return;
+        toast(t("git.repos.tooMany"), "warn")
+        return
       }
-      groups.setGitRoots(groups.store.active, [...manualRoots, info.root]);
-      repos.select(info.root);
+      groups.setGitRoots(groups.store.active, [...manualRoots, info.root])
+      repos.select(info.root)
     } catch (e) {
-      toast(errorMessage(e), "error");
+      toast(errorMessage(e), "error")
     }
-  }, [groups, manualRoots, repos, toast]);
+  }, [groups, manualRoots, repos, toast])
 
   const removeGitRepository = useCallback(
     (root: string) => {
       groups.setGitRoots(
         groups.store.active,
         manualRoots.filter((item) => pathKey(item) !== pathKey(root))
-      );
+      )
     },
     [groups, manualRoots]
-  );
+  )
 
   const initGitWorkspace = useCallback(async () => {
-    if (!rootDir) return;
+    if (!rootDir) return
     try {
-      await api.gitInit(rootDir);
-      await repos.rescan();
+      await api.gitInit(rootDir)
+      await repos.rescan()
     } catch (e) {
-      toast(errorMessage(e), "error");
+      toast(errorMessage(e), "error")
     }
-  }, [repos, rootDir, toast]);
+  }, [repos, rootDir, toast])
 
   // What the status bar says: the live status of the selected repository when the panel has
   // one, otherwise its summary (it keeps the last answer while the panel is not polling).
   const selectedSummary = selectedRepo
     ? repos.summaries.get(pathKey(selectedRepo))
-    : undefined;
-  const statusBarHead = git.status?.repo.head ?? selectedSummary?.repo.head ?? null;
+    : undefined
+  const statusBarHead =
+    git.status?.repo.head ?? selectedSummary?.repo.head ?? null
   const statusBarChanged = git.status
     ? git.status.files.filter((file) => file.kind !== "ignored").length
-    : (selectedSummary?.files ?? 0);
+    : (selectedSummary?.files ?? 0)
   const statusBarRepo =
     repos.rows.length > 1
-      ? repos.rows.find((row) => pathKey(row.root) === pathKey(selectedRepo ?? ""))?.name
-      : undefined;
+      ? repos.rows.find(
+          (row) => pathKey(row.root) === pathKey(selectedRepo ?? "")
+        )?.name
+      : undefined
 
   // The window goes back where it was before anything else measures it.
-  const frame = useWindowFrame({ onError: (message: string) => toast(message, "error"), onNotice: toast });
+  const frame = useWindowFrame({
+    onError: (message: string) => toast(message, "error"),
+    onNotice: toast
+  })
   /** Startup must finish before the live state is mirrored into the store. */
-  const [booted, setBooted] = useState(false);
+  const [booted, setBooted] = useState(false)
 
   const refreshHistory = useCallback(() => {
-    api.getHistory().then(setHistory).catch((e) => toast(errorMessage(e), "error"));
-  }, [toast]);
+    api
+      .getHistory()
+      .then(setHistory)
+      .catch((e) => toast(errorMessage(e), "error"))
+  }, [toast])
 
   /** Every file the store holds history for, re-read whenever a version is recorded or dropped. */
-  const [versionList, setVersionList] = useState<VersionSummary[]>([]);
+  const [versionList, setVersionList] = useState<VersionSummary[]>([])
   const refreshVersions = useCallback(() => {
     versions
       .listAll()
       .then(setVersionList)
       // Empty rather than an error: this list is a convenience, and a sidebar that shouts about a
       // store it could not read is worse than one that waits for the next save.
-      .catch(() => setVersionList([]));
-  }, [versions.listAll]);
+      .catch(() => setVersionList([]))
+  }, [versions.listAll])
 
   /** What the version rules say about the tab the menu is on, read while the menu is open. */
-  const [menuVersions, setMenuVersions] = useState<VersionState | null>(null);
+  const [menuVersions, setMenuVersions] = useState<VersionState | null>(null)
 
   /**
    * Which group the folder menu belongs to, or `""` while no group is on screen.
@@ -1234,8 +1341,8 @@ export default function App() {
    * Held in a ref so the callbacks that record and re-read stay stable: the list is per group
    * now, and reading the id off the store instead would rebuild them on every switch.
    */
-  const folderGroupRef = useRef(groups.store.active);
-  folderGroupRef.current = groups.store.active;
+  const folderGroupRef = useRef(groups.store.active)
+  folderGroupRef.current = groups.store.active
 
   /**
    * Re-read the folder list of the group on screen.
@@ -1247,59 +1354,59 @@ export default function App() {
     api
       .getFolderHistory(folderGroupRef.current)
       .then(setFolderHistory)
-      .catch(() => setFolderHistory([]));
-  }, []);
+      .catch(() => setFolderHistory([]))
+  }, [])
 
   /** The per-file panel only makes sense for a real file, not an untitled buffer. */
   const setFileSettingsFor = useCallback((path: string) => {
-    setFileSettingsPath(isUntitled(path) ? null : path);
-  }, []);
+    setFileSettingsPath(isUntitled(path) ? null : path)
+  }, [])
 
   const refreshMenu = useCallback(async () => {
     // The probe walks the known file types to count the exclusion masks, so it needs that
     // list — but the menu covers every file, so nothing else about the answer depends on it.
     try {
-      const target = await api.contextMenuTarget(openableExtensions());
-      setMenuTarget(target);
+      const target = await api.contextMenuTarget(openableExtensions())
+      setMenuTarget(target)
       if (!target.installed) {
-        toast(t("app.tipMenu"));
+        toast(t("app.tipMenu"))
       } else if (!target.matchesCurrent) {
-        toast(t("app.tipStaleMenu"));
+        toast(t("app.tipStaleMenu"))
       }
-      return target;
+      return target
     } catch (e) {
-      toast(errorMessage(e), "error");
-      return null;
+      toast(errorMessage(e), "error")
+      return null
     }
-  }, [settings.excludedExtensions, toast]);
+  }, [settings.excludedExtensions, toast])
 
   // Startup: settings, group session, then files from argv or a second instance.
-  const bootStarted = useRef(false);
+  const bootStarted = useRef(false)
   /**
    * The group store could not be read. The default-group effect must not run then: a failed
    * read says nothing about whether groups exist, and creating one would write an empty store
    * over a list that is still on disk.
    */
-  const groupsUnreadable = useRef(false);
+  const groupsUnreadable = useRef(false)
   useEffect(() => {
-    if (bootStarted.current) return;
-    bootStarted.current = true;
+    if (bootStarted.current) return
+    bootStarted.current = true
     const boot = async () => {
       // Geometry first: measuring tabs and the editor against the wrong width would
       // just have to be redone a frame later.
-      await frame.restore();
-      let loadedSettings = DEFAULT_SETTINGS;
+      await frame.restore()
+      let loadedSettings = DEFAULT_SETTINGS
       try {
-        loadedSettings = await api.getSettings();
+        loadedSettings = await api.getSettings()
       } catch (e) {
-        toast(errorMessage(e), "error");
+        toast(errorMessage(e), "error")
       }
-      setLang(loadedSettings.language);
-      setSettings(loadedSettings);
-      setPreviewPref(storedPreviewModes(loadedSettings.previewModes));
-      setSidebarVisible(loadedSettings.sidebarVisible);
-      setAiOpen(loadedSettings.aiOpen);
-      setAiWidth(loadedSettings.aiWidth);
+      setLang(loadedSettings.language)
+      setSettings(loadedSettings)
+      setPreviewPref(storedPreviewModes(loadedSettings.previewModes))
+      setSidebarVisible(loadedSettings.sidebarVisible)
+      setAiOpen(loadedSettings.aiOpen)
+      setAiWidth(loadedSettings.aiWidth)
       setSidebarView(
         loadedSettings.sidebarView === "history"
           ? "history"
@@ -1310,130 +1417,138 @@ export default function App() {
               : loadedSettings.sidebarView === "git"
                 ? "git"
                 : "explorer"
-      );
-      setSidebarWidth(loadedSettings.sidebarWidth);
+      )
+      setSidebarWidth(loadedSettings.sidebarWidth)
 
       // Refresh the day's snapshot with the configuration this session opens on, before
       // anything here can change it. A failure is not worth a toast over a backup nobody
       // asked to make right now.
-      await api.maybeAutoBackup(true).catch(() => undefined);
+      await api.maybeAutoBackup(true).catch(() => undefined)
 
       const store = await groups.load().catch((e) => {
-        toast(errorMessage(e), "error");
-        groupsUnreadable.current = true;
-        return null;
-      });
-      const active = store?.active ? store.items.find((w) => w.id === store.active) ?? null : null;
+        toast(errorMessage(e), "error")
+        groupsUnreadable.current = true
+        return null
+      })
+      const active = store?.active
+        ? (store.items.find((w) => w.id === store.active) ?? null)
+        : null
       // The Explorer folder belongs to the group, but it used to be one global setting. Adopt
       // that folder into the groups of an install from before that, once, so it opens where
       // it left off; from then on every group remembers its own.
-      groupsRef.current.adoptRoot(loadedSettings.sidebarRoot);
-      const root = active?.root || loadedSettings.sidebarRoot || "";
-      rootRef.current = root || null;
-      setRootDir(root || null);
+      groupsRef.current.adoptRoot(loadedSettings.sidebarRoot)
+      const root = active?.root || loadedSettings.sidebarRoot || ""
+      rootRef.current = root || null
+      setRootDir(root || null)
       if (active && loadedSettings.restoreSession && active.tabs.length > 0) {
-        const result = await tabs.restoreTabs(active.tabs, active.active);
-        if (result.skipped > 0) toast(t("grp.skipped", { n: result.skipped }), "warn");
+        const result = await tabs.restoreTabs(active.tabs, active.active)
+        if (result.skipped > 0)
+          toast(t("grp.skipped", { n: result.skipped }), "warn")
       }
 
       try {
         // Anything handed over by the context menu lands in the group already on screen.
-        for (const path of await api.takeStartupFiles()) await tabs.openPath(path);
+        for (const path of await api.takeStartupFiles())
+          await tabs.openPath(path)
       } catch (e) {
-        toast(errorMessage(e), "error");
+        toast(errorMessage(e), "error")
       }
-      setBooted(true);
-    };
-    void boot();
+      setBooted(true)
+    }
+    void boot()
     // Mount only: openPath reads the current tab state through refs.
-  }, []);
+  }, [])
 
   // A window that stays open across midnight should still get that day's snapshot. This is
   // the non-forcing check: it fills in a missing day and leaves an existing snapshot alone.
   useEffect(() => {
-    if (!booted) return;
+    if (!booted) return
     const timer = window.setInterval(() => {
-      void api.maybeAutoBackup().catch(() => undefined);
-    }, BACKUP_CHECK_MS);
-    return () => window.clearInterval(timer);
-  }, [booted]);
+      void api.maybeAutoBackup().catch(() => undefined)
+    }, BACKUP_CHECK_MS)
+    return () => window.clearInterval(timer)
+  }, [booted])
 
   // A second instance hands its file to this window; that listener must exist on every
   // mount, unlike the boot sequence which must only run once.
   useEffect(() => {
-    refreshHistory();
-    const unlisten = listen<string>("open-file", (event) => void tabs.openPath(event.payload));
+    refreshHistory()
+    const unlisten = listen<string>(
+      "open-file",
+      (event) => void tabs.openPath(event.payload)
+    )
     // The recent-files list has one writer on the backend, which announces every write: this
     // is how an entry appears in the History view as soon as the file is opened, instead of
     // only after a restart. A file handed over by a second instance arrives the same way.
-    const unlistenHistory = listen("history-changed", () => refreshHistory());
+    const unlistenHistory = listen("history-changed", () => refreshHistory())
     return () => {
-      unlisten.then((f) => f());
-      unlistenHistory.then((f) => f());
-    };
+      unlisten.then((f) => f())
+      unlistenHistory.then((f) => f())
+    }
     // `refreshHistory` and the tab handle are read for their first values only; the listeners
     // are set up once and must not be torn down and re-made when either is rebuilt.
-  }, [refreshHistory]);
+  }, [refreshHistory])
 
   // Each group has its own folder menu, so it is read on mount and again whenever the group on
   // screen changes — before boot resolves this reads the no-group bucket, which is harmless.
   useEffect(() => {
-    refreshFolderHistory();
-  }, [refreshFolderHistory, groups.store.active]);
+    refreshFolderHistory()
+  }, [refreshFolderHistory, groups.store.active])
 
   // Probing the menu means asking about one specific set of file types, so it waits for the
   // settings that carry the exclusions. Doing it at mount would ask about the wrong set.
   // The callback is reached through a ref so that changing the exclusion list does not
   // re-probe — and re-show the "add the menu" tip — every time a setting is saved.
-  const refreshMenuRef = useRef(refreshMenu);
-  refreshMenuRef.current = refreshMenu;
+  const refreshMenuRef = useRef(refreshMenu)
+  refreshMenuRef.current = refreshMenu
   useEffect(() => {
-    if (!booted) return;
+    if (!booted) return
     void refreshMenuRef.current().then((target) => {
       // A build that wrote the entries under a spelling the shell never reads leaves the
       // user with a menu that cannot appear and a switch that reads "on". Rewriting it here
       // restores what they asked for, instead of making them toggle it off and on again.
-      if (target?.staleLayout) void reapplyMenu(settingsRef.current.excludedExtensions);
-    });
+      if (target?.staleLayout)
+        void reapplyMenu(settingsRef.current.excludedExtensions)
+    })
     // The settings are read through a ref for the same reason the callback is: this must
     // run once, when startup finishes.
-  }, [booted]);
+  }, [booted])
 
   /** What the store should remember about the screen right now. */
-  const pausedCommit = useRef(false);
-  const groupsRef = useRef(groups);
-  groupsRef.current = groups;
-  const snapshotOf = useRef(tabs.snapshotTabs);
-  snapshotOf.current = tabs.snapshotTabs;
-  const rootRef = useRef<string | null>(null);
-  rootRef.current = rootDir;
-  const saveSettingsRef = useRef<(patch: Partial<Settings>) => void>(() => {});
+  const pausedCommit = useRef(false)
+  const groupsRef = useRef(groups)
+  groupsRef.current = groups
+  const snapshotOf = useRef(tabs.snapshotTabs)
+  snapshotOf.current = tabs.snapshotTabs
+  const rootRef = useRef<string | null>(null)
+  rootRef.current = rootDir
+  const saveSettingsRef = useRef<(patch: Partial<Settings>) => void>(() => {})
   /** Latest settings, for the one-shot startup work that must not re-run on every change. */
-  const settingsRef = useRef(settings);
-  settingsRef.current = settings;
+  const settingsRef = useRef(settings)
+  settingsRef.current = settings
 
   const commitLive = useCallback((immediate?: boolean) => {
     // Suspended while a switch is rebuilding the tab set, otherwise the half-cleared tabs
     // would be written into the group being switched to.
-    if (pausedCommit.current) return;
-    groupsRef.current.commit(snapshotOf.current(), immediate);
-  }, []);
+    if (pausedCommit.current) return
+    groupsRef.current.commit(snapshotOf.current(), immediate)
+  }, [])
 
   useEffect(() => {
-    if (!booted) return;
-    commitLive();
-  }, [booted, commitLive, tabs.tabs, tabs.activeId, tabs.cursorRev]);
+    if (!booted) return
+    commitLive()
+  }, [booted, commitLive, tabs.tabs, tabs.activeId, tabs.cursorRev])
 
   fileOpened.current = (dir: string) => {
     // The Explorer follows a file only while the group has no folder of its own; after that,
     // moving it is a deliberate action (Open folder… / Show folder in sidebar).
     if (!rootRef.current) {
-      rootRef.current = dir;
-      setRootDir(dir);
-      groupsRef.current.setRoot(dir);
+      rootRef.current = dir
+      setRootDir(dir)
+      groupsRef.current.setRoot(dir)
     }
-    commitLive(true);
-  };
+    commitLive(true)
+  }
 
   /**
    * There is always somewhere to put a tab: a window with no groups starts with a default one,
@@ -1442,65 +1557,66 @@ export default function App() {
    * its own commit ran while there was no group to write into.
    */
   useEffect(() => {
-    if (!booted || groups.store.items.length > 0) return;
+    if (!booted || groups.store.items.length > 0) return
     // A store that could not be read is not an empty store: creating a group here would
     // overwrite whatever is on disk with a single default one.
-    if (groupsUnreadable.current) return;
-    groupsRef.current.create(t("grp.default"), rootRef.current ?? "");
-    commitLive(true);
-  }, [booted, commitLive, groups.store.items.length]);
+    if (groupsUnreadable.current) return
+    groupsRef.current.create(t("grp.default"), rootRef.current ?? "")
+    commitLive(true)
+  }, [booted, commitLive, groups.store.items.length])
 
   // Land the caret where the group remembered, once the model for that tab is attached.
   // The callback is kept in a ref and only the active tab id is a dependency: the controller
   // object used to change on every render, which turned this into a ~60fps rAF loop while an
   // editor was mounted.
-  const applyPendingCursorRef = useRef(tabs.applyPendingCursor);
-  applyPendingCursorRef.current = tabs.applyPendingCursor;
+  const applyPendingCursorRef = useRef(tabs.applyPendingCursor)
+  applyPendingCursorRef.current = tabs.applyPendingCursor
   useEffect(() => {
-    applyPendingCursorRef.current();
+    applyPendingCursorRef.current()
     // The readout only follows Monaco's cursor events, which a model switch may not fire:
     // without this the status bar keeps showing the previous tab's position.
     const raf = requestAnimationFrame(() => {
-      const position = editorRef.current?.editor.getPosition();
-      if (!position) return;
+      const position = editorRef.current?.editor.getPosition()
+      if (!position) return
       // Same place as before: returning the previous state keeps React from scheduling a
       // render for a frame that changed nothing.
       setCursor((prev) =>
         prev.line === position.lineNumber && prev.column === position.column
           ? prev
           : { line: position.lineNumber, column: position.column }
-      );
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [tabs.activeId]);
+      )
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [tabs.activeId])
 
   /** Replace the whole tab set with another group's, keeping the outgoing one intact. */
   const switchGroup = useCallback(
     async (id: string) => {
-      const target = groupsRef.current.store.items.find((w) => w.id === id);
-      if (!target) return;
-      pausedCommit.current = true;
+      const target = groupsRef.current.store.items.find((w) => w.id === id)
+      if (!target) return
+      pausedCommit.current = true
       try {
-        await draft.flushAll();
-        groupsRef.current.commit(snapshotOf.current(), true);
-        groupsRef.current.select(id);
+        await draft.flushAll()
+        groupsRef.current.commit(snapshotOf.current(), true)
+        groupsRef.current.select(id)
         // The Explorer belongs to the group as much as the tabs do: bring its folder back.
-        rootRef.current = target.root || null;
-        setRootDir(target.root || null);
-        tabs.clearAllTabs();
+        rootRef.current = target.root || null
+        setRootDir(target.root || null)
+        tabs.clearAllTabs()
         if (target.tabs.length > 0) {
-          const result = await tabs.restoreTabs(target.tabs, target.active);
-          if (result.skipped > 0) toast(t("grp.skipped", { n: result.skipped }), "warn");
+          const result = await tabs.restoreTabs(target.tabs, target.active)
+          if (result.skipped > 0)
+            toast(t("grp.skipped", { n: result.skipped }), "warn")
         }
         // Files that could not be read must not stay in the store for next startup to retry.
-        groupsRef.current.commit(snapshotOf.current(), true);
+        groupsRef.current.commit(snapshotOf.current(), true)
       } finally {
-        pausedCommit.current = false;
+        pausedCommit.current = false
       }
-      toast(t("grp.switched", { name: target.name }), "success");
+      toast(t("grp.switched", { name: target.name }), "success")
     },
     [draft, tabs, toast]
-  );
+  )
 
   /**
    * Remove a group from the list. Deleting the one on screen runs the same teardown as a
@@ -1510,40 +1626,41 @@ export default function App() {
    */
   const removeGroup = useCallback(
     async (id: string) => {
-      const store = groupsRef.current.store;
+      const store = groupsRef.current.store
       if (store.active !== id) {
-        groupsRef.current.remove(id);
-        return;
+        groupsRef.current.remove(id)
+        return
       }
-      const next = store.items.find((item) => item.id !== id) ?? null;
-      pausedCommit.current = true;
+      const next = store.items.find((item) => item.id !== id) ?? null
+      pausedCommit.current = true
       try {
-        await draft.flushAll();
+        await draft.flushAll()
         // Park the outgoing tabs before the record goes, so the store being written stays
         // coherent for the moment it still exists.
-        groupsRef.current.commit(snapshotOf.current(), true);
-        groupsRef.current.remove(id);
-        tabs.clearAllTabs();
+        groupsRef.current.commit(snapshotOf.current(), true)
+        groupsRef.current.remove(id)
+        tabs.clearAllTabs()
         if (next) {
-          groupsRef.current.select(next.id);
-          rootRef.current = next.root || null;
-          setRootDir(next.root || null);
+          groupsRef.current.select(next.id)
+          rootRef.current = next.root || null
+          setRootDir(next.root || null)
           if (next.tabs.length > 0) {
-            const result = await tabs.restoreTabs(next.tabs, next.active);
-            if (result.skipped > 0) toast(t("grp.skipped", { n: result.skipped }), "warn");
+            const result = await tabs.restoreTabs(next.tabs, next.active)
+            if (result.skipped > 0)
+              toast(t("grp.skipped", { n: result.skipped }), "warn")
           }
         } else {
           // Nothing is left to show; the startup effect makes a default group next time.
-          rootRef.current = null;
-          setRootDir(null);
+          rootRef.current = null
+          setRootDir(null)
         }
-        groupsRef.current.commit(snapshotOf.current(), true);
+        groupsRef.current.commit(snapshotOf.current(), true)
       } finally {
-        pausedCommit.current = false;
+        pausedCommit.current = false
       }
     },
     [draft, tabs, toast]
-  );
+  )
 
   /**
    * Open a group with a name the user typed. It starts empty: the tabs on screen belong to
@@ -1551,28 +1668,28 @@ export default function App() {
    */
   const createGroup = useCallback(
     async (name: string) => {
-      pausedCommit.current = true;
+      pausedCommit.current = true
       try {
-        await draft.flushAll();
-        groupsRef.current.commit(snapshotOf.current(), true);
+        await draft.flushAll()
+        groupsRef.current.commit(snapshotOf.current(), true)
         const { group: created, problem } = groupsRef.current.create(
           name,
           rootRef.current ?? ""
-        );
+        )
         if (!created) {
           // The dialog validated the name already; a race here just leaves things as they were.
-          if (problem === "duplicate") toast(t("grp.nameDuplicate"), "warn");
-          return null;
+          if (problem === "duplicate") toast(t("grp.nameDuplicate"), "warn")
+          return null
         }
-        tabs.clearAllTabs();
-        groupsRef.current.commit({ tabs: [], active: "" }, true);
-        return created;
+        tabs.clearAllTabs()
+        groupsRef.current.commit({ tabs: [], active: "" }, true)
+        return created
       } finally {
-        pausedCommit.current = false;
+        pausedCommit.current = false
       }
     },
     [draft, tabs, toast]
-  );
+  )
 
   /**
    * Forget a group's tabs but keep the entry, per the "Close group" menu item. Its Explorer
@@ -1580,19 +1697,19 @@ export default function App() {
    */
   const clearGroup = useCallback(
     async (id: string) => {
-      const target = groupsRef.current.store.items.find((w) => w.id === id);
-      pausedCommit.current = true;
+      const target = groupsRef.current.store.items.find((w) => w.id === id)
+      pausedCommit.current = true
       try {
-        await draft.flushAll();
-        groupsRef.current.clearContents(id);
-        tabs.clearAllTabs();
-        if (target) toast(t("grp.cleared", { name: target.name }), "success");
+        await draft.flushAll()
+        groupsRef.current.clearContents(id)
+        tabs.clearAllTabs()
+        if (target) toast(t("grp.cleared", { name: target.name }), "success")
       } finally {
-        pausedCommit.current = false;
+        pausedCommit.current = false
       }
     },
     [draft, tabs, toast]
-  );
+  )
 
   /**
    * Set once a restore has replaced the files on disk.
@@ -1603,14 +1720,14 @@ export default function App() {
    * after it lands — which is exactly what happened: the snapshot's groups were written, the
    * old empty store was flushed back over them, and the restart read the empty one.
    */
-  const restoring = useRef(false);
+  const restoring = useRef(false)
 
   const flushEverything = useCallback(async () => {
-    if (restoring.current) return;
-    await draft.flushAll();
-    await groups.flush();
-    await frame.flush();
-  }, [draft, frame, groups]);
+    if (restoring.current) return
+    await draft.flushAll()
+    await groups.flush()
+    await frame.flush()
+  }, [draft, frame, groups])
 
   /**
    * Put a configuration snapshot back and start the window over.
@@ -1622,32 +1739,32 @@ export default function App() {
    */
   const restoreBackup = useCallback(
     async (path: string) => {
-      await flushEverything();
+      await flushEverything()
       // From here on, nothing may write the state in memory: what is on disk is the snapshot,
       // and the reload's own blur/visibility events would otherwise flush the replaced state
       // back over it. Cleared only when the restore fails, so the app keeps working.
-      restoring.current = true;
+      restoring.current = true
       try {
-        await api.restoreConfigBackup(path);
+        await api.restoreConfigBackup(path)
       } catch (e) {
-        restoring.current = false;
-        throw e;
+        restoring.current = false
+        throw e
       }
-      window.location.reload();
+      window.location.reload()
     },
     [flushEverything]
-  );
+  )
 
   // Flush pending drafts when the window loses focus to shrink what a kill can lose.
   useEffect(() => {
-    const onBlur = () => void flushEverything();
-    window.addEventListener("blur", onBlur);
-    document.addEventListener("visibilitychange", onBlur);
+    const onBlur = () => void flushEverything()
+    window.addEventListener("blur", onBlur)
+    document.addEventListener("visibilitychange", onBlur)
     return () => {
-      window.removeEventListener("blur", onBlur);
-      document.removeEventListener("visibilitychange", onBlur);
-    };
-  }, [flushEverything]);
+      window.removeEventListener("blur", onBlur)
+      document.removeEventListener("visibilitychange", onBlur)
+    }
+  }, [flushEverything])
 
   /**
    * The idle lock: give up the keys of every encrypted file once the user has been away for
@@ -1662,66 +1779,70 @@ export default function App() {
    * with a password the user typed; what the lock means is that nothing more can be written
    * or drafted from here, not that the document is taken back from someone reading it.
    */
-  const idleMinutes = settings.encryptIdleMinutes;
+  const idleMinutes = settings.encryptIdleMinutes
   // Reached through a ref so the timer is not rebuilt — and the idle clock not reset — by
   // every re-render of the app around it.
-  const idleLockRef = useRef<() => Promise<void>>(async () => {});
+  const idleLockRef = useRef<() => Promise<void>>(async () => {})
   idleLockRef.current = async () => {
-    await draft.flushAll();
-    await api.lockAll().catch(() => {});
-    tabs.lockEncrypted();
-  };
+    await draft.flushAll()
+    await api.lockAll().catch(() => {})
+    tabs.lockEncrypted()
+  }
   useEffect(() => {
     // 0 is the user asking never to be locked out; anything negative is a bad settings file.
-    if (idleMinutes <= 0) return;
-    const limit = idleMinutes * 60_000;
-    let last = Date.now();
+    if (idleMinutes <= 0) return
+    const limit = idleMinutes * 60_000
+    let last = Date.now()
     // Any input counts as presence, not only typing in the editor: scrolling and clicking
     // around a document is using it, and locking underneath that is locking a reader out.
     const activity = () => {
-      last = Date.now();
-    };
-    window.addEventListener("keydown", activity);
-    window.addEventListener("pointerdown", activity);
+      last = Date.now()
+    }
+    window.addEventListener("keydown", activity)
+    window.addEventListener("pointerdown", activity)
     const timer = setInterval(() => {
-      if (Date.now() - last < limit) return;
+      if (Date.now() - last < limit) return
       // Restarted from the moment of locking, not from the last input, so a window left
       // alone is checked once per idle period rather than on every tick from then on.
-      last = Date.now();
-      void idleLockRef.current();
-    }, IDLE_LOCK_CHECK_MS);
+      last = Date.now()
+      void idleLockRef.current()
+    }, IDLE_LOCK_CHECK_MS)
     return () => {
-      clearInterval(timer);
-      window.removeEventListener("keydown", activity);
-      window.removeEventListener("pointerdown", activity);
-    };
-  }, [idleMinutes]);
+      clearInterval(timer)
+      window.removeEventListener("keydown", activity)
+      window.removeEventListener("pointerdown", activity)
+    }
+  }, [idleMinutes])
 
   // Refocusing the window is the moment a change made elsewhere is about to matter, so the disk
   // is asked then rather than only when the hook's own timer next comes round.
-  const checkDiskRef = useRef(tabs.checkDisk);
-  checkDiskRef.current = tabs.checkDisk;
+  const checkDiskRef = useRef(tabs.checkDisk)
+  checkDiskRef.current = tabs.checkDisk
   useEffect(() => {
-    const unlisten = getCurrentWindow().onFocusChanged(({ payload: focused }) => {
-      if (focused) void checkDiskRef.current();
-    });
+    const unlisten = getCurrentWindow().onFocusChanged(
+      ({ payload: focused }) => {
+        if (focused) void checkDiskRef.current()
+      }
+    )
     return () => {
-      void unlisten.then((f) => f());
-    };
-  }, []);
+      void unlisten.then((f) => f())
+    }
+  }, [])
 
   // Closing the window is the last moment the session is still intact, so write it now.
-  const flushRef = useRef(flushEverything);
-  flushRef.current = flushEverything;
-  const closeApproved = useRef(false);
+  const flushRef = useRef(flushEverything)
+  flushRef.current = flushEverything
+  const closeApproved = useRef(false)
   useEffect(() => {
     const unlisten = getCurrentWindow().onCloseRequested(async (event) => {
-      if (closeApproved.current) return;
-      event.preventDefault();
-      closeApproved.current = true;
-      const timeout = new Promise((resolve) => setTimeout(resolve, CLOSE_FLUSH_TIMEOUT_MS));
+      if (closeApproved.current) return
+      event.preventDefault()
+      closeApproved.current = true
+      const timeout = new Promise((resolve) =>
+        setTimeout(resolve, CLOSE_FLUSH_TIMEOUT_MS)
+      )
       try {
-        await Promise.race([flushRef.current(), timeout]);
+        await Promise.race([flushRef.current(), timeout])
       } catch {
         // A state file that will not write must not trap the window open.
       }
@@ -1731,19 +1852,19 @@ export default function App() {
       try {
         await Promise.race([
           api.maybeAutoBackup(true),
-          new Promise((resolve) => setTimeout(resolve, CLOSE_BACKUP_TIMEOUT_MS)),
-        ]);
+          new Promise((resolve) => setTimeout(resolve, CLOSE_BACKUP_TIMEOUT_MS))
+        ])
       } catch {
         // Same rule as the flush: closing wins over a side file.
       }
       // destroy(), not close(): close() would raise CloseRequested again, and the window
       // would sit waiting for a handler that correctly declines to interfere.
-      await getCurrentWindow().destroy();
-    });
+      await getCurrentWindow().destroy()
+    })
     return () => {
-      void unlisten.then((f) => f());
-    };
-  }, []);
+      void unlisten.then((f) => f())
+    }
+  }, [])
 
   /**
    * Rewrite the verb for the current exclusion list. Called after that setting changes so
@@ -1754,36 +1875,36 @@ export default function App() {
   const reapplyMenu = useCallback(
     async (excluded: string[]) => {
       try {
-        await api.installContextMenu(openableExtensions(), excluded);
-        refreshMenu();
+        await api.installContextMenu(openableExtensions(), excluded)
+        refreshMenu()
       } catch (e) {
-        toast(errorMessage(e), "error");
+        toast(errorMessage(e), "error")
       }
     },
     [refreshMenu, toast]
-  );
+  )
 
   const saveSettings = useCallback(
     (patch: Partial<Settings>) => {
-      const next = { ...settings, ...patch };
-      if (patch.language) setLang(patch.language);
-      setSettings(next);
+      const next = { ...settings, ...patch }
+      if (patch.language) setLang(patch.language)
+      setSettings(next)
       // Returned so a screen that has to read the new value back — the backup folder, whose
       // listing is resolved by the backend — can wait for the write instead of racing it.
       const saved = api.saveSettings(next).catch((e) => {
-        toast(errorMessage(e), "error");
-      });
+        toast(errorMessage(e), "error")
+      })
       // The verb is registered per file type, so a new exclusion only takes effect once the
       // entries are rewritten — and only if the menu is on; otherwise the list is simply
       // waiting for the next install.
       if (patch.excludedExtensions && menuTarget?.installed) {
-        void reapplyMenu(next.excludedExtensions);
+        void reapplyMenu(next.excludedExtensions)
       }
-      return saved;
+      return saved
     },
     [menuTarget, reapplyMenu, settings, toast]
-  );
-  saveSettingsRef.current = saveSettings;
+  )
+  saveSettingsRef.current = saveSettings
 
   /**
    * Whether a selection action can reach a model at all: an endpoint with a URL and a model,
@@ -1793,34 +1914,35 @@ export default function App() {
    */
   const aiUsable = useCallback(async (): Promise<boolean> => {
     const endpoint =
-      settings.aiEndpoints.find((candidate) => candidate.id === settings.aiActive) ??
-      settings.aiEndpoints[0];
+      settings.aiEndpoints.find(
+        (candidate) => candidate.id === settings.aiActive
+      ) ?? settings.aiEndpoints[0]
     if (!endpoint || !endpoint.baseUrl.trim() || !endpoint.model.trim()) {
-      toast(translateError("ai_endpoint_missing"), "error");
-      return false;
+      toast(translateError("ai_endpoint_missing"), "error")
+      return false
     }
     // Loopback needs no key; anything else does, and only the credential store knows.
     if (!endpoint.baseUrl.trim().startsWith("http://")) {
-      const key = await api.aiKey(endpoint.id).catch(() => "");
+      const key = await api.aiKey(endpoint.id).catch(() => "")
       if (!key.trim()) {
-        toast(translateError("ai_key_missing"), "error");
-        return false;
+        toast(translateError("ai_key_missing"), "error")
+        return false
       }
     }
-    return true;
-  }, [settings.aiActive, settings.aiEndpoints, toast]);
+    return true
+  }, [settings.aiActive, settings.aiEndpoints, toast])
 
   /** The file and lines the reader pointed at, for the context the model is shown. */
   const selectionContextLabel = useCallback(() => {
-    const name = tabs.fileTab?.name ?? "";
-    const selection = editorRef.current?.editor.getSelection();
-    if (!selection) return name;
-    const from = selection.startLineNumber;
-    const to = selection.endLineNumber;
+    const name = tabs.fileTab?.name ?? ""
+    const selection = editorRef.current?.editor.getSelection()
+    if (!selection) return name
+    const from = selection.startLineNumber
+    const to = selection.endLineNumber
     return from === to
       ? t("ai.contextLine", { name, line: String(from) })
-      : t("ai.contextLines", { name, from: String(from), to: String(to) });
-  }, [tabs.fileTab]);
+      : t("ai.contextLines", { name, from: String(from), to: String(to) })
+  }, [tabs.fileTab])
 
   /**
    * Explain the selection inside the editor: the answer streams in the same panel the rewrites
@@ -1829,10 +1951,10 @@ export default function App() {
    */
   const explainSelection = useCallback(() => {
     void (async () => {
-      if (!(await aiUsable())) return;
-      inlineEdit.ask(t("ai.askExplain"), selectionContextLabel());
-    })();
-  }, [aiUsable, inlineEdit, selectionContextLabel]);
+      if (!(await aiUsable())) return
+      inlineEdit.ask(t("ai.askExplain"), selectionContextLabel())
+    })()
+  }, [aiUsable, inlineEdit, selectionContextLabel])
 
   /**
    * One in-place rewrite from the editor's menu: the preset instruction is sent straight away
@@ -1842,12 +1964,12 @@ export default function App() {
   const enhanceSelection = useCallback(
     (action: AiEnhanceAction) => {
       void (async () => {
-        if (!(await aiUsable())) return;
-        inlineEdit.enhance(t(AI_ENHANCE_PROMPT[action]));
-      })();
+        if (!(await aiUsable())) return
+        inlineEdit.enhance(t(AI_ENHANCE_PROMPT[action]))
+      })()
     },
     [aiUsable, inlineEdit]
-  );
+  )
 
   /**
    * Hand the selection to the chat dock: open it (and switch AI on when it was off), put the
@@ -1857,19 +1979,22 @@ export default function App() {
   const sendSelectionToChat = useCallback(
     (selected: AiSelection) => {
       void (async () => {
-        if (!(await aiUsable())) return;
+        if (!(await aiUsable())) return
         if (!settings.aiEnabled || !aiOpen) {
-          setAiOpen(true);
+          setAiOpen(true)
           void saveSettings({
             ...(settings.aiEnabled ? {} : { aiEnabled: true }),
-            ...(aiOpen ? {} : { aiOpen: true }),
-          });
+            ...(aiOpen ? {} : { aiOpen: true })
+          })
         }
-        setChatHandoff((current) => ({ token: current.token + 1, text: selected.text }));
-      })();
+        setChatHandoff((current) => ({
+          token: current.token + 1,
+          text: selected.text
+        }))
+      })()
     },
     [aiOpen, aiUsable, saveSettings, settings.aiEnabled]
-  );
+  )
 
   /**
    * Replace the per-file layout map and write it back.
@@ -1878,17 +2003,20 @@ export default function App() {
    * next settings object from the render's copy of the map, and the second write would silently
    * drop the first choice.
    */
-  const commitPreviewModes = useCallback((next: Record<string, PreviewMode>) => {
-    previewPrefRef.current = next;
-    setPreviewPref(next);
-    // An untitled buffer's path means nothing after this session — the next one starts at
-    // `untitled://1` again — so it is kept on screen but never written down.
-    const persistable: Record<string, PreviewMode> = {};
-    for (const [path, mode] of Object.entries(next)) {
-      if (!isUntitled(path)) persistable[path] = mode;
-    }
-    saveSettingsRef.current({ previewModes: persistable });
-  }, []);
+  const commitPreviewModes = useCallback(
+    (next: Record<string, PreviewMode>) => {
+      previewPrefRef.current = next
+      setPreviewPref(next)
+      // An untitled buffer's path means nothing after this session — the next one starts at
+      // `untitled://1` again — so it is kept on screen but never written down.
+      const persistable: Record<string, PreviewMode> = {}
+      for (const [path, mode] of Object.entries(next)) {
+        if (!isUntitled(path)) persistable[path] = mode
+      }
+      saveSettingsRef.current({ previewModes: persistable })
+    },
+    []
+  )
 
   /**
    * Move the Explorer to another folder. The folder belongs to the group on screen, so
@@ -1896,9 +2024,9 @@ export default function App() {
    */
   const setSidebarRoot = useCallback(
     (dir: string) => {
-      rootRef.current = dir;
-      setRootDir(dir);
-      groupsRef.current.setRoot(dir);
+      rootRef.current = dir
+      setRootDir(dir)
+      groupsRef.current.setRoot(dir)
       // Every way of moving the Explorer goes through here — the folder picker, the parent
       // button, "Set as Explorer folder", a rename that moves the root — so this one call
       // records all of them, into the menu of the group that is on screen. Recording is a
@@ -1907,25 +2035,25 @@ export default function App() {
       void api
         .recordFolderHistory(folderGroupRef.current, dir)
         .then(refreshFolderHistory)
-        .catch(() => refreshFolderHistory());
+        .catch(() => refreshFolderHistory())
     },
     [refreshFolderHistory]
-  );
+  )
 
   /** The archive password question, if one is on screen. */
   const [archiveAsk, setArchiveAsk] = useState<{
-    name: string;
-    error: string | null;
-    resolve: (answer: { password: string } | null) => void;
-  } | null>(null);
+    name: string
+    error: string | null
+    resolve: (answer: { password: string } | null) => void
+  } | null>(null)
 
   const askArchivePassword = useCallback(
     (path: string, error: string | null) =>
       new Promise<{ password: string } | null>((resolve) => {
-        setArchiveAsk({ name: basename(path), error, resolve });
+        setArchiveAsk({ name: basename(path), error, resolve })
       }),
     []
-  );
+  )
 
   /**
    * Run one archive call, asking for a password when the candidates in Rust could not open it.
@@ -1941,33 +2069,33 @@ export default function App() {
       run: (password?: string) => Promise<T>
     ): Promise<T> => {
       try {
-        return await run();
+        return await run()
       } catch (first) {
-        const code = String(first);
+        const code = String(first)
         if (
           !code.includes("archive_password_required") &&
           !code.includes("archive_bad_password")
         ) {
-          throw first;
+          throw first
         }
         let error = code.includes("archive_bad_password")
           ? errorMessage(first)
-          : null;
+          : null
         for (let attempt = 0; attempt < 5; attempt += 1) {
-          const answer = await askArchivePassword(path, error);
-          if (answer === null) throw first;
+          const answer = await askArchivePassword(path, error)
+          if (answer === null) throw first
           try {
-            return await run(answer.password);
+            return await run(answer.password)
           } catch (next) {
-            if (!String(next).includes("archive_bad_password")) throw next;
-            error = errorMessage(next);
+            if (!String(next).includes("archive_bad_password")) throw next
+            error = errorMessage(next)
           }
         }
-        throw first;
+        throw first
       }
     },
     [askArchivePassword]
-  );
+  )
 
   /**
    * Unpack an archive and show the copy in the Explorer.
@@ -1981,27 +2109,27 @@ export default function App() {
       try {
         const out = await withArchivePassword(path, (password) =>
           api.extractArchive(path, password)
-        );
+        )
         setArchiveView({
           dir: out.dir,
           source: path,
           name: basename(path),
           entries: out.entries,
-          bytes: out.bytes,
-        });
-        rootRef.current = out.dir;
-        setRootDir(out.dir);
-        setSidebarView("explorer");
-        setSidebarVisible(true);
+          bytes: out.bytes
+        })
+        rootRef.current = out.dir
+        setRootDir(out.dir)
+        setSidebarView("explorer")
+        setSidebarVisible(true)
         if (out.skipped.length > 0) {
-          toast(t("side.archiveSkipped", { count: out.skipped.length }), "warn");
+          toast(t("side.archiveSkipped", { count: out.skipped.length }), "warn")
         }
       } catch (e) {
-        toast(errorMessage(e), "error");
+        toast(errorMessage(e), "error")
       }
     },
     [toast, withArchivePassword]
-  );
+  )
 
   /**
    * Show the pictures inside an archive without unpacking it.
@@ -2015,22 +2143,22 @@ export default function App() {
     async (path: string) => {
       try {
         await withArchivePassword(path, async (password) => {
-          let recursive = false;
+          let recursive = false
           try {
-            await api.archiveListImages(path, "", false, password);
+            await api.archiveListImages(path, "", false, password)
           } catch (e) {
-            if (!String(e).includes("archive_no_images")) throw e;
-            await api.archiveListImages(path, "", true, password);
-            recursive = true;
+            if (!String(e).includes("archive_no_images")) throw e
+            await api.archiveListImages(path, "", true, password)
+            recursive = true
           }
-          await tabs.openGalleryArchive(path, "", undefined, recursive);
-        });
+          await tabs.openGalleryArchive(path, "", undefined, recursive)
+        })
       } catch (e) {
-        toast(errorMessage(e), "error");
+        toast(errorMessage(e), "error")
       }
     },
     [tabs, toast, withArchivePassword]
-  );
+  )
 
   /**
    * Copy one file out of the archive's copy to a folder the user picks, then open that copy.
@@ -2041,33 +2169,33 @@ export default function App() {
    */
   const exportFromArchive = useCallback(
     async (path: string) => {
-      const start = archiveView ? parentOf(archiveView.source) : parentOf(path);
+      const start = archiveView ? parentOf(archiveView.source) : parentOf(path)
       const dir = await pickFolder(start || undefined).catch((e) => {
-        toast(errorMessage(e), "error");
-        return null;
-      });
-      if (!dir) return;
+        toast(errorMessage(e), "error")
+        return null
+      })
+      if (!dir) return
       try {
-        const out = await api.exportFromArchive(path, dir);
-        toast(t("side.exported", { name: out.name }), "success");
-        await tabs.openPath(out.path);
+        const out = await api.exportFromArchive(path, dir)
+        toast(t("side.exported", { name: out.name }), "success")
+        await tabs.openPath(out.path)
       } catch (e) {
-        toast(errorMessage(e), "error");
+        toast(errorMessage(e), "error")
       }
     },
     [archiveView, tabs, toast]
-  );
+  )
 
   /** Leave the unpacked copy: go back beside the archive and delete the copy. */
   const closeArchive = useCallback(() => {
-    const view = archiveView;
-    setArchiveView(null);
-    if (!view) return;
-    const back = parentOf(view.source);
-    rootRef.current = back;
-    setRootDir(back);
-    void api.clearArchiveCache(view.dir).catch(() => undefined);
-  }, [archiveView]);
+    const view = archiveView
+    setArchiveView(null)
+    if (!view) return
+    const back = parentOf(view.source)
+    rootRef.current = back
+    setRootDir(back)
+    void api.clearArchiveCache(view.dir).catch(() => undefined)
+  }, [archiveView])
 
   /**
    * Move everything this window keys by a path, after the backend has moved the entry.
@@ -2086,22 +2214,22 @@ export default function App() {
       // paths, so each pair is tried against the path as it was and the first match wins.
       const mapPath = (path: string) => {
         for (const pair of pairs) {
-          const next = rekeyPath(path, pair.oldPath, pair.path);
-          if (next !== path) return next;
+          const next = rekeyPath(path, pair.oldPath, pair.path)
+          if (next !== path) return next
         }
-        return path;
-      };
-      tabs.rekeyTabsMany(pairs);
-      groupsRef.current.rekeyPathsMany(pairs);
-      const rekeyedModes: Record<string, PreviewMode> = {};
-      for (const [key, mode] of Object.entries(previewPrefRef.current)) {
-        rekeyedModes[mapPath(key)] = mode;
+        return path
       }
-      commitPreviewModes(rekeyedModes);
-      setFileSettingsPath((prev) => (prev === null ? prev : mapPath(prev)));
+      tabs.rekeyTabsMany(pairs)
+      groupsRef.current.rekeyPathsMany(pairs)
+      const rekeyedModes: Record<string, PreviewMode> = {}
+      for (const [key, mode] of Object.entries(previewPrefRef.current)) {
+        rekeyedModes[mapPath(key)] = mode
+      }
+      commitPreviewModes(rekeyedModes)
+      setFileSettingsPath((prev) => (prev === null ? prev : mapPath(prev)))
     },
     [commitPreviewModes, tabs]
-  );
+  )
 
   /**
    * Rename a file or a folder on disk, then move everything the app keys by its path.
@@ -2113,25 +2241,26 @@ export default function App() {
    */
   const renameEntry = useCallback(
     async (path: string, name: string): Promise<boolean> => {
-      await draft.flushAll();
+      await draft.flushAll()
       const out = await api.renamePath(path, name).catch((e) => {
-        toast(errorMessage(e), "error");
-        return null;
-      });
-      if (!out) return false;
+        toast(errorMessage(e), "error")
+        return null
+      })
+      if (!out) return false
       // The same name as before: nothing moved and nothing follows it. A change of case is
       // not this — the key stays the same there, but the spelling and the labels do change.
-      if (out.path === out.oldPath && out.name === basename(out.oldPath)) return true;
-      rehomePairs([out]);
+      if (out.path === out.oldPath && out.name === basename(out.oldPath))
+        return true
+      rehomePairs([out])
       if (rootRef.current && isUnder(rootRef.current, out.oldPath)) {
-        setSidebarRoot(rekeyPath(rootRef.current, out.oldPath, out.path));
+        setSidebarRoot(rekeyPath(rootRef.current, out.oldPath, out.path))
       }
-      refreshHistory();
-      toast(t("rename.done", { name: out.name }), "success");
-      return true;
+      refreshHistory()
+      toast(t("rename.done", { name: out.name }), "success")
+      return true
     },
     [draft, rehomePairs, refreshHistory, setSidebarRoot, toast]
-  );
+  )
 
   /**
    * Rename the entries the Explorer has selected.
@@ -2142,28 +2271,31 @@ export default function App() {
    */
   const renameMany = useCallback(
     async (items: RenameInput[]): Promise<boolean> => {
-      await draft.flushAll();
+      await draft.flushAll()
       const out = await api.renameEntries(items).catch((e) => {
-        toast(errorMessage(e), "error");
-        return null;
-      });
-      if (!out) return false;
+        toast(errorMessage(e), "error")
+        return null
+      })
+      if (!out) return false
       // A change of case keeps the same key, so it is not a `path` move — but the spelling
       // and the tab labels follow it, so it still counts as one.
       const moved = out.filter(
-        (pair) => pair.path !== pair.oldPath || pair.name !== basename(pair.oldPath)
-      );
-      if (moved.length === 0) return true;
-      rehomePairs(moved);
-      const root = rootRef.current;
-      const hit = root ? moved.find((pair) => isUnder(root, pair.oldPath)) : undefined;
-      if (root && hit) setSidebarRoot(rekeyPath(root, hit.oldPath, hit.path));
-      refreshHistory();
-      toast(t("batch.done", { count: moved.length }), "success");
-      return true;
+        (pair) =>
+          pair.path !== pair.oldPath || pair.name !== basename(pair.oldPath)
+      )
+      if (moved.length === 0) return true
+      rehomePairs(moved)
+      const root = rootRef.current
+      const hit = root
+        ? moved.find((pair) => isUnder(root, pair.oldPath))
+        : undefined
+      if (root && hit) setSidebarRoot(rekeyPath(root, hit.oldPath, hit.path))
+      refreshHistory()
+      toast(t("batch.done", { count: moved.length }), "success")
+      return true
     },
     [draft, rehomePairs, refreshHistory, setSidebarRoot, toast]
-  );
+  )
 
   /**
    * Move a file or a folder into another folder, then re-home what follows its path.
@@ -2174,24 +2306,24 @@ export default function App() {
    */
   const moveEntryTo = useCallback(
     async (source: string, target: string): Promise<boolean> => {
-      await draft.flushAll();
+      await draft.flushAll()
       const out = await api.moveEntry(source, target).catch((e) => {
-        toast(errorMessage(e), "error");
-        return null;
-      });
-      if (!out) return false;
+        toast(errorMessage(e), "error")
+        return null
+      })
+      if (!out) return false
       // A move back into the folder it came from answers with the same path and nothing moved.
-      if (out.path === out.oldPath) return true;
-      rehomePairs([out]);
+      if (out.path === out.oldPath) return true
+      rehomePairs([out])
       if (rootRef.current && isUnder(rootRef.current, out.oldPath)) {
-        setSidebarRoot(rekeyPath(rootRef.current, out.oldPath, out.path));
+        setSidebarRoot(rekeyPath(rootRef.current, out.oldPath, out.path))
       }
-      refreshHistory();
-      toast(t("side.moved", { name: basename(out.path) }), "success");
-      return true;
+      refreshHistory()
+      toast(t("side.moved", { name: basename(out.path) }), "success")
+      return true
     },
     [draft, rehomePairs, refreshHistory, setSidebarRoot, toast]
-  );
+  )
 
   /**
    * Create a file, a folder, or an encrypted file in the Explorer's tree.
@@ -2208,21 +2340,23 @@ export default function App() {
    */
   const createEntry = useCallback(
     async (dir: string, name: string, kind: EntryKind): Promise<boolean> => {
-      if (kind === "encrypted") return tabs.createEncryptedIn(dir, name);
-      const made = await (kind === "dir"
-        ? api.createDir(dir, name)
-        : api.createFile(dir, name)
+      if (kind === "encrypted") return tabs.createEncryptedIn(dir, name)
+      const made = await (
+        kind === "dir" ? api.createDir(dir, name) : api.createFile(dir, name)
       ).catch((e) => {
-        toast(errorMessage(e), "error");
-        return null;
-      });
-      if (!made) return false;
-      toast(t("side.created", { name: made.name.replace(/\/$/, "") }), "success");
-      if (kind === "file") void tabs.openPath(made.path);
-      return true;
+        toast(errorMessage(e), "error")
+        return null
+      })
+      if (!made) return false
+      toast(
+        t("side.created", { name: made.name.replace(/\/$/, "") }),
+        "success"
+      )
+      if (kind === "file") void tabs.openPath(made.path)
+      return true
     },
     [tabs, toast]
-  );
+  )
 
   /**
    * Paste a copy of one entry into a folder.
@@ -2235,15 +2369,15 @@ export default function App() {
   const pasteEntry = useCallback(
     async (source: string, target: string): Promise<boolean> => {
       const made = await api.copyEntry(source, target).catch((e) => {
-        toast(errorMessage(e), "error");
-        return null;
-      });
-      if (!made) return false;
-      toast(t("side.pasted", { name: made.name.replace(/\/$/, "") }), "success");
-      return true;
+        toast(errorMessage(e), "error")
+        return null
+      })
+      if (!made) return false
+      toast(t("side.pasted", { name: made.name.replace(/\/$/, "") }), "success")
+      return true
     },
     [toast]
-  );
+  )
 
   /**
    * Put a pasted picture behind the name dialog and finish it once a name is chosen.
@@ -2254,32 +2388,36 @@ export default function App() {
    * allowed to replace the request the first caller is still waiting on.
    */
   const requestImageSave = useCallback(
-    (dir: string, defaultName: string, save: (name: string) => Promise<void>): Promise<boolean> => {
-      if (imageSaveBusy.current) return Promise.resolve(false);
-      imageSaveBusy.current = true;
+    (
+      dir: string,
+      defaultName: string,
+      save: (name: string) => Promise<void>
+    ): Promise<boolean> => {
+      if (imageSaveBusy.current) return Promise.resolve(false)
+      imageSaveBusy.current = true
       return new Promise<boolean>((resolve) => {
         const settle = (saved: boolean) => {
-          imageSaveBusy.current = false;
-          setImageSaveAsk(null);
-          resolve(saved);
-        };
+          imageSaveBusy.current = false
+          setImageSaveAsk(null)
+          resolve(saved)
+        }
         setImageSaveAsk({
           dir,
           defaultName,
           settle,
           save: async (name) => {
             try {
-              await save(name);
-              return null;
+              await save(name)
+              return null
             } catch (e) {
-              return errorMessage(e);
+              return errorMessage(e)
             }
-          },
-        });
-      });
+          }
+        })
+      })
     },
     []
-  );
+  )
 
   /**
    * Paste what Explorer copied into a folder.
@@ -2294,48 +2432,48 @@ export default function App() {
   const pasteFiles = useCallback(
     async (dir: string): Promise<boolean> => {
       const kind = await api.clipboardPasteKind().catch((e) => {
-        toast(errorMessage(e), "error");
-        return null;
-      });
-      if (!kind) return false;
+        toast(errorMessage(e), "error")
+        return null
+      })
+      if (!kind) return false
       if (kind === "image") {
         const defaultName = await api.pastedImageName(dir).catch((e) => {
-          toast(errorMessage(e), "error");
-          return null;
-        });
-        if (!defaultName) return false;
+          toast(errorMessage(e), "error")
+          return null
+        })
+        if (!defaultName) return false
         return requestImageSave(dir, defaultName, async (name) => {
-          const entry = await api.pasteClipboardImage(dir, name);
-          toast(t("side.pastedImage", { name: entry.name }), "success");
-        });
+          const entry = await api.pasteClipboardImage(dir, name)
+          toast(t("side.pastedImage", { name: entry.name }), "success")
+        })
       }
       if (kind === "empty") {
-        toast(t("err.clipboard_empty"));
-        return false;
+        toast(t("err.clipboard_empty"))
+        return false
       }
       const report = await api.pasteClipboardFiles(dir).catch((e) => {
-        toast(errorMessage(e), "error");
-        return null;
-      });
-      if (!report) return false;
+        toast(errorMessage(e), "error")
+        return null
+      })
+      if (!report) return false
       toast(
         t(report.failed > 0 ? "side.pastedFilesSome" : "side.pastedFiles", {
           count: report.copied.length,
-          failed: report.failed,
+          failed: report.failed
         })
-      );
-      return true;
+      )
+      return true
     },
     [requestImageSave, toast]
-  );
+  )
 
   /** Files dropped anywhere but the Explorer open as tabs, one per path. */
   const openDroppedFiles = useCallback(
     (paths: string[]) => {
-      for (const path of paths) void tabs.openPath(path);
+      for (const path of paths) void tabs.openPath(path)
     },
     [tabs]
-  );
+  )
 
   /**
    * Copy the paths a file drop carried into the Explorer folder they were dropped on. The
@@ -2344,20 +2482,20 @@ export default function App() {
   const dropFiles = useCallback(
     async (paths: string[], dir: string): Promise<boolean> => {
       const report = await api.copyDroppedFiles(paths, dir).catch((e) => {
-        toast(errorMessage(e), "error");
-        return null;
-      });
-      if (!report) return false;
+        toast(errorMessage(e), "error")
+        return null
+      })
+      if (!report) return false
       toast(
         t(report.failed > 0 ? "side.droppedFilesSome" : "side.droppedFiles", {
           count: report.copied.length,
-          failed: report.failed,
+          failed: report.failed
         })
-      );
-      return true;
+      )
+      return true
     },
     [toast]
-  );
+  )
 
   /**
    * Delete a file, or a folder and everything in it. Only reached once the prompt has been
@@ -2370,47 +2508,54 @@ export default function App() {
    * stored tab for it is skipped on the next start rather than refused.
    */
   const deleteEntry = useCallback(
-    async (target: { path: string; name: string; isDir: boolean }): Promise<boolean> => {
+    async (target: {
+      path: string
+      name: string
+      isDir: boolean
+    }): Promise<boolean> => {
       try {
-        await api.removeEntry(target.path);
-        toast(t("side.deleted", { name: target.name.replace(/\/$/, "") }), "success");
+        await api.removeEntry(target.path)
+        toast(
+          t("side.deleted", { name: target.name.replace(/\/$/, "") }),
+          "success"
+        )
         // The backend dropped the entry from the recent-files list, so the sidebar's own
         // copy of it is stale until it is read again.
-        refreshHistory();
+        refreshHistory()
         // A file deleted here may well be one with a tab open, and the tab's text is then
         // the only copy of it. The periodic check would find that within a few seconds;
         // asking now is the difference between an answer and a surprise.
-        void tabs.checkDisk();
-        return true;
+        void tabs.checkDisk()
+        return true
       } catch (e) {
-        toast(errorMessage(e), "error");
+        toast(errorMessage(e), "error")
         // Nothing moved, so the tree's listing is still correct. The prompt closes either
         // way: the toast is the answer, and a dialog left up over a menu that has already
         // gone would strand it with nothing to point at.
-        return false;
+        return false
       }
     },
     [refreshHistory, tabs, toast]
-  );
+  )
 
   const renameTab = useCallback(
     async (id: number, name: string) => {
-      const tab = tabs.tabs.find((t) => t.id === id);
-      if (!tab) return false;
-      if (!(await renameEntry(tab.path, name))) return false;
-      setRenamingTab(null);
-      return true;
+      const tab = tabs.tabs.find((t) => t.id === id)
+      if (!tab) return false
+      if (!(await renameEntry(tab.path, name))) return false
+      setRenamingTab(null)
+      return true
     },
     [renameEntry, tabs.tabs]
-  );
+  )
 
   const openFiles = useCallback(async () => {
     const paths = await pickFiles().catch((e) => {
-      toast(errorMessage(e), "error");
-      return [];
-    });
-    for (const path of paths) await tabs.openPath(path);
-  }, [tabs, toast]);
+      toast(errorMessage(e), "error")
+      return []
+    })
+    for (const path of paths) await tabs.openPath(path)
+  }, [tabs, toast])
 
   /**
    * Open tabs that can be the other side of a comparison against `left`: every text
@@ -2427,38 +2572,47 @@ export default function App() {
   const compareCandidates = useCallback(
     (left: CompareRef) =>
       tabs.tabs
-        .filter((tab) => isFileTab(tab) && !tab.isBinary && !tab.unopenable && !isLockedBlank(tab))
+        .filter(
+          (tab) =>
+            isFileTab(tab) &&
+            !tab.isBinary &&
+            !tab.unopenable &&
+            !isLockedBlank(tab)
+        )
         .filter((tab) => !(left.kind === "buffer" && tab.id === left.tabId))
-        .filter((tab) => !(left.kind === "disk" && pathKey(tab.path) === pathKey(left.path)))
+        .filter(
+          (tab) =>
+            !(left.kind === "disk" && pathKey(tab.path) === pathKey(left.path))
+        )
         .map((tab) => ({
           key: sideKey("buffer", tab.path),
           tabId: tab.id,
           path: tab.path,
           name: tab.name,
           dirty: tab.dirty,
-          untitled: isUntitled(tab.path),
+          untitled: isUntitled(tab.path)
         })),
     [tabs.tabs]
-  );
+  )
 
   /** The system file picker, for a file that is not open in a tab. */
   const browseCompareWith = useCallback(
     async (left: CompareRef) => {
       const right = await pickFile().catch((e) => {
-        toast(errorMessage(e), "error");
-        return null;
-      });
-      if (!right) return;
+        toast(errorMessage(e), "error")
+        return null
+      })
+      if (!right) return
       // The same file on both sides says nothing — unless one side is the tab's buffer,
       // which is the one way a file is compared against its own unsaved text.
       if (sideKey(left.kind, left.path) === sideKey("disk", right)) {
-        toast(t("cmp.same"));
-        return;
+        toast(t("cmp.same"))
+        return
       }
-      await tabs.openCompare(left, { kind: "disk", path: right });
+      await tabs.openCompare(left, { kind: "disk", path: right })
     },
     [tabs, toast]
-  );
+  )
 
   /**
    * Compare one source with another. The first source is the one the user acted on — a
@@ -2471,13 +2625,13 @@ export default function App() {
   const startCompare = useCallback(
     async (left: CompareRef) => {
       if (compareCandidates(left).length > 0) {
-        setCompareFrom(left);
-        return;
+        setCompareFrom(left)
+        return
       }
-      await browseCompareWith(left);
+      await browseCompareWith(left)
     },
     [browseCompareWith, compareCandidates]
-  );
+  )
 
   /**
    * Compare a tab's unsaved text against the saved version of its own file: the disk side
@@ -2486,89 +2640,92 @@ export default function App() {
    */
   const compareWithSaved = useCallback(
     async (tabId: number) => {
-      const tab = tabs.tabs.find((t) => t.id === tabId);
-      if (!tab || isUntitled(tab.path)) return;
+      const tab = tabs.tabs.find((t) => t.id === tabId)
+      if (!tab || isUntitled(tab.path)) return
       await tabs.openCompare(
         { kind: "disk", path: tab.path },
         { kind: "buffer", tabId: tab.id, path: tab.path }
-      );
+      )
     },
     [tabs]
-  );
+  )
 
   const pickRootFolder = useCallback(async () => {
     const dir = await pickFolder().catch((e) => {
-      toast(errorMessage(e), "error");
-      return null;
-    });
-    if (dir) setSidebarRoot(dir);
-  }, [setSidebarRoot, toast]);
+      toast(errorMessage(e), "error")
+      return null
+    })
+    if (dir) setSidebarRoot(dir)
+  }, [setSidebarRoot, toast])
 
   const setMenu = useCallback(
     async (installed: boolean) => {
-      setMenuBusy(true);
+      setMenuBusy(true)
       try {
         // Uninstalling clears the verb and every mask, so it gets the full set of known
         // types: a type excluded now may have been written by an earlier build.
-        const all = openableExtensions();
+        const all = openableExtensions()
         if (installed) {
-          const value = await api.installContextMenu(all, settings.excludedExtensions);
-          toast(t("menu.added", { value }), "success");
+          const value = await api.installContextMenu(
+            all,
+            settings.excludedExtensions
+          )
+          toast(t("menu.added", { value }), "success")
         } else {
-          await api.uninstallContextMenu(all);
-          toast(t("menu.removed"), "success");
+          await api.uninstallContextMenu(all)
+          toast(t("menu.removed"), "success")
         }
-        refreshMenu();
+        refreshMenu()
       } catch (e) {
-        toast(errorMessage(e), "error");
+        toast(errorMessage(e), "error")
       } finally {
-        setMenuBusy(false);
+        setMenuBusy(false)
       }
     },
     [refreshMenu, settings.excludedExtensions, toast]
-  );
+  )
 
   const menuTabPath = useMemo(() => {
-    if (!tabMenu) return null;
-    return tabs.tabs.find((tab) => tab.id === tabMenu.tabId)?.path ?? null;
-  }, [tabMenu, tabs.tabs]);
+    if (!tabMenu) return null
+    return tabs.tabs.find((tab) => tab.id === tabMenu.tabId)?.path ?? null
+  }, [tabMenu, tabs.tabs])
 
   useEffect(() => {
     // A flyout belongs to the menu that raised it: once that is gone there is nothing left
     // for it to sit beside.
     if (!tabMenu) {
-      setSettingsMenuAt(null);
-      setSettingsPick(null);
-      return;
+      setSettingsMenuAt(null)
+      setSettingsPick(null)
+      return
     }
     const hide = (e: MouseEvent) => {
-      const target = e.target as Node | null;
+      const target = e.target as Node | null
       // Panel switching happens by clicking inside the menu; that must not close it.
-      if (target && tabMenuRef.current?.contains(target)) return;
+      if (target && tabMenuRef.current?.contains(target)) return
       // A right-click on a tab is TabBar's business: it opens or re-points the menu.
       // Closing here would race the pointerdown that just opened it, because the native
       // contextmenu event arrives after React has already committed the menu.
-      if ((target as HTMLElement | null)?.closest?.(".tab")) return;
-      setTabMenu(null);
-    };
-    window.addEventListener("click", hide);
-    window.addEventListener("contextmenu", hide);
+      if ((target as HTMLElement | null)?.closest?.(".tab")) return
+      setTabMenu(null)
+    }
+    window.addEventListener("click", hide)
+    window.addEventListener("contextmenu", hide)
     // Capture phase, because a press that opens another menu never reaches a bubble-phase
     // listener here: the Explorer rows call `stopPropagation` on their own context menu, and
     // React dispatches from the root container, which sits below the window. Without this the
     // two menus can be on screen at once, one of them dead to the click that raised the other.
-    window.addEventListener("mousedown", hide, true);
-    const onBlur = () => setTabMenu(null);
-    window.addEventListener("blur", onBlur);
+    window.addEventListener("mousedown", hide, true)
+    const onBlur = () => setTabMenu(null)
+    window.addEventListener("blur", onBlur)
     // The blur handler has to come back off too: as an inline arrow it was left
     // attached forever, so every open stacked another one on the window.
     return () => {
-      window.removeEventListener("click", hide);
-      window.removeEventListener("contextmenu", hide);
-      window.removeEventListener("mousedown", hide, true);
-      window.removeEventListener("blur", onBlur);
-    };
-  }, [tabMenu]);
+      window.removeEventListener("click", hide)
+      window.removeEventListener("contextmenu", hide)
+      window.removeEventListener("mousedown", hide, true)
+      window.removeEventListener("blur", onBlur)
+    }
+  }, [tabMenu])
 
   /**
    * Opens the per-file settings beside the row that names them. The flyout is guessed to the
@@ -2576,7 +2733,7 @@ export default function App() {
    * correction in the layout effect below then pulls it back inside either edge.
    */
   const openSettingsMenu = (row: HTMLElement) => {
-    const rect = row.getBoundingClientRect();
+    const rect = row.getBoundingClientRect()
     const at = {
       // Overlaps the row by a couple of pixels rather than sitting a gap away from it: the
       // flyout closes when the pointer leaves the row's wrapper, and a gap would be a strip
@@ -2586,39 +2743,45 @@ export default function App() {
         rect.right + FLYOUT_WIDTH + 8 <= window.innerWidth
           ? rect.right - 2
           : rect.left - FLYOUT_WIDTH + 2,
-      top: rect.top - 5,
-    };
+      top: rect.top - 5
+    }
     // Remembered as opened, not as clamped: the measured correction below may move it, and
     // "back" should end up at the same place either way.
-    settingsMenuHome.current = at;
-    setSettingsMenuAt(at);
+    settingsMenuHome.current = at
+    setSettingsMenuAt(at)
     // Every open starts on the list, not on whatever was being picked when it last closed.
-    setSettingsPick(null);
+    setSettingsPick(null)
     // The encoding choices are the backend's list, fetched the way the dialog fetches it and
     // kept for the rest of the run: the set of encodings does not change while the app runs.
-    const path = menuTabPath;
+    const path = menuTabPath
     if (path && !isUntitled(path) && settingsEncodings === null) {
       api
         .fileSettingsView(path)
         .then((view) => setSettingsEncodings(view.encodings))
-        .catch(() => setSettingsEncodings(null));
+        .catch(() => setSettingsEncodings(null))
     }
-  };
+  }
 
   // Measured after render rather than trusted from the guess: a row near the bottom edge
   // would otherwise put the flyout's last item out of reach, below the window. Re-measured
   // when the view changes too, because a choice list and the settings list are far apart in
   // height and either can be the one that does not fit.
   useLayoutEffect(() => {
-    const el = settingsMenuRef.current;
-    if (!el || !settingsMenuAt) return;
-    const { width, height } = el.getBoundingClientRect();
-    const left = Math.max(8, Math.min(settingsMenuAt.left, window.innerWidth - width - 8));
-    const top = Math.max(8, Math.min(settingsMenuAt.top, window.innerHeight - height - 8));
+    const el = settingsMenuRef.current
+    if (!el || !settingsMenuAt) return
+    const { width, height } = el.getBoundingClientRect()
+    const left = Math.max(
+      8,
+      Math.min(settingsMenuAt.left, window.innerWidth - width - 8)
+    )
+    const top = Math.max(
+      8,
+      Math.min(settingsMenuAt.top, window.innerHeight - height - 8)
+    )
     if (left !== settingsMenuAt.left || top !== settingsMenuAt.top) {
-      setSettingsMenuAt({ left, top });
+      setSettingsMenuAt({ left, top })
     }
-  }, [settingsMenuAt, settingsPick]);
+  }, [settingsMenuAt, settingsPick])
 
   /**
    * Steps into one setting's choices, and re-hangs the flyout from the row that was clicked.
@@ -2629,10 +2792,12 @@ export default function App() {
    * the choices would close on the click that asked for them.
    */
   const openSettingsPick = (key: keyof FileSettings, row: HTMLElement) => {
-    const rect = row.getBoundingClientRect();
-    setSettingsMenuAt((at) => at && { left: at.left, top: Math.max(8, rect.top - 5) });
-    setSettingsPick(key);
-  };
+    const rect = row.getBoundingClientRect()
+    setSettingsMenuAt(
+      (at) => at && { left: at.left, top: Math.max(8, rect.top - 5) }
+    )
+    setSettingsPick(key)
+  }
 
   /**
    * Hand a file to the OS's default application. Anything whose extension means "program,
@@ -2642,13 +2807,13 @@ export default function App() {
   const askOpenInSystem = useCallback(
     (path: string) => {
       if (isExecutableExt(path)) {
-        setRunConfirm({ path, name: basename(path) });
-        return;
+        setRunConfirm({ path, name: basename(path) })
+        return
       }
-      api.openInSystem(path).catch((e) => toast(errorMessage(e), "error"));
+      api.openInSystem(path).catch((e) => toast(errorMessage(e), "error"))
     },
     [toast]
-  );
+  )
 
   /**
    * Print a markdown tab through the system print dialog, which on Windows offers "Save as
@@ -2657,30 +2822,33 @@ export default function App() {
    */
   const printMarkdownTab = useCallback(
     async (tab: Tab) => {
-      if (!isMarkdown(tab.path)) return;
-      const text = tabs.tabText(tab.id) ?? tab.original;
-      const controller = new AbortController();
-      exportAbort.current = controller;
-      setExportJob({ stage: "render", done: 0, total: 0 });
+      if (!isMarkdown(tab.path)) return
+      const text = tabs.tabText(tab.id) ?? tab.original
+      const controller = new AbortController()
+      exportAbort.current = controller
+      setExportJob({ stage: "render", done: 0, total: 0 })
       try {
         const missing = await printMarkdown(text, tab.path, {
           signal: controller.signal,
-          onProgress: (done, total) => setExportJob({ stage: "render", done, total }),
-          onStage: (stage) => setExportJob((job) => (job ? { ...job, stage } : job)),
-        });
-        if (missing.length > 0) toast(t("export.missingImages", { n: missing.length }), "warn");
+          onProgress: (done, total) =>
+            setExportJob({ stage: "render", done, total }),
+          onStage: (stage) =>
+            setExportJob((job) => (job ? { ...job, stage } : job))
+        })
+        if (missing.length > 0)
+          toast(t("export.missingImages", { n: missing.length }), "warn")
       } catch (e) {
         // Cancelling is the user's own answer; reporting it back would only be noise.
         if (!(e instanceof DOMException && e.name === "AbortError")) {
-          toast(errorMessage(e), "error");
+          toast(errorMessage(e), "error")
         }
       } finally {
-        exportAbort.current = null;
-        setExportJob(null);
+        exportAbort.current = null
+        setExportJob(null)
       }
     },
     [tabs.tabText, toast]
-  );
+  )
 
   /**
    * Export the markdown to a `.docx`. The document is rendered first and the destination is
@@ -2689,48 +2857,53 @@ export default function App() {
    */
   const exportWordTab = useCallback(
     async (tab: Tab) => {
-      if (!isMarkdown(tab.path)) return;
-      const text = tabs.tabText(tab.id) ?? tab.original;
+      if (!isMarkdown(tab.path)) return
+      const text = tabs.tabText(tab.id) ?? tab.original
       try {
-        const { blob, missing } = await renderDocx(text, tab.path);
+        const { blob, missing } = await renderDocx(text, tab.path)
         if (blob.size > 10 * 1024 * 1024) {
-          toast(t("export.tooLarge"), "warn");
-          return;
+          toast(t("export.tooLarge"), "warn")
+          return
         }
-        const suggested = tab.path.replace(/\.[^./\\]+$/, "") + ".docx";
-        const target = await pickSaveAs(basename(suggested));
-        if (!target) return;
-        await saveDocx(blob, target);
-        if (missing.length > 0) toast(t("export.missingImages", { n: missing.length }), "warn");
-        toast(t("export.done", { name: basename(target) }), "success");
+        const suggested = tab.path.replace(/\.[^./\\]+$/, "") + ".docx"
+        const target = await pickSaveAs(basename(suggested))
+        if (!target) return
+        await saveDocx(blob, target)
+        if (missing.length > 0)
+          toast(t("export.missingImages", { n: missing.length }), "warn")
+        toast(t("export.done", { name: basename(target) }), "success")
       } catch (e) {
-        toast(errorMessage(e), "error");
+        toast(errorMessage(e), "error")
       }
     },
     [tabs.tabText, toast]
-  );
+  )
 
   const runTabAction = useCallback(
     async (action: "reveal" | "copy" | "sidebar") => {
-      const path = menuTabPath;
-      if (!path) return;
+      const path = menuTabPath
+      if (!path) return
       if (action === "reveal") {
         try {
-          await revealItemInDir(path);
+          await revealItemInDir(path)
         } catch (e) {
-          toast(errorMessage(e), "error");
+          toast(errorMessage(e), "error")
         }
       } else if (action === "copy") {
-        toast((await copyText(path)) ? t("title.copied", { path }) : t("title.copyFailed"));
+        toast(
+          (await copyText(path))
+            ? t("title.copied", { path })
+            : t("title.copyFailed")
+        )
       } else {
-        setSidebarView("explorer");
-        setSidebarVisible(true);
+        setSidebarView("explorer")
+        setSidebarVisible(true)
         // A view action only: the folder belongs to the sidebar, not to the group.
-        setSidebarRoot(parentOf(path));
+        setSidebarRoot(parentOf(path))
       }
     },
     [menuTabPath, setSidebarRoot, toast]
-  );
+  )
 
   /**
    * Move or copy the menu's tab into another group. The store travels to the backend
@@ -2738,177 +2911,191 @@ export default function App() {
    */
   const runTransfer = useCallback(
     async (panel: "move" | "copy" | "moveAll", toId: string) => {
-      const key = menuTabPath;
-      if (!key) return;
-      const fromId = groupsRef.current.store.active;
-      const tabId = tabMenu?.tabId ?? null;
-      pausedCommit.current = true;
+      const key = menuTabPath
+      if (!key) return
+      const fromId = groupsRef.current.store.active
+      const tabId = tabMenu?.tabId ?? null
+      pausedCommit.current = true
       try {
-        commitLive(true);
+        commitLive(true)
         const out = await api
           .transferTabs(groupsRef.current.snapshotStore(), {
             action: panel === "copy" ? "copy" : "move",
             from: fromId,
             to: toId,
-            tab: panel === "moveAll" ? null : key,
+            tab: panel === "moveAll" ? null : key
           })
           .catch((e) => {
-            toast(errorMessage(e), "error");
-            return null;
-          });
-        if (!out) return;
-        groupsRef.current.replace(out);
-        const target = out.items.find((w) => w.id === toId);
+            toast(errorMessage(e), "error")
+            return null
+          })
+        if (!out) return
+        groupsRef.current.replace(out)
+        const target = out.items.find((w) => w.id === toId)
         if (panel !== "copy") {
-          if (panel === "moveAll") tabs.clearAllTabs();
-          else if (tabId !== null) void tabs.closeTab(tabId);
+          if (panel === "moveAll") tabs.clearAllTabs()
+          else if (tabId !== null) void tabs.closeTab(tabId)
         }
-        const name = target?.name ?? "";
+        const name = target?.name ?? ""
         toast(
           panel === "moveAll"
             ? t("grp.movedCount", { n: target?.tabs.length ?? 0, grp: name })
-            : t(panel === "copy" ? "grp.copied" : "grp.moved", { name: basename(key), grp: name })
-        );
+            : t(panel === "copy" ? "grp.copied" : "grp.moved", {
+                name: basename(key),
+                grp: name
+              })
+        )
       } finally {
-        pausedCommit.current = false;
-        setTabMenu(null);
+        pausedCommit.current = false
+        setTabMenu(null)
       }
     },
     [commitLive, menuTabPath, tabMenu, tabs, toast]
-  );
+  )
 
   const toggleSidebar = useCallback(() => {
-    const next = !sidebarVisible;
-    setSidebarVisible(next);
-    saveSettings({ sidebarVisible: next });
-  }, [saveSettings, sidebarVisible]);
+    const next = !sidebarVisible
+    setSidebarVisible(next)
+    saveSettings({ sidebarVisible: next })
+  }, [saveSettings, sidebarVisible])
 
   const toggleAi = useCallback(() => {
-    const next = !aiOpen;
-    setAiOpen(next);
-    saveSettings({ aiOpen: next });
-  }, [aiOpen, saveSettings]);
+    const next = !aiOpen
+    setAiOpen(next)
+    saveSettings({ aiOpen: next })
+  }, [aiOpen, saveSettings])
 
   const commitSidebarWidth = useCallback(
     (width: number) => {
-      setSidebarWidth(width);
-      saveSettings({ sidebarWidth: width });
+      setSidebarWidth(width)
+      saveSettings({ sidebarWidth: width })
     },
     [saveSettings]
-  );
+  )
 
   const commitAiWidth = useCallback(
     (width: number) => {
-      setAiWidth(width);
-      saveSettings({ aiWidth: width });
+      setAiWidth(width)
+      saveSettings({ aiWidth: width })
     },
     [saveSettings]
-  );
+  )
 
   /** Every group except the one on screen: the destination list for move and copy. */
   const transferTargets = useMemo(
     () => groups.store.items.filter((w) => w.id !== groups.store.active),
     [groups.store]
-  );
+  )
 
   const changeView = useCallback(
     (view: SidebarView) => {
-      setSidebarView(view);
-      setSidebarVisible(true);
-      saveSettings({ sidebarView: view });
+      setSidebarView(view)
+      setSidebarVisible(true)
+      saveSettings({ sidebarView: view })
     },
     [saveSettings]
-  );
+  )
 
   /** The untitled tabs with text, which the Notes view can turn into note files. */
   const scratchNotes = useMemo(
     () =>
       tabs.tabs.filter(
-        (tab) => isFileTab(tab) && isUntitled(tab.path) && (tabs.tabText(tab.id) ?? "").trim()
+        (tab) =>
+          isFileTab(tab) &&
+          isUntitled(tab.path) &&
+          (tabs.tabText(tab.id) ?? "").trim()
       ),
     [tabs.tabs, tabs.tabText]
-  );
+  )
 
   const saveScratchNotes = useCallback(async () => {
-    let saved = 0;
+    let saved = 0
     for (const tab of scratchNotes) {
-      const text = tabs.tabText(tab.id);
-      if (!text?.trim()) continue;
-      const firstLine = text.split(/\r?\n/).find((line) => line.trim()) ?? tab.name;
-      const title = firstLine.replace(/^#+\s*/, "").trim() || tab.name;
-      const content = /^#\s+/m.test(text) ? text : `# ${title}\n\n${text}`;
+      const text = tabs.tabText(tab.id)
+      if (!text?.trim()) continue
+      const firstLine =
+        text.split(/\r?\n/).find((line) => line.trim()) ?? tab.name
+      const title = firstLine.replace(/^#+\s*/, "").trim() || tab.name
+      const content = /^#\s+/m.test(text) ? text : `# ${title}\n\n${text}`
       try {
-        const note = await api.createNote(title);
+        const note = await api.createNote(title)
         // A note is written by this app, in this app's own encoding; `save_file` refuses a
         // write that does not name one, and "auto" only describes reading.
-        await api.saveFile(note.path, content, "UTF-8", false);
-        await tabs.closeTab(tab.id);
-        saved += 1;
+        await api.saveFile(note.path, content, "UTF-8", false)
+        await tabs.closeTab(tab.id)
+        saved += 1
       } catch (error) {
-        toast(errorMessage(error), "error");
-        break;
+        toast(errorMessage(error), "error")
+        break
       }
     }
-    if (saved > 0) toast(t("note.savedFromScratch", { n: String(saved) }), "success");
-  }, [scratchNotes, tabs, toast]);
+    if (saved > 0)
+      toast(t("note.savedFromScratch", { n: String(saved) }), "success")
+  }, [scratchNotes, tabs, toast])
 
   /** A clean open note gets the header the Notes view just wrote. */
   const noteMetaChanged = useCallback(
     (path: string) => {
       const tab = tabs.tabs.find(
         (candidate) =>
-          isFileTab(candidate) && !candidate.hex && pathKey(candidate.path) === pathKey(path)
-      );
-      if (tab && !tab.dirty) void tabs.reloadTab(tab.id);
+          isFileTab(candidate) &&
+          !candidate.hex &&
+          pathKey(candidate.path) === pathKey(path)
+      )
+      if (tab && !tab.dirty) void tabs.reloadTab(tab.id)
     },
     [tabs.reloadTab, tabs.tabs]
-  );
+  )
 
   useEffect(() => {
     // A sticky board writes the note in its own window; a clean tab showing it has to pick
     // the new text up, the same as a change made here would.
     const un = listen<string>("sticky-saved", (event) => {
-      noteMetaChanged(event.payload);
-    });
+      noteMetaChanged(event.payload)
+    })
     return () => {
-      void un.then((stop) => stop());
-    };
-  }, [noteMetaChanged]);
+      void un.then((stop) => stop())
+    }
+  }, [noteMetaChanged])
 
   const noteDeleted = useCallback(
     (path: string) => {
       const tab = tabs.tabs.find(
         (candidate) =>
-          isFileTab(candidate) && !candidate.hex && pathKey(candidate.path) === pathKey(path)
-      );
-      if (tab && !tab.dirty) void tabs.closeTab(tab.id);
+          isFileTab(candidate) &&
+          !candidate.hex &&
+          pathKey(candidate.path) === pathKey(path)
+      )
+      if (tab && !tab.dirty) void tabs.closeTab(tab.id)
     },
     [tabs.closeTab, tabs.tabs]
-  );
+  )
 
   const showNotesFolder = useCallback(
     (dir: string) => {
-      setSidebarRoot(dir);
-      changeView("explorer");
+      setSidebarRoot(dir)
+      changeView("explorer")
     },
     [changeView, setSidebarRoot]
-  );
+  )
 
   const copyNotePath = useCallback(
     (path: string) => {
       void copyText(path).then((ok) => {
-        if (!ok) toast(t("side.copyFailed"));
-      });
+        if (!ok) toast(t("side.copyFailed"))
+      })
     },
     [toast]
-  );
+  )
 
   const revealNote = useCallback(
     (path: string) => {
-      revealItemInDir(path).catch((error) => toast(errorMessage(error), "error"));
+      revealItemInDir(path).catch((error) =>
+        toast(errorMessage(error), "error")
+      )
     },
     [toast]
-  );
+  )
 
   /**
    * Closing is asked for rather than assumed: a tab with unsaved edits has to be answered for
@@ -2917,15 +3104,15 @@ export default function App() {
    */
   const requestClose = useCallback(
     (id: number) => {
-      const tab = tabs.tabs.find((t) => t.id === id);
+      const tab = tabs.tabs.find((t) => t.id === id)
       if (!tab?.dirty) {
-        void tabs.closeTab(id);
-        return;
+        void tabs.closeTab(id)
+        return
       }
-      setCloseAsk((queue) => (queue.includes(id) ? queue : [...queue, id]));
+      setCloseAsk((queue) => (queue.includes(id) ? queue : [...queue, id]))
     },
     [tabs]
-  );
+  )
 
   /**
    * Close every tab, the ones on one side of the menu's tab, or every tab but the menu's own.
@@ -2936,9 +3123,9 @@ export default function App() {
    */
   const requestCloseMany = useCallback(
     (scope: "all" | "others" | "left" | "right", anchorId: number) => {
-      const list = tabs.tabs;
-      const index = list.findIndex((tab) => tab.id === anchorId);
-      if (index < 0) return;
+      const list = tabs.tabs
+      const index = list.findIndex((tab) => tab.id === anchorId)
+      if (index < 0) return
       const targets =
         scope === "all"
           ? list
@@ -2946,44 +3133,47 @@ export default function App() {
             ? list.filter((tab) => tab.id !== anchorId)
             : scope === "left"
               ? list.slice(0, index)
-              : list.slice(index + 1);
-      if (targets.length === 0) return;
-      const clean = targets.filter((tab) => !tab.dirty).map((tab) => tab.id);
-      const dirty = targets.filter((tab) => tab.dirty).map((tab) => tab.id);
-      if (clean.length > 0) void tabs.closeTabs(clean);
+              : list.slice(index + 1)
+      if (targets.length === 0) return
+      const clean = targets.filter((tab) => !tab.dirty).map((tab) => tab.id)
+      const dirty = targets.filter((tab) => tab.dirty).map((tab) => tab.id)
+      if (clean.length > 0) void tabs.closeTabs(clean)
       if (dirty.length > 0) {
-        setCloseAsk((queue) => [...queue, ...dirty.filter((id) => !queue.includes(id))]);
+        setCloseAsk((queue) => [
+          ...queue,
+          ...dirty.filter((id) => !queue.includes(id))
+        ])
       }
     },
     [tabs]
-  );
+  )
 
   // A queued tab can disappear from elsewhere — closed from another menu, or its group switched
   // away — and the prompt must not wait on a tab that is gone.
   useEffect(() => {
     setCloseAsk((queue) => {
-      if (queue.length === 0) return queue;
-      const alive = queue.filter((id) => tabs.tabs.some((tab) => tab.id === id));
-      return alive.length === queue.length ? queue : alive;
-    });
-  }, [tabs.tabs]);
+      if (queue.length === 0) return queue
+      const alive = queue.filter((id) => tabs.tabs.some((tab) => tab.id === id))
+      return alive.length === queue.length ? queue : alive
+    })
+  }, [tabs.tabs])
 
   /** The prompt's answer: the tab only goes if the save it asked for actually happened. */
   const closeAfterSave = useCallback(
     async (id: number) => {
-      setCloseAsk((queue) => queue.filter((queued) => queued !== id));
-      if (await tabs.saveTab(id)) void tabs.closeTab(id);
+      setCloseAsk((queue) => queue.filter((queued) => queued !== id))
+      if (await tabs.saveTab(id)) void tabs.closeTab(id)
     },
     [tabs]
-  );
+  )
 
   const closeWithoutSaving = useCallback(
     (id: number) => {
-      setCloseAsk((queue) => queue.filter((queued) => queued !== id));
-      void tabs.closeTab(id);
+      setCloseAsk((queue) => queue.filter((queued) => queued !== id))
+      void tabs.closeTab(id)
     },
     [tabs]
-  );
+  )
 
   /**
    * The two ends of the strip, as menu entries. Dragging a tab across a long strip is a
@@ -2995,16 +3185,16 @@ export default function App() {
    * where a tab sits is not a fact about its path.
    */
   const moveMenuItems = (tabId: number) => {
-    const index = tabs.tabs.findIndex((tab) => tab.id === tabId);
-    if (index < 0) return null;
+    const index = tabs.tabs.findIndex((tab) => tab.id === tabId)
+    if (index < 0) return null
     return (
       <>
         {index > 0 && (
           <div
             className="ctx-item"
             onClick={() => {
-              setTabMenu(null);
-              tabs.moveTab(tabId, 0);
+              setTabMenu(null)
+              tabs.moveTab(tabId, 0)
             }}
           >
             <span className="ctx-icon">⇤</span>
@@ -3015,10 +3205,10 @@ export default function App() {
           <div
             className="ctx-item"
             onClick={() => {
-              setTabMenu(null);
+              setTabMenu(null)
               // The gap after the last tab, counted with this one still in place — the same
               // index a drop at the far right of the strip would report.
-              tabs.moveTab(tabId, tabs.tabs.length);
+              tabs.moveTab(tabId, tabs.tabs.length)
             }}
           >
             <span className="ctx-icon">⇥</span>
@@ -3026,23 +3216,23 @@ export default function App() {
           </div>
         )}
       </>
-    );
-  };
+    )
+  }
 
   /**
    * The close entries both tab menus share. "Others", "left" and "right" are only offered when
    * something actually sits there, so the menu never shows an action that would do nothing.
    */
   const closeMenuItems = (tabId: number) => {
-    const index = tabs.tabs.findIndex((tab) => tab.id === tabId);
+    const index = tabs.tabs.findIndex((tab) => tab.id === tabId)
     return (
       <>
         <div className="ws-sep" />
         <div
           className="ctx-item"
           onClick={() => {
-            setTabMenu(null);
-            requestClose(tabId);
+            setTabMenu(null)
+            requestClose(tabId)
           }}
         >
           <span className="ctx-icon">
@@ -3054,8 +3244,8 @@ export default function App() {
           <div
             className="ctx-item"
             onClick={() => {
-              setTabMenu(null);
-              requestCloseMany("others", tabId);
+              setTabMenu(null)
+              requestCloseMany("others", tabId)
             }}
           >
             <span className="ctx-icon">
@@ -3067,8 +3257,8 @@ export default function App() {
         <div
           className="ctx-item"
           onClick={() => {
-            setTabMenu(null);
-            requestCloseMany("all", tabId);
+            setTabMenu(null)
+            requestCloseMany("all", tabId)
           }}
         >
           <span className="ctx-icon">
@@ -3080,8 +3270,8 @@ export default function App() {
           <div
             className="ctx-item"
             onClick={() => {
-              setTabMenu(null);
-              requestCloseMany("left", tabId);
+              setTabMenu(null)
+              requestCloseMany("left", tabId)
             }}
           >
             <span className="ctx-icon">←</span>
@@ -3092,8 +3282,8 @@ export default function App() {
           <div
             className="ctx-item"
             onClick={() => {
-              setTabMenu(null);
-              requestCloseMany("right", tabId);
+              setTabMenu(null)
+              requestCloseMany("right", tabId)
             }}
           >
             <span className="ctx-icon">→</span>
@@ -3101,8 +3291,8 @@ export default function App() {
           </div>
         )}
       </>
-    );
-  };
+    )
+  }
 
   /**
    * Reloading is answered for only when there is something to lose. A clean tab just takes the
@@ -3112,16 +3302,16 @@ export default function App() {
    */
   const requestReload = useCallback(
     (id: number) => {
-      const tab = tabs.tabs.find((t) => t.id === id);
-      if (!tab) return;
+      const tab = tabs.tabs.find((t) => t.id === id)
+      if (!tab) return
       if (!tab.dirty) {
-        void tabs.reloadTab(id);
-        return;
+        void tabs.reloadTab(id)
+        return
       }
-      setReloadAsk(id);
+      setReloadAsk(id)
     },
     [tabs]
-  );
+  )
 
   /**
    * A version asked for on purpose, waiting for the word about it. The tab is remembered, not its
@@ -3129,10 +3319,10 @@ export default function App() {
    * snapshot taken when the box opened would be a second copy of something `saveTab` reads itself.
    */
   const [versionNote, setVersionNote] = useState<{
-    tabId: number;
-    path: string;
-    intent: "save" | "create";
-  } | null>(null);
+    tabId: number
+    path: string
+    intent: "save" | "create"
+  } | null>(null)
 
   /**
    * A save asked for by hand — `Ctrl+S`, or the mark on a tab.
@@ -3145,8 +3335,9 @@ export default function App() {
    */
   const handSave = useCallback(
     (id?: number) => {
-      const target = id ?? tabs.activeId;
-      const tab = target === null ? undefined : tabs.tabs.find((t) => t.id === target);
+      const target = id ?? tabs.activeId
+      const tab =
+        target === null ? undefined : tabs.tabs.find((t) => t.id === target)
       if (
         !settings.askNoteOnSave ||
         target === null ||
@@ -3162,105 +3353,121 @@ export default function App() {
         !tab.dirty ||
         isUntitled(tab.path)
       ) {
-        if (target !== null) void tabs.saveTab(target);
-        return;
+        if (target !== null) void tabs.saveTab(target)
+        return
       }
-      setVersionNote({ tabId: target, path: tab.path, intent: "save" });
+      setVersionNote({ tabId: target, path: tab.path, intent: "save" })
     },
     [settings.askNoteOnSave, tabs.activeId, tabs.saveTab, tabs.tabs]
-  );
+  )
 
-  const { openUntitled, openSettings } = tabs;
+  const { openUntitled, openSettings } = tabs
 
   /** Open Settings on one category, asked for by a link outside the page. */
   const requestSettings = useCallback(
     (category: SettingsCategory) => {
       setSettingsFocus((previous) => ({
         category,
-        seq: (previous?.seq ?? 0) + 1,
-      }));
-      openSettings();
+        seq: (previous?.seq ?? 0) + 1
+      }))
+      openSettings()
     },
     [openSettings]
-  );
-  const clearSettingsFocus = useCallback(() => setSettingsFocus(null), []);
+  )
+  const clearSettingsFocus = useCallback(() => setSettingsFocus(null), [])
 
   /**
    * The latest answer to "does a dialog own the window", read by the shortcut handler below.
    * A ref rather than a dependency so that answering a prompt does not tear the listener down
    * and put it back: what it has to read is filled in on every render, before effects run.
    */
-  const modalOpenRef = useRef(false);
+  const modalOpenRef = useRef(false)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey)) return;
-      const key = e.key.toLowerCase();
+      if (!(e.ctrlKey || e.metaKey)) return
+      const key = e.key.toLowerCase()
       // A dialog is up: the window behind it is not the thing with the keyboard, and Ctrl+S/W
       // while someone is answering a question is the reflex that writes over the wrong file.
       // Esc is untouched, and the browser's own Save/Open/Close is kept out of the window exactly
       // as before — only the editor's action is skipped.
       if (modalOpenRef.current) {
-        if (key === "s" || key === "o" || key === "n" || key === "b" || key === "w") {
-          e.preventDefault();
+        if (
+          key === "s" ||
+          key === "o" ||
+          key === "n" ||
+          key === "b" ||
+          key === "w"
+        ) {
+          e.preventDefault()
         }
-        return;
+        return
       }
       if (key === "s") {
-        e.preventDefault();
-        handSave();
+        e.preventDefault()
+        handSave()
       } else if (key === "o") {
-        e.preventDefault();
-        void openFiles();
+        e.preventDefault()
+        void openFiles()
       } else if (key === "n") {
-        e.preventDefault();
-        void openUntitled();
+        e.preventDefault()
+        void openUntitled()
       } else if (key === "b") {
-        e.preventDefault();
-        toggleSidebar();
+        e.preventDefault()
+        toggleSidebar()
       } else if (key === "g" && e.shiftKey) {
         // The full-width page, beside Ctrl+B for the sidebar and Ctrl+S for the file.
-        e.preventDefault();
-        void tabs.openGitPage();
+        e.preventDefault()
+        void tabs.openGitPage()
       } else if (key === "w") {
-        e.preventDefault();
-        if (tabs.activeId !== null) requestClose(tabs.activeId);
+        e.preventDefault()
+        if (tabs.activeId !== null) requestClose(tabs.activeId)
       }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [openFiles, openUntitled, requestClose, handSave, tabs.activeId, toggleSidebar, tabs.openGitPage]);
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [
+    openFiles,
+    openUntitled,
+    requestClose,
+    handSave,
+    tabs.activeId,
+    toggleSidebar,
+    tabs.openGitPage
+  ])
 
-  const showSettings = tabs.activeTab?.isSettings === true;
-  const showGitPage = tabs.activeTab?.gitPage === true;
-  const showGallery = tabs.activeTab?.gallery !== undefined;
+  const showSettings = tabs.activeTab?.isSettings === true
+  const showGitPage = tabs.activeTab?.gitPage === true
+  const showGallery = tabs.activeTab?.gallery !== undefined
   /**
    * Where the gallery's pictures come from. Memoized on the tab so the gallery's listing
    * effect does not re-read the folder on every render of this component.
    */
   const gallerySource: GallerySource = useMemo(() => {
-    const gallery = tabs.activeTab?.gallery;
+    const gallery = tabs.activeTab?.gallery
     if (gallery?.archive !== undefined) {
-      return { kind: "archive", archive: gallery.archive, inner: gallery.dir };
+      return { kind: "archive", archive: gallery.archive, inner: gallery.dir }
     }
-    return { kind: "dir", dir: gallery?.dir ?? "" };
-  }, [tabs.activeTab?.gallery]);
-  const sidebarShown = sidebarVisible && !showSettings;
-  const editorTab = tabs.editorTab;
+    return { kind: "dir", dir: gallery?.dir ?? "" }
+  }, [tabs.activeTab?.gallery])
+  const sidebarShown = sidebarVisible && !showSettings
+  const editorTab = tabs.editorTab
   /** The line ending the tab on screen would be saved with; "" for one that has none to speak of. */
-  const shownEol = eolShownFor(tabs.activeTab, settings.lineEnding);
+  const shownEol = eolShownFor(tabs.activeTab, settings.lineEnding)
   // Per-file overrides win over the global defaults, one field at a time.
   const fileSettingsTab =
     fileSettingsPath === null
       ? null
-      : tabs.tabs.find((t) => t.path === fileSettingsPath) ?? null;
+      : (tabs.tabs.find((t) => t.path === fileSettingsPath) ?? null)
   const renderWhitespaceMode = whitespaceMode(
     editorTab?.fileSettings.renderWhitespace ?? settings.renderWhitespace
-  );
+  )
   // The menu acts on the right-clicked tab, which is not necessarily the active one.
-  const menuTab = tabs.tabs.find((t) => t.path === menuTabPath) ?? null;
+  const menuTab = tabs.tabs.find((t) => t.path === menuTabPath) ?? null
   /** The tab the unsaved-changes prompt is about; gone if it was closed from elsewhere. */
   const closeAskTab =
-    closeAsk.length === 0 ? null : tabs.tabs.find((t) => t.id === closeAsk[0]) ?? null;
+    closeAsk.length === 0
+      ? null
+      : (tabs.tabs.find((t) => t.id === closeAsk[0]) ?? null)
   /** What the comparison picker shows as its left side: the tab's name, or the file's. */
   const compareLeftName =
     compareFrom === null
@@ -3268,48 +3475,56 @@ export default function App() {
       : compareFrom.kind === "disk"
         ? basename(compareFrom.path)
         : (tabs.tabs.find((tab) => tab.id === compareFrom.tabId)?.name ??
-          basename(compareFrom.path));
+          basename(compareFrom.path))
   /** The tab the reload prompt is about; gone if it was closed while the prompt was up. */
-  const reloadAskTab = reloadAsk === null ? null : tabs.tabs.find((t) => t.id === reloadAsk) ?? null;
+  const reloadAskTab =
+    reloadAsk === null
+      ? null
+      : (tabs.tabs.find((t) => t.id === reloadAsk) ?? null)
   /**
    * The conflict prompt at the front of the queue, and the tab it is about. A closed tab drops
    * its own prompt, so a missing tab here means the answer got in before the render.
    */
-  const staleAsk = tabs.stale[0] ?? null;
-  const staleTab = staleAsk ? tabs.tabs.find((t) => t.id === staleAsk.tabId) ?? null : null;
+  const staleAsk = tabs.stale[0] ?? null
+  const staleTab = staleAsk
+    ? (tabs.tabs.find((t) => t.id === staleAsk.tabId) ?? null)
+    : null
   /** The comparison popup, and the tab it is comparing. It opens over the prompt, not instead of it. */
-  const conflictView = tabs.conflict;
+  const conflictView = tabs.conflict
   const conflictTab = conflictView
-    ? tabs.tabs.find((t) => t.id === conflictView.tabId) ?? null
-    : null;
+    ? (tabs.tabs.find((t) => t.id === conflictView.tabId) ?? null)
+    : null
   /**
    * The "file is gone" prompt at the front of the queue, and the tab whose text is at stake.
    * A tab closed from elsewhere drops its own prompt, so a missing tab means the answer got
    * in before this render.
    */
-  const goneAsk = tabs.gone[0] ?? null;
-  const goneTab = goneAsk ? tabs.tabs.find((t) => t.id === goneAsk.tabId) ?? null : null;
+  const goneAsk = tabs.gone[0] ?? null
+  const goneTab = goneAsk
+    ? (tabs.tabs.find((t) => t.id === goneAsk.tabId) ?? null)
+    : null
   /**
    * The encrypted file at the front of the password queue. Keyed by path where it is rendered,
    * so answering one and moving to the next starts the dialog with an empty field rather than
    * showing the password that was just typed for a different file.
    */
-  const passwordAsk = tabs.passwordAsk[0] ?? null;
+  const passwordAsk = tabs.passwordAsk[0] ?? null
   /**
    * The encrypted file the editor is sitting on with no text to show. It gets a lock over the
    * pane rather than an empty document: an empty buffer reads as "this file has nothing in
    * it", which is a claim about a file this window has not been let into.
    */
-  const lockedTab = tabs.fileTab && isLockedBlank(tabs.fileTab) ? tabs.fileTab : null;
+  const lockedTab =
+    tabs.fileTab && isLockedBlank(tabs.fileTab) ? tabs.fileTab : null
   /** Only a real file tab has a path for the path actions (reveal, copy, per-file settings). */
-  const menuTabIsFile = !!menuTab && isFileTab(menuTab);
+  const menuTabIsFile = !!menuTab && isFileTab(menuTab)
   /**
    * A tab whose content is drawn rather than held as text. A picture and an Office document
    * have no buffer to compare, version or encrypt, so those actions are left out of the menu
    * instead of being offered dead.
    */
   const menuTabIsDrawn =
-    !!menuTabPath && (isBitmapImage(menuTabPath) || isOfficeDoc(menuTabPath));
+    !!menuTabPath && (isBitmapImage(menuTabPath) || isOfficeDoc(menuTabPath))
   /**
    * The rules the two versioning menu items have to describe, read when the menu opens. Asked
    * rather than remembered because the answer depends on two stores the user may have just
@@ -3317,61 +3532,65 @@ export default function App() {
    */
   useEffect(() => {
     const path =
-      tabMenu && menuTabIsFile && menuTabPath && !isUntitled(menuTabPath) ? menuTabPath : "";
+      tabMenu && menuTabIsFile && menuTabPath && !isUntitled(menuTabPath)
+        ? menuTabPath
+        : ""
     if (!path) {
-      setMenuVersions(null);
-      return;
+      setMenuVersions(null)
+      return
     }
-    let alive = true;
+    let alive = true
     versions
       .stateOf(path)
       .then((state) => {
-        if (alive) setMenuVersions(state);
+        if (alive) setMenuVersions(state)
       })
       .catch(() => {
-        if (alive) setMenuVersions(null);
-      });
+        if (alive) setMenuVersions(null)
+      })
     return () => {
-      alive = false;
-    };
-  }, [menuTabIsFile, menuTabPath, tabMenu, versions.stateOf]);
+      alive = false
+    }
+  }, [menuTabIsFile, menuTabPath, tabMenu, versions.stateOf])
 
   /**
    * The active file's timeline. Re-read when it becomes the file on screen, when it is saved
    * again — `original` only changes once text has gone to disk — and when the view is opened.
    */
-  const [activeVersions, setActiveVersions] = useState<VersionEntry[]>([]);
+  const [activeVersions, setActiveVersions] = useState<VersionEntry[]>([])
   const activeVersionPath =
-    editorTab && isFileTab(editorTab) && !isUntitled(editorTab.path) ? editorTab.path : null;
+    editorTab && isFileTab(editorTab) && !isUntitled(editorTab.path)
+      ? editorTab.path
+      : null
   /** A number that moves on every successful save, which is when the store has new rows. */
-  const savedRev = editorTab?.original;
+  const savedRev = editorTab?.original
   useEffect(() => {
     if (!activeVersionPath) {
-      setActiveVersions([]);
-      return;
+      setActiveVersions([])
+      return
     }
-    let alive = true;
+    let alive = true
     versions
       .versionsOf(activeVersionPath)
       .then((list) => {
-        if (alive) setActiveVersions(list);
+        if (alive) setActiveVersions(list)
       })
       .catch(() => {
-        if (alive) setActiveVersions([]);
-      });
+        if (alive) setActiveVersions([])
+      })
     return () => {
-      alive = false;
-    };
-  }, [activeVersionPath, savedRev, sidebarView, versions.versionsOf]);
+      alive = false
+    }
+  }, [activeVersionPath, savedRev, sidebarView, versions.versionsOf])
 
   useEffect(() => {
     // Opening the view and finishing a save are the two moments the list can be out of date.
     // Nothing here depends on the render it belongs to: a whole hook object as a dependency
     // re-fires these effects on every render, and the state they set renders again — an idle
     // window calling the backend as fast as it can.
-    if (!booted) return;
-    refreshVersions();
-  }, [booted, savedRev, sidebarView, refreshVersions]);
+    if (!booted) return
+    refreshVersions()
+  }, [booted, savedRev, sidebarView, refreshVersions])
 
   /**
    * One comparison of this file's history, open.
@@ -3381,12 +3600,12 @@ export default function App() {
    * are shown is the popup's own business from then on.
    */
   const [versionDiff, setVersionDiff] = useState<{
-    path: string;
-    oid: string;
-    name: string;
-    language: string;
-    currentText: string;
-  } | null>(null);
+    path: string
+    oid: string
+    name: string
+    language: string
+    currentText: string
+  } | null>(null)
 
   /**
    * Whether a modal is up and owns the window, so the shortcuts read below it are not commands
@@ -3415,29 +3634,29 @@ export default function App() {
       fileSettingsTab ||
       localSettingsRoot ||
       (cloneOpen && rootDir)
-  );
-  modalOpenRef.current = modalOpen;
+  )
+  modalOpenRef.current = modalOpen
 
   const openVersionDiff = useCallback(
     async (path: string, oid: string) => {
-      if (!editorTab) return;
+      if (!editorTab) return
       // The buffer, not the file: the question a version answers is "what have I changed since
       // this", and the text on screen is the answer's other half.
-      const current = tabs.tabText(editorTab.id);
+      const current = tabs.tabText(editorTab.id)
       if (current === null) {
-        toast(t("ver.noBuffer"));
-        return;
+        toast(t("ver.noBuffer"))
+        return
       }
       setVersionDiff({
         path,
         oid,
         name: editorTab.name,
         language: editorTab.language,
-        currentText: current,
-      });
+        currentText: current
+      })
     },
     [editorTab, tabs, toast]
-  );
+  )
 
   /**
    * Put the version back into the editor and close the comparison. Read from the store rather than
@@ -3446,56 +3665,60 @@ export default function App() {
    */
   const restoreFromDiff = useCallback(
     async (oid: string) => {
-      if (!versionDiff) return;
-      const { path } = versionDiff;
-      setVersionDiff(null);
+      if (!versionDiff) return
+      const { path } = versionDiff
+      setVersionDiff(null)
       try {
-        await tabs.restoreVersion(path, await versions.contentOf(path, oid));
+        await tabs.restoreVersion(path, await versions.contentOf(path, oid))
       } catch (e) {
-        toast(errorMessage(e), "error");
+        toast(errorMessage(e), "error")
       }
     },
     [tabs, toast, versionDiff, versions]
-  );
+  )
 
   const restoreFromList = useCallback(
     async (path: string, oid: string) => {
       try {
-        await tabs.restoreVersion(path, await versions.contentOf(path, oid));
+        await tabs.restoreVersion(path, await versions.contentOf(path, oid))
       } catch (e) {
-        toast(errorMessage(e), "error");
+        toast(errorMessage(e), "error")
       }
     },
     [tabs, toast, versions]
-  );
+  )
 
   /** Why a diff cannot be shown as text, or null when it can. */
   const diffBlocked = (diff: GitDiffText): string | null => {
-    if (diff.binary) return "git.diffBinary";
-    if (diff.tooLarge) return "git.diffTooLarge";
-    if (diff.submodule) return "git.diffSubmodule";
-    if (diff.encrypted) return "git.diffEncrypted";
-    return null;
-  };
+    if (diff.binary) return "git.diffBinary"
+    if (diff.tooLarge) return "git.diffTooLarge"
+    if (diff.submodule) return "git.diffSubmodule"
+    if (diff.encrypted) return "git.diffEncrypted"
+    return null
+  }
 
   const openGitDiff = useCallback(
-    async (file: GitStatusEntry, scope: "workdir" | "index", repoRoot: string | null) => {
+    async (
+      file: GitStatusEntry,
+      scope: "workdir" | "index",
+      repoRoot: string | null
+    ) => {
       // The panel's selected repository, not the group folder: a repository in a subdirectory
       // is a different repository, and discovering from the folder above it finds the wrong one.
-      if (!repoRoot) return;
+      if (!repoRoot) return
       try {
-        const diff = await api.gitDiff(repoRoot, file.abs, scope, file.oldPath);
-        const blocked = diffBlocked(diff);
+        const diff = await api.gitDiff(repoRoot, file.abs, scope, file.oldPath)
+        const blocked = diffBlocked(diff)
         if (blocked) {
-          toast(t(blocked));
-          return;
+          toast(t(blocked))
+          return
         }
-        const name = basename(file.abs);
-        const language = langOf(file.abs, diff.right.text || diff.left.text);
+        const name = basename(file.abs)
+        const language = langOf(file.abs, diff.right.text || diff.left.text)
         const [leftLabel, rightLabel] =
           scope === "index"
             ? [t("git.sideHead"), t("git.sideIndex")]
-            : [t("git.sideIndex"), t("git.sideWorktree")];
+            : [t("git.sideIndex"), t("git.sideWorktree")]
         await tabs.openSnapshotCompare(
           {
             path: diff.left.path,
@@ -3503,7 +3726,7 @@ export default function App() {
             content: diff.left.text,
             language,
             kind: "git",
-            oid: `${scope}:l:${diff.left.oid ?? "missing"}`,
+            oid: `${scope}:l:${diff.left.oid ?? "missing"}`
           },
           {
             path: diff.right.path,
@@ -3511,35 +3734,35 @@ export default function App() {
             content: diff.right.text,
             language,
             kind: "git",
-            oid: `${scope}:r:${diff.right.oid ?? "worktree"}`,
+            oid: `${scope}:r:${diff.right.oid ?? "worktree"}`
           }
-        );
+        )
       } catch (e) {
-        toast(errorMessage(e), "error");
+        toast(errorMessage(e), "error")
       }
     },
     [tabs, toast]
-  );
+  )
 
   const openGitMerge = useCallback(
     async (file: GitStatusEntry) => {
-      if (!selectedRepo) return;
+      if (!selectedRepo) return
       try {
-        const sides = await git.conflictSides(file.abs);
-        if (!sides) return;
+        const sides = await git.conflictSides(file.abs)
+        if (!sides) return
         if (sides.binary) {
-          toast(t("merge.binary"));
-          return;
+          toast(t("merge.binary"))
+          return
         }
         if (sides.tooLarge) {
-          toast(t("merge.tooLarge"));
-          return;
+          toast(t("merge.tooLarge"))
+          return
         }
         // The regions the two sides changed differently are still marked; the ones they did
         // not disagree about are already applied, so the view opens on the real questions.
         const mergedText =
-          sides.autoMerged ?? sides.merged ?? (sides.ours ?? sides.theirs ?? "");
-        const parsed = parseConflicts(mergedText);
+          sides.autoMerged ?? sides.merged ?? sides.ours ?? sides.theirs ?? ""
+        const parsed = parseConflicts(mergedText)
         if (!parsed.ok) {
           toast(
             t(
@@ -3549,8 +3772,8 @@ export default function App() {
                   ? "merge.unterminated"
                   : "merge.unordered"
             )
-          );
-          return;
+          )
+          return
         }
         await tabs.openMerge({
           root: selectedRepo,
@@ -3565,28 +3788,38 @@ export default function App() {
           bom: sides.bom,
           eol: sides.eol,
           tooLarge: sides.tooLarge,
-          autosolved: sides.autosolved,
-        });
+          autosolved: sides.autosolved
+        })
       } catch (e) {
-        toast(errorMessage(e), "error");
+        toast(errorMessage(e), "error")
       }
     },
     [git, selectedRepo, tabs, toast]
-  );
+  )
 
   const openGitCommitDiff = useCallback(
-    async (commit: GitLogEntry, file: GitCommitFile, repoRoot: string | null) => {
+    async (
+      commit: GitLogEntry,
+      file: GitCommitFile,
+      repoRoot: string | null
+    ) => {
       // Same repository as the one whose log listed this commit, not the folder above it.
-      if (!repoRoot) return;
+      if (!repoRoot) return
       try {
-        const diff = await api.gitDiff(repoRoot, file.abs, "commit", file.oldPath, commit.oid);
-        const blocked = diffBlocked(diff);
+        const diff = await api.gitDiff(
+          repoRoot,
+          file.abs,
+          "commit",
+          file.oldPath,
+          commit.oid
+        )
+        const blocked = diffBlocked(diff)
         if (blocked) {
-          toast(t(blocked));
-          return;
+          toast(t(blocked))
+          return
         }
-        const name = basename(file.abs);
-        const language = langOf(file.abs, diff.right.text || diff.left.text);
+        const name = basename(file.abs)
+        const language = langOf(file.abs, diff.right.text || diff.left.text)
         await tabs.openSnapshotCompare(
           {
             path: diff.left.path,
@@ -3594,7 +3827,7 @@ export default function App() {
             content: diff.left.text,
             language,
             kind: "git",
-            oid: `${commit.oid}:l:${diff.left.oid ?? "missing"}`,
+            oid: `${commit.oid}:l:${diff.left.oid ?? "missing"}`
           },
           {
             path: diff.right.path,
@@ -3602,28 +3835,29 @@ export default function App() {
             content: diff.right.text,
             language,
             kind: "git",
-            oid: `${commit.oid}:r:${diff.right.oid ?? "missing"}`,
+            oid: `${commit.oid}:r:${diff.right.oid ?? "missing"}`
           }
-        );
+        )
       } catch (e) {
-        toast(errorMessage(e), "error");
+        toast(errorMessage(e), "error")
       }
     },
     [tabs, toast]
-  );
+  )
   /**
    * The rows of the settings flyout: each per-file field, and what it resolves to right now —
    * the file's own value where it has one, the global default otherwise. Only a file on disk
    * has an entry to keep the overrides in, so a scratch buffer gets no such rows.
    */
   const fileSettingRows = (() => {
-    if (!menuTab || isUntitled(menuTab.path)) return [];
-    const own = menuTab.fileSettings;
-    const onOff = (value: boolean) => t(value ? "fileSettingsMenu.on" : "fileSettingsMenu.off");
+    if (!menuTab || isUntitled(menuTab.path)) return []
+    const own = menuTab.fileSettings
+    const onOff = (value: boolean) =>
+      t(value ? "fileSettingsMenu.on" : "fileSettingsMenu.off")
     const encodingName = (value: string) => {
-      const pair = settingsEncodings?.find(([option]) => option === value);
-      return pair ? t(`settings.enc.${pair[1]}`) : value;
-    };
+      const pair = settingsEncodings?.find(([option]) => option === value)
+      return pair ? t(`settings.enc.${pair[1]}`) : value
+    }
     const values: Record<(typeof FILE_SETTING_ROWS)[number]["key"], string> = {
       renderWhitespace: t(
         `settings.whitespace.${own.renderWhitespace ?? settings.renderWhitespace}`
@@ -3632,7 +3866,9 @@ export default function App() {
       stickyScroll: onOff(own.stickyScroll ?? settings.stickyScroll),
       tabSize: String(own.tabSize ?? settings.tabSize),
       insertSpaces: onOff(own.insertSpaces ?? settings.insertSpaces),
-      detectIndentation: onOff(own.detectIndentation ?? settings.detectIndentation),
+      detectIndentation: onOff(
+        own.detectIndentation ?? settings.detectIndentation
+      ),
       minimap: onOff(own.minimap ?? settings.minimap),
       aiCompletion: onOff(own.aiCompletion === true),
       // Without an override the file is read in whatever its bytes turned out to be, which is
@@ -3643,12 +3879,12 @@ export default function App() {
         (own.versioning ?? (settings.versioningEnabled ? "on" : "off")) === "on"
           ? "ver.on"
           : "ver.off"
-      ),
-    };
-    return FILE_SETTING_ROWS
-      .filter((row) => row.key !== "aiCompletion" || settings.aiEnabled)
-      .map((row) => ({ ...row, value: values[row.key] }));
-  })();
+      )
+    }
+    return FILE_SETTING_ROWS.filter(
+      (row) => row.key !== "aiCompletion" || settings.aiEnabled
+    ).map((row) => ({ ...row, value: values[row.key] }))
+  })()
 
   /**
    * The entries one setting's pick list offers. The first is "take the default" — worded
@@ -3658,16 +3894,16 @@ export default function App() {
   const fileSettingChoices = (
     key: keyof FileSettings
   ): { value: string | number | boolean | null; label: string }[] => {
-    const follow = { value: null, label: t("fileSettingsMenu.follow") };
+    const follow = { value: null, label: t("fileSettingsMenu.follow") }
     switch (key) {
       case "renderWhitespace":
         return [
           follow,
           ...WHITESPACE_MODES.map((mode) => ({
             value: mode,
-            label: t(`settings.whitespace.${mode}`),
-          })),
-        ];
+            label: t(`settings.whitespace.${mode}`)
+          }))
+        ]
       case "wordWrap":
       case "stickyScroll":
       case "insertSpaces":
@@ -3676,72 +3912,85 @@ export default function App() {
         return [
           follow,
           { value: true, label: t("fileSettingsMenu.on") },
-          { value: false, label: t("fileSettingsMenu.off") },
-        ];
+          { value: false, label: t("fileSettingsMenu.off") }
+        ]
       case "aiCompletion":
         // Off is the default, so choosing it drops the file's yes instead of storing a no.
         return [
           { value: true, label: t("fileSettingsMenu.on") },
-          { value: null, label: t("fileSettingsMenu.off") },
-        ];
+          { value: null, label: t("fileSettingsMenu.off") }
+        ]
       case "tabSize":
-        return [follow, ...[2, 4, 8].map((size) => ({ value: size, label: String(size) }))];
+        return [
+          follow,
+          ...[2, 4, 8].map((size) => ({ value: size, label: String(size) }))
+        ]
       case "encoding":
         return [
           follow,
           ...(settingsEncodings ?? []).map(([value, name]) => ({
             value,
-            label: t(`settings.enc.${name}`),
-          })),
-        ];
+            label: t(`settings.enc.${name}`)
+          }))
+        ]
       case "lineEnding":
         return [
           {
             value: null,
             label: t("fileSettings.keepAsIs", {
-              eol: eolLabel(menuTab ? lineEndingFor(menuTab, settings.lineEnding) : ""),
-            }),
+              eol: eolLabel(
+                menuTab ? lineEndingFor(menuTab, settings.lineEnding) : ""
+              )
+            })
           },
-          ...LINE_ENDINGS.map((value) => ({ value, label: t(`settings.lineEnding.${value}`) })),
-        ];
+          ...LINE_ENDINGS.map((value) => ({
+            value,
+            label: t(`settings.lineEnding.${value}`)
+          }))
+        ]
       case "versioning":
         return [
           follow,
           { value: "on", label: t("ver.on") },
-          { value: "off", label: t("ver.off") },
-        ];
+          { value: "off", label: t("ver.off") }
+        ]
       default:
-        return [follow];
+        return [follow]
     }
-  };
+  }
 
   /**
    * Writes one field of this file's overrides. The backend replaces the whole record, so the
    * other fields are carried over as they stand; the choice list then steps back to the list
    * so a second setting is one more click away.
    */
-  const chooseFileSetting = (key: keyof FileSettings, value: string | number | boolean | null) => {
-    if (!menuTab) return;
+  const chooseFileSetting = (
+    key: keyof FileSettings,
+    value: string | number | boolean | null
+  ) => {
+    if (!menuTab) return
     void tabs.setFileSettings(menuTab.path, {
       ...menuTab.fileSettings,
-      [key]: value,
-    } as FileSettings);
-    setSettingsPick(null);
-  };
+      [key]: value
+    } as FileSettings)
+    setSettingsPick(null)
+  }
 
-  const wordWrap = editorTab?.fileSettings.wordWrap ?? settings.wordWrap;
-  const stickyScroll = editorTab?.fileSettings.stickyScroll ?? settings.stickyScroll;
-  const minimap = editorTab?.fileSettings.minimap ?? settings.minimap;
-  const tabSize = editorTab?.fileSettings.tabSize ?? settings.tabSize;
-  const insertSpaces = editorTab?.fileSettings.insertSpaces ?? settings.insertSpaces;
+  const wordWrap = editorTab?.fileSettings.wordWrap ?? settings.wordWrap
+  const stickyScroll =
+    editorTab?.fileSettings.stickyScroll ?? settings.stickyScroll
+  const minimap = editorTab?.fileSettings.minimap ?? settings.minimap
+  const tabSize = editorTab?.fileSettings.tabSize ?? settings.tabSize
+  const insertSpaces =
+    editorTab?.fileSettings.insertSpaces ?? settings.insertSpaces
   const detectIndentation =
-    editorTab?.fileSettings.detectIndentation ?? settings.detectIndentation;
+    editorTab?.fileSettings.detectIndentation ?? settings.detectIndentation
   /**
    * The layout a previewable file opens in. Global rather than per file: it is the answer to
    * "what does opening one of these look like", asked once, and a per-file choice on top of
    * it is what `previewPref` remembers — written back to settings, so it survives a restart.
    */
-  const previewLayout = settings.previewLayout;
+  const previewLayout = settings.previewLayout
 
   /**
    * What the hex pane is showing, if anything. A file the text reader refused because its
@@ -3749,10 +3998,10 @@ export default function App() {
    * for it from the failure pane. The choice is keyed by tab id, so one file's answer never
    * lands on another's.
    */
-  const [hexPrefs, setHexPrefs] = useState<Record<number, boolean>>({});
+  const [hexPrefs, setHexPrefs] = useState<Record<number, boolean>>({})
   const autoHex =
     !!tabs.fileTab?.unopenable &&
-    tabs.fileTab.unopenable.error.split(":", 1)[0] === "binary_content";
+    tabs.fileTab.unopenable.error.split(":", 1)[0] === "binary_content"
   /**
    * The file whose bytes are on screen. A hex tab asks for them itself; a file the text
    * reader refused as binary opens that way by default, and any other refused file only after
@@ -3763,8 +4012,8 @@ export default function App() {
       ? tabs.activeTab
       : tabs.fileTab?.unopenable && (hexPrefs[tabs.fileTab.id] ?? autoHex)
         ? tabs.fileTab
-        : null;
-  const hexOpen = !!hexTab;
+        : null
+  const hexOpen = !!hexTab
 
   /**
    * What the preview pane can draw for this file, or null when it has nothing to preview.
@@ -3782,8 +4031,8 @@ export default function App() {
             : isPreviewableImage(editorTab.path)
               ? "image"
               : null
-    : null;
-/**
+    : null
+  /**
    * The layout a file opens in when it has no stored choice of its own.
    *
    * A picture is settled before the setting is consulted: its bytes are not text, so
@@ -3793,20 +4042,22 @@ export default function App() {
    * markdown is read as prose, and DOT, SVG and HTML are edited as source and read as a
    * rendering of that source, so all four open side by side.
    */
-const defaultModeFor = useCallback(
+  const defaultModeFor = useCallback(
     (path: string): PreviewMode => {
-      if (isBitmapImage(path)) return "preview";
-      if (!isMarkdown(path) && !isDot(path) && !isSvg(path) && !isHtml(path)) return "text";
-      if (previewLayout === "split" || previewLayout === "preview") return previewLayout;
-      if (previewLayout === "text") return "text";
-      return "split";
+      if (isBitmapImage(path)) return "preview"
+      if (!isMarkdown(path) && !isDot(path) && !isSvg(path) && !isHtml(path))
+        return "text"
+      if (previewLayout === "split" || previewLayout === "preview")
+        return previewLayout
+      if (previewLayout === "text") return "text"
+      return "split"
     },
     [previewLayout]
-  );
+  )
   // A photo has no text to edit, and showing its bytes decoded as text is how an image
   // gets corrupted by a stray keystroke. So for a raster image the layout is not a choice:
   // it is always the picture, and the controls that would change it are not offered.
-  const lockedToPicture = !!editorTab && isBitmapImage(editorTab.path);
+  const lockedToPicture = !!editorTab && isBitmapImage(editorTab.path)
   // The choice is remembered per file, so a document left in "preview only" reopens that way.
   // A picture cannot opt out of the preview the way a document can: the bytes behind it are
   // not text, and "editor only" would put an editable-looking buffer in front of a photo.
@@ -3814,18 +4065,19 @@ const defaultModeFor = useCallback(
   const previewMode: PreviewMode = hexOpen
     ? "text"
     : lockedToPicture
-    ? "preview"
-    : editorTab?.compare || editorTab?.merge || editorTab?.commit
-      ? "text"
-      : (editorTab && previewPref[editorTab.path]) ||
-        (editorTab ? defaultModeFor(editorTab.path) : "text");
-  const showEditor = previewMode !== "preview";
-  const showMerge = !!editorTab?.merge;
+      ? "preview"
+      : editorTab?.compare || editorTab?.merge || editorTab?.commit
+        ? "text"
+        : (editorTab && previewPref[editorTab.path]) ||
+          (editorTab ? defaultModeFor(editorTab.path) : "text")
+  const showEditor = previewMode !== "preview"
+  const showMerge = !!editorTab?.merge
   /** A commit owns the pane like a comparison: read-only, with the editor behind it hidden. */
-  const showCommit = !!editorTab?.commit;
-  const showPreview = previewMode !== "text" && !!editorTab && !showMerge && !showCommit;
+  const showCommit = !!editorTab?.commit
+  const showPreview =
+    previewMode !== "text" && !!editorTab && !showMerge && !showCommit
   /** A comparison owns the pane; the text editor is only hidden behind it. */
-  const showDiff = !!editorTab?.compare;
+  const showDiff = !!editorTab?.compare
   /**
    * A file that could not be read as text: the editor is hidden and an UnopenablePane takes
    * the space, so the failure and its two exits are the whole story rather than a toast.
@@ -3844,7 +4096,7 @@ const defaultModeFor = useCallback(
     !showDiff &&
     !showMerge &&
     !showCommit &&
-    /\.pdf$/i.test(tabs.fileTab.path);
+    /\.pdf$/i.test(tabs.fileTab.path)
   /**
    * A Word document, spreadsheet or slide deck on screen: like a PDF, it is drawn from its
    * own bytes and has no text behind it, so the editor is hidden rather than emptied.
@@ -3852,25 +4104,30 @@ const defaultModeFor = useCallback(
   const officeView =
     tabs.fileTab && !showDiff && !showMerge && !showCommit && !hexOpen
       ? officeKind(tabs.fileTab.path)
-      : null;
+      : null
   /**
    * A CSV on screen as a table. Its bytes are text, so unlike a workbook there is an editor
    * behind it; the title bar's toggle says which of the two is showing, and the table is the
    * way in because that is what the file is.
    */
   const csvPath =
-    tabs.fileTab && !showDiff && !showMerge && !showCommit && !hexOpen && isCsv(tabs.fileTab.path)
+    tabs.fileTab &&
+    !showDiff &&
+    !showMerge &&
+    !showCommit &&
+    !hexOpen &&
+    isCsv(tabs.fileTab.path)
       ? tabs.fileTab.path
-      : null;
-  const [csvAsText, setCsvAsText] = useState<Record<string, boolean>>({});
-  const csvTable = csvPath && !csvAsText[csvPath] ? csvPath : null;
+      : null
+  const [csvAsText, setCsvAsText] = useState<Record<string, boolean>>({})
+  const csvTable = csvPath && !csvAsText[csvPath] ? csvPath : null
   const showUnopenable =
-    !!tabs.fileTab?.unopenable && !isPdf && !officeView && !csvTable && !hexOpen;
+    !!tabs.fileTab?.unopenable && !isPdf && !officeView && !csvTable && !hexOpen
   /** The PDF on screen, when there is one; the status bar's page box belongs to it alone. */
-  const pdfPath = isPdf ? tabs.fileTab?.path ?? null : null;
+  const pdfPath = isPdf ? (tabs.fileTab?.path ?? null) : null
   const onPdfPage = useCallback(
     (page: number, total: number) => {
-      if (!pdfPath) return;
+      if (!pdfPath) return
       // A page that has not moved is not a new fact, and returning the same object keeps a
       // scroll within one page from re-rendering the whole window.
       setPdfPlace((previous) =>
@@ -3880,11 +4137,14 @@ const defaultModeFor = useCallback(
         previous.total === total
           ? previous
           : { path: pdfPath, page, total }
-      );
+      )
     },
     [pdfPath]
-  );
-  const onPdfGo = useCallback((page: number) => pdfRef.current?.goToPage(page), []);
+  )
+  const onPdfGo = useCallback(
+    (page: number) => pdfRef.current?.goToPage(page),
+    []
+  )
   /**
    * A picture that is being shown as text, and the editor is not what should be on screen.
    * Reachable by switching the layout — which used to be a silent no-op from the user's
@@ -3895,23 +4155,23 @@ const defaultModeFor = useCallback(
     previewKind === "image" &&
     previewMode === "text" &&
     !lockedToPicture &&
-    !(editorTab && hintClosed.has(editorTab.path));
+    !(editorTab && hintClosed.has(editorTab.path))
   const setPreviewMode = useCallback(
     (mode: PreviewMode) => {
-      const path = tabs.activeTab?.path;
-      if (!path) return;
+      const path = tabs.activeTab?.path
+      if (!path) return
       // Changing the mode reopens the question the hint asked, so a closed hint comes back
       // rather than staying buried under a preference the reader did not really choose.
       setHintClosed((closed) => {
-        if (!closed.has(path)) return closed;
-        const next = new Set(closed);
-        next.delete(path);
-        return next;
-      });
-      commitPreviewModes({ ...previewPrefRef.current, [path]: mode });
+        if (!closed.has(path)) return closed
+        const next = new Set(closed)
+        next.delete(path)
+        return next
+      })
+      commitPreviewModes({ ...previewPrefRef.current, [path]: mode })
     },
     [tabs.activeTab?.path, commitPreviewModes]
-  );
+  )
 
   /**
    * Context-menu shortcut: walks the layouts this file actually has instead of a fixed
@@ -3920,17 +4180,18 @@ const defaultModeFor = useCallback(
    */
   const togglePreview = useCallback(
     (path: string) => {
-      const prev = previewPrefRef.current;
-      const current = prev[path] ?? defaultModeFor(path);
+      const prev = previewPrefRef.current
+      const current = prev[path] ?? defaultModeFor(path)
       // From text the way back is side by side, not the global default: with the default
       // set to "editor only" (the shipped value) writing that default back here changed
       // nothing, and the switch looked dead on every file that had a preview.
-      if (current === "text") commitPreviewModes({ ...prev, [path]: "split" });
-      else if (current === "preview") commitPreviewModes({ ...prev, [path]: "split" });
-      else commitPreviewModes({ ...prev, [path]: "text" });
+      if (current === "text") commitPreviewModes({ ...prev, [path]: "split" })
+      else if (current === "preview")
+        commitPreviewModes({ ...prev, [path]: "split" })
+      else commitPreviewModes({ ...prev, [path]: "text" })
     },
     [commitPreviewModes, defaultModeFor]
-  );
+  )
 
   /**
    * Run what the editor's right-click menu asked for, on the tab it was opened over. The menu
@@ -3938,94 +4199,99 @@ const defaultModeFor = useCallback(
    * the editor is mounted on the last file tab even while another view is on screen.
    */
   const onEditorMenuCommand = (command: EditorMenuCommand, tabId: number) => {
-    const tab = tabs.tabs.find((t) => t.id === tabId);
-    if (!tab) return;
+    const tab = tabs.tabs.find((t) => t.id === tabId)
+    if (!tab) return
     switch (command) {
       case "save":
-        handSave(tabId);
-        break;
+        handSave(tabId)
+        break
       case "reload":
-        requestReload(tabId);
-        break;
+        requestReload(tabId)
+        break
       case "compareSaved":
-        void compareWithSaved(tabId);
-        break;
+        void compareWithSaved(tabId)
+        break
       case "compare":
-        void startCompare({ kind: "buffer", tabId, path: tab.path });
-        break;
+        void startCompare({ kind: "buffer", tabId, path: tab.path })
+        break
       case "createVersion":
-        if (!isUntitled(tab.path)) setVersionNote({ tabId, path: tab.path, intent: "create" });
-        break;
+        if (!isUntitled(tab.path))
+          setVersionNote({ tabId, path: tab.path, intent: "create" })
+        break
       case "encryptSaveAs":
-        void tabs.saveAsEncrypted(tabId);
-        break;
+        void tabs.saveAsEncrypted(tabId)
+        break
       case "changePassword":
-        tabs.changeEncryptedPassword(tabId);
-        break;
+        tabs.changeEncryptedPassword(tabId)
+        break
       case "removeEncryption":
-        tabs.removeEncryptionFrom(tabId);
-        break;
+        tabs.removeEncryptionFrom(tabId)
+        break
       case "reveal":
-        void revealItemInDir(tab.path).catch((e) => toast(errorMessage(e), "error"));
-        break;
+        void revealItemInDir(tab.path).catch((e) =>
+          toast(errorMessage(e), "error")
+        )
+        break
       case "copyPath":
         void copyText(tab.path).then((ok) =>
-          toast(ok ? t("title.copied", { path: tab.path }) : t("title.copyFailed"))
-        );
-        break;
+          toast(
+            ok ? t("title.copied", { path: tab.path }) : t("title.copyFailed")
+          )
+        )
+        break
       case "showInSidebar":
-        setSidebarView("explorer");
-        setSidebarVisible(true);
+        setSidebarView("explorer")
+        setSidebarVisible(true)
         // A view action only: the folder belongs to the sidebar, not to the group.
-        setSidebarRoot(parentOf(tab.path));
-        break;
+        setSidebarRoot(parentOf(tab.path))
+        break
       case "toggleMinimap":
         void tabs.setFileSettings(tab.path, {
           ...tab.fileSettings,
-          minimap: !(tab.fileSettings.minimap ?? settings.minimap),
-        });
-        break;
+          minimap: !(tab.fileSettings.minimap ?? settings.minimap)
+        })
+        break
       case "togglePreview":
-        togglePreview(tab.path);
-        break;
+        togglePreview(tab.path)
+        break
       case "fileSettings":
-        setFileSettingsFor(tab.path);
-        break;
+        setFileSettingsFor(tab.path)
+        break
       case "close":
-        requestClose(tabId);
-        break;
+        requestClose(tabId)
+        break
     }
-  };
+  }
 
   /** The preview is the driver when the user scrolls it, so mirror it into the editor. */
   const scrollEditorToRatio = useCallback((ratio: number) => {
-    setScrollRatio(ratio);
-    const editor = editorRef.current?.editor;
-    if (!editor) return;
-    const max = editor.getScrollHeight() - editor.getLayoutInfo().height;
+    setScrollRatio(ratio)
+    const editor = editorRef.current?.editor
+    if (!editor) return
+    const max = editor.getScrollHeight() - editor.getLayoutInfo().height
     if (max > 0) {
-      editorEcho.current = ratio;
-      editor.setScrollTop(max * ratio);
+      editorEcho.current = ratio
+      editor.setScrollTop(max * ratio)
     }
-  }, []);
+  }, [])
 
   /**
    * The editor reports its own position. A report that is the echo of a move the preview
    * asked for is dropped: the two panes must not relay one scroll back and forth.
    */
   const onEditorScrollRatio = useCallback((ratio: number) => {
-    const pending = editorEcho.current;
-    editorEcho.current = null;
-    if (pending !== null && Math.abs(ratio - pending) < 0.01) return;
-    setScrollRatio(ratio);
-  }, []);
+    const pending = editorEcho.current
+    editorEcho.current = null
+    if (pending !== null && Math.abs(ratio - pending) < 0.01) return
+    setScrollRatio(ratio)
+  }, [])
 
   // A fresh document starts at the top rather than inheriting the last scroll position.
   useEffect(() => {
-    setScrollRatio(0);
+    setScrollRatio(0)
     // The previous comparison's totals must not linger while the next one computes.
-    setDiffStats(null);
-  }, [editorTab?.path]);
+    setDiffStats(null)
+  }, [editorTab?.path])
 
   /**
    * Monaco measures its own box once and then trusts it, so a pane that changed width
@@ -4035,9 +4301,9 @@ const defaultModeFor = useCallback(
    * for the browser to have laid the new size out.
    */
   useEffect(() => {
-    const raf = requestAnimationFrame(() => editorRef.current?.editor.layout());
-    return () => cancelAnimationFrame(raf);
-  }, [previewMode, showDiff, editorTab?.path]);
+    const raf = requestAnimationFrame(() => editorRef.current?.editor.layout())
+    return () => cancelAnimationFrame(raf)
+  }, [previewMode, showDiff, editorTab?.path])
 
   // Preview text is read straight off the model rather than mirrored into state: `editorRef`
   // is only filled in by `onReady`, which lands after the first render, so an effect that
@@ -4056,33 +4322,35 @@ const defaultModeFor = useCallback(
     (previewKind === "markdown" ||
       previewKind === "dot" ||
       previewKind === "html" ||
-      (previewKind === "image" && isSvg(editorTab.path)));
+      (previewKind === "image" && isSvg(editorTab.path)))
   const previewText = useMemo(() => {
-    const path = editorTab?.path;
-    if (!needsPreviewText || !path) return "";
-    const handle = editorRef.current;
+    const path = editorTab?.path
+    if (!needsPreviewText || !path) return ""
+    const handle = editorRef.current
     if (!handle) {
       // The editor can be unmounted (settings tab is showing). Fall back to the tab's
       // baseline content rather than rendering nothing.
-      return editorTab?.original ?? "";
+      return editorTab?.original ?? ""
     }
-    const model = handle.monaco.editor.getModel(handle.monaco.Uri.parse(modelUri(path)));
-    return model?.getValue() ?? editorTab?.original ?? "";
-  }, [needsPreviewText, editorTab?.path, editorTab?.original, contentRev]);
+    const model = handle.monaco.editor.getModel(
+      handle.monaco.Uri.parse(modelUri(path))
+    )
+    return model?.getValue() ?? editorTab?.original ?? ""
+  }, [needsPreviewText, editorTab?.path, editorTab?.original, contentRev])
 
   /**
    * The CSV's live buffer, so its table shows what the editor holds rather than what was last
    * saved. The editor is mounted behind the table, which is why this reads the model.
    */
   const csvText = useMemo(() => {
-    if (!csvTable) return "";
-    const handle = editorRef.current;
-    if (!handle) return tabs.fileTab?.original ?? "";
+    if (!csvTable) return ""
+    const handle = editorRef.current
+    if (!handle) return tabs.fileTab?.original ?? ""
     const model = handle.monaco.editor.getModel(
       handle.monaco.Uri.parse(modelUri(csvTable))
-    );
-    return model?.getValue() ?? tabs.fileTab?.original ?? "";
-  }, [csvTable, tabs.fileTab?.original, contentRev]);
+    )
+    return model?.getValue() ?? tabs.fileTab?.original ?? ""
+  }, [csvTable, tabs.fileTab?.original, contentRev])
 
   /**
    * A debounced copy of `previewText`. Markdown is re-parsed, an HTML frame is rebuilt and a
@@ -4090,33 +4358,33 @@ const defaultModeFor = useCallback(
    * keystroke is what makes typing in a long document stutter. A different file is shown at
    * once: waiting to switch would look like a hang.
    */
-  const [docText, setDocText] = useState("");
-  const previewPath = useRef<string | undefined>(undefined);
+  const [docText, setDocText] = useState("")
+  const previewPath = useRef<string | undefined>(undefined)
   useEffect(() => {
-    const path = editorTab?.path;
+    const path = editorTab?.path
     if (!needsPreviewText || !path) {
-      previewPath.current = undefined;
+      previewPath.current = undefined
       // Emptying it on a hidden pane keeps a multi-megabyte string from sitting in state.
-      setDocText("");
-      return;
+      setDocText("")
+      return
     }
     if (previewPath.current !== path) {
-      previewPath.current = path;
-      setDocText(previewText);
-      return;
+      previewPath.current = path
+      setDocText(previewText)
+      return
     }
-    const timer = window.setTimeout(() => setDocText(previewText), 300);
-    return () => clearTimeout(timer);
-  }, [needsPreviewText, editorTab?.path, previewText]);
+    const timer = window.setTimeout(() => setDocText(previewText), 300)
+    return () => clearTimeout(timer)
+  }, [needsPreviewText, editorTab?.path, previewText])
 
   /** The buffer changed: let the controller do its work and mark the preview text stale. */
   const onEditorChange = useCallback(
     (value: string) => {
-      setContentRev((rev) => rev + 1);
-      tabs.onEditorChange(value);
+      setContentRev((rev) => rev + 1)
+      tabs.onEditorChange(value)
     },
     [tabs.onEditorChange]
-  );
+  )
 
   return (
     <div
@@ -4130,7 +4398,9 @@ const defaultModeFor = useCallback(
         activeId={tabs.activeId}
         // The backend normalizes this value; anything else falls back here rather than
         // reaching the strip as a third, unhandled mode.
-        nameEllipsis={settings.explorerNameEllipsis === "end" ? "end" : "middle"}
+        nameEllipsis={
+          settings.explorerNameEllipsis === "end" ? "end" : "middle"
+        }
         sidebarVisible={sidebarShown}
         groupSlot={
           <GroupChip
@@ -4148,20 +4418,26 @@ const defaultModeFor = useCallback(
         // what keeps its unsaved text alive — so the buttons would offer a layout nothing takes,
         // and the choice would be filed under the Settings page's fake path.
         previewMode={
-          !showSettings && editorTab && !editorTab.compare && previewKind && !lockedToPicture
+          !showSettings &&
+          editorTab &&
+          !editorTab.compare &&
+          previewKind &&
+          !lockedToPicture
             ? previewMode
             : null
         }
         onPreviewMode={setPreviewMode}
-        sheetMode={!showSettings && csvPath ? (csvTable ? "sheet" : "text") : null}
+        sheetMode={
+          !showSettings && csvPath ? (csvTable ? "sheet" : "text") : null
+        }
         onSheetMode={(mode) => {
-          if (!csvPath) return;
+          if (!csvPath) return
           setCsvAsText((previous) => {
-            const next = { ...previous };
-            if (mode === "text") next[csvPath] = true;
-            else delete next[csvPath];
-            return next;
-          });
+            const next = { ...previous }
+            if (mode === "text") next[csvPath] = true
+            else delete next[csvPath]
+            return next
+          })
         }}
         onSelect={tabs.selectTab}
         onClose={requestClose}
@@ -4170,8 +4446,8 @@ const defaultModeFor = useCallback(
         onTabContextMenu={(tabId, x, y) => {
           // A menu re-pointed at another tab starts at the root, with no flyout left over
           // from the previous one.
-          setSettingsMenuAt(null);
-          setTabMenu({ tabId, x, y, panel: "root" });
+          setSettingsMenuAt(null)
+          setTabMenu({ tabId, x, y, panel: "root" })
         }}
         renamingId={renamingTab}
         onRenameTab={renameTab}
@@ -4192,7 +4468,9 @@ const defaultModeFor = useCallback(
           fontSize={settings.sidebarFont}
           // The stored value is normalized by the backend; anything else falls back to the
           // default here rather than reaching the tree as a third, unhandled mode.
-          nameEllipsis={settings.explorerNameEllipsis === "end" ? "end" : "middle"}
+          nameEllipsis={
+            settings.explorerNameEllipsis === "end" ? "end" : "middle"
+          }
           // Same rule as the ellipsis: the backend already normalized the stored order, and
           // anything this build does not know falls back rather than reaching the tree.
           sort={parseExplorerSort(settings.explorerSort)}
@@ -4248,12 +4526,14 @@ const defaultModeFor = useCallback(
               active={sidebarView === "git" && sidebarVisible}
               dirtyPaths={dirtyPaths}
               onOpenFile={(path) => void tabs.openPath(path)}
-              onDiff={(file, scope, root) => void openGitDiff(file, scope, root)}
+              onDiff={(file, scope, root) =>
+                void openGitDiff(file, scope, root)
+              }
               onCommitFileDiff={(commit, file, root) =>
                 void openGitCommitDiff(commit, file, root)
               }
               onOpenCommitTab={(entry, root) => {
-                if (root) void tabs.openCommitTab({ root, entry });
+                if (root) void tabs.openCommitTab({ root, entry })
               }}
               onMergeConflict={(file) => void openGitMerge(file)}
               onError={toast}
@@ -4261,11 +4541,15 @@ const defaultModeFor = useCallback(
               onOpenLocalSettings={setLocalSettingsRoot}
               onOpenPage={() => void tabs.openGitPage()}
               treeView={settings.gitTreeView}
-              onTreeViewChange={(next) => void saveSettings({ gitTreeView: next })}
+              onTreeViewChange={(next) =>
+                void saveSettings({ gitTreeView: next })
+              }
               aiEnabled={settings.aiEnabled}
               // The same value the tree and the tab strip read; neither ever reaches a third
               // mode, so the panel falls back to the middle too.
-              nameEllipsis={settings.explorerNameEllipsis === "end" ? "end" : "middle"}
+              nameEllipsis={
+                settings.explorerNameEllipsis === "end" ? "end" : "middle"
+              }
             />
           }
           notesPanel={
@@ -4297,21 +4581,23 @@ const defaultModeFor = useCallback(
           }
           onClearHistory={() => setConfirmingClear(true)}
           onReveal={(path) => {
-            revealItemInDir(path).catch((e) => toast(errorMessage(e), "error"));
+            revealItemInDir(path).catch((e) => toast(errorMessage(e), "error"))
           }}
           onSetRoot={(dir) => {
-            setSidebarView("explorer");
-            setSidebarVisible(true);
-            setSidebarRoot(dir);
+            setSidebarView("explorer")
+            setSidebarVisible(true)
+            setSidebarRoot(dir)
           }}
-          onBrowseImages={(dir, startPath) => void tabs.openGallery(dir, startPath)}
+          onBrowseImages={(dir, startPath) =>
+            void tabs.openGallery(dir, startPath)
+          }
           onBrowseArchive={(path) => void browseArchive(path)}
           onBrowseArchiveImages={(path) => void browseArchiveImages(path)}
           onExportFromArchive={(path) => void exportFromArchive(path)}
           archive={archiveView}
           onCloseArchive={closeArchive}
           onShowArchive={(path) => {
-            revealItemInDir(path).catch((e) => toast(errorMessage(e), "error"));
+            revealItemInDir(path).catch((e) => toast(errorMessage(e), "error"))
           }}
           onCreate={createEntry}
           onPaste={pasteEntry}
@@ -4333,7 +4619,11 @@ const defaultModeFor = useCallback(
 
         <div
           className={`editor-wrap${
-            previewMode === "split" ? " split" : previewMode === "preview" ? " preview-only" : ""
+            previewMode === "split"
+              ? " split"
+              : previewMode === "preview"
+                ? " preview-only"
+                : ""
           }`}
         >
           {/* The editor stays mounted in preview-only mode and is only hidden: unmounting
@@ -4358,7 +4648,7 @@ const defaultModeFor = useCallback(
                   officeView ||
                   csvTable
                     ? "none"
-                    : "block",
+                    : "block"
               }}
             >
               <Editor
@@ -4372,22 +4662,26 @@ const defaultModeFor = useCallback(
                 insertSpaces={insertSpaces}
                 detectIndentation={detectIndentation}
                 scrollBeyondLastLine={settings.scrollBeyondLastLine}
-              theme={theme}
+                theme={theme}
                 onChange={onEditorChange}
                 onCursor={(position, offset) => {
-                  setCursor({ line: position.lineNumber, column: position.column });
-                  tabs.onCursorChange(offset);
+                  setCursor({
+                    line: position.lineNumber,
+                    column: position.column
+                  })
+                  tabs.onCursorChange(offset)
                 }}
                 onStats={setStats}
                 onScrollRatio={onEditorScrollRatio}
                 onReady={(handle) => {
-                  editorRef.current = handle;
-                  setEditorHandle(handle);
+                  editorRef.current = handle
+                  setEditorHandle(handle)
                 }}
                 onLanguage={(language) => {
                   // Keyed by id rather than taken from the active tab: the editor stays mounted
                   // on the last file tab while Settings or a comparison is on screen.
-                  if (tabs.fileTab) void tabs.setLanguage(tabs.fileTab.id, language);
+                  if (tabs.fileTab)
+                    void tabs.setLanguage(tabs.fileTab.id, language)
                 }}
                 onError={toast}
                 onRequestImageSave={requestImageSave}
@@ -4397,8 +4691,8 @@ const defaultModeFor = useCallback(
                 onMenuCommand={onEditorMenuCommand}
                 previewOn={
                   tabs.fileTab
-                    ? (previewPref[tabs.fileTab.path] ?? defaultModeFor(tabs.fileTab.path)) !==
-                      "text"
+                    ? (previewPref[tabs.fileTab.path] ??
+                        defaultModeFor(tabs.fileTab.path)) !== "text"
                     : false
                 }
               />
@@ -4410,13 +4704,15 @@ const defaultModeFor = useCallback(
                   onClick={() => tabs.unlockTab(lockedTab.id)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      tabs.unlockTab(lockedTab.id);
+                      e.preventDefault()
+                      tabs.unlockTab(lockedTab.id)
                     }
                   }}
                 >
                   <span className="editor-locked-name">{lockedTab.name}</span>
-                  <span className="editor-locked-hint">{t("enc.lockedHint")}</span>
+                  <span className="editor-locked-hint">
+                    {t("enc.lockedHint")}
+                  </span>
                 </div>
               )}
             </div>
@@ -4433,8 +4729,9 @@ const defaultModeFor = useCallback(
               onBrowseArchive={(path) => void browseArchive(path)}
               onBrowseImages={(path) => void browseArchiveImages(path)}
               onViewHex={() => {
-                const tab = tabs.fileTab;
-                if (tab) setHexPrefs((previous) => ({ ...previous, [tab.id]: true }));
+                const tab = tabs.fileTab
+                if (tab)
+                  setHexPrefs((previous) => ({ ...previous, [tab.id]: true }))
               }}
             />
           )}
@@ -4450,12 +4747,18 @@ const defaultModeFor = useCallback(
               onNotice={toast}
               onDetails={
                 hexTab.unopenable
-                  ? () => setHexPrefs((previous) => ({ ...previous, [hexTab.id]: false }))
+                  ? () =>
+                      setHexPrefs((previous) => ({
+                        ...previous,
+                        [hexTab.id]: false
+                      }))
                   : undefined
               }
               onOpenSystem={() => askOpenInSystem(hexTab.path)}
               onReveal={() => {
-                revealItemInDir(hexTab.path).catch((e) => toast(errorMessage(e), "error"));
+                revealItemInDir(hexTab.path).catch((e) =>
+                  toast(errorMessage(e), "error")
+                )
               }}
             />
           )}
@@ -4464,17 +4767,25 @@ const defaultModeFor = useCallback(
               edit, and the reader is the only view that means anything. */}
           {isPdf && tabs.fileTab && !showSettings && !showGallery && (
             <PaneErrorBoundary key={tabs.fileTab.path}>
-              <Suspense fallback={<div className="pdf-loading">{t("app.loading")}</div>}>
+              <Suspense
+                fallback={<div className="pdf-loading">{t("app.loading")}</div>}
+              >
                 <PdfViewer
                   key={tabs.fileTab.path}
                   ref={pdfRef}
                   path={tabs.fileTab.path}
                   paper={settings.pdfPaper}
-                  onSavePaper={(value) => void saveSettings({ pdfPaper: value })}
-                  outlineSide={settings.pdfOutlineSide === "left" ? "left" : "right"}
+                  onSavePaper={(value) =>
+                    void saveSettings({ pdfPaper: value })
+                  }
+                  outlineSide={
+                    settings.pdfOutlineSide === "left" ? "left" : "right"
+                  }
                   outlineOpenByDefault={settings.pdfOutlineOpen}
                   outlineWidth={settings.pdfOutlineWidth}
-                  onSaveOutlineWidth={(width) => void saveSettings({ pdfOutlineWidth: width })}
+                  onSaveOutlineWidth={(width) =>
+                    void saveSettings({ pdfOutlineWidth: width })
+                  }
                   onPageChange={onPdfPage}
                 />
               </Suspense>
@@ -4484,20 +4795,29 @@ const defaultModeFor = useCallback(
           {/* A Word document, a spreadsheet or a slide deck takes the pane the same way a PDF
               does: the renderer is the only view of it that means anything. A CSV comes here
               too, but from its text rather than its bytes. */}
-          {(officeView || csvTable) && tabs.fileTab && !showSettings && !showGallery && (
-            <PaneErrorBoundary key={tabs.fileTab.path}>
-              <Suspense fallback={<div className="office-status">{t("app.loading")}</div>}>
-                <OfficeViewer
-                  key={tabs.fileTab.path}
-                  path={tabs.fileTab.path}
-                  kind={officeView ?? "sheet"}
-                  csvText={csvTable ? csvText : undefined}
-                  paper={settings.wordPaper}
-                  onSavePaper={(value) => void saveSettings({ wordPaper: value })}
-                />
-              </Suspense>
-            </PaneErrorBoundary>
-          )}
+          {(officeView || csvTable) &&
+            tabs.fileTab &&
+            !showSettings &&
+            !showGallery && (
+              <PaneErrorBoundary key={tabs.fileTab.path}>
+                <Suspense
+                  fallback={
+                    <div className="office-status">{t("app.loading")}</div>
+                  }
+                >
+                  <OfficeViewer
+                    key={tabs.fileTab.path}
+                    path={tabs.fileTab.path}
+                    kind={officeView ?? "sheet"}
+                    csvText={csvTable ? csvText : undefined}
+                    paper={settings.wordPaper}
+                    onSavePaper={(value) =>
+                      void saveSettings({ wordPaper: value })
+                    }
+                  />
+                </Suspense>
+              </PaneErrorBoundary>
+            )}
 
           {/* A comparison takes the pane but never replaces the editor above: that one
               holds the file's live buffer, and unmounting it would dispose the model. */}
@@ -4522,17 +4842,17 @@ const defaultModeFor = useCallback(
                 // that no file holds — opens its text as a scratch buffer, so a file deleted
                 // from the working tree can still be read whole instead of failing to open.
                 onOpenSide={(side) => {
-                  const target = editorTab.compare?.[side];
-                  if (!target) return;
+                  const target = editorTab.compare?.[side]
+                  if (!target) return
                   if (target.kind === "disk" || target.kind === "buffer") {
-                    void tabs.openPath(target.path);
+                    void tabs.openPath(target.path)
                   } else {
                     void tabs.openSnapshotView(
                       target.name,
                       target.language,
                       target.content,
                       target.oid ?? target.path
-                    );
+                    )
                   }
                 }}
                 onFoldChange={(value) => saveSettings({ compareFold: value })}
@@ -4552,7 +4872,8 @@ const defaultModeFor = useCallback(
                   (selectedRepo ? basename(selectedRepo) : "")
                 }
                 onOpenCommit={(entry) => {
-                  if (selectedRepo) void tabs.openCommitTab({ root: selectedRepo, entry });
+                  if (selectedRepo)
+                    void tabs.openCommitTab({ root: selectedRepo, entry })
                 }}
                 onOpenCommitFile={(entry, file) =>
                   void openGitCommitDiff(entry, file, selectedRepo)
@@ -4562,8 +4883,8 @@ const defaultModeFor = useCallback(
                 onNotice={toast}
                 onError={(message) => toast(message, "error")}
                 onOpenSourcePanel={() => {
-                  setSidebarView("git");
-                  setSidebarVisible(true);
+                  setSidebarView("git")
+                  setSidebarVisible(true)
                 }}
               />
             </div>
@@ -4614,10 +4935,10 @@ const defaultModeFor = useCallback(
                 onDirty={(dirty) => tabs.setMergeDirty(editorTab.id, dirty)}
                 onResult={(text) => tabs.setMergeResult(editorTab.id, text)}
                 onApplied={() => {
-                  void tabs.closeTab(editorTab.id);
-                  void git.refresh();
-                  void tabs.checkDisk();
-                  void repos.refreshSummaries();
+                  void tabs.closeTab(editorTab.id)
+                  void git.refresh()
+                  void tabs.checkDisk()
+                  void repos.refreshSummaries()
                 }}
                 onClose={() => requestClose(editorTab.id)}
                 onError={toast}
@@ -4625,22 +4946,30 @@ const defaultModeFor = useCallback(
             </div>
           )}
 
-          {showPreview && !showSettings && !showGallery && editorTab && previewKind === "image" && (
-            <ImagePreview
-              path={editorTab.path}
-              text={isSvg(editorTab.path) ? docText : null}
-              backdrop={settings.imageBackdrop}
-              onSaveBackdrop={(value) => void saveSettings({ imageBackdrop: value })}
-              onBrowseFolder={(path) => void tabs.openGallery(parentOf(path), path)}
-              ocrSource={
-                isSvg(editorTab.path)
-                  ? null
-                  : { kind: "path", path: editorTab.path }
-              }
-              ocrAuto={settings.ocrAuto}
-              onNotice={toast}
-            />
-          )}
+          {showPreview &&
+            !showSettings &&
+            !showGallery &&
+            editorTab &&
+            previewKind === "image" && (
+              <ImagePreview
+                path={editorTab.path}
+                text={isSvg(editorTab.path) ? docText : null}
+                backdrop={settings.imageBackdrop}
+                onSaveBackdrop={(value) =>
+                  void saveSettings({ imageBackdrop: value })
+                }
+                onBrowseFolder={(path) =>
+                  void tabs.openGallery(parentOf(path), path)
+                }
+                ocrSource={
+                  isSvg(editorTab.path)
+                    ? null
+                    : { kind: "path", path: editorTab.path }
+                }
+                ocrAuto={settings.ocrAuto}
+                onNotice={toast}
+              />
+            )}
 
           {showPictureAsText && !showGallery && editorTab && (
             <div className="pane-hint">
@@ -4648,7 +4977,10 @@ const defaultModeFor = useCallback(
               {/* The picture itself, not the layout's default: when the layout is text-only the
                   default for an SVG is text again, and the button would change nothing — the one
                   thing a hint's escape must never do. */}
-              <button className="btn small" onClick={() => setPreviewMode("preview")}>
+              <button
+                className="btn small"
+                onClick={() => setPreviewMode("preview")}
+              >
                 {t("preview.hintShow")}
               </button>
               <button
@@ -4658,9 +4990,9 @@ const defaultModeFor = useCallback(
                 aria-label={t("preview.hintDismiss")}
                 onClick={() =>
                   setHintClosed((closed) => {
-                    const next = new Set(closed);
-                    next.add(editorTab.path);
-                    return next;
+                    const next = new Set(closed)
+                    next.add(editorTab.path)
+                    return next
                   })
                 }
               >
@@ -4669,46 +5001,60 @@ const defaultModeFor = useCallback(
             </div>
           )}
 
-          {showPreview && !showSettings && !showGallery && editorTab && previewKind === "markdown" && (
-            <MarkdownPreview
-              text={docText}
-              path={editorTab.path}
-              scrollRatio={scrollRatio}
-              onScrollRatio={scrollEditorToRatio}
-              beyondEnd={settings.scrollBeyondLastLine}
-              width={settings.previewWidth}
-              theme={theme}
-              showToc={previewMode === "preview"}
-              tocSide={settings.tocSide === "left" ? "left" : "right"}
-              tocOpenByDefault={settings.tocOpen}
-              tocWidth={settings.tocWidth}
-              onSaveTocWidth={(width) => void saveSettings({ tocWidth: width })}
-              onOpenPath={(path) => void tabs.openPath(path)}
-              onError={(message) => toast(message)}
-            />
-          )}
+          {showPreview &&
+            !showSettings &&
+            !showGallery &&
+            editorTab &&
+            previewKind === "markdown" && (
+              <MarkdownPreview
+                text={docText}
+                path={editorTab.path}
+                scrollRatio={scrollRatio}
+                onScrollRatio={scrollEditorToRatio}
+                beyondEnd={settings.scrollBeyondLastLine}
+                width={settings.previewWidth}
+                theme={theme}
+                showToc={previewMode === "preview"}
+                tocSide={settings.tocSide === "left" ? "left" : "right"}
+                tocOpenByDefault={settings.tocOpen}
+                tocWidth={settings.tocWidth}
+                onSaveTocWidth={(width) =>
+                  void saveSettings({ tocWidth: width })
+                }
+                onOpenPath={(path) => void tabs.openPath(path)}
+                onError={(message) => toast(message)}
+              />
+            )}
 
-          {showPreview && !showSettings && !showGallery && editorTab && previewKind === "dot" && (
-            // Keyed by path so a layout or tab switch starts the next drawing at fit rather
-            // than carrying the previous one's zoom; edits to the same file keep it.
-            <DotPreview
-              key={editorTab.path}
-              text={docText}
-              appTheme={theme}
-              palette={settings.dotTheme}
-              onPalette={(value) => void saveSettings({ dotTheme: value })}
-            />
-          )}
+          {showPreview &&
+            !showSettings &&
+            !showGallery &&
+            editorTab &&
+            previewKind === "dot" && (
+              // Keyed by path so a layout or tab switch starts the next drawing at fit rather
+              // than carrying the previous one's zoom; edits to the same file keep it.
+              <DotPreview
+                key={editorTab.path}
+                text={docText}
+                appTheme={theme}
+                palette={settings.dotTheme}
+                onPalette={(value) => void saveSettings({ dotTheme: value })}
+              />
+            )}
 
-          {showPreview && !showSettings && !showGallery && editorTab && previewKind === "html" && (
-            <HtmlPreview
-              text={docText}
-              path={editorTab.path}
-              scrollRatio={scrollRatio}
-              onScrollRatio={scrollEditorToRatio}
-              beyondEnd={settings.scrollBeyondLastLine}
-            />
-          )}
+          {showPreview &&
+            !showSettings &&
+            !showGallery &&
+            editorTab &&
+            previewKind === "html" && (
+              <HtmlPreview
+                text={docText}
+                path={editorTab.path}
+                scrollRatio={scrollRatio}
+                onScrollRatio={scrollEditorToRatio}
+                beyondEnd={settings.scrollBeyondLastLine}
+              />
+            )}
 
           {!editorTab && !showDiff && !showGallery && (
             <div className="editor-empty">{t("app.empty")}</div>
@@ -4766,7 +5112,9 @@ const defaultModeFor = useCallback(
               chat={ai}
               contextLabel={aiContextLabel}
               contextScope={settings.aiContextScope}
-              onContextScope={(scope) => void saveSettings({ aiContextScope: scope })}
+              onContextScope={(scope) =>
+                void saveSettings({ aiContextScope: scope })
+              }
               onInsert={insertAiText}
               onOpenSettings={() => requestSettings("ai")}
               filesEnabled={settings.aiFilesEnabled}
@@ -4797,7 +5145,7 @@ const defaultModeFor = useCallback(
                     t("git.unborn"),
                   ahead: statusBarHead.ahead,
                   behind: statusBarHead.behind,
-                  changed: statusBarChanged,
+                  changed: statusBarChanged
                 }
               : null
           }
@@ -4809,7 +5157,9 @@ const defaultModeFor = useCallback(
           }
           onToggleAi={toggleInlineCompletion}
           aiLength={settings.aiCompletionLength}
-          onAiLength={(length) => void saveSettings({ aiCompletionLength: length })}
+          onAiLength={(length) =>
+            void saveSettings({ aiCompletionLength: length })
+          }
           pdf={
             pdfPath && pdfPlace?.path === pdfPath
               ? { page: pdfPlace.page, total: pdfPlace.total }
@@ -4839,8 +5189,8 @@ const defaultModeFor = useCallback(
                 <div
                   className="ctx-item"
                   onClick={() => {
-                    tabs.swapCompare(menuTab.id);
-                    setTabMenu(null);
+                    tabs.swapCompare(menuTab.id)
+                    setTabMenu(null)
                   }}
                 >
                   <span className="ctx-icon">
@@ -4861,8 +5211,8 @@ const defaultModeFor = useCallback(
                 <div
                   className="ctx-item"
                   onClick={() => {
-                    handSave(tabMenu.tabId);
-                    setTabMenu(null);
+                    handSave(tabMenu.tabId)
+                    setTabMenu(null)
                   }}
                 >
                   <span className="ctx-icon">
@@ -4874,8 +5224,8 @@ const defaultModeFor = useCallback(
               <div
                 className="ctx-item"
                 onClick={() => {
-                  void runTabAction("reveal");
-                  setTabMenu(null);
+                  void runTabAction("reveal")
+                  setTabMenu(null)
                 }}
               >
                 <span className="ctx-icon">
@@ -4889,8 +5239,8 @@ const defaultModeFor = useCallback(
                 <div
                   className="ctx-item"
                   onClick={() => {
-                    if (menuTabPath) askOpenInSystem(menuTabPath);
-                    setTabMenu(null);
+                    if (menuTabPath) askOpenInSystem(menuTabPath)
+                    setTabMenu(null)
                   }}
                 >
                   <span className="ctx-icon">
@@ -4905,8 +5255,8 @@ const defaultModeFor = useCallback(
                 <div
                   className="ctx-item"
                   onClick={() => {
-                    void tabs.openHex(menuTabPath);
-                    setTabMenu(null);
+                    void tabs.openHex(menuTabPath)
+                    setTabMenu(null)
                   }}
                 >
                   <span className="ctx-icon">
@@ -4921,8 +5271,8 @@ const defaultModeFor = useCallback(
                 <div
                   className="ctx-item"
                   onClick={() => {
-                    setTabMenu(null);
-                    if (menuTab) void printMarkdownTab(menuTab);
+                    setTabMenu(null)
+                    if (menuTab) void printMarkdownTab(menuTab)
                   }}
                 >
                   <span className="ctx-icon">
@@ -4935,8 +5285,8 @@ const defaultModeFor = useCallback(
                 <div
                   className="ctx-item"
                   onClick={() => {
-                    setTabMenu(null);
-                    if (menuTab) void exportWordTab(menuTab);
+                    setTabMenu(null)
+                    if (menuTab) void exportWordTab(menuTab)
                   }}
                 >
                   <span className="ctx-icon">
@@ -4948,8 +5298,8 @@ const defaultModeFor = useCallback(
               <div
                 className="ctx-item"
                 onClick={() => {
-                  void runTabAction("copy");
-                  setTabMenu(null);
+                  void runTabAction("copy")
+                  setTabMenu(null)
                 }}
               >
                 <span className="ctx-icon">
@@ -4960,8 +5310,8 @@ const defaultModeFor = useCallback(
               <div
                 className="ctx-item"
                 onClick={() => {
-                  void runTabAction("sidebar");
-                  setTabMenu(null);
+                  void runTabAction("sidebar")
+                  setTabMenu(null)
                 }}
               >
                 <span className="ctx-icon">
@@ -4977,8 +5327,8 @@ const defaultModeFor = useCallback(
                   <div
                     className="ctx-item"
                     onClick={() => {
-                      requestReload(tabMenu.tabId);
-                      setTabMenu(null);
+                      requestReload(tabMenu.tabId)
+                      setTabMenu(null)
                     }}
                   >
                     <span className="ctx-icon">
@@ -4989,8 +5339,8 @@ const defaultModeFor = useCallback(
                   <div
                     className="ctx-item"
                     onClick={() => {
-                      setRenamingTab(tabMenu.tabId);
-                      setTabMenu(null);
+                      setRenamingTab(tabMenu.tabId)
+                      setTabMenu(null)
                     }}
                   >
                     <span className="ctx-icon">
@@ -5005,8 +5355,8 @@ const defaultModeFor = useCallback(
                     <div
                       className="ctx-item"
                       onClick={() => {
-                        void compareWithSaved(tabMenu.tabId);
-                        setTabMenu(null);
+                        void compareWithSaved(tabMenu.tabId)
+                        setTabMenu(null)
                       }}
                     >
                       <span className="ctx-icon">
@@ -5026,9 +5376,9 @@ const defaultModeFor = useCallback(
                     void startCompare({
                       kind: "buffer",
                       tabId: tabMenu.tabId,
-                      path: menuTabPath,
-                    });
-                    setTabMenu(null);
+                      path: menuTabPath
+                    })
+                    setTabMenu(null)
                   }}
                 >
                   <span className="ctx-icon">
@@ -5055,9 +5405,9 @@ const defaultModeFor = useCallback(
                         setVersionNote({
                           tabId: tabMenu.tabId,
                           path: menuTabPath,
-                          intent: "create",
-                        });
-                        setTabMenu(null);
+                          intent: "create"
+                        })
+                        setTabMenu(null)
                       }}
                     >
                       <span className="ctx-icon">
@@ -5069,18 +5419,31 @@ const defaultModeFor = useCallback(
                       className="ctx-item"
                       onClick={() => {
                         void versions
-                          .setOverride(menuTabPath, menuVersions?.tracking ? "off" : "on")
+                          .setOverride(
+                            menuTabPath,
+                            menuVersions?.tracking ? "off" : "on"
+                          )
                           .then((state) => {
-                            setMenuVersions(state);
-                            refreshVersions();
-                            toast(t(state.tracking ? "ver.trackingOn" : "ver.trackingOff"));
+                            setMenuVersions(state)
+                            refreshVersions()
+                            toast(
+                              t(
+                                state.tracking
+                                  ? "ver.trackingOn"
+                                  : "ver.trackingOff"
+                              )
+                            )
                           })
-                          .catch((e) => toast(errorMessage(e), "error"));
-                        setTabMenu(null);
+                          .catch((e) => toast(errorMessage(e), "error"))
+                        setTabMenu(null)
                       }}
                     >
                       <span className="ctx-icon">
-                        {menuVersions?.tracking ? <IconStop size={14} /> : <IconRecord size={14} />}
+                        {menuVersions?.tracking ? (
+                          <IconStop size={14} />
+                        ) : (
+                          <IconRecord size={14} />
+                        )}
                       </span>
                       {t(menuVersions?.tracking ? "ver.disable" : "ver.enable")}
                     </div>
@@ -5091,14 +5454,16 @@ const defaultModeFor = useCallback(
                   its buffer is the empty stand-in for a document nobody has read, so writing
                   that back over the real one is the exact damage the lock exists to prevent.
                   Unlocking it first costs one password the user is going to type anyway. */}
-              {menuTabIsFile && !menuTabIsDrawn && !isLockedBlank(menuTab) && (
-                menuTab?.encrypted ? (
+              {menuTabIsFile &&
+                !menuTabIsDrawn &&
+                !isLockedBlank(menuTab) &&
+                (menuTab?.encrypted ? (
                   <>
                     <div
                       className="ctx-item"
                       onClick={() => {
-                        tabs.changeEncryptedPassword(tabMenu.tabId);
-                        setTabMenu(null);
+                        tabs.changeEncryptedPassword(tabMenu.tabId)
+                        setTabMenu(null)
                       }}
                     >
                       <span className="ctx-icon">
@@ -5109,8 +5474,8 @@ const defaultModeFor = useCallback(
                     <div
                       className="ctx-item"
                       onClick={() => {
-                        tabs.removeEncryptionFrom(tabMenu.tabId);
-                        setTabMenu(null);
+                        tabs.removeEncryptionFrom(tabMenu.tabId)
+                        setTabMenu(null)
                       }}
                     >
                       <span className="ctx-icon">
@@ -5123,8 +5488,8 @@ const defaultModeFor = useCallback(
                   <div
                     className="ctx-item"
                     onClick={() => {
-                      void tabs.saveAsEncrypted(tabMenu.tabId);
-                      setTabMenu(null);
+                      void tabs.saveAsEncrypted(tabMenu.tabId)
+                      setTabMenu(null)
                     }}
                   >
                     <span className="ctx-icon">
@@ -5132,13 +5497,15 @@ const defaultModeFor = useCallback(
                     </span>
                     {t("enc.menuSaveAs")}
                   </div>
-                )
-              )}
+                ))}
               {/* Everything the file-settings dialog holds opens beside the row, one level
                   down and out of the way of the actions that change the file itself.
                   Hovering is enough: a flyout is a side trip, not a place the menu
                   navigates to, so those actions stay where the eye left them. */}
-              <div className="ctx-subwrap" onMouseLeave={() => setSettingsMenuAt(null)}>
+              <div
+                className="ctx-subwrap"
+                onMouseLeave={() => setSettingsMenuAt(null)}
+              >
                 <div
                   className="ctx-item"
                   onMouseEnter={(e) => openSettingsMenu(e.currentTarget)}
@@ -5154,7 +5521,10 @@ const defaultModeFor = useCallback(
                   <div
                     className="ctx-menu ctx-flyout"
                     ref={settingsMenuRef}
-                    style={{ left: settingsMenuAt.left, top: settingsMenuAt.top }}
+                    style={{
+                      left: settingsMenuAt.left,
+                      top: settingsMenuAt.top
+                    }}
                   >
                     {settingsPick === null ? (
                       <>
@@ -5165,8 +5535,8 @@ const defaultModeFor = useCallback(
                           <div
                             className="ctx-item"
                             onClick={() => {
-                              if (menuTabPath) togglePreview(menuTabPath);
-                              setTabMenu(null);
+                              if (menuTabPath) togglePreview(menuTabPath)
+                              setTabMenu(null)
                             }}
                           >
                             <span className="ctx-icon">
@@ -5175,7 +5545,8 @@ const defaultModeFor = useCallback(
                             {t("title.menuPreview")}
                             <span className="ctx-check">
                               {menuTabPath &&
-                              (previewPref[menuTabPath] ?? defaultModeFor(menuTabPath)) !== "text"
+                              (previewPref[menuTabPath] ??
+                                defaultModeFor(menuTabPath)) !== "text"
                                 ? "✓"
                                 : ""}
                             </span>
@@ -5184,28 +5555,32 @@ const defaultModeFor = useCallback(
                         {fileSettingRows.length > 0 && (
                           <>
                             <div className="ws-sep" />
-                            {fileSettingRows.map(({ key, label, value, icon: Icon }) => (
-                              <div
-                                key={key}
-                                className="ctx-item"
-                                onClick={(e) => openSettingsPick(key, e.currentTarget)}
-                              >
-                                <span className="ctx-icon">
-                                  <Icon size={14} />
-                                </span>
-                                {t(label)}
-                                <span className="ctx-value">{value}</span>
-                                <span className="ctx-sub">›</span>
-                              </div>
-                            ))}
+                            {fileSettingRows.map(
+                              ({ key, label, value, icon: Icon }) => (
+                                <div
+                                  key={key}
+                                  className="ctx-item"
+                                  onClick={(e) =>
+                                    openSettingsPick(key, e.currentTarget)
+                                  }
+                                >
+                                  <span className="ctx-icon">
+                                    <Icon size={14} />
+                                  </span>
+                                  {t(label)}
+                                  <span className="ctx-value">{value}</span>
+                                  <span className="ctx-sub">›</span>
+                                </div>
+                              )
+                            )}
                           </>
                         )}
                         <div className="ws-sep" />
                         <div
                           className="ctx-item"
                           onClick={() => {
-                            setTabMenu(null);
-                            setFileSettingsFor(menuTabPath);
+                            setTabMenu(null)
+                            setFileSettingsFor(menuTabPath)
                           }}
                         >
                           <span className="ctx-icon">
@@ -5222,8 +5597,9 @@ const defaultModeFor = useCallback(
                           onClick={() => {
                             // Back to where the list opened, rather than to the height of the
                             // row that was picked.
-                            if (settingsMenuHome.current) setSettingsMenuAt(settingsMenuHome.current);
-                            setSettingsPick(null);
+                            if (settingsMenuHome.current)
+                              setSettingsMenuAt(settingsMenuHome.current)
+                            setSettingsPick(null)
                           }}
                         >
                           <span className="ctx-icon">←</span>
@@ -5234,12 +5610,15 @@ const defaultModeFor = useCallback(
                           <div
                             key={String(choice.value)}
                             className="ctx-item"
-                            onClick={() => chooseFileSetting(settingsPick, choice.value)}
+                            onClick={() =>
+                              chooseFileSetting(settingsPick, choice.value)
+                            }
                           >
                             <span className="ctx-icon" />
                             {choice.label}
                             <span className="ctx-check">
-                              {(menuTab?.fileSettings[settingsPick] ?? null) === choice.value
+                              {(menuTab?.fileSettings[settingsPick] ?? null) ===
+                              choice.value
                                 ? "✓"
                                 : ""}
                             </span>
@@ -5256,8 +5635,8 @@ const defaultModeFor = useCallback(
                   key={panel}
                   className="ctx-item"
                   onClick={() => {
-                    setSettingsMenuAt(null);
-                    setTabMenu({ ...tabMenu, panel });
+                    setSettingsMenuAt(null)
+                    setTabMenu({ ...tabMenu, panel })
                   }}
                 >
                   {/* A copy leaves the tab behind, a move does not — the only difference
@@ -5283,7 +5662,10 @@ const defaultModeFor = useCallback(
             </>
           ) : (
             <>
-              <div className="ctx-item" onClick={() => setTabMenu({ ...tabMenu, panel: "root" })}>
+              <div
+                className="ctx-item"
+                onClick={() => setTabMenu({ ...tabMenu, panel: "root" })}
+              >
                 {/* The arrow is the whole of what this row does, so it keeps the shape it
                     had and simply moves into the icon column. */}
                 <span className="ctx-icon">←</span>
@@ -5296,7 +5678,16 @@ const defaultModeFor = useCallback(
                 // A group is a place a tab goes to, so it carries the same shape the
                 // folders in the Explorer do.
                 transferTargets.map((w) => (
-                  <div key={w.id} className="ctx-item" onClick={() => void runTransfer(tabMenu.panel as "move" | "copy" | "moveAll", w.id)}>
+                  <div
+                    key={w.id}
+                    className="ctx-item"
+                    onClick={() =>
+                      void runTransfer(
+                        tabMenu.panel as "move" | "copy" | "moveAll",
+                        w.id
+                      )
+                    }
+                  >
                     <span className="ctx-icon">
                       <IconFolder size={14} />
                     </span>
@@ -5314,7 +5705,9 @@ const defaultModeFor = useCallback(
           path={fileSettingsTab.path}
           name={fileSettingsTab.name}
           detectedEncoding={fileSettingsTab.encoding}
-          detectedEol={eolLabel(lineEndingFor(fileSettingsTab, settings.lineEnding))}
+          detectedEol={eolLabel(
+            lineEndingFor(fileSettingsTab, settings.lineEnding)
+          )}
           onSave={(p, next) => tabs.setFileSettings(p, next)}
           onClose={() => setFileSettingsPath(null)}
           onError={toast}
@@ -5326,11 +5719,11 @@ const defaultModeFor = useCallback(
           parent={rootDir}
           onClose={() => setCloneOpen(false)}
           onCloned={(path) => {
-            setCloneOpen(false);
+            setCloneOpen(false)
             // The scan is what puts the new repository in the list; selecting it afterwards
             // opens the panel on it instead of leaving the user to find the row.
-            void repos.rescan().then(() => repos.select(path));
-            toast(t("git.cloneDone", { name: basename(path) }), "success");
+            void repos.rescan().then(() => repos.select(path))
+            toast(t("git.cloneDone", { name: basename(path) }), "success")
           }}
           onError={toast}
         />
@@ -5351,14 +5744,14 @@ const defaultModeFor = useCallback(
         <ClearHistoryDialog
           count={history.length}
           onConfirm={() => {
-            setConfirmingClear(false);
+            setConfirmingClear(false)
             api
               .clearHistory()
               .then(() => {
-                setHistory([]);
-                toast(t("side.historyCleared"), "success");
+                setHistory([])
+                toast(t("side.historyCleared"), "success")
               })
-              .catch((e) => toast(errorMessage(e), "error"));
+              .catch((e) => toast(errorMessage(e), "error"))
           }}
           onCancel={() => setConfirmingClear(false)}
         />
@@ -5368,9 +5761,11 @@ const defaultModeFor = useCallback(
         <RunConfirmDialog
           name={runConfirm.name}
           onRun={() => {
-            const target = runConfirm;
-            setRunConfirm(null);
-            api.openInSystem(target.path).catch((e) => toast(errorMessage(e), "error"));
+            const target = runConfirm
+            setRunConfirm(null)
+            api
+              .openInSystem(target.path)
+              .catch((e) => toast(errorMessage(e), "error"))
           }}
           onCancel={() => setRunConfirm(null)}
         />
@@ -5384,16 +5779,20 @@ const defaultModeFor = useCallback(
           onPick={(tabId) => {
             // Resolved from the live tabs rather than the picker's row: the row is a
             // snapshot of what was open when the dialog appeared.
-            const right = tabs.tabs.find((tab) => tab.id === tabId);
-            if (!right) return;
-            const left = compareFrom;
-            setCompareFrom(null);
-            void tabs.openCompare(left, { kind: "buffer", tabId: right.id, path: right.path });
+            const right = tabs.tabs.find((tab) => tab.id === tabId)
+            if (!right) return
+            const left = compareFrom
+            setCompareFrom(null)
+            void tabs.openCompare(left, {
+              kind: "buffer",
+              tabId: right.id,
+              path: right.path
+            })
           }}
           onBrowse={() => {
-            const left = compareFrom;
-            setCompareFrom(null);
-            void browseCompareWith(left);
+            const left = compareFrom
+            setCompareFrom(null)
+            void browseCompareWith(left)
           }}
           onCancel={() => setCompareFrom(null)}
         />
@@ -5402,13 +5801,14 @@ const defaultModeFor = useCallback(
       {newGroupOpen && (
         <NewGroupDialog
           validate={(name) => {
-            if (!name.trim()) return "empty";
-            return groups.isNameTaken(name) ? "duplicate" : "ok";
+            if (!name.trim()) return "empty"
+            return groups.isNameTaken(name) ? "duplicate" : "ok"
           }}
           onConfirm={async (name) => {
-            const created = await createGroup(name);
-            setNewGroupOpen(false);
-            if (created) toast(t("grp.created", { name: created.name }), "success");
+            const created = await createGroup(name)
+            setNewGroupOpen(false)
+            if (created)
+              toast(t("grp.created", { name: created.name }), "success")
           }}
           onCancel={() => setNewGroupOpen(false)}
         />
@@ -5436,8 +5836,8 @@ const defaultModeFor = useCallback(
         <ReloadConfirmDialog
           tab={reloadAskTab}
           onReload={() => {
-            setReloadAsk(null);
-            void tabs.reloadTab(reloadAskTab.id);
+            setReloadAsk(null)
+            void tabs.reloadTab(reloadAskTab.id)
           }}
           onCancel={() => setReloadAsk(null)}
         />
@@ -5451,15 +5851,16 @@ const defaultModeFor = useCallback(
           // comparison and can be come back to. The two that do answer are what close it.
           onCompare={() => void tabs.showConflict(staleTab.id)}
           onReload={() => {
-            tabs.answerStale(staleTab.id, false);
-            void tabs.reloadTab(staleTab.id);
+            tabs.answerStale(staleTab.id, false)
+            void tabs.reloadTab(staleTab.id)
           }}
           onKeep={() => {
-            tabs.answerStale(staleTab.id, true);
+            tabs.answerStale(staleTab.id, true)
             // A save that raised this prompt is still the thing the user asked for: keeping
             // their own text is what lets the write through, so it goes now rather than on
             // the next keystroke of Ctrl+S.
-            if (staleAsk.fromSave) void tabs.saveTab(staleTab.id, { overwrite: true });
+            if (staleAsk.fromSave)
+              void tabs.saveTab(staleTab.id, { overwrite: true })
           }}
         />
       )}
@@ -5486,16 +5887,16 @@ const defaultModeFor = useCallback(
           detectIndentation={detectIndentation}
           scrollBeyondLastLine={settings.scrollBeyondLastLine}
           onTakeDisk={() => {
-            tabs.hideConflict();
-            tabs.answerStale(conflictTab.id, false);
-            void tabs.reloadTab(conflictTab.id);
+            tabs.hideConflict()
+            tabs.answerStale(conflictTab.id, false)
+            void tabs.reloadTab(conflictTab.id)
           }}
           onKeepSave={() => {
-            tabs.hideConflict();
+            tabs.hideConflict()
             // Saving from the comparison is the answer the prompt was waiting for, so it settles
             // that one too rather than leaving a question up behind an answer already given.
-            tabs.answerStale(conflictTab.id, true);
-            void tabs.saveTab(conflictTab.id, { overwrite: true });
+            tabs.answerStale(conflictTab.id, true)
+            void tabs.saveTab(conflictTab.id, { overwrite: true })
           }}
           onClose={() => tabs.hideConflict()}
         />
@@ -5533,10 +5934,10 @@ const defaultModeFor = useCallback(
           name={basename(versionNote.path)}
           intent={versionNote.intent}
           onConfirm={(message) => {
-            const { tabId, path, intent } = versionNote;
-            setVersionNote(null);
+            const { tabId, path, intent } = versionNote
+            setVersionNote(null)
             void (async () => {
-              const dirty = tabs.tabs.some((t) => t.id === tabId && t.dirty);
+              const dirty = tabs.tabs.some((t) => t.id === tabId && t.dirty)
               // A version is a record of what the file held, so text that was never written goes to
               // disk first, and the note rides on the version that write produces rather than adding
               // a second row for the same text. A save the "changed on disk" question stops takes the
@@ -5546,16 +5947,16 @@ const defaultModeFor = useCallback(
                 // only says so when a word was actually typed: an empty answer is the ordinary
                 // `Ctrl+S`, and it must not start recording a file nobody opted in.
                 if (intent === "create" || message) {
-                  await versions.setOverride(path, "on").catch(() => null);
+                  await versions.setOverride(path, "on").catch(() => null)
                 }
-                await tabs.saveTab(tabId, { note: message });
+                await tabs.saveTab(tabId, { note: message })
               } else {
-                const text = tabs.tabText(tabId);
-                if (text === null) return;
-                await versions.createVersion(path, text, message);
+                const text = tabs.tabText(tabId)
+                if (text === null) return
+                await versions.createVersion(path, text, message)
               }
-              refreshVersions();
-            })();
+              refreshVersions()
+            })()
           }}
           onCancel={() => setVersionNote(null)}
         />
@@ -5593,14 +5994,14 @@ const defaultModeFor = useCallback(
           error={archiveAsk.error}
           busy={false}
           onSubmit={(password) => {
-            const resolve = archiveAsk.resolve;
-            setArchiveAsk(null);
-            resolve({ password });
+            const resolve = archiveAsk.resolve
+            setArchiveAsk(null)
+            resolve({ password })
           }}
           onCancel={() => {
-            const resolve = archiveAsk.resolve;
-            setArchiveAsk(null);
-            resolve(null);
+            const resolve = archiveAsk.resolve
+            setArchiveAsk(null)
+            resolve(null)
           }}
         />
       )}
@@ -5618,12 +6019,12 @@ const defaultModeFor = useCallback(
             request={tabs.restoreQueue[0]}
             count={tabs.restoreQueue.length}
             onRestore={() => {
-              void tabs.resolveRestore("restore");
-              setReviewEach(false);
+              void tabs.resolveRestore("restore")
+              setReviewEach(false)
             }}
             onDiscard={() => {
-              void tabs.resolveRestore("discard");
-              setReviewEach(false);
+              void tabs.resolveRestore("discard")
+              setReviewEach(false)
             }}
           />
         )
@@ -5639,7 +6040,10 @@ const defaultModeFor = useCallback(
             exportJob.stage === "print"
               ? t("export.openingPrint")
               : exportJob.total > 0
-                ? t("export.progress", { done: exportJob.done, total: exportJob.total })
+                ? t("export.progress", {
+                    done: exportJob.done,
+                    total: exportJob.total
+                  })
                 : t("export.preparing")
           }
           cancelLabel={t("close.cancel")}
@@ -5665,5 +6069,5 @@ const defaultModeFor = useCallback(
         onRelease={releaseToast}
       />
     </div>
-  );
+  )
 }

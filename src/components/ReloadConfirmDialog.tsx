@@ -1,12 +1,12 @@
-import { t } from "../lib/i18n";
-import { useModalDrag } from "../hooks/useModalDrag";
-import type { Tab } from "../lib/types";
+import { t } from "../lib/i18n"
+import { useModalDrag } from "../hooks/useModalDrag"
+import type { Tab } from "../lib/types"
 
 interface Props {
-  tab: Tab;
+  tab: Tab
   /** Reads the file again, throwing the unsaved edits away. */
-  onReload: () => void;
-  onCancel: () => void;
+  onReload: () => void
+  onCancel: () => void
 }
 
 /**
@@ -18,8 +18,12 @@ interface Props {
  * for even though a draft exists — the dialog says so rather than leaning on the same wording
  * as the close prompt, where the answer would be the opposite one.
  */
-export default function ReloadConfirmDialog({ tab, onReload, onCancel }: Props) {
-  const drag = useModalDrag<HTMLDivElement>();
+export default function ReloadConfirmDialog({
+  tab,
+  onReload,
+  onCancel
+}: Props) {
+  const drag = useModalDrag<HTMLDivElement>()
   return (
     <div className="modal-overlay">
       <div className="modal" ref={drag.ref}>
@@ -38,5 +42,5 @@ export default function ReloadConfirmDialog({ tab, onReload, onCancel }: Props) 
         </div>
       </div>
     </div>
-  );
+  )
 }

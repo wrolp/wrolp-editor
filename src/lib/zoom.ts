@@ -5,8 +5,8 @@
 
 /** The number a size box shows: the pinned percentage, or what fitting comes to instead. */
 export function zoomText(zoom: number | null, fitPercent: number): string {
-  if (zoom !== null) return String(zoom);
-  return fitPercent > 0 ? String(fitPercent) : "";
+  if (zoom !== null) return String(zoom)
+  return fitPercent > 0 ? String(fitPercent) : ""
 }
 
 /**
@@ -16,12 +16,17 @@ export function zoomText(zoom: number | null, fitPercent: number): string {
  * than snapping back to 100. A size already past the end of the ladder stays where it is, which
  * is what the matching end of the ladder means for a number the buttons did not choose.
  */
-export function stepFrom(steps: number[], current: number, direction: 1 | -1): number {
-  const at = steps.indexOf(current);
-  if (at >= 0) return steps[Math.min(steps.length - 1, Math.max(0, at + direction))];
-  if (direction === 1) return steps.find((step) => step > current) ?? current;
+export function stepFrom(
+  steps: number[],
+  current: number,
+  direction: 1 | -1
+): number {
+  const at = steps.indexOf(current)
+  if (at >= 0)
+    return steps[Math.min(steps.length - 1, Math.max(0, at + direction))]
+  if (direction === 1) return steps.find((step) => step > current) ?? current
   for (let i = steps.length - 1; i >= 0; i -= 1) {
-    if (steps[i] < current) return steps[i];
+    if (steps[i] < current) return steps[i]
   }
-  return current;
+  return current
 }

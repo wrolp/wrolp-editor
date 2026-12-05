@@ -1,28 +1,28 @@
-import { Component, type ErrorInfo, type ReactNode } from "react";
-import { t, translateError } from "../lib/i18n";
+import { Component, type ErrorInfo, type ReactNode } from "react"
+import { t, translateError } from "../lib/i18n"
 
 interface Props {
-  children: ReactNode;
+  children: ReactNode
 }
 
 interface State {
-  error: string | null;
+  error: string | null
   /** Where the throw came from, as the browser recorded it; null when it had no stack. */
-  stack: string | null;
+  stack: string | null
 }
 
 /** `String(error)` on a value with no primitive conversion throws again; that is not a message. */
 function describe(error: unknown): string {
   try {
-    return error instanceof Error ? error.message : String(error);
+    return error instanceof Error ? error.message : String(error)
   } catch {
-    return "unprintable error";
+    return "unprintable error"
   }
 }
 
 function stackOf(error: unknown): string | null {
-  const stack = error instanceof Error ? error.stack : null;
-  return stack && stack.trim() ? stack : null;
+  const stack = error instanceof Error ? error.stack : null
+  return stack && stack.trim() ? stack : null
 }
 
 /**
@@ -36,15 +36,15 @@ function stackOf(error: unknown): string | null {
  * reader's — a spreadsheet that cannot be drawn is not a PDF that could not be opened.
  */
 export default class PaneErrorBoundary extends Component<Props, State> {
-  state: State = { error: null, stack: null };
+  state: State = { error: null, stack: null }
 
   static getDerivedStateFromError(error: unknown): State {
-    return { error: describe(error), stack: stackOf(error) };
+    return { error: describe(error), stack: stackOf(error) }
   }
 
   componentDidCatch(error: unknown, info: ErrorInfo) {
     // The console keeps what the folded details cannot: the component stack.
-    console.error("[pane]", error, info.componentStack);
+    console.error("[pane]", error, info.componentStack)
   }
 
   render() {
@@ -59,8 +59,8 @@ export default class PaneErrorBoundary extends Component<Props, State> {
             </details>
           )}
         </div>
-      );
+      )
     }
-    return this.props.children;
+    return this.props.children
   }
 }

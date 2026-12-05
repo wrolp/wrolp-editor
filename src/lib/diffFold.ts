@@ -21,24 +21,24 @@
  * says where the insertion or deletion sits — which is what lets a pure insertion keep its context.
  */
 export interface FoldChange {
-  originalStartLineNumber: number;
-  originalEndLineNumber: number;
-  modifiedStartLineNumber: number;
-  modifiedEndLineNumber: number;
+  originalStartLineNumber: number
+  originalEndLineNumber: number
+  modifiedStartLineNumber: number
+  modifiedEndLineNumber: number
 }
 
 export interface FoldedPair {
   /** The left side, cut down to its hunks. */
-  left: string;
+  left: string
   /** The right side, cut to the hunks paired with the left's. */
-  right: string;
+  right: string
   /** Lines dropped from each side, said out loud because a fold that hides its own size is a lie. */
-  hiddenLeft: number;
-  hiddenRight: number;
+  hiddenLeft: number
+  hiddenRight: number
   /** How many separate runs survived. */
-  hunks: number;
+  hunks: number
   /** Whether the fold dropped anything at all. */
-  folded: boolean;
+  folded: boolean
   /**
    * The original line number behind each line of `left`, in the same order.
    *
@@ -46,41 +46,49 @@ export interface FoldedPair {
    * and say nothing about where the text came from. The caller hands these back to the editor
    * so the gutter keeps naming the lines of the file the user actually has.
    */
-  leftNumbers: number[];
+  leftNumbers: number[]
   /** The same for `right`. */
-  rightNumbers: number[];
+  rightNumbers: number[]
 }
 
 /** Lines kept on each side of a change. Three is what `git diff` shows and what a reader scans. */
-export const FOLD_CONTEXT = 3;
+export const FOLD_CONTEXT = 3
 
 interface Window {
-  from: number;
-  to: number;
+  from: number
+  to: number
 }
 
 /** The lines one change covers on one side, widened by the context. */
-function windowOf(start: number, end: number, lineCount: number, context: number): Window | null {
-  if (lineCount === 0) return null;
+function windowOf(
+  start: number,
+  end: number,
+  lineCount: number,
+  context: number
+): Window | null {
+  if (lineCount === 0) return null
   // `end < start` is the empty case: an insertion (or deletion) anchored after line `start`.
-  const first = end >= start ? start : start + 1;
-  const last = end >= start ? end : start;
-  if (last < 1 && first > lineCount) return null;
-  const from = Math.max(1, first - context);
-  const to = Math.min(lineCount, Math.max(from - 1, last) + context);
-  return { from, to };
+  const first = end >= start ? start : start + 1
+  const last = end >= start ? end : start
+  if (last < 1 && first > lineCount) return null
+  const from = Math.max(1, first - context)
+  const to = Math.min(lineCount, Math.max(from - 1, last) + context)
+  return { from, to }
 }
 
 /** The same change's window on the other side of the comparison. */
-function sideOf(change: FoldChange, side: "original" | "modified"): Window | undefined {
+function sideOf(
+  change: FoldChange,
+  side: "original" | "modified"
+): Window | undefined {
   return side === "original"
     ? { from: change.originalStartLineNumber, to: change.originalEndLineNumber }
-    : { from: change.modifiedStartLineNumber, to: change.modifiedEndLineNumber };
+    : { from: change.modifiedStartLineNumber, to: change.modifiedEndLineNumber }
 }
 
 /** Overlap or touching, in either dimension: merging on either is safe, it only shows more. */
 function adjacent(a: Window, b: Window): boolean {
-  return a.from <= b.to + 1 && b.from <= a.to + 1;
+  return a.from <= b.to + 1 && b.from <= a.to + 1
 }
 
 /**
@@ -97,28 +105,36 @@ export function foldPair(
   changes: readonly FoldChange[],
   context = FOLD_CONTEXT
 ): FoldedPair {
-  const leftLines = left.length === 0 ? [] : left.split("\n");
-  const rightLines = right.length === 0 ? [] : right.split("\n");
-  const groups: { left: Window; right: Window }[] = [];
+  const leftLines = left.length === 0 ? [] : left.split("\n")
+  const rightLines = right.length === 0 ? [] : right.split("\n")
+  const groups: { left: Window; right: Window }[] = []
   for (const change of changes) {
     // `sideOf` yields the raw pair; `windowOf` widens and clamps it, and answers null for a side
     // with no lines at all (an empty file cannot show context).
-    const rawLeft = sideOf(change, "original");
-    const rawRight = sideOf(change, "modified");
-    if (!rawLeft || !rawRight) continue;
-    const wLeft = windowOf(rawLeft.from, rawLeft.to, leftLines.length, context);
-    const wRight = windowOf(rawRight.from, rawRight.to, rightLines.length, context);
-    if (!wLeft || !wRight) continue;
-    const last = groups[groups.length - 1];
+    const rawLeft = sideOf(change, "original")
+    const rawRight = sideOf(change, "modified")
+    if (!rawLeft || !rawRight) continue
+    const wLeft = windowOf(rawLeft.from, rawLeft.to, leftLines.length, context)
+    const wRight = windowOf(
+      rawRight.from,
+      rawRight.to,
+      rightLines.length,
+      context
+    )
+    if (!wLeft || !wRight) continue
+    const last = groups[groups.length - 1]
     if (last && (adjacent(last.left, wLeft) || adjacent(last.right, wRight))) {
-      last.left = { from: Math.min(last.left.from, wLeft.from), to: Math.max(last.left.to, wLeft.to) };
+      last.left = {
+        from: Math.min(last.left.from, wLeft.from),
+        to: Math.max(last.left.to, wLeft.to)
+      }
       last.right = {
         from: Math.min(last.right.from, wRight.from),
-        to: Math.max(last.right.to, wRight.to),
-      };
-      continue;
+        to: Math.max(last.right.to, wRight.to)
+      }
+      continue
     }
-    groups.push({ left: wLeft, right: wRight });
+    groups.push({ left: wLeft, right: wRight })
   }
   if (groups.length === 0) {
     return {
@@ -130,8 +146,8 @@ export function foldPair(
       folded: false,
       // Nothing was cut, so every line still sits at its own number.
       leftNumbers: leftLines.map((_, i) => i + 1),
-      rightNumbers: rightLines.map((_, i) => i + 1),
-    };
+      rightNumbers: rightLines.map((_, i) => i + 1)
+    }
   }
   /**
    * One side's kept runs, each with the original line every line of it came from. The numbers
@@ -139,22 +155,29 @@ export function foldPair(
    * of the folded text belongs to.
    */
   const parts = (lines: string[], windows: Window[]) => {
-    const out: { text: string; numbers: number[] }[] = [];
+    const out: { text: string; numbers: number[] }[] = []
     for (const w of windows) {
-      const slice = lines.slice(w.from - 1, w.to);
-      const text = slice.join("\n");
-      if (text.length === 0) continue;
-      out.push({ text, numbers: slice.map((_, i) => w.from + i) });
+      const slice = lines.slice(w.from - 1, w.to)
+      const text = slice.join("\n")
+      if (text.length === 0) continue
+      out.push({ text, numbers: slice.map((_, i) => w.from + i) })
     }
-    return out;
-  };
-  const leftParts = parts(leftLines, groups.map((g) => g.left));
-  const rightParts = parts(rightLines, groups.map((g) => g.right));
-  const leftText = leftParts.map((p) => p.text).join("\n");
-  const rightText = rightParts.map((p) => p.text).join("\n");
-  const kept = (text: string) => (text.length === 0 ? 0 : text.split("\n").length);
-  const keptLeft = kept(leftText);
-  const keptRight = kept(rightText);
+    return out
+  }
+  const leftParts = parts(
+    leftLines,
+    groups.map((g) => g.left)
+  )
+  const rightParts = parts(
+    rightLines,
+    groups.map((g) => g.right)
+  )
+  const leftText = leftParts.map((p) => p.text).join("\n")
+  const rightText = rightParts.map((p) => p.text).join("\n")
+  const kept = (text: string) =>
+    text.length === 0 ? 0 : text.split("\n").length
+  const keptLeft = kept(leftText)
+  const keptRight = kept(rightText)
   return {
     left: leftText,
     right: rightText,
@@ -163,6 +186,6 @@ export function foldPair(
     hunks: groups.length,
     folded: keptLeft < leftLines.length || keptRight < rightLines.length,
     leftNumbers: leftParts.flatMap((p) => p.numbers),
-    rightNumbers: rightParts.flatMap((p) => p.numbers),
-  };
+    rightNumbers: rightParts.flatMap((p) => p.numbers)
+  }
 }

@@ -1,18 +1,25 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { t } from "../lib/i18n";
-import { dateFormatFor, looksLikeDate } from "../lib/xlsxDates";
-import { api, errorMessage, type OfficeState } from "../lib/tauri";
-import type { OfficeKind } from "../lib/path";
-import { IconChevron, IconSliders } from "./icons";
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties
+} from "react"
+import { t } from "../lib/i18n"
+import { dateFormatFor, looksLikeDate } from "../lib/xlsxDates"
+import { api, errorMessage, type OfficeState } from "../lib/tauri"
+import type { OfficeKind } from "../lib/path"
+import { IconChevron, IconSliders } from "./icons"
 import {
   EMU_PER_PX,
   readSheetImages,
   releaseSheetImages,
   type CellPicture,
   type SheetImage,
-  type SheetImages,
-} from "../lib/xlsxImages";
-import { openXlsxBook, type XlsxBook } from "../lib/xlsxStream";
+  type SheetImages
+} from "../lib/xlsxImages"
+import { openXlsxBook, type XlsxBook } from "../lib/xlsxStream"
 
 /**
  * Largest document this window will try to draw.
@@ -21,7 +28,7 @@ import { openXlsxBook, type XlsxBook } from "../lib/xlsxStream";
  * a hundred slides with full-page photographs is not a preview but a way to lock the window
  * up. The file is on disk, and the row's own "open in system" is the way to it.
  */
-const MAX_BYTES = 64 * 1024 * 1024;
+const MAX_BYTES = 64 * 1024 * 1024
 
 /**
  * Largest workbook read sheet by sheet.
@@ -31,11 +38,11 @@ const MAX_BYTES = 64 * 1024 * 1024;
  * other kinds would need gigabytes for this. A workbook over `MAX_BYTES` whose bytes are not
  * an OOXML zip still has to go through that parser, so it is refused instead.
  */
-const MAX_SHEET_BYTES = 512 * 1024 * 1024;
+const MAX_SHEET_BYTES = 512 * 1024 * 1024
 
 /** How much of a sheet is drawn. A spreadsheet can be longer than any screen can scroll. */
-const MAX_ROWS = 2000;
-const MAX_COLS = 80;
+const MAX_ROWS = 2000
+const MAX_COLS = 80
 /**
  * How many title rows a record draws as label columns.
  *
@@ -43,7 +50,7 @@ const MAX_COLS = 80;
  * is a sheet that happens to have text at the top, and turning all of it into columns would
  * leave the value a sliver.
  */
-const MAX_TITLE_LEVELS = 4;
+const MAX_TITLE_LEVELS = 4
 
 /**
  * One merged range, in the coordinates the viewer draws in.
@@ -52,48 +59,48 @@ const MAX_TITLE_LEVELS = 4;
  * indices into `SheetView.rows`, which start at the sheet's first used column.
  */
 interface SheetMerge {
-  r1: number;
-  c1: number;
-  r2: number;
-  c2: number;
+  r1: number
+  c1: number
+  r2: number
+  c2: number
 }
 
 /** One sheet as the viewer draws it: formatted cells, already bounded. */
 interface SheetView {
-  name: string;
-  rows: string[][];
+  name: string
+  rows: string[][]
   /** Zero-based sheet row of each drawn row; blank rows are left out of `rows`. */
-  rowNumbers: number[];
+  rowNumbers: number[]
   /** The merged ranges, which is what a title block's headings really look like. */
-  merges: SheetMerge[];
+  merges: SheetMerge[]
   /** Whether rows or columns were left out, so the count is not mistaken for the whole. */
-  truncated: boolean;
+  truncated: boolean
 }
 
 /** One field of a record: a cell's value and picture, and the title levels over it. */
 interface RecordField {
-  column: number;
-  value: string;
-  picture?: CellPicture;
-  levels: string[];
+  column: number
+  value: string
+  picture?: CellPicture
+  levels: string[]
 }
 
 /** One cell of the record's title block. */
 interface HeadingCell {
   /** False when a heading merged over this field covers the cell. */
-  draw: boolean;
+  draw: boolean
   /** Rows this cell covers: more than one when a heading was merged across several fields. */
-  span: number;
+  span: number
   /** Label columns this cell covers: more than one when the levels below say nothing. */
-  cols: number;
-  text: string;
+  cols: number
+  text: string
 }
 
 /** One sheet row read as a record; each of its cells is one line of the record. */
 interface SheetRecord {
   /** Zero-based sheet row this record came from. */
-  row: number;
-  cells: string[];
+  row: number
+  cells: string[]
 }
 
 /** The view a sheet opens with, and the one the store keeps no entry for. */
@@ -104,18 +111,18 @@ const DEFAULT_OFFICE_STATE: OfficeState = {
   titleRows: 1,
   labelWidths: [],
   sheet: 0,
-  record: 0,
-};
+  record: 0
+}
 
 /** The dragged widths, level by level: the same columns, the same numbers. */
 function sameWidths(a: number[], b: number[]): boolean {
-  return a.length === b.length && a.every((width, index) => width === b[index]);
+  return a.length === b.length && a.every((width, index) => width === b[index])
 }
 
 /** Whether two views say the same thing; `null` stands for the defaults above. */
 function sameState(a: OfficeState | null, b: OfficeState | null): boolean {
-  const left = a ?? DEFAULT_OFFICE_STATE;
-  const right = b ?? DEFAULT_OFFICE_STATE;
+  const left = a ?? DEFAULT_OFFICE_STATE
+  const right = b ?? DEFAULT_OFFICE_STATE
   return (
     left.records === right.records &&
     left.showTitles === right.showTitles &&
@@ -124,28 +131,28 @@ function sameState(a: OfficeState | null, b: OfficeState | null): boolean {
     sameWidths(left.labelWidths, right.labelWidths) &&
     left.sheet === right.sheet &&
     left.record === right.record
-  );
+  )
 }
 
 /** The view as the store keeps it: the defaults are the absence of an entry. */
 function storable(state: OfficeState): OfficeState | null {
-  return sameState(state, null) ? null : state;
+  return sameState(state, null) ? null : state
 }
 
 /** One picture of the sheet, measured onto the drawn table. */
 interface PlacedImage {
-  key: string;
-  url: string;
-  left: number;
-  top: number;
-  width: number;
-  height: number;
+  key: string
+  url: string
+  left: number
+  top: number
+  width: number
+  height: number
 }
 
 /** A slide deck's canvas: 16:9, at the width the renderer lays out in and the smallest it is shrunk to. */
-const SLIDE_WIDTH = 960;
-const SLIDE_HEIGHT = 540;
-const SLIDE_MIN_WIDTH = 480;
+const SLIDE_WIDTH = 960
+const SLIDE_HEIGHT = 540
+const SLIDE_MIN_WIDTH = 480
 
 /**
  * Shrink or grow Word pages to the pane.
@@ -155,13 +162,15 @@ const SLIDE_MIN_WIDTH = 480;
  * CSS zoom: `fit` means "as wide as the pane, within reason", and a number is the reader's
  * own choice of size.
  */
-const WORD_MIN_ZOOM = 25;
-const WORD_MAX_ZOOM = 400;
+const WORD_MIN_ZOOM = 25
+const WORD_MAX_ZOOM = 400
 /** The sizes the minus and plus buttons walk through, in percent. */
-const WORD_STEPS = [25, 33, 50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300, 400];
+const WORD_STEPS = [
+  25, 33, 50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200, 250, 300, 400
+]
 
 const wordClamp = (percent: number) =>
-  Math.min(WORD_MAX_ZOOM, Math.max(WORD_MIN_ZOOM, percent));
+  Math.min(WORD_MAX_ZOOM, Math.max(WORD_MIN_ZOOM, percent))
 
 /**
  * The colours a Word page can take. The same sheet colours the PDF reader offers, named with
@@ -172,18 +181,18 @@ const wordClamp = (percent: number) =>
 const WORD_PAPERS = [
   { value: "#ffffff", label: "pdf.paperWhite" },
   { value: "#f4ecd8", label: "pdf.paperSepia" },
-  { value: "#c7edcc", label: "pdf.paperGreen" },
-];
+  { value: "#c7edcc", label: "pdf.paperGreen" }
+]
 
 /** The row that picks the colour of a Word page, mirroring the PDF toolbar's. */
 function WordPaperPicker({
   value,
-  onChange,
+  onChange
 }: {
-  value: string;
-  onChange: (value: string) => void;
+  value: string
+  onChange: (value: string) => void
 }) {
-  const preset = WORD_PAPERS.some((item) => item.value === value);
+  const preset = WORD_PAPERS.some((item) => item.value === value)
   return (
     <div className="pdf-papers" role="group" aria-label={t("pdf.paper")}>
       {WORD_PAPERS.map((item) => (
@@ -211,7 +220,7 @@ function WordPaperPicker({
         />
       </label>
     </div>
-  );
+  )
 }
 
 /**
@@ -219,17 +228,17 @@ function WordPaperPicker({
  * blocks by their laid-out height, and an image that has not arrived yet measures zero.
  */
 async function settleWordLayout(box: HTMLElement) {
-  await document.fonts.ready.catch(() => undefined);
+  await document.fonts.ready.catch(() => undefined)
   await Promise.all(
     [...box.querySelectorAll("img")].map((img) =>
       img.complete
         ? Promise.resolve()
         : new Promise<void>((resolve) => {
-            img.addEventListener("load", () => resolve(), { once: true });
-            img.addEventListener("error", () => resolve(), { once: true });
+            img.addEventListener("load", () => resolve(), { once: true })
+            img.addEventListener("error", () => resolve(), { once: true })
           })
     )
-  );
+  )
 }
 
 /**
@@ -244,77 +253,81 @@ async function settleWordLayout(box: HTMLElement) {
  * would cut a row in half.
  */
 function paginateWord(box: HTMLElement) {
-  const wrapper = box.querySelector<HTMLElement>(".docx-wrapper");
-  if (!wrapper) return;
-  const sheets = [...wrapper.querySelectorAll<HTMLElement>(":scope > section.docx")];
+  const wrapper = box.querySelector<HTMLElement>(".docx-wrapper")
+  if (!wrapper) return
+  const sheets = [
+    ...wrapper.querySelectorAll<HTMLElement>(":scope > section.docx")
+  ]
   for (const sheet of sheets) {
-    const article = sheet.querySelector<HTMLElement>(":scope > article");
-    if (!article) continue;
-    const blocks = [...article.children] as HTMLElement[];
-    if (blocks.length < 2) continue;
-    const style = getComputedStyle(sheet);
+    const article = sheet.querySelector<HTMLElement>(":scope > article")
+    if (!article) continue
+    const blocks = [...article.children] as HTMLElement[]
+    if (blocks.length < 2) continue
+    const style = getComputedStyle(sheet)
     // The paper height is the inline minimum the renderer computed from the section
     // properties; a sheet that has grown past it still reports the minimum here.
-    const sheetHeight = parseFloat(sheet.style.minHeight) || sheet.clientHeight;
-    const bottom = parseFloat(style.paddingBottom) || 0;
-    const footer = sheet.querySelector<HTMLElement>(":scope > footer");
-    const room = sheetHeight - bottom - (footer?.offsetHeight ?? 0) - article.offsetTop;
-    if (room <= 0) continue;
-    const endOf = (block: HTMLElement) => block.offsetTop + block.offsetHeight;
-    if (endOf(blocks[blocks.length - 1]) <= article.offsetTop + room + 1) continue;
+    const sheetHeight = parseFloat(sheet.style.minHeight) || sheet.clientHeight
+    const bottom = parseFloat(style.paddingBottom) || 0
+    const footer = sheet.querySelector<HTMLElement>(":scope > footer")
+    const room =
+      sheetHeight - bottom - (footer?.offsetHeight ?? 0) - article.offsetTop
+    if (room <= 0) continue
+    const endOf = (block: HTMLElement) => block.offsetTop + block.offsetHeight
+    if (endOf(blocks[blocks.length - 1]) <= article.offsetTop + room + 1)
+      continue
 
     // Measured while every block is still in place, so no decision depends on a block that
     // has already been moved away.
-    const pages: HTMLElement[][] = [];
-    let group: HTMLElement[] = [];
-    let base = blocks[0].offsetTop;
+    const pages: HTMLElement[][] = []
+    let group: HTMLElement[] = []
+    let base = blocks[0].offsetTop
     for (const block of blocks) {
       if (group.length > 0 && endOf(block) - base > room + 1) {
-        pages.push(group);
-        group = [];
-        base = block.offsetTop;
+        pages.push(group)
+        group = []
+        base = block.offsetTop
       }
-      group.push(block);
+      group.push(block)
     }
-    if (group.length > 0) pages.push(group);
-    if (pages.length < 2) continue;
+    if (group.length > 0) pages.push(group)
+    if (pages.length < 2) continue
 
     // The first page keeps its blocks; every later page gets its own sheet, cloned from this
     // one so it inherits the paper size, the margins and the header and footer.
-    const emptyArticle = article.cloneNode(false) as HTMLElement;
-    let anchor = sheet;
+    const emptyArticle = article.cloneNode(false) as HTMLElement
+    let anchor = sheet
     for (const page of pages.slice(1)) {
-      const next = sheet.cloneNode(false) as HTMLElement;
-      next.removeAttribute("id");
+      const next = sheet.cloneNode(false) as HTMLElement
+      next.removeAttribute("id")
       for (const child of [...sheet.children]) {
         if (child === article) {
-          const body = emptyArticle.cloneNode(false) as HTMLElement;
-          body.removeAttribute("id");
-          body.append(...page);
-          next.appendChild(body);
+          const body = emptyArticle.cloneNode(false) as HTMLElement
+          body.removeAttribute("id")
+          body.append(...page)
+          next.appendChild(body)
         } else {
-          const copy = child.cloneNode(true) as HTMLElement;
-          copy.removeAttribute("id");
-          next.appendChild(copy);
+          const copy = child.cloneNode(true) as HTMLElement
+          copy.removeAttribute("id")
+          next.appendChild(copy)
         }
       }
-      anchor.after(next);
-      anchor = next;
+      anchor.after(next)
+      anchor = next
     }
   }
 }
 
 interface Props {
-  path: string;
-  kind: OfficeKind;
+  path: string
+  kind: OfficeKind
   /**
    * A CSV's text, already decoded and as the editor holds it. Present means this file is a
    * CSV: there are no bytes to read and no pictures to place, only rows to split.
    */
-  csvText?: string;
+  csvText?: string
   /** The colour of the paper a Word page is drawn on, kept in settings with the PDF's. */
-  paper: string;
-  onSavePaper: (value: string) => void;
+  paper: string
+  onSavePaper: (value: string) => void
 }
 
 /**
@@ -325,23 +338,24 @@ interface Props {
  * detail — that is what makes a report actionable — but they cannot be the sentence.
  */
 function failure(e: unknown): string {
-  const raw = typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
-  const code = raw.split(":", 1)[0];
+  const raw =
+    typeof e === "string" ? e : e instanceof Error ? e.message : String(e)
+  const code = raw.split(":", 1)[0]
   // The codes this viewer throws, and the one the read command answers with.
-  if (code.startsWith("office_") || code === "fs_read") return errorMessage(e);
-  const detail = raw.length > 140 ? `${raw.slice(0, 140)}…` : raw;
-  return `${t("office.unreadable")} — ${detail}`;
+  if (code.startsWith("office_") || code === "fs_read") return errorMessage(e)
+  const detail = raw.length > 140 ? `${raw.slice(0, 140)}…` : raw
+  return `${t("office.unreadable")} — ${detail}`
 }
 
 /** Column letters as a spreadsheet shows them: 0 -> "A", 26 -> "AA". */
 function columnName(index: number): string {
-  let name = "";
-  let n = index;
+  let name = ""
+  let n = index
   do {
-    name = String.fromCharCode(65 + (n % 26)) + name;
-    n = Math.floor(n / 26) - 1;
-  } while (n >= 0);
-  return name;
+    name = String.fromCharCode(65 + (n % 26)) + name
+    n = Math.floor(n / 26) - 1
+  } while (n >= 0)
+  return name
 }
 
 /**
@@ -354,13 +368,16 @@ function columnName(index: number): string {
  * every picture one row off. Bounded here rather than while drawing: a bound applied at draw
  * time would still have parsed the whole sheet.
  */
-async function readWorkbook(raw: ArrayBuffer, images: SheetImages | null): Promise<SheetView[]> {
-  const XLSX = await import("xlsx");
+async function readWorkbook(
+  raw: ArrayBuffer,
+  images: SheetImages | null
+): Promise<SheetView[]> {
+  const XLSX = await import("xlsx")
   // `cellNF` keeps each cell's number format: without it a date serial is indistinguishable
   // from any other number, and the cell would be printed as `45900` instead of a day.
-  const book = XLSX.read(raw, { type: "array", cellNF: true });
-  const date1904 = book.Workbook?.WBProps?.date1904 ?? false;
-  type Cell = Parameters<typeof XLSX.utils.format_cell>[0];
+  const book = XLSX.read(raw, { type: "array", cellNF: true })
+  const date1904 = book.Workbook?.WBProps?.date1904 ?? false
+  type Cell = Parameters<typeof XLSX.utils.format_cell>[0]
   /**
    * A cell's text, with dates printed the one way this viewer prints dates.
    *
@@ -369,62 +386,66 @@ async function readWorkbook(raw: ArrayBuffer, images: SheetImages | null): Promi
    * `2026-09-08` in the next is one fact, and a column of dates should read as one.
    */
   const textOf = (cell: Cell): string => {
-    const printed = XLSX.utils.format_cell(cell) ?? "";
-    const value = (cell as { v?: unknown }).v;
-    if (typeof value !== "number" || !Number.isFinite(value)) return printed;
-    if (!looksLikeDate(XLSX.SSF, (cell as { z?: string }).z)) return printed;
+    const printed = XLSX.utils.format_cell(cell) ?? ""
+    const value = (cell as { v?: unknown }).v
+    if (typeof value !== "number" || !Number.isFinite(value)) return printed
+    if (!looksLikeDate(XLSX.SSF, (cell as { z?: string }).z)) return printed
     try {
-      return XLSX.SSF.format(dateFormatFor(value), value, { date1904 });
+      return XLSX.SSF.format(dateFormatFor(value), value, { date1904 })
     } catch {
-      return printed;
+      return printed
     }
-  };
+  }
   return book.SheetNames.map((name) => {
-    const sheet = book.Sheets[name];
-    const pictures = images?.[name]?.cells;
-    const rows: string[][] = [];
-    const rowNumbers: number[] = [];
-    let truncated = false;
+    const sheet = book.Sheets[name]
+    const pictures = images?.[name]?.cells
+    const rows: string[][] = []
+    const rowNumbers: number[] = []
+    let truncated = false
     if (sheet?.["!ref"]) {
-      const range = XLSX.utils.decode_range(sheet["!ref"]);
-      const width = Math.min(Math.max(range.e.c - range.s.c + 1, 1), MAX_COLS);
-      truncated = range.e.c - range.s.c + 1 > width;
+      const range = XLSX.utils.decode_range(sheet["!ref"])
+      const width = Math.min(Math.max(range.e.c - range.s.c + 1, 1), MAX_COLS)
+      truncated = range.e.c - range.s.c + 1 > width
       for (let row = range.s.r; row <= range.e.r; row += 1) {
-        const kept: string[] = [];
-        let used = false;
-        let last = -1;
+        const kept: string[] = []
+        let used = false
+        let last = -1
         for (let column = range.s.c; column < range.s.c + width; column += 1) {
-          const picture = pictures?.[`${row}:${column}`];
-          const cell = sheet[XLSX.utils.encode_cell({ r: row, c: column })];
+          const picture = pictures?.[`${row}:${column}`]
+          const cell = sheet[XLSX.utils.encode_cell({ r: row, c: column })]
           // An in-cell picture takes the cell's place; the text beside it is the formula that
           // referred to it, which is not what the cell shows.
-          const text = picture ? "" : cell ? textOf(cell) : "";
-          kept.push(text ?? "");
+          const text = picture ? "" : cell ? textOf(cell) : ""
+          kept.push(text ?? "")
           if (text || picture) {
-            used = true;
-            last = kept.length - 1;
+            used = true
+            last = kept.length - 1
           }
         }
-        if (!used) continue;
+        if (!used) continue
         if (rows.length >= MAX_ROWS) {
-          truncated = true;
-          break;
+          truncated = true
+          break
         }
-        rows.push(kept.slice(0, last + 1));
-        rowNumbers.push(row);
+        rows.push(kept.slice(0, last + 1))
+        rowNumbers.push(row)
       }
     }
     // The merges as the record view needs them: nothing outside the drawn window can be
     // reached, and a sheet with tens of thousands of merged cells is not worth carrying.
-    const start = sheet?.["!ref"] ? XLSX.utils.decode_range(sheet["!ref"]).s.c : 0;
-    const merges: SheetMerge[] = (sheet?.["!merges"] ?? []).slice(0, 500).map((range) => ({
-      r1: range.s.r,
-      c1: range.s.c - start,
-      r2: range.e.r,
-      c2: range.e.c - start,
-    }));
-    return { name, rows, rowNumbers, truncated, merges };
-  });
+    const start = sheet?.["!ref"]
+      ? XLSX.utils.decode_range(sheet["!ref"]).s.c
+      : 0
+    const merges: SheetMerge[] = (sheet?.["!merges"] ?? [])
+      .slice(0, 500)
+      .map((range) => ({
+        r1: range.s.r,
+        c1: range.s.c - start,
+        r2: range.e.r,
+        c2: range.e.c - start
+      }))
+    return { name, rows, rowNumbers, truncated, merges }
+  })
 }
 
 /**
@@ -436,60 +457,60 @@ async function readWorkbook(raw: ArrayBuffer, images: SheetImages | null): Promi
  * is the cell's text verbatim.
  */
 function readCsv(text: string): SheetView {
-  const rows: string[][] = [];
-  const rowNumbers: number[] = [];
-  let truncated = false;
-  let row: string[] = [];
-  let field = "";
-  let quoted = false;
-  let record = 0;
+  const rows: string[][] = []
+  const rowNumbers: number[] = []
+  let truncated = false
+  let row: string[] = []
+  let field = ""
+  let quoted = false
+  let record = 0
   const endField = () => {
-    if (row.length < MAX_COLS) row.push(field);
-    else truncated = true;
-    field = "";
-  };
+    if (row.length < MAX_COLS) row.push(field)
+    else truncated = true
+    field = ""
+  }
   const endRecord = () => {
-    endField();
+    endField()
     // A blank line is not a record; the workbook reader skips those too.
     if (row.some((cell) => cell !== "")) {
       if (rows.length < MAX_ROWS) {
-        rows.push(row);
-        rowNumbers.push(record);
+        rows.push(row)
+        rowNumbers.push(record)
       } else {
-        truncated = true;
+        truncated = true
       }
     }
-    row = [];
-    record += 1;
-  };
+    row = []
+    record += 1
+  }
   // A BOM is an encoding mark, not the first cell's first character.
-  const start = text.charCodeAt(0) === 0xfeff ? 1 : 0;
+  const start = text.charCodeAt(0) === 0xfeff ? 1 : 0
   for (let i = start; i < text.length; i += 1) {
-    const char = text[i];
+    const char = text[i]
     if (quoted) {
       if (char !== '"') {
-        field += char;
+        field += char
       } else if (text[i + 1] === '"') {
-        field += '"';
-        i += 1;
+        field += '"'
+        i += 1
       } else {
-        quoted = false;
+        quoted = false
       }
-      continue;
+      continue
     }
     if (char === '"' && field === "") {
-      quoted = true;
+      quoted = true
     } else if (char === ",") {
-      endField();
+      endField()
     } else if (char === "\r" || char === "\n") {
-      if (char === "\r" && text[i + 1] === "\n") i += 1;
-      endRecord();
+      if (char === "\r" && text[i + 1] === "\n") i += 1
+      endRecord()
     } else {
-      field += char;
+      field += char
     }
   }
-  if (field !== "" || row.length > 0) endRecord();
-  return { name: "CSV", rows, rowNumbers, truncated, merges: [] };
+  if (field !== "" || row.length > 0) endRecord()
+  return { name: "CSV", rows, rowNumbers, truncated, merges: [] }
 }
 
 /**
@@ -501,59 +522,65 @@ function readCsv(text: string): SheetView {
  * `ArrayBuffer`, the same channel the PDF reader uses, because a `fetch` against the asset
  * protocol would need CORS.
  */
-export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }: Props) {
-  const host = useRef<HTMLDivElement>(null);
+export default function OfficeViewer({
+  path,
+  kind,
+  csvText,
+  paper,
+  onSavePaper
+}: Props) {
+  const host = useRef<HTMLDivElement>(null)
   /** The deck's previewer, which owns DOM outside React's knowledge and has to be torn down. */
-  const deck = useRef<{ destroy: () => void } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [sheets, setSheets] = useState<SheetView[] | null>(null);
+  const deck = useRef<{ destroy: () => void } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [sheets, setSheets] = useState<SheetView[] | null>(null)
   /** A workbook too large to parse whole: its sheet names, and the one sheet that is drawn. */
-  const [sheetNames, setSheetNames] = useState<string[] | null>(null);
-  const [lazySheet, setLazySheet] = useState<SheetView | null>(null);
-  const bookRef = useRef<XlsxBook | null>(null);
-  const rawRef = useRef<ArrayBuffer | null>(null);
-  const [active, setActive] = useState(0);
+  const [sheetNames, setSheetNames] = useState<string[] | null>(null)
+  const [lazySheet, setLazySheet] = useState<SheetView | null>(null)
+  const bookRef = useRef<XlsxBook | null>(null)
+  const rawRef = useRef<ArrayBuffer | null>(null)
+  const [active, setActive] = useState(0)
   /** Pictures of each sheet, and the object URLs that keep their bytes alive. */
-  const [images, setImages] = useState<SheetImages | null>(null);
-  const imagesRef = useRef<SheetImages | null>(null);
+  const [images, setImages] = useState<SheetImages | null>(null)
+  const imagesRef = useRef<SheetImages | null>(null)
   /** A sheet is either its grid or one record at a time; records read the first two columns. */
-  const [mode, setMode] = useState<"grid" | "records">("grid");
-  const [record, setRecord] = useState(0);
+  const [mode, setMode] = useState<"grid" | "records">("grid")
+  const [record, setRecord] = useState(0)
   /** The page number being edited in the counter; Enter jumps to it. */
-  const [jump, setJump] = useState("1");
+  const [jump, setJump] = useState("1")
   /** How a record names its fields: the title block, and whether to draw it at all. */
-  const [showTitles, setShowTitles] = useState(true);
-  const [titleRow, setTitleRow] = useState(1);
-  const [titleRows, setTitleRows] = useState(1);
-  const recordsRef = useRef<HTMLDivElement>(null);
+  const [showTitles, setShowTitles] = useState(true)
+  const [titleRow, setTitleRow] = useState(1)
+  const [titleRows, setTitleRows] = useState(1)
+  const recordsRef = useRef<HTMLDivElement>(null)
   /**
    * Width of each label column, once the user has dragged it, by level; `0` lets that column
    * take the width of its longest title, which is the width it needs to be read without
    * wrapping. Every level has its own: a group heading merged over several fields is dragged
    * by the same handle as the field names under it.
    */
-  const [labelWidths, setLabelWidths] = useState<number[]>([]);
+  const [labelWidths, setLabelWidths] = useState<number[]>([])
 
   /** The Word page's own width in CSS pixels, measured once before any zoom is applied. */
-  const [paperWidth, setPaperWidth] = useState(0);
+  const [paperWidth, setPaperWidth] = useState(0)
   /** How much horizontal room the pane gives a page. Tracked so fit follows a resized window. */
-  const [roomWidth, setRoomWidth] = useState(0);
+  const [roomWidth, setRoomWidth] = useState(0)
   /** `null` fits the page to the pane; a number is the reader's own size in percent. */
-  const [wordZoom, setWordZoom] = useState<number | null>(null);
+  const [wordZoom, setWordZoom] = useState<number | null>(null)
   /** What the zoom box shows; kept as text so a half-typed number is not rewritten. */
-  const [wordDraft, setWordDraft] = useState("100");
+  const [wordDraft, setWordDraft] = useState("100")
   /** Whether the light strip the renderer draws between pages is kept. Off by default: a long
    *  document reads as one continuous page, which is what most people open a Word file to do. */
-  const [wordGaps, setWordGaps] = useState(false);
+  const [wordGaps, setWordGaps] = useState(false)
   /** The page options stay folded behind one floating button until they are asked for. */
-  const [wordTools, setWordTools] = useState(false);
-  const wordToolsRef = useRef<HTMLDivElement>(null);
+  const [wordTools, setWordTools] = useState(false)
+  const wordToolsRef = useRef<HTMLDivElement>(null)
   /** The page the reader is on, counted from the pages the renderer laid out. */
-  const [wordPage, setWordPage] = useState({ index: 0, total: 0 });
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const [wordPage, setWordPage] = useState({ index: 0, total: 0 })
+  const scrollRef = useRef<HTMLDivElement>(null)
   /** Scroll fires far more often than a page count can be read; one frame is enough. */
-  const pageFrame = useRef(0);
+  const pageFrame = useRef(0)
 
   /**
    * The view the file was left in, and the machinery that puts it back.
@@ -561,106 +588,109 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
    * `pendingState` holds a remembered sheet until that sheet is the one on screen: the effect
    * that clears the record on a sheet switch runs first, and the record is put back after it.
    */
-  const pendingState = useRef<OfficeState | null>(null);
-  const [restoreTick, setRestoreTick] = useState(0);
+  const pendingState = useRef<OfficeState | null>(null)
+  const [restoreTick, setRestoreTick] = useState(0)
   /** False until the file's own view has been asked for, so the defaults never overwrite it. */
-  const hydrated = useRef(false);
+  const hydrated = useRef(false)
   /** The view as it stands, and whether a write is still owed to the store. */
-  const savedState = useRef<OfficeState | null>(null);
-  const saveTimer = useRef(0);
-  const saveDirty = useRef(false);
+  const savedState = useRef<OfficeState | null>(null)
+  const saveTimer = useRef(0)
+  const saveDirty = useRef(false)
   /** What the store already holds for this file, so an unchanged view writes nothing. */
-  const storedState = useRef<OfficeState | null>(null);
+  const storedState = useRef<OfficeState | null>(null)
 
   /** Write the view back at once, when a debounced write is still owed. */
   const flushState = () => {
-    if (!saveDirty.current) return;
-    saveDirty.current = false;
-    window.clearTimeout(saveTimer.current);
-    if (savedState.current) void api.saveOfficeState(path, savedState.current).catch(() => {});
-  };
+    if (!saveDirty.current) return
+    saveDirty.current = false
+    window.clearTimeout(saveTimer.current)
+    if (savedState.current)
+      void api.saveOfficeState(path, savedState.current).catch(() => {})
+  }
 
   useEffect(() => {
-    let alive = true;
-    const box = host.current;
-    if (!box) return;
-    box.replaceChildren();
-    setError(null);
-    setLoading(true);
-    setSheets(null);
-    setSheetNames(null);
-    setLazySheet(null);
-    bookRef.current = null;
-    rawRef.current = null;
-    setImages(null);
-    setActive(0);
-    setMode("grid");
-    setRecord(0);
-    setShowTitles(true);
-    setTitleRow(1);
-    setTitleRows(1);
-    setLabelWidths([]);
-    setWordZoom(null);
-    setWordGaps(false);
-    setPaperWidth(0);
-    setWordTools(false);
-    setWordPage({ index: 0, total: 0 });
+    let alive = true
+    const box = host.current
+    if (!box) return
+    box.replaceChildren()
+    setError(null)
+    setLoading(true)
+    setSheets(null)
+    setSheetNames(null)
+    setLazySheet(null)
+    bookRef.current = null
+    rawRef.current = null
+    setImages(null)
+    setActive(0)
+    setMode("grid")
+    setRecord(0)
+    setShowTitles(true)
+    setTitleRow(1)
+    setTitleRows(1)
+    setLabelWidths([])
+    setWordZoom(null)
+    setWordGaps(false)
+    setPaperWidth(0)
+    setWordTools(false)
+    setWordPage({ index: 0, total: 0 })
 
     // The view belongs to the file rather than to the tab: ask what it was before anything is
     // decided. The answer may land before or after the sheet does, which `pendingState` covers.
-    pendingState.current = null;
-    hydrated.current = false;
-    saveDirty.current = false;
-    storedState.current = null;
-    window.clearTimeout(saveTimer.current);
+    pendingState.current = null
+    hydrated.current = false
+    saveDirty.current = false
+    storedState.current = null
+    window.clearTimeout(saveTimer.current)
     if (kind === "sheet") {
       void api
         .getOfficeState(path)
         .catch(() => null)
         .then((stored) => {
-          if (!alive) return;
-          hydrated.current = true;
-          storedState.current = stored;
-          if (!stored) return;
-          setMode(stored.records ? "records" : "grid");
-          setShowTitles(stored.showTitles);
-          setTitleRow(stored.titleRow);
-          setTitleRows(stored.titleRows);
-          setLabelWidths(stored.labelWidths ?? []);
-          pendingState.current = stored;
-          setActive(stored.sheet);
-          setRestoreTick((n) => n + 1);
-        });
+          if (!alive) return
+          hydrated.current = true
+          storedState.current = stored
+          if (!stored) return
+          setMode(stored.records ? "records" : "grid")
+          setShowTitles(stored.showTitles)
+          setTitleRow(stored.titleRow)
+          setTitleRows(stored.titleRows)
+          setLabelWidths(stored.labelWidths ?? [])
+          pendingState.current = stored
+          setActive(stored.sheet)
+          setRestoreTick((n) => n + 1)
+        })
     } else {
-      hydrated.current = true;
+      hydrated.current = true
     }
 
     // A CSV is text, and the text is already here: decoded for the editor, and the very
     // buffer behind this pane. Nothing to fetch, nothing to release.
     if (csvText !== undefined) {
-      setSheets([readCsv(csvText)]);
-      setImages({});
-      setLoading(false);
+      setSheets([readCsv(csvText)])
+      setImages({})
+      setLoading(false)
       return () => {
-        alive = false;
-        flushState();
-        box.replaceChildren();
-      };
+        alive = false
+        flushState()
+        box.replaceChildren()
+      }
     }
 
     void (async () => {
       try {
-        const stat = await api.statFile(path);
-        if (!alive) return;
-        if (!stat) throw new Error("office_missing");
+        const stat = await api.statFile(path)
+        if (!alive) return
+        if (!stat) throw new Error("office_missing")
         if (stat.bytes > (kind === "sheet" ? MAX_SHEET_BYTES : MAX_BYTES)) {
-          throw new Error(`office_too_large:${Math.max(1, Math.round(stat.bytes / 1024 / 1024))}`);
+          throw new Error(
+            `office_too_large:${Math.max(1, Math.round(stat.bytes / 1024 / 1024))}`
+          )
         }
-        const raw = await api.readFileRange(path, 0, stat.bytes);
-        if (!alive) return;
+        const raw = await api.readFileRange(path, 0, stat.bytes)
+        if (!alive) return
         if (kind === "word") {
-          const { renderAsync } = await import("docx-preview");
-          if (!alive) return;
+          const { renderAsync } = await import("docx-preview")
+          if (!alive) return
           // `inWrapper` gives the pages their own container, which is what the stylesheet
           // sizes and paints; the renderer owns everything inside it.
           await renderAsync(raw, box, undefined, {
@@ -671,94 +701,100 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
             // those marks are the only pagination a document carries, so they are honoured.
             ignoreLastRenderedPageBreak: false,
             renderHeaders: true,
-            renderFooters: true,
-          });
+            renderFooters: true
+          })
           // Pagination is measured, so the fonts and pictures have to be in place first.
-          await settleWordLayout(box);
-          if (!alive) return;
-          paginateWord(box);
+          await settleWordLayout(box)
+          if (!alive) return
+          paginateWord(box)
           // Measured before any zoom: `offsetWidth` is the paper's own width, and every later
           // scale is computed against it rather than against the currently zoomed rendering.
-          const page = box.querySelector<HTMLElement>(".docx-wrapper > section.docx");
-          setPaperWidth(page?.offsetWidth ?? 0);
-          setRoomWidth(box.clientWidth);
+          const page = box.querySelector<HTMLElement>(
+            ".docx-wrapper > section.docx"
+          )
+          setPaperWidth(page?.offsetWidth ?? 0)
+          setRoomWidth(box.clientWidth)
           // The renderer has just written the pages in, so the count is final here.
           setWordPage({
             index: 1,
-            total: box.querySelectorAll(".docx-wrapper > section.docx").length,
-          });
+            total: box.querySelectorAll(".docx-wrapper > section.docx").length
+          })
         } else if (kind === "sheet" && stat.bytes > MAX_BYTES) {
           // Too big to hand to a whole-file parser: read the shape now, and one sheet at a
           // time as it is shown. A file this size that is not an OOXML zip has no reader
           // that does not build every cell first, so it is refused instead.
-          const book = await openXlsxBook(raw);
+          const book = await openXlsxBook(raw)
           if (book) {
-            if (!alive) return;
-            bookRef.current = book;
-            rawRef.current = raw;
-            setSheetNames(book.names);
+            if (!alive) return
+            bookRef.current = book
+            rawRef.current = raw
+            setSheetNames(book.names)
           } else {
-            throw new Error(`office_too_large:${Math.max(1, Math.round(stat.bytes / 1024 / 1024))}`);
+            throw new Error(
+              `office_too_large:${Math.max(1, Math.round(stat.bytes / 1024 / 1024))}`
+            )
           }
         } else if (kind === "sheet") {
           // Pictures first: the cells they sit in are drawn as pictures rather than as the
           // `DISPIMG` formula text, and a row that holds nothing but a picture is still a row.
-          let pictures: SheetImages = {};
+          let pictures: SheetImages = {}
           try {
-            pictures = await readSheetImages(raw);
+            pictures = await readSheetImages(raw)
           } catch {
-            pictures = {};
+            pictures = {}
           }
           if (!alive) {
-            releaseSheetImages(pictures);
-            return;
+            releaseSheetImages(pictures)
+            return
           }
-          const view = await readWorkbook(raw, pictures);
+          const view = await readWorkbook(raw, pictures)
           if (!alive) {
-            releaseSheetImages(pictures);
-            return;
+            releaseSheetImages(pictures)
+            return
           }
-          imagesRef.current = pictures;
-          setSheets(view);
-          setImages(pictures);
+          imagesRef.current = pictures
+          setSheets(view)
+          setImages(pictures)
         } else {
-          const { init } = await import("pptx-preview");
-          if (!alive) return;
+          const { init } = await import("pptx-preview")
+          if (!alive) return
           // The deck is laid out at the canvas it is given, so the pane's own width is the
           // right one: a wider canvas than the pane would push every slide out of view.
           const width = Math.max(
             SLIDE_MIN_WIDTH,
             Math.min(SLIDE_WIDTH, Math.round(box.clientWidth) || SLIDE_WIDTH)
-          );
+          )
           const previewer = init(box, {
             width,
             height: Math.round((width * SLIDE_HEIGHT) / SLIDE_WIDTH),
-            mode: "list",
-          });
-          deck.current = previewer;
-          const parsed = (await previewer.preview(raw)) as { slides?: unknown[] } | undefined;
+            mode: "list"
+          })
+          deck.current = previewer
+          const parsed = (await previewer.preview(raw)) as
+            | { slides?: unknown[] }
+            | undefined
           // A deck the reader could not make sense of resolves with no slides rather than
           // failing, and an empty black canvas is the one answer that helps nobody.
-          if (!parsed?.slides?.length) throw new Error("office_no_slides");
+          if (!parsed?.slides?.length) throw new Error("office_no_slides")
         }
-        if (alive) setLoading(false);
+        if (alive) setLoading(false)
       } catch (e) {
-        if (!alive) return;
-        setError(failure(e));
-        setLoading(false);
+        if (!alive) return
+        setError(failure(e))
+        setLoading(false)
       }
-    })();
+    })()
 
     return () => {
-      alive = false;
-      flushState();
-      deck.current?.destroy();
-      deck.current = null;
-      releaseSheetImages(imagesRef.current);
-      imagesRef.current = null;
-      box.replaceChildren();
-    };
-  }, [path, kind, csvText]);
+      alive = false
+      flushState()
+      deck.current?.destroy()
+      deck.current = null
+      releaseSheetImages(imagesRef.current)
+      imagesRef.current = null
+      box.replaceChildren()
+    }
+  }, [path, kind, csvText])
 
   /**
    * Remember the view this file is in.
@@ -768,10 +804,10 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
    * pane goes away is flushed by the cleanup above, so switching tabs does not lose the step.
    */
   useEffect(() => {
-    if (kind !== "sheet" || !hydrated.current) return;
+    if (kind !== "sheet" || !hydrated.current) return
     // A remembered sheet has not landed yet: the record is still the one the sheet switch
     // cleared, which is not a view the user asked to keep.
-    if (pendingState.current) return;
+    if (pendingState.current) return
     const next = storable({
       records: mode === "records",
       showTitles,
@@ -779,19 +815,30 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
       titleRows,
       labelWidths,
       sheet: active,
-      record,
-    });
+      record
+    })
     // Applying the remembered view is not a change: it is what the store already says.
-    if (sameState(next, storedState.current)) return;
-    storedState.current = next;
-    savedState.current = next ?? DEFAULT_OFFICE_STATE;
-    saveDirty.current = true;
-    window.clearTimeout(saveTimer.current);
+    if (sameState(next, storedState.current)) return
+    storedState.current = next
+    savedState.current = next ?? DEFAULT_OFFICE_STATE
+    saveDirty.current = true
+    window.clearTimeout(saveTimer.current)
     saveTimer.current = window.setTimeout(() => {
-      saveDirty.current = false;
-      if (savedState.current) void api.saveOfficeState(path, savedState.current).catch(() => {});
-    }, 400);
-  }, [path, kind, mode, showTitles, titleRow, titleRows, labelWidths, active, record]);
+      saveDirty.current = false
+      if (savedState.current)
+        void api.saveOfficeState(path, savedState.current).catch(() => {})
+    }, 400)
+  }, [
+    path,
+    kind,
+    mode,
+    showTitles,
+    titleRow,
+    titleRows,
+    labelWidths,
+    active,
+    record
+  ])
 
   /**
    * The sheet a large workbook is showing.
@@ -801,69 +848,73 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
    * rather than the whole workbook.
    */
   useEffect(() => {
-    const book = bookRef.current;
-    const raw = rawRef.current;
-    const name = sheetNames?.[active];
-    if (!book || !raw || !name) return;
-    let alive = true;
-    let published = false;
-    setLazySheet(null);
+    const book = bookRef.current
+    const raw = rawRef.current
+    const name = sheetNames?.[active]
+    if (!book || !raw || !name) return
+    let alive = true
+    let published = false
+    setLazySheet(null)
     void (async () => {
-      let pictures: SheetImages = {};
+      let pictures: SheetImages = {}
       try {
-        pictures = await readSheetImages(raw, name);
+        pictures = await readSheetImages(raw, name)
       } catch {
-        pictures = {};
+        pictures = {}
       }
       try {
-        if (!alive) return;
-        const occupied = new Set(Object.keys(pictures[name]?.cells ?? {}));
-        const rows = await book.read(active, occupied);
-        if (!alive) return;
-        const previous = imagesRef.current;
-        imagesRef.current = pictures;
-        published = true;
-        setImages(pictures);
-        if (previous) releaseSheetImages(previous);
+        if (!alive) return
+        const occupied = new Set(Object.keys(pictures[name]?.cells ?? {}))
+        const rows = await book.read(active, occupied)
+        if (!alive) return
+        const previous = imagesRef.current
+        imagesRef.current = pictures
+        published = true
+        setImages(pictures)
+        if (previous) releaseSheetImages(previous)
         // The sheet-at-a-time reader keeps no merge table, so its records fall back to one
         // cell per field — the same shape every record had before merges were read at all.
-        setLazySheet({ name, ...rows, merges: [] });
+        setLazySheet({ name, ...rows, merges: [] })
       } catch (e) {
-        if (alive) setError(failure(e));
+        if (alive) setError(failure(e))
       } finally {
-        if (!alive && !published) releaseSheetImages(pictures);
+        if (!alive && !published) releaseSheetImages(pictures)
       }
-    })();
+    })()
     return () => {
-      alive = false;
-    };
-  }, [active, sheetNames]);
+      alive = false
+    }
+  }, [active, sheetNames])
 
   /** The sheet on screen: from the whole-workbook read, or read for this tab alone. */
-  const sheet = sheets ? (sheets[active] ?? null) : lazySheet;
+  const sheet = sheets ? (sheets[active] ?? null) : lazySheet
   /** The tabs: every sheet of a parsed workbook, or just the names of a large one. */
-  const sheetTabs = sheets?.map((view) => view.name) ?? sheetNames;
+  const sheetTabs = sheets?.map((view) => view.name) ?? sheetNames
   /** The pictures of the sheet on screen. Memoized: the measuring effect keys on it. */
   const pictures = useMemo<SheetImage[]>(
     () => (sheet ? (images?.[sheet.name]?.images ?? []) : []),
     [images, sheet]
-  );
+  )
   /** Pictures stored inside the cells of the sheet on screen, keyed `"row:col"`. */
   const cellImages = useMemo<Record<string, CellPicture>>(
     () => (sheet ? (images?.[sheet.name]?.cells ?? {}) : {}),
     [images, sheet]
-  );
+  )
   /** Every column the sheet uses, which is how wide a record can be. */
   const sheetCols = useMemo(
-    () => (sheet ? sheet.rows.reduce((width, row) => Math.max(width, row.length), 0) : 0),
+    () =>
+      sheet
+        ? sheet.rows.reduce((width, row) => Math.max(width, row.length), 0)
+        : 0,
     [sheet]
-  );
+  )
   /** Sheet rows that hold an in-cell picture, so a picture-only row is still a record. */
   const pictureRows = useMemo(() => {
-    const set = new Set<number>();
-    for (const key of Object.keys(cellImages)) set.add(Number(key.split(":", 1)[0]));
-    return set;
-  }, [cellImages]);
+    const set = new Set<number>()
+    for (const key of Object.keys(cellImages))
+      set.add(Number(key.split(":", 1)[0]))
+    return set
+  }, [cellImages])
   /**
    * The title block, column by column and row by row.
    *
@@ -876,30 +927,34 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
    * an empty level beside it.
    */
   const titleBlock = useMemo(() => {
-    const empty = { levels: [] as string[][], rows: [] as number[] };
+    const empty = { levels: [] as string[][], rows: [] as number[] }
     // Titles off means the sheet has no title block at all; every row is data.
-    if (!showTitles || !sheet || sheetCols === 0 || titleRows === 0) return empty;
-    const byRow = new Map<number, number>();
-    sheet.rowNumbers.forEach((row, index) => byRow.set(row, index));
-    const depth = Math.min(titleRows, MAX_TITLE_LEVELS);
-    const rows = Array.from({ length: depth }, (_, offset) => titleRow - 1 + offset);
+    if (!showTitles || !sheet || sheetCols === 0 || titleRows === 0)
+      return empty
+    const byRow = new Map<number, number>()
+    sheet.rowNumbers.forEach((row, index) => byRow.set(row, index))
+    const depth = Math.min(titleRows, MAX_TITLE_LEVELS)
+    const rows = Array.from(
+      { length: depth },
+      (_, offset) => titleRow - 1 + offset
+    )
     const levels: string[][] = Array.from({ length: sheetCols }, () =>
       Array.from({ length: depth }, () => "")
-    );
+    )
     rows.forEach((row, level) => {
-      const index = byRow.get(row);
-      if (index === undefined) return;
-      const cells = sheet.rows[index] ?? [];
+      const index = byRow.get(row)
+      if (index === undefined) return
+      const cells = sheet.rows[index] ?? []
       for (let column = 0; column < sheetCols; column += 1) {
-        const text = (cells[column] ?? "").trim();
-        if (text) levels[column][level] = text;
+        const text = (cells[column] ?? "").trim()
+        if (text) levels[column][level] = text
       }
-    });
-    return { levels, rows };
-  }, [showTitles, sheet, sheetCols, titleRow, titleRows]);
-  const titleLevels = titleBlock.levels;
+    })
+    return { levels, rows }
+  }, [showTitles, sheet, sheetCols, titleRow, titleRows])
+  const titleLevels = titleBlock.levels
   /** The label columns the card draws: one per title row the settings name. */
-  const titleDepth = titleBlock.rows.length;
+  const titleDepth = titleBlock.rows.length
   /**
    * The card's columns: the title levels, then the value.
    *
@@ -908,14 +963,16 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
    * above them, which usually say less.
    */
   const recordColumns = useMemo(() => {
-    if (titleDepth === 0) return "minmax(0, 1fr)";
+    if (titleDepth === 0) return "minmax(0, 1fr)"
     const labels = Array.from({ length: titleDepth }, (_, level) => {
-      const width = labelWidths[level] ?? 0;
-      if (width > 0) return `${width}px`;
-      return level === titleDepth - 1 ? "fit-content(min(20%, 200px))" : "fit-content(min(12%, 140px))";
-    });
-    return [...labels, "minmax(0, 1fr)"].join(" ");
-  }, [titleDepth, labelWidths]);
+      const width = labelWidths[level] ?? 0
+      if (width > 0) return `${width}px`
+      return level === titleDepth - 1
+        ? "fit-content(min(20%, 200px))"
+        : "fit-content(min(12%, 140px))"
+    })
+    return [...labels, "minmax(0, 1fr)"].join(" ")
+  }, [titleDepth, labelWidths])
   /**
    * The data rows, each one a record.
    *
@@ -925,29 +982,33 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
    * content is a picture stays, because the picture is the record.
    */
   const records = useMemo<SheetRecord[]>(() => {
-    if (!sheet) return [];
+    if (!sheet) return []
     // With titles hidden there is no title block to skip, so the first row is the first
     // record — the same place the grid starts.
-    const first = showTitles ? titleRow - 1 : -1;
-    const last = showTitles ? first + titleRows - 1 : -1;
-    const out: SheetRecord[] = [];
+    const first = showTitles ? titleRow - 1 : -1
+    const last = showTitles ? first + titleRows - 1 : -1
+    const out: SheetRecord[] = []
     sheet.rows.forEach((row, index) => {
-      const rowNumber = sheet.rowNumbers[index] ?? index;
-      if (rowNumber >= first && rowNumber <= last) return;
-      if (!pictureRows.has(rowNumber) && row.every((cell) => cell === "")) return;
-      out.push({ row: rowNumber, cells: row });
-    });
-    return out;
-  }, [sheet, pictureRows, showTitles, titleRow, titleRows]);
-  const current = records.length === 0 ? -1 : Math.min(record, records.length - 1);
-  const item = current >= 0 ? records[current] : null;
+      const rowNumber = sheet.rowNumbers[index] ?? index
+      if (rowNumber >= first && rowNumber <= last) return
+      if (!pictureRows.has(rowNumber) && row.every((cell) => cell === ""))
+        return
+      out.push({ row: rowNumber, cells: row })
+    })
+    return out
+  }, [sheet, pictureRows, showTitles, titleRow, titleRows])
+  const current =
+    records.length === 0 ? -1 : Math.min(record, records.length - 1)
+  const item = current >= 0 ? records[current] : null
   /** Floating pictures anchored over the current record's row. */
   const itemPictures = useMemo<SheetImage[]>(() => {
-    if (!item) return [];
+    if (!item) return []
     return pictures.filter(
-      (image) => image.from.row <= item.row && item.row <= (image.to?.row ?? image.from.row)
-    );
-  }, [pictures, item]);
+      (image) =>
+        image.from.row <= item.row &&
+        item.row <= (image.to?.row ?? image.from.row)
+    )
+  }, [pictures, item])
 
   /**
    * The fields this record draws.
@@ -957,17 +1018,18 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
    * field says nothing.
    */
   const fields = useMemo<RecordField[]>(() => {
-    if (!item) return [];
-    const out: RecordField[] = [];
+    if (!item) return []
+    const out: RecordField[] = []
     for (let column = 0; column < sheetCols; column += 1) {
-      const value = item.cells[column] ?? "";
-      const picture = cellImages[`${item.row}:${column}`];
-      const levels = titleLevels[column] ?? [];
-      if (!value && !picture && (!titleDepth || !levels.some((text) => text))) continue;
-      out.push({ column, value, picture, levels });
+      const value = item.cells[column] ?? ""
+      const picture = cellImages[`${item.row}:${column}`]
+      const levels = titleLevels[column] ?? []
+      if (!value && !picture && (!titleDepth || !levels.some((text) => text)))
+        continue
+      out.push({ column, value, picture, levels })
     }
-    return out;
-  }, [item, sheetCols, cellImages, titleLevels, titleDepth]);
+    return out
+  }, [item, sheetCols, cellImages, titleLevels, titleDepth])
 
   /**
    * The label cells of one record.
@@ -982,63 +1044,65 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
    * the level they skip would be a column of nothing next to every name.
    */
   const headingCells = useMemo<HeadingCell[][]>(() => {
-    if (titleDepth === 0) return [];
-    const merges = sheet?.merges ?? [];
-    const out: HeadingCell[][] = [];
-    const coveredAny: boolean[] = fields.map(() => false);
+    if (titleDepth === 0) return []
+    const merges = sheet?.merges ?? []
+    const out: HeadingCell[][] = []
+    const coveredAny: boolean[] = fields.map(() => false)
     for (let level = 0; level < titleDepth; level += 1) {
-      const row = titleBlock.rows[level] ?? titleRow - 1 + level;
+      const row = titleBlock.rows[level] ?? titleRow - 1 + level
       const cells: HeadingCell[] = fields.map((field) => {
-        const text = (field.levels[level] ?? "").trim();
-        return { draw: text !== "", span: 1, cols: 1, text };
-      });
+        const text = (field.levels[level] ?? "").trim()
+        return { draw: text !== "", span: 1, cols: 1, text }
+      })
       // A heading is drawn where its merge starts, and the fields the merge reaches are covered
       // by that one cell.
-      const spans = new Map<number, number>();
-      const covered = new Set<number>();
+      const spans = new Map<number, number>()
+      const covered = new Set<number>()
       for (const merge of merges) {
-        if (merge.r1 !== row || merge.c2 <= merge.c1) continue;
-        spans.set(merge.c1, merge.c2);
-        for (let column = merge.c1 + 1; column <= merge.c2; column += 1) covered.add(column);
+        if (merge.r1 !== row || merge.c2 <= merge.c1) continue
+        spans.set(merge.c1, merge.c2)
+        for (let column = merge.c1 + 1; column <= merge.c2; column += 1)
+          covered.add(column)
       }
       fields.forEach((field, index) => {
         if (covered.has(field.column)) {
-          cells[index] = { draw: false, span: 1, cols: 1, text: "" };
-          coveredAny[index] = true;
-          return;
+          cells[index] = { draw: false, span: 1, cols: 1, text: "" }
+          coveredAny[index] = true
+          return
         }
-        const end = spans.get(field.column);
-        if (end === undefined) return;
+        const end = spans.get(field.column)
+        if (end === undefined) return
         const shared = fields.filter(
           (other) => other.column > field.column && other.column <= end
-        ).length;
-        if (shared > 0) cells[index] = { ...cells[index], span: shared + 1 };
-      });
-      out.push(cells);
+        ).length
+        if (shared > 0) cells[index] = { ...cells[index], span: shared + 1 }
+      })
+      out.push(cells)
     }
     // Every field reaches the value column with one continuous block of labels: a field whose
     // deepest label is above the last level widens it over the levels it leaves empty, and a
     // field with no title at all keeps one empty cell so its rule is not broken.
     fields.forEach((_field, index) => {
-      let last = -1;
-      for (let level = 0; level < titleDepth; level += 1) if (out[level][index].draw) last = level;
+      let last = -1
+      for (let level = 0; level < titleDepth; level += 1)
+        if (out[level][index].draw) last = level
       if (last < 0) {
         if (!coveredAny[index]) {
-          out[0][index] = { draw: true, span: 1, cols: titleDepth, text: "" };
+          out[0][index] = { draw: true, span: 1, cols: titleDepth, text: "" }
         }
-        return;
+        return
       }
-      if (last === titleDepth - 1) return;
-      out[last][index] = { ...out[last][index], cols: titleDepth - last };
-    });
-    return out;
-  }, [fields, titleDepth, sheet, titleBlock, titleRow]);
+      if (last === titleDepth - 1) return
+      out[last][index] = { ...out[last][index], cols: titleDepth - last }
+    })
+    return out
+  }, [fields, titleDepth, sheet, titleBlock, titleRow])
 
   /** Another sheet is another list; the record index does not carry over. */
   useEffect(() => {
-    setRecord(0);
-    setJump("1");
-  }, [path, active]);
+    setRecord(0)
+    setJump("1")
+  }, [path, active])
 
   /**
    * Land on the item a remembered file was showing.
@@ -1049,21 +1113,21 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
    * a sheet opens on the nearest one that does.
    */
   useEffect(() => {
-    const stored = pendingState.current;
-    if (!stored || !sheetTabs || sheetTabs.length === 0) return;
-    const sheet = Math.min(Math.max(stored.sheet, 0), sheetTabs.length - 1);
+    const stored = pendingState.current
+    if (!stored || !sheetTabs || sheetTabs.length === 0) return
+    const sheet = Math.min(Math.max(stored.sheet, 0), sheetTabs.length - 1)
     if (active !== sheet) {
-      setActive(sheet);
-      return;
+      setActive(sheet)
+      return
     }
-    pendingState.current = null;
-    setRecord(stored.record);
-  }, [active, restoreTick, sheetTabs?.length]);
+    pendingState.current = null
+    setRecord(stored.record)
+  }, [active, restoreTick, sheetTabs?.length])
 
   // The page number is an input, so it follows whatever the arrows, keys or a jump select.
   useEffect(() => {
-    if (current >= 0) setJump(String(current + 1));
-  }, [current]);
+    if (current >= 0) setJump(String(current + 1))
+  }, [current])
 
   /**
    * A record opens at the top of the pane.
@@ -1074,16 +1138,16 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
    * page box land the same way, and so the reset happens once the new card has its height.
    */
   useLayoutEffect(() => {
-    const pane = scrollRef.current;
-    if (pane) pane.scrollTop = 0;
-  }, [record, active, mode]);
+    const pane = scrollRef.current
+    if (pane) pane.scrollTop = 0
+  }, [record, active, mode])
 
   const step = (delta: number) => {
-    if (records.length === 0) return;
+    if (records.length === 0) return
     // The counter walks a ring: the first record's "previous" is the last one and the last
     // record's "next" is the first, so neither arrow is a dead end.
-    setRecord((current + delta + records.length) % records.length);
-  };
+    setRecord((current + delta + records.length) % records.length)
+  }
 
   /**
    * The divider on a label column's right edge: drag it to re-measure that column.
@@ -1092,63 +1156,68 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
    * same gesture as the field names under it. The width it starts from is the column's own —
    * the card's resolved columns, not the cell's box, which may span two of them.
    */
-  const startResize = (event: React.PointerEvent<HTMLDivElement>, level: number) => {
-    const card = event.currentTarget.closest<HTMLElement>(".office-record-card");
-    if (!card) return;
-    event.preventDefault();
-    const startX = event.clientX;
-    const columns = getComputedStyle(card).gridTemplateColumns.split(/\s+/);
-    const measured = parseFloat(columns[level] ?? "");
-    const startWidth = Number.isFinite(measured) ? measured : 0;
+  const startResize = (
+    event: React.PointerEvent<HTMLDivElement>,
+    level: number
+  ) => {
+    const card = event.currentTarget.closest<HTMLElement>(".office-record-card")
+    if (!card) return
+    event.preventDefault()
+    const startX = event.clientX
+    const columns = getComputedStyle(card).gridTemplateColumns.split(/\s+/)
+    const measured = parseFloat(columns[level] ?? "")
+    const startWidth = Number.isFinite(measured) ? measured : 0
     // Keep a readable slice of the data side no matter how far the divider is dragged.
-    const max = Math.max(60, card.clientWidth - 160);
+    const max = Math.max(60, card.clientWidth - 160)
     const move = (moveEvent: PointerEvent) => {
       const width = Math.round(
         Math.min(Math.max(startWidth + moveEvent.clientX - startX, 60), max)
-      );
+      )
       setLabelWidths((current) => {
-        const out = [...current];
-        while (out.length <= level) out.push(0);
-        out[level] = width;
-        return out;
-      });
-    };
+        const out = [...current]
+        while (out.length <= level) out.push(0)
+        out[level] = width
+        return out
+      })
+    }
     const stop = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", stop);
-      window.removeEventListener("pointercancel", stop);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", stop);
-    window.addEventListener("pointercancel", stop);
-  };
+      window.removeEventListener("pointermove", move)
+      window.removeEventListener("pointerup", stop)
+      window.removeEventListener("pointercancel", stop)
+    }
+    window.addEventListener("pointermove", move)
+    window.addEventListener("pointerup", stop)
+    window.addEventListener("pointercancel", stop)
+  }
 
   /** Jump to the record the user typed, counting from one like the counter shows. */
   const jumpTo = () => {
-    const parsed = Math.trunc(Number(jump));
-    if (records.length === 0 || !Number.isFinite(parsed)) return;
-    setRecord(Math.min(Math.max(parsed, 1), records.length) - 1);
-  };
+    const parsed = Math.trunc(Number(jump))
+    if (records.length === 0 || !Number.isFinite(parsed)) return
+    setRecord(Math.min(Math.max(parsed, 1), records.length) - 1)
+  }
 
   /** A title-block number the user typed, kept to a whole row inside the sheet. */
   const titleNumber = (value: string, min: number) => {
-    const parsed = Math.trunc(Number(value));
-    return Number.isFinite(parsed) ? Math.min(Math.max(parsed, min), MAX_ROWS) : min;
-  };
+    const parsed = Math.trunc(Number(value))
+    return Number.isFinite(parsed)
+      ? Math.min(Math.max(parsed, min), MAX_ROWS)
+      : min
+  }
   const changeTitleRow = (value: string) => {
-    setTitleRow(titleNumber(value, 1));
-    setRecord(0);
-  };
+    setTitleRow(titleNumber(value, 1))
+    setRecord(0)
+  }
   const changeTitleRows = (value: string) => {
     // Zero title rows is a sheet without a header: then every row is a record.
-    setTitleRows(titleNumber(value, 0));
-    setRecord(0);
-  };
+    setTitleRows(titleNumber(value, 0))
+    setRecord(0)
+  }
 
   /** Typing arrows should move the record, so the view takes focus when it appears. */
   useEffect(() => {
-    if (mode === "records") recordsRef.current?.focus();
-  }, [mode]);
+    if (mode === "records") recordsRef.current?.focus()
+  }, [mode])
 
   /**
    * The grid is grown to hold the pictures.
@@ -1160,31 +1229,37 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
     const extent = pictures.reduce(
       (acc, image) => ({
         rows: Math.max(acc.rows, (image.to?.row ?? image.from.row) + 1),
-        cols: Math.max(acc.cols, (image.to?.col ?? image.from.col) + 1),
+        cols: Math.max(acc.cols, (image.to?.col ?? image.from.col) + 1)
       }),
       { rows: 0, cols: 0 }
-    );
-    const cells = sheet ? sheet.rows.reduce((w, row) => Math.max(w, row.length), 0) : 0;
-    const rows = sheet ? Math.max(sheet.rows.length, Math.min(extent.rows, MAX_ROWS)) : 0;
-    const rowNumbers = sheet ? sheet.rowNumbers.slice(0, rows) : [];
+    )
+    const cells = sheet
+      ? sheet.rows.reduce((w, row) => Math.max(w, row.length), 0)
+      : 0
+    const rows = sheet
+      ? Math.max(sheet.rows.length, Math.min(extent.rows, MAX_ROWS))
+      : 0
+    const rowNumbers = sheet ? sheet.rowNumbers.slice(0, rows) : []
     // Rows added for a picture below the last row of data have no number of their own.
-    let next = rowNumbers.length > 0 ? rowNumbers[rowNumbers.length - 1] + 1 : 0;
+    let next = rowNumbers.length > 0 ? rowNumbers[rowNumbers.length - 1] + 1 : 0
     while (rowNumbers.length < rows) {
-      rowNumbers.push(next);
-      next += 1;
+      rowNumbers.push(next)
+      next += 1
     }
     return {
       rows,
-      cols: sheet ? Math.max(1, Math.min(Math.max(cells, extent.cols), MAX_COLS)) : 0,
-      rowNumbers,
-    };
-  }, [sheet, pictures]);
+      cols: sheet
+        ? Math.max(1, Math.min(Math.max(cells, extent.cols), MAX_COLS))
+        : 0,
+      rowNumbers
+    }
+  }, [sheet, pictures])
   /** Sheet row number -> drawn row index; rows left out for being blank have no entry. */
   const drawnRow = useMemo(() => {
-    const map = new Map<number, number>();
-    drawn.rowNumbers.forEach((row, index) => map.set(row, index));
-    return map;
-  }, [drawn]);
+    const map = new Map<number, number>()
+    drawn.rowNumbers.forEach((row, index) => map.set(row, index))
+    return map
+  }, [drawn])
   /**
    * The merged ranges, as the grid draws them.
    *
@@ -1194,29 +1269,31 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
    * drawn column, because a row the reader skipped takes up no room in the table.
    */
   const gridSpans = useMemo(() => {
-    const starts = new Map<string, { cols: number; rows: number }>();
-    const covered = new Set<string>();
-    let budget = 20_000;
+    const starts = new Map<string, { cols: number; rows: number }>()
+    const covered = new Set<string>()
+    let budget = 20_000
     for (const merge of sheet?.merges ?? []) {
-      const c1 = Math.max(merge.c1, 0);
-      const c2 = Math.min(merge.c2, drawn.cols - 1);
-      const rows = drawn.rowNumbers.filter((row) => row >= merge.r1 && row <= merge.r2).length;
-      if (c2 < c1 || rows === 0) continue;
-      starts.set(`${merge.r1}:${c1}`, { cols: c2 - c1 + 1, rows });
+      const c1 = Math.max(merge.c1, 0)
+      const c2 = Math.min(merge.c2, drawn.cols - 1)
+      const rows = drawn.rowNumbers.filter(
+        (row) => row >= merge.r1 && row <= merge.r2
+      ).length
+      if (c2 < c1 || rows === 0) continue
+      starts.set(`${merge.r1}:${c1}`, { cols: c2 - c1 + 1, rows })
       for (let row = merge.r1; row <= merge.r2 && budget > 0; row += 1) {
-        if (!drawnRow.has(row)) continue;
+        if (!drawnRow.has(row)) continue
         for (let column = c1; column <= c2 && budget > 0; column += 1) {
-          budget -= 1;
-          if (row === merge.r1 && column === c1) continue;
-          covered.add(`${row}:${column}`);
+          budget -= 1
+          if (row === merge.r1 && column === c1) continue
+          covered.add(`${row}:${column}`)
         }
       }
     }
-    return { starts, covered };
-  }, [sheet, drawn, drawnRow]);
+    return { starts, covered }
+  }, [sheet, drawn, drawnRow])
 
-  const tableRef = useRef<HTMLTableElement>(null);
-  const [placed, setPlaced] = useState<PlacedImage[]>([]);
+  const tableRef = useRef<HTMLTableElement>(null)
+  const [placed, setPlaced] = useState<PlacedImage[]>([])
 
   /**
    * Measure each picture onto the table.
@@ -1227,96 +1304,110 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
    * changes size.
    */
   useLayoutEffect(() => {
-    const table = tableRef.current;
+    const table = tableRef.current
     if (!table || pictures.length === 0) {
-      setPlaced([]);
-      return;
+      setPlaced([])
+      return
     }
     const measure = () => {
-      const base = table.getBoundingClientRect();
+      const base = table.getBoundingClientRect()
       // The row-number gutter is the first cell of every row. An anchor names a sheet row,
       // which is not the table's row index once blank rows have been left out.
       const corner = (col: number, row: number) => {
-        const index = drawnRow.get(row);
-        if (index === undefined) return null;
-        const tr = table.tBodies[0]?.rows[index];
-        if (!tr) return null;
+        const index = drawnRow.get(row)
+        if (index === undefined) return null
+        const tr = table.tBodies[0]?.rows[index]
+        if (!tr) return null
         // Columns are counted through the spans: a merged cell stands for several of them, so
         // a cell's index in the row is not its column.
-        let at = 0;
+        let at = 0
         for (let i = 1; i < tr.cells.length; i += 1) {
-          const cell = tr.cells[i];
-          const span = cell.colSpan || 1;
+          const cell = tr.cells[i]
+          const span = cell.colSpan || 1
           if (col < at + span) {
-            const rect = cell.getBoundingClientRect();
-            return { left: rect.left - base.left, top: rect.top - base.top };
+            const rect = cell.getBoundingClientRect()
+            return { left: rect.left - base.left, top: rect.top - base.top }
           }
-          at += span;
+          at += span
         }
-        return null;
-      };
-      const out: PlacedImage[] = [];
+        return null
+      }
+      const out: PlacedImage[] = []
       pictures.forEach((image, index) => {
-        const start = corner(image.from.col, image.from.row);
-        if (!start) return;
-        const left = start.left + image.from.colOff / EMU_PER_PX;
-        const top = start.top + image.from.rowOff / EMU_PER_PX;
-        let width = image.width ?? 0;
-        let height = image.height ?? 0;
+        const start = corner(image.from.col, image.from.row)
+        if (!start) return
+        const left = start.left + image.from.colOff / EMU_PER_PX
+        const top = start.top + image.from.rowOff / EMU_PER_PX
+        let width = image.width ?? 0
+        let height = image.height ?? 0
         if (image.to) {
-          const end = corner(image.to.col, image.to.row);
-          if (!end) return;
-          width = end.left + image.to.colOff / EMU_PER_PX - left;
-          height = end.top + image.to.rowOff / EMU_PER_PX - top;
+          const end = corner(image.to.col, image.to.row)
+          if (!end) return
+          width = end.left + image.to.colOff / EMU_PER_PX - left
+          height = end.top + image.to.rowOff / EMU_PER_PX - top
         }
         // A stretched-away anchor (or a cell cut off by the row cap) is not worth a box.
-        if (width < 4 || height < 4) return;
-        out.push({ key: `${index}:${image.url}`, url: image.url, left, top, width, height });
-      });
-      setPlaced(out);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(table);
-    return () => observer.disconnect();
-  }, [pictures, drawnRow, drawn.cols, gridSpans, mode]);
+        if (width < 4 || height < 4) return
+        out.push({
+          key: `${index}:${image.url}`,
+          url: image.url,
+          left,
+          top,
+          width,
+          height
+        })
+      })
+      setPlaced(out)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(table)
+    return () => observer.disconnect()
+  }, [pictures, drawnRow, drawn.cols, gridSpans, mode])
 
   /**
    * The page under the reading mark — a third of the way down the pane, so the indicator
    * changes when the next page really has the eye, not when its edge appears at the bottom.
    */
   const readWordPage = () => {
-    const scroller = scrollRef.current;
-    if (!scroller) return;
-    const pages = scroller.querySelectorAll<HTMLElement>(".docx-wrapper > section.docx");
-    const total = pages.length;
+    const scroller = scrollRef.current
+    if (!scroller) return
+    const pages = scroller.querySelectorAll<HTMLElement>(
+      ".docx-wrapper > section.docx"
+    )
+    const total = pages.length
     if (total === 0) {
-      setWordPage((current) => (current.total === 0 ? current : { index: 0, total: 0 }));
-      return;
+      setWordPage((current) =>
+        current.total === 0 ? current : { index: 0, total: 0 }
+      )
+      return
     }
-    const mark = scroller.getBoundingClientRect().top + scroller.clientHeight * 0.35;
-    let index = total;
+    const mark =
+      scroller.getBoundingClientRect().top + scroller.clientHeight * 0.35
+    let index = total
     for (let i = 0; i < total; i += 1) {
       if (pages[i].getBoundingClientRect().bottom > mark) {
-        index = i + 1;
-        break;
+        index = i + 1
+        break
       }
     }
     setWordPage((current) =>
-      current.index === index && current.total === total ? current : { index, total }
-    );
-  };
+      current.index === index && current.total === total
+        ? current
+        : { index, total }
+    )
+  }
 
   /** Keep the page chip in step with the scroll, at most once a frame. */
   const trackWordPage = () => {
-    if (pageFrame.current !== 0) return;
+    if (pageFrame.current !== 0) return
     pageFrame.current = window.requestAnimationFrame(() => {
-      pageFrame.current = 0;
-      readWordPage();
-    });
-  };
+      pageFrame.current = 0
+      readWordPage()
+    })
+  }
 
-  useEffect(() => () => window.cancelAnimationFrame(pageFrame.current), []);
+  useEffect(() => () => window.cancelAnimationFrame(pageFrame.current), [])
 
   /**
    * The page width that fills the pane.
@@ -1328,76 +1419,77 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
   const wordFit =
     paperWidth > 0 && roomWidth > 0
       ? Math.min(2, Math.max(0.25, roomWidth / paperWidth))
-      : 1;
+      : 1
   /** What the reader is actually looking at, in percent: their choice, or what fit comes to. */
-  const wordShown = wordZoom ?? Math.round(wordFit * 100);
+  const wordShown = wordZoom ?? Math.round(wordFit * 100)
 
   useEffect(() => {
-    setWordDraft(String(wordShown));
-  }, [wordShown]);
+    setWordDraft(String(wordShown))
+  }, [wordShown])
 
   /** A resized window changes what "fit" means, so the pane's width is tracked while it shows. */
   useEffect(() => {
-    if (kind !== "word") return;
-    const box = host.current;
-    if (!box) return;
+    if (kind !== "word") return
+    const box = host.current
+    if (!box) return
     const update = () => {
-      setRoomWidth(box.clientWidth);
+      setRoomWidth(box.clientWidth)
       // A wider pane means a different reading mark, so the page may have changed.
-      readWordPage();
-    };
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(box);
-    return () => observer.disconnect();
-  }, [kind, path]);
+      readWordPage()
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [kind, path])
 
   /** The floating panel is dismissed the way a menu is: a click elsewhere, or Escape. */
   useEffect(() => {
-    if (!wordTools) return;
+    if (!wordTools) return
     const dismiss = (event: PointerEvent) => {
-      if (!wordToolsRef.current?.contains(event.target as Node)) setWordTools(false);
-    };
+      if (!wordToolsRef.current?.contains(event.target as Node))
+        setWordTools(false)
+    }
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setWordTools(false);
-    };
-    window.addEventListener("pointerdown", dismiss);
-    window.addEventListener("keydown", escape);
+      if (event.key === "Escape") setWordTools(false)
+    }
+    window.addEventListener("pointerdown", dismiss)
+    window.addEventListener("keydown", escape)
     return () => {
-      window.removeEventListener("pointerdown", dismiss);
-      window.removeEventListener("keydown", escape);
-    };
-  }, [wordTools]);
+      window.removeEventListener("pointerdown", dismiss)
+      window.removeEventListener("keydown", escape)
+    }
+  }, [wordTools])
 
   // Zoom is applied to the renderer's own wrapper rather than to the pane: the pane keeps the
   // full width, so a page magnified past the window scrolls sideways instead of being clipped,
   // and the pages stay centred while they are smaller than it.
   useLayoutEffect(() => {
-    const box = host.current;
-    if (!box || kind !== "word" || paperWidth <= 0) return;
-    const target = box.querySelector<HTMLElement>(".docx-wrapper") ?? box;
-    target.style.zoom = String(wordZoom === null ? wordFit : wordZoom / 100);
+    const box = host.current
+    if (!box || kind !== "word" || paperWidth <= 0) return
+    const target = box.querySelector<HTMLElement>(".docx-wrapper") ?? box
+    target.style.zoom = String(wordZoom === null ? wordFit : wordZoom / 100)
     // Scaling moves every page under the reading mark; re-read once layout has settled.
-    trackWordPage();
-  }, [kind, paperWidth, wordFit, wordZoom]);
+    trackWordPage()
+  }, [kind, paperWidth, wordFit, wordZoom])
 
   /** Walk the steps; from a fit size the first click lands on the next step either way. */
   const stepWordZoom = (delta: number) => {
     const next = WORD_STEPS.find((step) =>
       delta > 0 ? step > wordShown : step < wordShown
-    );
-    setWordZoom(next ?? (delta > 0 ? WORD_MAX_ZOOM : WORD_MIN_ZOOM));
-  };
+    )
+    setWordZoom(next ?? (delta > 0 ? WORD_MAX_ZOOM : WORD_MIN_ZOOM))
+  }
 
   /** A typed size; an empty box goes back to fit, the way clearing the PDF box does. */
   const applyWordDraft = (value: string) => {
-    const parsed = Math.round(Number(value.replace("%", "").trim()));
+    const parsed = Math.round(Number(value.replace("%", "").trim()))
     if (value.trim() === "" || !Number.isFinite(parsed) || parsed <= 0) {
-      setWordZoom(null);
-      return;
+      setWordZoom(null)
+      return
     }
-    setWordZoom(wordClamp(parsed));
-  };
+    setWordZoom(wordClamp(parsed))
+  }
 
   return (
     <div
@@ -1413,9 +1505,9 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
                   type="checkbox"
                   checked={showTitles}
                   onChange={(event) => {
-                    setShowTitles(event.target.checked);
+                    setShowTitles(event.target.checked)
                     // Hiding the titles makes the first row a record; show that row.
-                    setRecord(0);
+                    setRecord(0)
                   }}
                 />
                 {t("office.recordShowTitle")}
@@ -1446,7 +1538,11 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
               )}
             </div>
           )}
-          <div className="office-view-switch" role="group" aria-label={t("office.viewMode")}>
+          <div
+            className="office-view-switch"
+            role="group"
+            aria-label={t("office.viewMode")}
+          >
             <button
               type="button"
               className={mode === "grid" ? "active" : ""}
@@ -1498,9 +1594,11 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
                     placeholder={t("office.fitWidth")}
                     value={wordDraft}
                     onChange={(event) => setWordDraft(event.target.value)}
-                    onBlur={(event) => applyWordDraft(event.currentTarget.value)}
+                    onBlur={(event) =>
+                      applyWordDraft(event.currentTarget.value)
+                    }
                     onKeyDown={(event) => {
-                      if (event.key === "Enter") event.currentTarget.blur();
+                      if (event.key === "Enter") event.currentTarget.blur()
                     }}
                   />
                   <span className="zoom-unit">%</span>
@@ -1557,7 +1655,10 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
       {kind === "word" && wordPage.total > 0 && (
         <div
           className="office-word-page"
-          title={t("office.pageOf", { n: wordPage.index, total: wordPage.total })}
+          title={t("office.pageOf", {
+            n: wordPage.index,
+            total: wordPage.total
+          })}
         >
           {wordPage.index} / {wordPage.total}
         </div>
@@ -1574,13 +1675,17 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
             tabIndex={0}
             onKeyDown={(event) => {
               // Typing in the page number is not navigation; its arrows belong to the caret.
-              if ((event.target as HTMLElement).closest("input, textarea, select")) return;
-              if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+              if (
+                (event.target as HTMLElement).closest("input, textarea, select")
+              )
+                return
+              if (event.key !== "ArrowLeft" && event.key !== "ArrowRight")
+                return
               // The arrows belong to the record: without this they also scroll the pane and
               // reach the editor hidden behind it.
-              event.preventDefault();
-              event.stopPropagation();
-              step(event.key === "ArrowRight" ? 1 : -1);
+              event.preventDefault()
+              event.stopPropagation()
+              step(event.key === "ArrowRight" ? 1 : -1)
             }}
           >
             {item ? (
@@ -1592,8 +1697,8 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
                   {fields.map((field, index) => (
                     <div className="office-record-field" key={field.column}>
                       {headingCells.map((cells, level) => {
-                        const cell = cells[index];
-                        if (!cell?.draw) return null;
+                        const cell = cells[index]
+                        if (!cell?.draw) return null
                         return (
                           <div
                             className="office-record-label"
@@ -1603,7 +1708,8 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
                               // leaves empty, so the block always reaches the value column.
                               gridColumn: `${level + 1} / span ${cell.cols}`,
                               // A heading merged over several fields covers their rows.
-                              gridRow: cell.span > 1 ? `span ${cell.span}` : undefined,
+                              gridRow:
+                                cell.span > 1 ? `span ${cell.span}` : undefined
                             }}
                           >
                             {cell.text}
@@ -1614,17 +1720,27 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
                               className="office-record-divider"
                               role="separator"
                               aria-orientation="vertical"
-                              onPointerDown={(event) => startResize(event, level + cell.cols - 1)}
+                              onPointerDown={(event) =>
+                                startResize(event, level + cell.cols - 1)
+                              }
                             />
                           </div>
-                        );
+                        )
                       })}
                       <div
                         className="office-record-value"
-                        style={titleDepth > 0 ? { gridColumn: titleDepth + 1 } : undefined}
+                        style={
+                          titleDepth > 0
+                            ? { gridColumn: titleDepth + 1 }
+                            : undefined
+                        }
                       >
                         {field.picture ? (
-                          <img className="office-record-image" src={field.picture.url} alt="" />
+                          <img
+                            className="office-record-image"
+                            src={field.picture.url}
+                            alt=""
+                          />
                         ) : field.value ? (
                           field.value
                         ) : (
@@ -1664,18 +1780,24 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
                     min={1}
                     max={records.length}
                     value={jump}
-                    style={{ "--jump-digits": Math.max(jump.length, 1) } as CSSProperties}
+                    style={
+                      {
+                        "--jump-digits": Math.max(jump.length, 1)
+                      } as CSSProperties
+                    }
                     aria-label={t("office.recordJumpPlaceholder")}
                     onChange={(event) => setJump(event.target.value)}
                     onBlur={() => setJump(String(current + 1))}
                     onKeyDown={(event) => {
-                      if (event.key !== "Enter") return;
-                      event.preventDefault();
-                      event.stopPropagation();
-                      jumpTo();
+                      if (event.key !== "Enter") return
+                      event.preventDefault()
+                      event.stopPropagation()
+                      jumpTo()
                     }}
                   />
-                  <span className="office-record-page-total">/ {records.length}</span>
+                  <span className="office-record-page-total">
+                    / {records.length}
+                  </span>
                   <button
                     type="button"
                     className="office-record-page-arrow next"
@@ -1703,30 +1825,38 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
               </thead>
               <tbody>
                 {Array.from({ length: drawn.rows }, (_, rowIndex) => {
-                  const row = sheet.rows[rowIndex] ?? [];
-                  const rowNumber = drawn.rowNumbers[rowIndex] ?? rowIndex;
+                  const row = sheet.rows[rowIndex] ?? []
+                  const rowNumber = drawn.rowNumbers[rowIndex] ?? rowIndex
                   return (
                     <tr key={rowIndex}>
                       <th className="office-grid-gutter">{rowNumber + 1}</th>
                       {Array.from({ length: drawn.cols }, (_, cellIndex) => {
-                        const at = `${rowNumber}:${cellIndex}`;
+                        const at = `${rowNumber}:${cellIndex}`
                         // A cell inside a merge is drawn by the merge's own cell, which is
                         // already spanning this position.
-                        if (gridSpans.covered.has(at)) return null;
-                        const span = gridSpans.starts.get(at);
-                        const picture = cellImages[at];
+                        if (gridSpans.covered.has(at)) return null
+                        const span = gridSpans.starts.get(at)
+                        const picture = cellImages[at]
                         return (
-                          <td key={cellIndex} colSpan={span?.cols} rowSpan={span?.rows}>
+                          <td
+                            key={cellIndex}
+                            colSpan={span?.cols}
+                            rowSpan={span?.rows}
+                          >
                             {picture ? (
-                              <img className="office-cell-image" src={picture.url} alt="" />
+                              <img
+                                className="office-cell-image"
+                                src={picture.url}
+                                alt=""
+                              />
                             ) : (
                               (row[cellIndex] ?? "")
                             )}
                           </td>
-                        );
+                        )
                       })}
                     </tr>
-                  );
+                  )
                 })}
               </tbody>
             </table>
@@ -1743,7 +1873,7 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
                       left: picture.left,
                       top: picture.top,
                       width: picture.width,
-                      height: picture.height,
+                      height: picture.height
                     }}
                   />
                 ))}
@@ -1767,7 +1897,9 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
         )}
         {sheet && (images?.[sheet.name]?.skipped ?? 0) > 0 && (
           <div className="office-note">
-            {t("office.picturesHidden", { n: images?.[sheet.name]?.skipped ?? 0 })}
+            {t("office.picturesHidden", {
+              n: images?.[sheet.name]?.skipped ?? 0
+            })}
           </div>
         )}
         {loading && <div className="office-status">{t("app.loading")}</div>}
@@ -1791,5 +1923,5 @@ export default function OfficeViewer({ path, kind, csvText, paper, onSavePaper }
         </div>
       )}
     </div>
-  );
+  )
 }

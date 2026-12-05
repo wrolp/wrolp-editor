@@ -1,4 +1,4 @@
-import { pathKey } from "./types";
+import { pathKey } from "./types"
 
 const EXT_LANG: Record<string, string> = {
   txt: "plaintext",
@@ -126,8 +126,8 @@ const EXT_LANG: Record<string, string> = {
   mdx: "mdx",
   rst: "restructuredtext",
   properties: "ini",
-  log: "plaintext",
-};
+  log: "plaintext"
+}
 
 /**
  * Files whose whole name is what identifies them. A dotfile has no extension to read —
@@ -148,18 +148,18 @@ const NAME_LANG: Record<string, string> = {
   dockerfile: "dockerfile",
   containerfile: "dockerfile",
   // `conf` is INI by extension; the one file whose name says it is not is nginx's.
-  "nginx.conf": "nginx",
-};
+  "nginx.conf": "nginx"
+}
 
 export function basename(path: string): string {
-  const idx = Math.max(path.lastIndexOf("\\"), path.lastIndexOf("/"));
-  return idx < 0 ? path : path.slice(idx + 1);
+  const idx = Math.max(path.lastIndexOf("\\"), path.lastIndexOf("/"))
+  return idx < 0 ? path : path.slice(idx + 1)
 }
 
 export function extOf(name: string): string {
-  const base = basename(name);
-  const dot = base.lastIndexOf(".");
-  return dot <= 0 ? "" : base.slice(dot + 1).toLowerCase();
+  const base = basename(name)
+  const dot = base.lastIndexOf(".")
+  return dot <= 0 ? "" : base.slice(dot + 1).toLowerCase()
 }
 
 /**
@@ -178,8 +178,8 @@ const SHEBANG_LANG: Record<string, string> = {
   dash: "shell",
   fish: "shell",
   pwsh: "powershell",
-  powershell: "powershell",
-};
+  powershell: "powershell"
+}
 
 /**
  * The language a file's first line declares, or null when it declares none we know.
@@ -190,25 +190,27 @@ const SHEBANG_LANG: Record<string, string> = {
  * before the interpreter it runs (`#!/usr/bin/env -S node`).
  */
 function shebangLang(content: string): string | null {
-  const text = content.startsWith("\uFEFF") ? content.slice(1) : content;
-  const end = text.indexOf("\n");
-  const line = end < 0 ? text : text.slice(0, end);
-  if (!line.startsWith("#!")) return null;
-  let argv = line.slice(2).trim().split(/\s+/).filter(Boolean);
+  const text = content.startsWith("\uFEFF") ? content.slice(1) : content
+  const end = text.indexOf("\n")
+  const line = end < 0 ? text : text.slice(0, end)
+  if (!line.startsWith("#!")) return null
+  let argv = line.slice(2).trim().split(/\s+/).filter(Boolean)
   if (basename(argv[0] ?? "").toLowerCase() === "env") {
-    argv = argv.slice(1);
+    argv = argv.slice(1)
     // `-u` is the one `env` option that also takes an argument, so it skips two tokens.
-    let i = 0;
+    let i = 0
     while (i < argv.length) {
-      const arg = argv[i];
-      if (arg === "-u" || arg === "--unset") i += 2;
-      else if (arg.startsWith("-") || arg.includes("=")) i += 1;
-      else break;
+      const arg = argv[i]
+      if (arg === "-u" || arg === "--unset") i += 2
+      else if (arg.startsWith("-") || arg.includes("=")) i += 1
+      else break
     }
-    argv = argv.slice(i);
+    argv = argv.slice(i)
   }
-  const interpreter = basename(argv[0] ?? "").toLowerCase().replace(/[\d.]+$/, "");
-  return SHEBANG_LANG[interpreter] ?? null;
+  const interpreter = basename(argv[0] ?? "")
+    .toLowerCase()
+    .replace(/[\d.]+$/, "")
+  return SHEBANG_LANG[interpreter] ?? null
 }
 
 /**
@@ -217,22 +219,28 @@ function shebangLang(content: string): string | null {
  * other evidence the file offers.
  */
 export function langOf(path: string, content?: string): string {
-  const name = basename(path).toLowerCase();
+  const name = basename(path).toLowerCase()
   // `.env`, `.env.local`, `.env.production.local`: the part after the dot names an environment,
   // not a file type, so the whole name decides before the extension table is consulted.
-  if (name === ".env" || name.startsWith(".env.")) return "dotenv";
+  if (name === ".env" || name.startsWith(".env.")) return "dotenv"
   // `Dockerfile.dev` and `Dockerfile.prod` are the same file type with an environment suffix.
-  if (name === "dockerfile" || name.startsWith("dockerfile.")) return "dockerfile";
-  const named = NAME_LANG[name];
-  if (named) return named;
-  const ext = extOf(path);
-  if (ext) return EXT_LANG[ext] ?? "plaintext";
-  if (content === undefined) return "plaintext";
-  return shebangLang(content) ?? declaredMarkup(content) ?? sniffDotenv(content) ?? "plaintext";
+  if (name === "dockerfile" || name.startsWith("dockerfile."))
+    return "dockerfile"
+  const named = NAME_LANG[name]
+  if (named) return named
+  const ext = extOf(path)
+  if (ext) return EXT_LANG[ext] ?? "plaintext"
+  if (content === undefined) return "plaintext"
+  return (
+    shebangLang(content) ??
+    declaredMarkup(content) ??
+    sniffDotenv(content) ??
+    "plaintext"
+  )
 }
 
 /** A dotenv assignment: an optional `export`, a name, then `=`. */
-const DOTENV_LINE = /^\s*(?:export\s+)?[A-Za-z_][A-Za-z0-9_.]*\s*=/;
+const DOTENV_LINE = /^\s*(?:export\s+)?[A-Za-z_][A-Za-z0-9_.]*\s*=/
 
 /**
  * Whether a file with no extension to go on reads as a dotenv file. Every meaningful line has
@@ -241,9 +249,9 @@ const DOTENV_LINE = /^\s*(?:export\s+)?[A-Za-z_][A-Za-z0-9_.]*\s*=/;
 function sniffDotenv(content: string): string | null {
   const lines = content
     .split(/\r?\n/)
-    .filter((line) => line.trim() !== "" && !/^\s*#/.test(line));
-  if (lines.length === 0) return null;
-  return lines.every((line) => DOTENV_LINE.test(line)) ? "dotenv" : null;
+    .filter((line) => line.trim() !== "" && !/^\s*#/.test(line))
+  if (lines.length === 0) return null
+  return lines.every((line) => DOTENV_LINE.test(line)) ? "dotenv" : null
 }
 
 /**
@@ -252,15 +260,20 @@ function sniffDotenv(content: string): string | null {
  * here because the editor is told a language rather than left to sniff the model.
  */
 function declaredMarkup(content: string): string | null {
-  const first = content.slice(0, 512).replace(/^\uFEFF/, "").trimStart();
-  return /^<\?xml\b/i.test(first) || /^<svg\b/i.test(first) || /^<!doctype\s+svg\b/i.test(first)
+  const first = content
+    .slice(0, 512)
+    .replace(/^\uFEFF/, "")
+    .trimStart()
+  return /^<\?xml\b/i.test(first) ||
+    /^<svg\b/i.test(first) ||
+    /^<!doctype\s+svg\b/i.test(first)
     ? "xml"
-    : null;
+    : null
 }
 
 /** New, never-saved files have no real path; they are marked with this prefix. */
 export function isUntitled(path: string): boolean {
-  return path.startsWith("untitled://");
+  return path.startsWith("untitled://")
 }
 
 /**
@@ -269,13 +282,13 @@ export function isUntitled(path: string): boolean {
  * separator, because `C:\ab` is not inside `C:\a`.
  */
 export function isUnder(path: string, root: string): boolean {
-  const key = pathKey(path);
+  const key = pathKey(path)
   // A root written with a trailing separator would otherwise demand that the child put a
   // second separator after it: `C:\a\` would not contain `C:\a\b`.
-  const from = pathKey(root).replace(/[\\/]+$/, "");
-  if (key === from) return true;
-  const boundary = key.charAt(from.length);
-  return key.startsWith(from) && boundary === "/";
+  const from = pathKey(root).replace(/[\\/]+$/, "")
+  if (key === from) return true
+  const boundary = key.charAt(from.length)
+  return key.startsWith(from) && boundary === "/"
 }
 
 /**
@@ -284,22 +297,28 @@ export function isUnder(path: string, root: string): boolean {
  * A file rename matches the exact path only, while a folder rename carries its whole subtree
  * along, which is why one rule covers both sides of a rename.
  */
-export function rekeyPath(path: string, oldRoot: string, newRoot: string): string {
-  if (pathKey(path) === pathKey(oldRoot)) return newRoot;
-  return isUnder(path, oldRoot) ? newRoot + path.slice(oldRoot.length) : path;
+export function rekeyPath(
+  path: string,
+  oldRoot: string,
+  newRoot: string
+): string {
+  if (pathKey(path) === pathKey(oldRoot)) return newRoot
+  return isUnder(path, oldRoot) ? newRoot + path.slice(oldRoot.length) : path
 }
 
 /** Monaco model URI: one-to-one with the backend-normalized path, so a file reuses its model. */
 export function modelUri(path: string): string {
-  if (isUntitled(path)) return path;
-  const forward = path.replace(/\\/g, "/");
-  return /^[a-zA-Z]:\//.test(forward) ? `file:///${forward}` : `file://${forward}`;
+  if (isUntitled(path)) return path
+  const forward = path.replace(/\\/g, "/")
+  return /^[a-zA-Z]:\//.test(forward)
+    ? `file:///${forward}`
+    : `file://${forward}`
 }
 
 /** A file-type glyph: the character to draw plus the class that colours it. */
 export interface FileGlyph {
-  cls: string;
-  sym: string;
+  cls: string
+  sym: string
 }
 
 /**
@@ -379,8 +398,8 @@ const GLYPHS: Record<string, FileGlyph> = {
   // Project files that carry no extension
   docker: { cls: "icon-docker", sym: "D" },
   git: { cls: "icon-git", sym: "G" },
-  env: { cls: "icon-env", sym: "E" },
-};
+  env: { cls: "icon-env", sym: "E" }
+}
 
 const EXT_GLYPH: Record<string, string> = {
   // Prose and documents
@@ -541,8 +560,8 @@ const EXT_GLYPH: Record<string, string> = {
   obj: "binary",
 
   // The container extension a new encrypted file gets when the typed name has none.
-  wrolpenc: "encrypted",
-};
+  wrolpenc: "encrypted"
+}
 
 /** Extension-less files that still deserve a known face. Keyed by full name. */
 const NAME_GLYPH: Record<string, string> = {
@@ -555,14 +574,14 @@ const NAME_GLYPH: Record<string, string> = {
   license: "license",
   licence: "license",
   copying: "license",
-  notice: "license",
-};
+  notice: "license"
+}
 
 /** The glyph for a file name, chosen by exact name first, then by extension. */
 export function fileIcon(name: string): FileGlyph {
-  const byName = NAME_GLYPH[basename(name).toLowerCase()];
-  const group = byName ?? EXT_GLYPH[extOf(name)] ?? "file";
-  return GLYPHS[group];
+  const byName = NAME_GLYPH[basename(name).toLowerCase()]
+  const group = byName ?? EXT_GLYPH[extOf(name)] ?? "file"
+  return GLYPHS[group]
 }
 
 /**
@@ -573,7 +592,7 @@ export function fileIcon(name: string): FileGlyph {
  * set of types the menu applies to: the verb is registered for every file.
  */
 export function openableExtensions(): string[] {
-  return Object.keys(EXT_GLYPH).sort();
+  return Object.keys(EXT_GLYPH).sort()
 }
 
 /**
@@ -584,21 +603,21 @@ export function openableExtensions(): string[] {
  * entry is the smaller problem next to a rejected one.
  */
 export function parseExtensionList(text: string): string[] {
-  const out: string[] = [];
+  const out: string[] = []
   for (const raw of text.split(/[,\s，、]+/)) {
-    const ext = raw.trim().replace(/^\.+/, "").toLowerCase();
-    if (!ext || /[\\/" ]/.test(ext)) continue;
-    if (!out.includes(ext)) out.push(ext);
+    const ext = raw.trim().replace(/^\.+/, "").toLowerCase()
+    if (!ext || /[\\/" ]/.test(ext)) continue
+    if (!out.includes(ext)) out.push(ext)
   }
-  return out;
+  return out
 }
 
 /** Extensions the preview treats as markdown. */
-const MARKDOWN_EXT = new Set(["md", "markdown", "mdown", "mkd"]);
+const MARKDOWN_EXT = new Set(["md", "markdown", "mdown", "mkd"])
 
 /** True when a path looks like markdown, which is what the preview is for. */
 export function isMarkdown(path: string): boolean {
-  return MARKDOWN_EXT.has(extOf(path).toLowerCase());
+  return MARKDOWN_EXT.has(extOf(path).toLowerCase())
 }
 
 /**
@@ -607,11 +626,11 @@ export function isMarkdown(path: string): boolean {
  * file that turns out to be a binary template is refused by the text reader before it can
  * reach the drawing pane.
  */
-const DOT_EXT = new Set(["dot", "gv"]);
+const DOT_EXT = new Set(["dot", "gv"])
 
 /** True when a path is a Graphviz DOT file, which the preview draws with the local `dot`. */
 export function isDot(path: string): boolean {
-  return DOT_EXT.has(extOf(path).toLowerCase());
+  return DOT_EXT.has(extOf(path).toLowerCase())
 }
 
 /** Raster images: bytes with no text in them, so the editor has nothing to show. */
@@ -626,8 +645,8 @@ const BITMAP_EXT = new Set([
   "ico",
   "tif",
   "tiff",
-  "heic",
-]);
+  "heic"
+])
 
 /**
  * Extensions the OS treats as programs, not documents: "open with the default app" on one of
@@ -635,22 +654,34 @@ const BITMAP_EXT = new Set([
  * repository can hand the user a `.bat` or `.js` that one click executes.
  */
 const EXECUTABLE_EXT = new Set([
-  "exe", "bat", "cmd", "com", "scr", "msi", "ps1", "vbs", "js", "jse", "wsf", "lnk", "reg",
-]);
+  "exe",
+  "bat",
+  "cmd",
+  "com",
+  "scr",
+  "msi",
+  "ps1",
+  "vbs",
+  "js",
+  "jse",
+  "wsf",
+  "lnk",
+  "reg"
+])
 
 /** True when opening this path with the default app would execute it rather than open it. */
 export function isExecutableExt(path: string): boolean {
-  return EXECUTABLE_EXT.has(extOf(path).toLowerCase());
+  return EXECUTABLE_EXT.has(extOf(path).toLowerCase())
 }
 
 /** A raster image, as opposed to SVG, which is text that renders as a picture. */
 export function isBitmapImage(path: string): boolean {
-  return BITMAP_EXT.has(extOf(path));
+  return BITMAP_EXT.has(extOf(path))
 }
 
 /** SVG is a text file, so it is worth editing — and worth seeing rendered. */
 export function isSvg(path: string): boolean {
-  return extOf(path) === "svg";
+  return extOf(path) === "svg"
 }
 
 /**
@@ -658,7 +689,7 @@ export function isSvg(path: string): boolean {
  * like a workbook, and the text is where it is edited.
  */
 export function isCsv(path: string): boolean {
-  return extOf(path) === "csv";
+  return extOf(path) === "csv"
 }
 
 /**
@@ -666,15 +697,15 @@ export function isCsv(path: string): boolean {
  * preview pane treatment rather than being lumped in with the images: what renders here is
  * a page, with its own stylesheet and behaviour, not a picture of one.
  */
-const HTML_EXT = new Set(["html", "htm", "xhtml"]);
+const HTML_EXT = new Set(["html", "htm", "xhtml"])
 
 export function isHtml(path: string): boolean {
-  return HTML_EXT.has(extOf(path).toLowerCase());
+  return HTML_EXT.has(extOf(path).toLowerCase())
 }
 
 /** Everything the preview pane can draw, whether or not it is also editable text. */
 export function isPreviewableImage(path: string): boolean {
-  return isBitmapImage(path) || isSvg(path);
+  return isBitmapImage(path) || isSvg(path)
 }
 
 /**
@@ -682,11 +713,11 @@ export function isPreviewableImage(path: string): boolean {
  * text reader's refusal says nothing about whether the file can be shown.
  */
 export function isPdf(path: string): boolean {
-  return extOf(path).toLowerCase() === "pdf";
+  return extOf(path).toLowerCase() === "pdf"
 }
 
 /** The three Office families, each drawn by its own renderer. */
-export type OfficeKind = "word" | "sheet" | "slides";
+export type OfficeKind = "word" | "sheet" | "slides"
 
 /**
  * The extension-to-family table.
@@ -698,12 +729,12 @@ export type OfficeKind = "word" | "sheet" | "slides";
 const OFFICE_KINDS: Record<string, OfficeKind> = {
   docx: "word",
   xlsx: "sheet",
-  pptx: "slides",
-};
+  pptx: "slides"
+}
 
 /** Which renderer draws this document, or null when it is not one of the three. */
 export function officeKind(path: string): OfficeKind | null {
-  return OFFICE_KINDS[extOf(path).toLowerCase()] ?? null;
+  return OFFICE_KINDS[extOf(path).toLowerCase()] ?? null
 }
 
 /**
@@ -711,12 +742,12 @@ export function officeKind(path: string): OfficeKind | null {
  * own bytes rather than editing as text.
  */
 export function isOfficeDoc(path: string): boolean {
-  return officeKind(path) !== null;
+  return officeKind(path) !== null
 }
 
 /** Anything the app draws instead of editing: the same "no text buffer" answer as a picture. */
 export function isDrawnDoc(path: string): boolean {
-  return isPdf(path) || isOfficeDoc(path);
+  return isPdf(path) || isOfficeDoc(path)
 }
 
 /**
@@ -726,5 +757,5 @@ export function isDrawnDoc(path: string): boolean {
  * cannot parse, the language says `plaintext`, which is not what is on screen.
  */
 export function drawnLabel(path: string): string {
-  return isDrawnDoc(path) ? extOf(path).toUpperCase() : "";
+  return isDrawnDoc(path) ? extOf(path).toUpperCase() : ""
 }

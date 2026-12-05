@@ -1,7 +1,7 @@
-import { useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react"
 
 /** Gap kept between the menu and the window edge, in pixels. */
-const EDGE_GAP = 8;
+const EDGE_GAP = 8
 
 /**
  * Place a `fixed` menu at the pointer, inside the window.
@@ -19,30 +19,32 @@ export function useMenuPlacement(
   anchor: { x: number; y: number } | null,
   ref: { current: HTMLDivElement | null }
 ): { left: number; top: number } {
-  const [at, setAt] = useState({ left: 0, top: 0 });
+  const [at, setAt] = useState({ left: 0, top: 0 })
 
   useLayoutEffect(() => {
-    const el = ref.current;
-    if (!anchor || !el) return;
+    const el = ref.current
+    if (!anchor || !el) return
     const place = () => {
-      const { width, height } = el.getBoundingClientRect();
+      const { width, height } = el.getBoundingClientRect()
       const left = Math.max(
         EDGE_GAP,
         Math.min(anchor.x, window.innerWidth - width - EDGE_GAP)
-      );
+      )
       const top =
         anchor.y + height + EDGE_GAP <= window.innerHeight
           ? anchor.y
-          : Math.max(EDGE_GAP, anchor.y - height);
-      setAt((prev) => (prev.left === left && prev.top === top ? prev : { left, top }));
-    };
-    place();
+          : Math.max(EDGE_GAP, anchor.y - height)
+      setAt((prev) =>
+        prev.left === left && prev.top === top ? prev : { left, top }
+      )
+    }
+    place()
     // Fonts, a panel swap or a language change can all alter the height after the first
     // measurement, and a taller menu is as capable of running off the edge as a new one.
-    const observer = new ResizeObserver(place);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [anchor, ref]);
+    const observer = new ResizeObserver(place)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [anchor, ref])
 
-  return at;
+  return at
 }

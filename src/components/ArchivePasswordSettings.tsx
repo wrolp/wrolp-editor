@@ -1,13 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
-import { t } from "../lib/i18n";
-import SettingField from "./SettingField";
+import { useCallback, useEffect, useState } from "react"
+import { t } from "../lib/i18n"
+import SettingField from "./SettingField"
 import {
   api,
   errorMessage,
   type ArchiveRuleInput,
   type ArchiveRuleView,
-  type ArchivePasswordState,
-} from "../lib/tauri";
+  type ArchivePasswordState
+} from "../lib/tauri"
 
 /**
  * Archive passwords: the default and the rules that name one.
@@ -17,41 +17,41 @@ import {
  * which is what lets a pattern be corrected without the secret passing through this component.
  */
 export default function ArchivePasswordSettings({
-  onNotice,
+  onNotice
 }: {
-  onNotice: (message: string) => void;
+  onNotice: (message: string) => void
 }) {
-  const [state, setState] = useState<ArchivePasswordState | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [defaultPassword, setDefaultPassword] = useState("");
-  const [testing, setTesting] = useState("");
-  const [testAnswer, setTestAnswer] = useState<string | null>(null);
+  const [state, setState] = useState<ArchivePasswordState | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [defaultPassword, setDefaultPassword] = useState("")
+  const [testing, setTesting] = useState("")
+  const [testAnswer, setTestAnswer] = useState<string | null>(null)
   /** The rule being edited; `null` means the form is closed. */
-  const [editing, setEditing] = useState<ArchiveRuleView | "new" | null>(null);
+  const [editing, setEditing] = useState<ArchiveRuleView | "new" | null>(null)
   const [form, setForm] = useState({
     pattern: "",
     flags: "",
     target: "name",
     note: "",
     password: "",
-    enabled: true,
-  });
+    enabled: true
+  })
 
   const load = useCallback(async () => {
     try {
-      setState(await api.archivePasswordState());
-      setError(null);
+      setState(await api.archivePasswordState())
+      setError(null)
     } catch (e) {
-      setError(errorMessage(e));
+      setError(errorMessage(e))
     }
-  }, []);
+  }, [])
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    void load()
+  }, [load])
 
   const openRule = (rule: ArchiveRuleView | "new") => {
-    setEditing(rule);
+    setEditing(rule)
     setForm(
       rule === "new"
         ? {
@@ -60,7 +60,7 @@ export default function ArchivePasswordSettings({
             target: "name",
             note: "",
             password: "",
-            enabled: true,
+            enabled: true
           }
         : {
             pattern: rule.pattern,
@@ -68,10 +68,10 @@ export default function ArchivePasswordSettings({
             target: rule.target,
             note: rule.note,
             password: "",
-            enabled: rule.enabled,
+            enabled: rule.enabled
           }
-    );
-  };
+    )
+  }
 
   const saveRule = async () => {
     const input: ArchiveRuleInput = {
@@ -81,51 +81,51 @@ export default function ArchivePasswordSettings({
       target: form.target,
       note: form.note,
       enabled: form.enabled,
-      password: form.password === "" ? undefined : form.password,
-    };
-    try {
-      await api.archiveSavePasswordRule(input);
-      setEditing(null);
-      await load();
-      onNotice(t("arc.saved"));
-    } catch (e) {
-      setError(errorMessage(e));
+      password: form.password === "" ? undefined : form.password
     }
-  };
+    try {
+      await api.archiveSavePasswordRule(input)
+      setEditing(null)
+      await load()
+      onNotice(t("arc.saved"))
+    } catch (e) {
+      setError(errorMessage(e))
+    }
+  }
 
   const saveDefault = async () => {
-    if (defaultPassword === "") return;
+    if (defaultPassword === "") return
     try {
-      await api.archiveSetDefaultPassword(defaultPassword);
-      setDefaultPassword("");
-      await load();
-      onNotice(t("arc.defaultSaved"));
+      await api.archiveSetDefaultPassword(defaultPassword)
+      setDefaultPassword("")
+      await load()
+      onNotice(t("arc.defaultSaved"))
     } catch (e) {
-      setError(errorMessage(e));
+      setError(errorMessage(e))
     }
-  };
+  }
 
   const runTest = async () => {
-    const name = testing.trim();
+    const name = testing.trim()
     if (name === "") {
-      setTestAnswer(null);
-      return;
+      setTestAnswer(null)
+      return
     }
     try {
-      const answer = await api.archiveTestPasswordRule(name, name);
+      const answer = await api.archiveTestPasswordRule(name, name)
       setTestAnswer(
         answer.rule
           ? t("arc.testHit", { pattern: answer.rule.pattern })
           : answer.defaultSet
             ? t("arc.testDefault")
             : t("arc.testNone")
-      );
+      )
     } catch (e) {
-      setError(errorMessage(e));
+      setError(errorMessage(e))
     }
-  };
+  }
 
-  const rules = state?.rules ?? [];
+  const rules = state?.rules ?? []
 
   return (
     <div className="setting-group">
@@ -158,7 +158,7 @@ export default function ArchivePasswordSettings({
           placeholder={t("arc.defaultPlaceholder")}
           onChange={(e) => setDefaultPassword(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") void saveDefault();
+            if (e.key === "Enter") void saveDefault()
           }}
         />
         <button
@@ -189,17 +189,19 @@ export default function ArchivePasswordSettings({
                   flags: rule.flags,
                   target: rule.target,
                   note: rule.note,
-                  enabled: e.target.checked,
-                };
+                  enabled: e.target.checked
+                }
                 void api
                   .archiveSavePasswordRule(input)
                   .then(load)
-                  .catch((err) => setError(errorMessage(err)));
+                  .catch((err) => setError(errorMessage(err)))
               }}
             />
             <code>{rule.pattern}</code>
             <span className="muted">
-              {rule.target === "path" ? t("arc.targetPath") : t("arc.targetName")}
+              {rule.target === "path"
+                ? t("arc.targetPath")
+                : t("arc.targetName")}
               {rule.flags ? ` · ${rule.flags}` : ""}
             </span>
           </label>
@@ -288,9 +290,7 @@ export default function ArchivePasswordSettings({
               type="password"
               autoComplete="off"
               value={form.password}
-              placeholder={
-                editing === "new" ? "" : t("arc.passwordKeep")
-              }
+              placeholder={editing === "new" ? "" : t("arc.passwordKeep")}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
             />
           </SettingField>
@@ -319,11 +319,11 @@ export default function ArchivePasswordSettings({
             value={testing}
             placeholder={t("arc.testPlaceholder")}
             onChange={(e) => {
-              setTesting(e.target.value);
-              setTestAnswer(null);
+              setTesting(e.target.value)
+              setTestAnswer(null)
             }}
             onKeyDown={(e) => {
-              if (e.key === "Enter") void runTest();
+              if (e.key === "Enter") void runTest()
             }}
           />
           <button className="btn small" onClick={() => void runTest()}>
@@ -334,5 +334,5 @@ export default function ArchivePasswordSettings({
       {testAnswer && <p className="muted">{testAnswer}</p>}
       {error && <p className="setting-warn">{error}</p>}
     </div>
-  );
+  )
 }

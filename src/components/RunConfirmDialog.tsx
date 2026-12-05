@@ -1,12 +1,12 @@
-import { t } from "../lib/i18n";
-import { useModalDrag } from "../hooks/useModalDrag";
+import { t } from "../lib/i18n"
+import { useModalDrag } from "../hooks/useModalDrag"
 
 interface Props {
   /** The file name as the user knows it, so the answer is about something real. */
-  name: string;
+  name: string
   /** Carries the launch out. Runs only after the user has said yes. */
-  onRun: () => void;
-  onCancel: () => void;
+  onRun: () => void
+  onCancel: () => void
 }
 
 /**
@@ -17,7 +17,7 @@ interface Props {
  * is the one that takes a stray Enter.
  */
 export default function RunConfirmDialog({ name, onRun, onCancel }: Props) {
-  const drag = useModalDrag<HTMLDivElement>();
+  const drag = useModalDrag<HTMLDivElement>()
   return (
     <div className="modal-overlay">
       <div className="modal" ref={drag.ref}>
@@ -35,5 +35,5 @@ export default function RunConfirmDialog({ name, onRun, onCancel }: Props) {
         </div>
       </div>
     </div>
-  );
+  )
 }

@@ -1,28 +1,28 @@
-import { useEffect, useRef, useState } from "react";
-import { t } from "../lib/i18n";
-import { useModalDrag } from "../hooks/useModalDrag";
+import { useEffect, useRef, useState } from "react"
+import { t } from "../lib/i18n"
+import { useModalDrag } from "../hooks/useModalDrag"
 
 interface Props {
   /** The folder the picture will be written into, shown so the choice is not blind. */
-  dir: string;
+  dir: string
   /** The free stem the backend proposes: `image-<moment>`, numbered when needed. */
-  defaultName: string;
+  defaultName: string
   /**
    * Save under the chosen stem. A failure comes back as a localized message and keeps this
    * dialog open, so a taken or invalid name is fixed here rather than discovered later.
    */
-  onSave: (name: string) => Promise<string | null>;
+  onSave: (name: string) => Promise<string | null>
   /** `saved` is true only when `onSave` finished without an error. */
-  onClose: (saved: boolean) => void;
+  onClose: (saved: boolean) => void
 }
 
 /** What Windows refuses inside a single path segment. */
-const INVALID = /[\\/:*?"<>|]/;
+const INVALID = /[\\/:*?"<>|]/
 
 /** A typed `.png` folds into the fixed suffix rather than becoming `.png.png`. */
 function stemOf(value: string): string {
-  const trimmed = value.trim();
-  return /\.png$/i.test(trimmed) ? trimmed.slice(0, -4) : trimmed;
+  const trimmed = value.trim()
+  return /\.png$/i.test(trimmed) ? trimmed.slice(0, -4) : trimmed
 }
 
 /**
@@ -33,41 +33,51 @@ function stemOf(value: string): string {
  * only a useful fallback. The extension is fixed because the bytes are re-encoded as PNG —
  * a `.jpg` label on PNG bytes would be a lie the next program has to discover.
  */
-export default function PasteImageDialog({ dir, defaultName, onSave, onClose }: Props) {
-  const [value, setValue] = useState(defaultName);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const drag = useModalDrag<HTMLDivElement>();
+export default function PasteImageDialog({
+  dir,
+  defaultName,
+  onSave,
+  onClose
+}: Props) {
+  const [value, setValue] = useState(defaultName)
+  const [problem, setProblem] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const drag = useModalDrag<HTMLDivElement>()
 
   useEffect(() => {
-    const input = inputRef.current;
-    if (!input) return;
-    input.focus();
+    const input = inputRef.current
+    if (!input) return
+    input.focus()
     // The default is a suggestion; selecting it lets a typed name replace it in one gesture.
-    input.select();
-  }, []);
+    input.select()
+  }, [])
 
   const submit = async () => {
-    if (busy) return;
-    const stem = stemOf(value);
+    if (busy) return
+    const stem = stemOf(value)
     if (!stem) {
-      setProblem(t("imgName.empty"));
-      return;
+      setProblem(t("imgName.empty"))
+      return
     }
-    if (INVALID.test(stem) || stem.endsWith(".") || stem === "." || stem === "..") {
-      setProblem(t("imgName.invalid"));
-      return;
+    if (
+      INVALID.test(stem) ||
+      stem.endsWith(".") ||
+      stem === "." ||
+      stem === ".."
+    ) {
+      setProblem(t("imgName.invalid"))
+      return
     }
-    setBusy(true);
-    const failure = await onSave(stem);
+    setBusy(true)
+    const failure = await onSave(stem)
     if (failure) {
-      setBusy(false);
-      setProblem(failure);
-      return;
+      setBusy(false)
+      setProblem(failure)
+      return
     }
-    onClose(true);
-  };
+    onClose(true)
+  }
 
   return (
     <div className="modal-overlay">
@@ -87,14 +97,14 @@ export default function PasteImageDialog({ dir, defaultName, onSave, onClose }: 
             spellCheck={false}
             disabled={busy}
             onChange={(event) => {
-              setValue(event.target.value);
-              if (problem) setProblem(null);
+              setValue(event.target.value)
+              if (problem) setProblem(null)
             }}
             onKeyDown={(event) => {
-              if (event.key === "Enter") void submit();
+              if (event.key === "Enter") void submit()
               // A save already in flight is not canceled by the keyboard: the file may
               // still be written, and closing the dialog would hide what happened.
-              if (event.key === "Escape" && !busy) onClose(false);
+              if (event.key === "Escape" && !busy) onClose(false)
             }}
           />
           <span className="paste-name-suffix">.png</span>
@@ -104,14 +114,22 @@ export default function PasteImageDialog({ dir, defaultName, onSave, onClose }: 
         </div>
         {problem && <p className="modal-error">{problem}</p>}
         <div className="modal-actions">
-          <button className="btn primary" onClick={() => void submit()} disabled={busy}>
+          <button
+            className="btn primary"
+            onClick={() => void submit()}
+            disabled={busy}
+          >
             {busy ? t("imgName.saving") : t("imgName.save")}
           </button>
-          <button className="btn" onClick={() => onClose(false)} disabled={busy}>
+          <button
+            className="btn"
+            onClick={() => onClose(false)}
+            disabled={busy}
+          >
             {t("grp.cancel")}
           </button>
         </div>
       </div>
     </div>
-  );
+  )
 }

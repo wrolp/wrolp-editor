@@ -1,19 +1,19 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { api, errorMessage, type FileProperties } from "../lib/tauri";
-import { formatWhen, t } from "../lib/i18n";
-import { useModalDrag } from "../hooks/useModalDrag";
+import { useEffect, useRef, useState, type ReactNode } from "react"
+import { api, errorMessage, type FileProperties } from "../lib/tauri"
+import { formatWhen, t } from "../lib/i18n"
+import { useModalDrag } from "../hooks/useModalDrag"
 
 interface Props {
   /** The file or folder to describe. The dialog reads everything else from the disk. */
-  path: string;
-  onClose: () => void;
+  path: string
+  onClose: () => void
 }
 
 /** Bytes the way the rest of the app writes them: 1024-based, at most one decimal. */
 function sizeLabel(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
 /**
@@ -29,51 +29,54 @@ function sizeLabel(bytes: number): string {
  * that says nothing.
  */
 export default function FilePropertiesDialog({ path, onClose }: Props) {
-  const [props, setProps] = useState<FileProperties | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const drag = useModalDrag<HTMLDivElement>();
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
+  const [props, setProps] = useState<FileProperties | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const drag = useModalDrag<HTMLDivElement>()
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
 
   useEffect(() => {
-    let alive = true;
+    let alive = true
     void api
       .fileProperties(path)
       .then((value) => {
-        if (alive) setProps(value);
+        if (alive) setProps(value)
       })
       .catch((e) => {
-        if (alive) setError(errorMessage(e));
-      });
+        if (alive) setError(errorMessage(e))
+      })
     return () => {
-      alive = false;
-    };
-  }, [path]);
+      alive = false
+    }
+  }, [path])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        e.preventDefault();
-        closeRef.current();
+        e.preventDefault()
+        closeRef.current()
       }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
 
   const row = (label: string, value: ReactNode, className?: string) => (
     <div className="props-row">
       <span className="props-label">{label}</span>
-      <span className={`props-value${className ? ` ${className}` : ""}`}>{value}</span>
+      <span className={`props-value${className ? ` ${className}` : ""}`}>
+        {value}
+      </span>
     </div>
-  );
+  )
 
   /** The attributes that are set, or a word saying there are none worth mentioning. */
   const attributes = props
-    ? [props.readonly ? t("props.readonly") : null, props.hidden ? t("props.hidden") : null].filter(
-        (value): value is string => value !== null
-      )
-    : [];
+    ? [
+        props.readonly ? t("props.readonly") : null,
+        props.hidden ? t("props.hidden") : null
+      ].filter((value): value is string => value !== null)
+    : []
 
   return (
     <div className="modal-overlay">
@@ -89,7 +92,10 @@ export default function FilePropertiesDialog({ path, onClose }: Props) {
           <div className="props-list">
             {row(t("props.name"), props.name, "props-name")}
             {row(t("props.path"), props.path, "props-path")}
-            {row(t("props.kind"), props.isDir ? t("props.folder") : t("props.file"))}
+            {row(
+              t("props.kind"),
+              props.isDir ? t("props.folder") : t("props.file")
+            )}
             {row(
               t("props.size"),
               props.isDir
@@ -98,7 +104,10 @@ export default function FilePropertiesDialog({ path, onClose }: Props) {
                   : t("props.items", { n: props.entries })
                 : sizeLabel(props.bytes)
             )}
-            {row(t("props.created"), props.created ? formatWhen(props.created) : t("props.unknown"))}
+            {row(
+              t("props.created"),
+              props.created ? formatWhen(props.created) : t("props.unknown")
+            )}
             {row(
               t("props.modified"),
               props.modified ? formatWhen(props.modified) : t("props.unknown")
@@ -117,5 +126,5 @@ export default function FilePropertiesDialog({ path, onClose }: Props) {
         </div>
       </div>
     </div>
-  );
+  )
 }

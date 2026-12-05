@@ -7,22 +7,22 @@
  * That protocol only answers for archives the user has opened in this session, and builds its
  * URLs from base64-encoded names, so no path in it can be mistaken for a filesystem path.
  */
-import { convertFileSrc } from "@tauri-apps/api/core";
-import { api, type ImageEntry } from "./tauri";
+import { convertFileSrc } from "@tauri-apps/api/core"
+import { api, type ImageEntry } from "./tauri"
 
 export type GallerySource =
   | { kind: "dir"; dir: string }
-  | { kind: "archive"; archive: string; inner: string };
+  | { kind: "archive"; archive: string; inner: string }
 
 /** The archive a source reads from, or null for a folder. */
 export function sourceArchive(source: GallerySource): string | null {
-  return source.kind === "archive" ? source.archive : null;
+  return source.kind === "archive" ? source.archive : null
 }
 
 export interface GalleryList {
-  items: ImageEntry[];
-  truncated: boolean;
-  scanned: number;
+  items: ImageEntry[]
+  truncated: boolean
+  scanned: number
 }
 
 /**
@@ -36,30 +36,34 @@ export async function listGallery(
   recursive: boolean
 ): Promise<GalleryList> {
   if (source.kind === "dir") {
-    await api.allowAssetDir(source.dir);
-    return api.listImages(source.dir, recursive);
+    await api.allowAssetDir(source.dir)
+    return api.listImages(source.dir, recursive)
   }
-  const list = await api.archiveListImages(source.archive, source.inner, recursive);
+  const list = await api.archiveListImages(
+    source.archive,
+    source.inner,
+    recursive
+  )
   return {
     items: list.items.map((item) => ({
       name: item.name,
       path: item.entry,
-      bytes: item.bytes,
+      bytes: item.bytes
     })),
     truncated: list.truncated,
-    scanned: list.scanned,
-  };
+    scanned: list.scanned
+  }
 }
 
 /** base64url without padding, which is what the Rust side decodes. */
 function b64url(text: string): string {
-  const bytes = new TextEncoder().encode(text);
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const bytes = new TextEncoder().encode(text)
+  let binary = ""
+  for (const byte of bytes) binary += String.fromCharCode(byte)
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
 }
 
-const SCHEME = "wrolp-archive";
+const SCHEME = "wrolp-archive"
 
 /**
  * A URL the `wrolp-archive` protocol answers. `thumb` asks for a shrunken copy whose long side
@@ -75,10 +79,10 @@ export function archiveImageSrc(
   entry: string,
   thumb?: number
 ): string {
-  const query = `a=${b64url(archive)}&e=${b64url(entry)}${thumb ? `&t=${thumb}` : ""}`;
+  const query = `a=${b64url(archive)}&e=${b64url(entry)}${thumb ? `&t=${thumb}` : ""}`
   return navigator.userAgent.includes("Windows")
     ? `http://${SCHEME}.localhost/img?${query}`
-    : `${SCHEME}://localhost/img?${query}`;
+    : `${SCHEME}://localhost/img?${query}`
 }
 
 /**
@@ -91,5 +95,7 @@ export function loadImage(
   item: ImageEntry,
   thumb?: number
 ): string {
-  return archive === null ? convertFileSrc(item.path) : archiveImageSrc(archive, item.path, thumb);
+  return archive === null
+    ? convertFileSrc(item.path)
+    : archiveImageSrc(archive, item.path, thumb)
 }

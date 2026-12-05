@@ -1,19 +1,19 @@
-import { useEffect, useState } from "react";
-import { t, translateError } from "../lib/i18n";
-import { api, errorMessage, revealItemInDir } from "../lib/tauri";
+import { useEffect, useState } from "react"
+import { t, translateError } from "../lib/i18n"
+import { api, errorMessage, revealItemInDir } from "../lib/tauri"
 
 interface Props {
-  name: string;
-  path: string;
+  name: string
+  path: string
   /** The raw backend error, so the reason follows the interface language. */
-  error: string;
-  onNotice: (message: string) => void;
+  error: string
+  onNotice: (message: string) => void
   /** Unpack the file and show it in the Explorer, when the bytes say it is an archive. */
-  onBrowseArchive: (path: string) => void;
+  onBrowseArchive: (path: string) => void
   /** Show the pictures inside it without unpacking anything; only a zip can answer. */
-  onBrowseImages: (path: string) => void;
+  onBrowseImages: (path: string) => void
   /** Read the bytes as they are, as a hex dump instead of text. */
-  onViewHex: () => void;
+  onViewHex: () => void
 }
 
 /**
@@ -30,30 +30,30 @@ export default function UnopenablePane({
   onNotice,
   onBrowseArchive,
   onBrowseImages,
-  onViewHex,
+  onViewHex
 }: Props) {
   /**
    * Whether this file is an archive, asked of its bytes rather than its extension: a `.docx`
    * is a zip on the inside and must not offer to be browsed, and a `.bin` that happens to be
    * one may.
    */
-  const [archiveFormat, setArchiveFormat] = useState<string | null>(null);
+  const [archiveFormat, setArchiveFormat] = useState<string | null>(null)
   useEffect(() => {
-    let alive = true;
+    let alive = true
     api
       .archiveDetect(path)
       .then((format) => {
-        if (alive) setArchiveFormat(format);
+        if (alive) setArchiveFormat(format)
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
     return () => {
-      alive = false;
-    };
-  }, [path]);
+      alive = false
+    }
+  }, [path])
 
   const open = () => {
-    api.openInSystem(path).catch((e) => onNotice(errorMessage(e)));
-  };
+    api.openInSystem(path).catch((e) => onNotice(errorMessage(e)))
+  }
   return (
     <div className="unopenable">
       <div className="unopenable-name">{name}</div>
@@ -80,7 +80,7 @@ export default function UnopenablePane({
         <button
           className="btn"
           onClick={() => {
-            revealItemInDir(path).catch((e) => onNotice(errorMessage(e)));
+            revealItemInDir(path).catch((e) => onNotice(errorMessage(e)))
           }}
         >
           {t("unopenable.reveal")}
@@ -88,5 +88,5 @@ export default function UnopenablePane({
       </div>
       <div className="unopenable-hint">{t("unopenable.closeHint")}</div>
     </div>
-  );
+  )
 }

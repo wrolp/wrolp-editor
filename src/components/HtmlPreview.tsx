@@ -1,17 +1,17 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { convertFileSrc } from "@tauri-apps/api/core";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { convertFileSrc } from "@tauri-apps/api/core"
 
 interface Props {
   /** The buffer. The document is rendered from this, not read off disk, so unsaved edits show. */
-  text: string;
+  text: string
   /** The document's own path: what its relative URLs resolve against. */
-  path: string;
+  path: string
   /** Fraction 0..1 of the editor's scroll position, so the two panes can track. */
-  scrollRatio: number;
+  scrollRatio: number
   /** Let the page scroll past its end, so the last line can sit above the bottom edge. */
-  beyondEnd: boolean;
+  beyondEnd: boolean
   /** Called when the page scrolls, to drive the editor instead. */
-  onScrollRatio: (ratio: number) => void;
+  onScrollRatio: (ratio: number) => void
 }
 
 /**
@@ -23,10 +23,12 @@ interface Props {
  */
 type FrameMessage =
   | { t: "wrolp:ready" }
-  | { t: "wrolp:ratio"; ratio: number; token: string };
+  | { t: "wrolp:ratio"; ratio: number; token: string }
 
 /** Parent to frame. Distinct names from the frame's own so neither can be confused. */
-type HostMessage = { t: "wrolp:scroll"; ratio: number } | { t: "wrolp:tail"; px: number };
+type HostMessage =
+  | { t: "wrolp:scroll"; ratio: number }
+  | { t: "wrolp:tail"; px: number }
 
 /**
  * The file's own URL, in the one form that makes relative URLs resolve.
@@ -45,11 +47,15 @@ type HostMessage = { t: "wrolp:scroll"; ratio: number } | { t: "wrolp:tail"; px:
  * short or rejected by the URL parser.
  */
 function documentUrl(path: string): string {
-  const encoded = path.replace(/\\/g, "/").split("/").map(encodeURIComponent).join("/");
+  const encoded = path
+    .replace(/\\/g, "/")
+    .split("/")
+    .map(encodeURIComponent)
+    .join("/")
   // Derived from the real helper rather than hardcoded, so the scheme stays right on every
   // platform and if Tauri ever changes it.
-  const probe = convertFileSrc("p");
-  return probe.slice(0, probe.lastIndexOf("/") + 1) + encoded;
+  const probe = convertFileSrc("p")
+  return probe.slice(0, probe.lastIndexOf("/") + 1) + encoded
 }
 
 /**
@@ -76,14 +82,14 @@ const HARDENING = `<script>(function(){
     try { delete window[names[i]]; } catch (e) {}
     try { window[names[i]] = undefined; } catch (e) {}
   }
-})();</script>`;
+})();</script>`
 
 /**
  * How long after this page reports a position of its own the echo of it is ignored. Long
  * enough to cover the report → React state → message round trip, short enough that a
  * deliberate scroll of the editor is not swallowed.
  */
-const ECHO_MS = 300;
+const ECHO_MS = 300
 
 /**
  * The scroll bridge. It exists because the frame is sandboxed *without* `allow-same-origin`,
@@ -128,7 +134,7 @@ function bridge(token: string): string {
   });
   parent.postMessage({ t: "wrolp:ready", token: TOKEN }, "*");
   report();
-})();</script>`;
+})();</script>`
 }
 
 /**
@@ -149,18 +155,23 @@ function bridge(token: string): string {
  * file" rather than whatever the page last decided it meant.
  */
 function buildSource(html: string, path: string, token: string): string {
-  const injected = `<base href="${documentUrl(path)}">` + HARDENING + bridge(token);
-  const headOpen = /<head(\s[^>]*)?>/i.exec(html);
+  const injected =
+    `<base href="${documentUrl(path)}">` + HARDENING + bridge(token)
+  const headOpen = /<head(\s[^>]*)?>/i.exec(html)
   if (headOpen) {
-    return html.slice(0, headOpen.index + headOpen[0].length) + injected + html.slice(headOpen.index + headOpen[0].length);
+    return (
+      html.slice(0, headOpen.index + headOpen[0].length) +
+      injected +
+      html.slice(headOpen.index + headOpen[0].length)
+    )
   }
-  const htmlOpen = /<html(\s[^>]*)?>/i.exec(html);
+  const htmlOpen = /<html(\s[^>]*)?>/i.exec(html)
   if (htmlOpen) {
-    const at = htmlOpen.index + htmlOpen[0].length;
+    const at = htmlOpen.index + htmlOpen[0].length
     // No head of its own: give it one, so the pieces have a home that parses.
-    return html.slice(0, at) + `<head>${injected}</head>` + html.slice(at);
+    return html.slice(0, at) + `<head>${injected}</head>` + html.slice(at)
   }
-  return `<!doctype html><html><head><meta charset="utf-8">${injected}</head><body>${html}</body></html>`;
+  return `<!doctype html><html><head><meta charset="utf-8">${injected}</head><body>${html}</body></html>`
 }
 
 /**
@@ -173,22 +184,31 @@ function buildSource(html: string, path: string, token: string): string {
  * JavaScript, but in an opaque origin where it cannot reach this document, cannot navigate
  * us, and cannot submit forms or open windows.
  */
-export default function HtmlPreview({ text, path, scrollRatio, beyondEnd, onScrollRatio }: Props) {
-  const frameRef = useRef<HTMLIFrameElement>(null);
+export default function HtmlPreview({
+  text,
+  path,
+  scrollRatio,
+  beyondEnd,
+  onScrollRatio
+}: Props) {
+  const frameRef = useRef<HTMLIFrameElement>(null)
   /** Minted per mount; see `FrameMessage`. */
-  const token = useMemo(() => Math.random().toString(36).slice(2) + Date.now().toString(36), []);
+  const token = useMemo(
+    () => Math.random().toString(36).slice(2) + Date.now().toString(36),
+    []
+  )
   /** Set once the frame says it is listening, so a ratio from before then is not lost. */
-  const [ready, setReady] = useState(false);
+  const [ready, setReady] = useState(false)
   /**
    * Which document the frame is showing. Every new `srcDoc` reloads it, and the bridge in the
    * fresh page reports its position immediately — a zero that used to arrive while the reader
    * was typing and scroll the editor back to the top of the document. A ratio is only trusted
    * once the new page has said it is ready and its single opening report has been discarded.
    */
-  const generation = useRef(0);
-  const readyRef = useRef(false);
-  const readyFor = useRef(-1);
-  const skipRatios = useRef(0);
+  const generation = useRef(0)
+  const readyRef = useRef(false)
+  const readyFor = useRef(-1)
+  const skipRatios = useRef(0)
   /**
    * When this page last reported a position of its own.
    *
@@ -199,9 +219,12 @@ export default function HtmlPreview({ text, path, scrollRatio, beyondEnd, onScro
    * hand. A time window is what covers the round trip; a one-frame flag does not, because the
    * scroll event that a programmatic write produces can be dispatched after that frame.
    */
-  const lastReport = useRef(0);
+  const lastReport = useRef(0)
 
-  const source = useMemo(() => buildSource(text, path, token), [text, path, token]);
+  const source = useMemo(
+    () => buildSource(text, path, token),
+    [text, path, token]
+  )
 
   /**
    * A new `srcDoc` means a new document, and that document will announce itself and then
@@ -210,51 +233,56 @@ export default function HtmlPreview({ text, path, scrollRatio, beyondEnd, onScro
    * which, while typing, looked like the view jumping under the caret.
    */
   useEffect(() => {
-    generation.current += 1;
-    readyRef.current = false;
-    skipRatios.current = 0;
-    setReady(false);
-  }, [source]);
+    generation.current += 1
+    readyRef.current = false
+    skipRatios.current = 0
+    setReady(false)
+  }, [source])
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       // Only this frame, and only with the token it was given: an opaque origin gives us
       // nothing to check an origin against, and any document that ends up in this frame can
       // post whatever it likes.
-      if (e.source !== frameRef.current?.contentWindow) return;
-      const data = e.data as FrameMessage | null;
-      if (!data || typeof data !== "object" || (data as FrameMessage & { token?: string }).token !== token) {
-        return;
+      if (e.source !== frameRef.current?.contentWindow) return
+      const data = e.data as FrameMessage | null
+      if (
+        !data ||
+        typeof data !== "object" ||
+        (data as FrameMessage & { token?: string }).token !== token
+      ) {
+        return
       }
       if (data.t === "wrolp:ready") {
         // The page that is now listening belongs to the document just loaded. Its one
         // opening report is dropped; a ratio after that is a scroll someone made.
-        readyRef.current = true;
-        readyFor.current = generation.current;
-        skipRatios.current = 1;
-        setReady(true);
-        return;
+        readyRef.current = true
+        readyFor.current = generation.current
+        skipRatios.current = 1
+        setReady(true)
+        return
       }
-      if (data.t !== "wrolp:ratio") return;
+      if (data.t !== "wrolp:ratio") return
       // A report from a document that has been replaced, or from one that never announced
       // itself, describes a page that is no longer on screen.
-      if (!readyRef.current || readyFor.current !== generation.current) return;
+      if (!readyRef.current || readyFor.current !== generation.current) return
       if (skipRatios.current > 0) {
-        skipRatios.current -= 1;
-        return;
+        skipRatios.current -= 1
+        return
       }
-      lastReport.current = performance.now();
-      onScrollRatio(data.ratio);
-    };
-    window.addEventListener("message", onMessage);
-    return () => window.removeEventListener("message", onMessage);
-  }, [token, onScrollRatio]);
+      lastReport.current = performance.now()
+      onScrollRatio(data.ratio)
+    }
+    window.addEventListener("message", onMessage)
+    return () => window.removeEventListener("message", onMessage)
+  }, [token, onScrollRatio])
 
   /** Push the editor's position into the page; the caller decides when that is right. */
   const post = useCallback(
-    (message: HostMessage) => frameRef.current?.contentWindow?.postMessage(message, "*"),
+    (message: HostMessage) =>
+      frameRef.current?.contentWindow?.postMessage(message, "*"),
     []
-  );
+  )
 
   /**
    * Keyed on `ready` as well as the ratio, so the first push happens once the frame is
@@ -262,13 +290,13 @@ export default function HtmlPreview({ text, path, scrollRatio, beyondEnd, onScro
    * already run would never run again, leaving the page wherever it started.
    */
   useEffect(() => {
-    if (!ready) return;
+    if (!ready) return
     // A page that just reported its own position is already there: sending it back is what
     // makes the two panes chase each other. Only a move that came from somewhere else —
     // the editor — is worth pushing.
-    if (performance.now() - lastReport.current < ECHO_MS) return;
-    post({ t: "wrolp:scroll", ratio: scrollRatio });
-  }, [ready, scrollRatio, post]);
+    if (performance.now() - lastReport.current < ECHO_MS) return
+    post({ t: "wrolp:scroll", ratio: scrollRatio })
+  }, [ready, scrollRatio, post])
 
   /**
    * `scrollBeyondLastLine`'s other half, inside the frame. Monaco's slack is the viewport
@@ -276,15 +304,20 @@ export default function HtmlPreview({ text, path, scrollRatio, beyondEnd, onScro
    * document from out here — the bridge owns the measurement, and this only asks for a size.
    */
   useEffect(() => {
-    if (!ready || !beyondEnd) return;
-    post({ t: "wrolp:tail", px: tailHeight });
-  }, [ready, beyondEnd, post]);
+    if (!ready || !beyondEnd) return
+    post({ t: "wrolp:tail", px: tailHeight })
+  }, [ready, beyondEnd, post])
 
   return (
     <div className="html-preview">
-      <iframe ref={frameRef} sandbox="allow-scripts" srcDoc={source} title={path} />
+      <iframe
+        ref={frameRef}
+        sandbox="allow-scripts"
+        srcDoc={source}
+        title={path}
+      />
     </div>
-  );
+  )
 }
 
 /**
@@ -294,4 +327,4 @@ export default function HtmlPreview({ text, path, scrollRatio, beyondEnd, onScro
  * ends with. There is no frame access here to measure it from, so this is the compromise —
  * a fixed band, which errs only for pages whose content ends flush with the viewport.
  */
-const tailHeight = 80;
+const tailHeight = 80

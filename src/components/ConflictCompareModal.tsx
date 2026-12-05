@@ -1,30 +1,30 @@
-import { useEffect, useRef, useState } from "react";
-import DiffView from "./DiffView";
-import { t } from "../lib/i18n";
-import { useModalDrag } from "../hooks/useModalDrag";
-import { sideKey, type ComparePair, type DiffStats } from "../lib/types";
+import { useEffect, useRef, useState } from "react"
+import DiffView from "./DiffView"
+import { t } from "../lib/i18n"
+import { useModalDrag } from "../hooks/useModalDrag"
+import { sideKey, type ComparePair, type DiffStats } from "../lib/types"
 
 interface View {
-  fontSize: number;
-  renderWhitespace: "none" | "boundary" | "selection" | "all" | "trailing";
-  wordWrap: boolean;
-  tabSize: number;
-  insertSpaces: boolean;
-  detectIndentation: boolean;
-  scrollBeyondLastLine: boolean;
+  fontSize: number
+  renderWhitespace: "none" | "boundary" | "selection" | "all" | "trailing"
+  wordWrap: boolean
+  tabSize: number
+  insertSpaces: boolean
+  detectIndentation: boolean
+  scrollBeyondLastLine: boolean
 }
 
 interface Props extends View {
   /** What disk holds against what the tab holds, taken when the popup was opened. */
-  pair: ComparePair;
+  pair: ComparePair
   /** The file's own name, for the title. */
-  name: string;
+  name: string
   /** Give up the tab's text and rebuild it from disk. */
-  onTakeDisk: () => void;
+  onTakeDisk: () => void
   /** Write the tab's text over what is on disk now. */
-  onKeepSave: () => void;
+  onKeepSave: () => void
   /** Put the comparison away. The prompt it came from stays where it was. */
-  onClose: () => void;
+  onClose: () => void
 }
 
 /**
@@ -36,23 +36,23 @@ interface Props extends View {
  * there is never a question left up behind an answer already given.
  */
 export default function ConflictCompareModal(props: Props) {
-  const { pair, name, onTakeDisk, onKeepSave, onClose } = props;
-  const drag = useModalDrag<HTMLDivElement>();
-  const [stats, setStats] = useState<DiffStats>({ added: 0, removed: 0 });
+  const { pair, name, onTakeDisk, onKeepSave, onClose } = props
+  const drag = useModalDrag<HTMLDivElement>()
+  const [stats, setStats] = useState<DiffStats>({ added: 0, removed: 0 })
 
   // Escape leaves the comparison, which is where the prompt it came from is still waiting.
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        e.preventDefault();
-        closeRef.current();
+        e.preventDefault()
+        closeRef.current()
       }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
 
   return (
     <div className="modal-overlay">
@@ -81,7 +81,9 @@ export default function ConflictCompareModal(props: Props) {
             {stats.added > 0 || stats.removed > 0 ? (
               <>
                 {stats.added > 0 && <span className="add">+{stats.added}</span>}
-                {stats.removed > 0 && <span className="del">−{stats.removed}</span>}
+                {stats.removed > 0 && (
+                  <span className="del">−{stats.removed}</span>
+                )}
               </>
             ) : (
               t("cmp.identical")
@@ -101,5 +103,5 @@ export default function ConflictCompareModal(props: Props) {
         </div>
       </div>
     </div>
-  );
+  )
 }

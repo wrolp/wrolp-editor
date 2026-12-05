@@ -1,15 +1,15 @@
-import { useEffect, useRef } from "react";
-import { check } from "@tauri-apps/plugin-updater";
+import { useEffect, useRef } from "react"
+import { check } from "@tauri-apps/plugin-updater"
 
 /** Wait this long after startup before the first check, so it never competes with opening. */
-const FIRST_CHECK_MS = 15_000;
+const FIRST_CHECK_MS = 15_000
 /** How often to look again while the window stays open. */
-const INTERVAL_MS = 6 * 60 * 60 * 1000;
+const INTERVAL_MS = 6 * 60 * 60 * 1000
 /**
  * A dev run loads the Vite server and carries whatever version this checkout holds; asking a
  * release endpoint from it only produces a notice its author cannot act on.
  */
-const DEV = import.meta.env.DEV;
+const DEV = import.meta.env.DEV
 
 /**
  * Ask the release endpoint whether a newer version exists, without being asked.
@@ -25,43 +25,46 @@ const DEV = import.meta.env.DEV;
  * A development run never asks at all: there is no released build to compare a checkout
  * against, and the author is the one person a notice about it cannot help.
  */
-export function useUpdateCheck(enabled: boolean, onFound: (version: string) => void) {
-  const latest = useRef(onFound);
-  latest.current = onFound;
+export function useUpdateCheck(
+  enabled: boolean,
+  onFound: (version: string) => void
+) {
+  const latest = useRef(onFound)
+  latest.current = onFound
 
   useEffect(() => {
-    if (!enabled || DEV) return;
-    let cancelled = false;
-    let timer: number | undefined;
+    if (!enabled || DEV) return
+    let cancelled = false
+    let timer: number | undefined
     /** The version already announced in this session. */
-    let announced: string | null = null;
+    let announced: string | null = null
 
     const run = async () => {
       try {
-        const found = await check();
+        const found = await check()
         if (cancelled) {
-          if (found) void found.close();
-          return;
+          if (found) void found.close()
+          return
         }
         if (found) {
-          const version = found.version;
+          const version = found.version
           // This view does not install; the About page runs its own check when the user acts.
-          void found.close();
+          void found.close()
           if (version !== announced) {
-            announced = version;
-            latest.current(version);
+            announced = version
+            latest.current(version)
           }
         }
       } catch {
         // Silent on purpose: a background check has no user waiting on an answer.
       }
-      if (!cancelled) timer = window.setTimeout(run, INTERVAL_MS);
-    };
+      if (!cancelled) timer = window.setTimeout(run, INTERVAL_MS)
+    }
 
-    timer = window.setTimeout(run, FIRST_CHECK_MS);
+    timer = window.setTimeout(run, FIRST_CHECK_MS)
     return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [enabled]);
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [enabled])
 }

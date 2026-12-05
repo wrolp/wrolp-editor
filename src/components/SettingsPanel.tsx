@@ -1,17 +1,17 @@
-import { Fragment, useCallback, useEffect, useState } from "react";
-import { getVersion } from "@tauri-apps/api/app";
-import { check, type Update } from "@tauri-apps/plugin-updater";
-import logoUrl from "../../branding/logo.svg";
-import { formatWhen, LANGUAGES, t } from "../lib/i18n";
-import ArchivePasswordSettings from "./ArchivePasswordSettings";
-import { parseExtensionList } from "../lib/path";
-import { DEFAULT_STICKY_COLORS, STICKY_COLORS_MAX } from "../lib/stickyColors";
-import { loadOcrLanguages } from "../lib/ocrSupport";
-import { IconClose, IconPlus } from "./icons";
-import { LINE_ENDINGS } from "../lib/types";
-import SettingCheck from "./SettingCheck";
-import SettingField from "./SettingField";
-import BackdropPicker from "./BackdropPicker";
+import { Fragment, useCallback, useEffect, useState } from "react"
+import { getVersion } from "@tauri-apps/api/app"
+import { check, type Update } from "@tauri-apps/plugin-updater"
+import logoUrl from "../../branding/logo.svg"
+import { formatWhen, LANGUAGES, t } from "../lib/i18n"
+import ArchivePasswordSettings from "./ArchivePasswordSettings"
+import { parseExtensionList } from "../lib/path"
+import { DEFAULT_STICKY_COLORS, STICKY_COLORS_MAX } from "../lib/stickyColors"
+import { loadOcrLanguages } from "../lib/ocrSupport"
+import { IconClose, IconPlus } from "./icons"
+import { LINE_ENDINGS } from "../lib/types"
+import SettingCheck from "./SettingCheck"
+import SettingField from "./SettingField"
+import BackdropPicker from "./BackdropPicker"
 import {
   api,
   errorMessage,
@@ -23,8 +23,8 @@ import {
   type AiEndpoint,
   type MenuTarget,
   type Settings,
-  type StoreDirs,
-} from "../lib/tauri";
+  type StoreDirs
+} from "../lib/tauri"
 
 export type SettingsCategory =
   | "context"
@@ -35,29 +35,29 @@ export type SettingsCategory =
   | "backups"
   | "encryption"
   | "ai"
-  | "about";
+  | "about"
 
-type Category = SettingsCategory;
+type Category = SettingsCategory
 
 interface Props {
-  settings: Settings;
-  menu: MenuTarget | null;
-  menuBusy: boolean;
-  onSaveSettings: (patch: Partial<Settings>) => void | Promise<unknown>;
-  onSetMenu: (installed: boolean) => void;
+  settings: Settings
+  menu: MenuTarget | null
+  menuBusy: boolean
+  onSaveSettings: (patch: Partial<Settings>) => void | Promise<unknown>
+  onSetMenu: (installed: boolean) => void
   /** Says what a change here did, which for the credential store is the only report there is. */
-  onToast: (message: string) => void;
+  onToast: (message: string) => void
   /** Called after the version store is emptied so the sidebar stops listing files that have none. */
-  onVersionsChanged?: () => void;
+  onVersionsChanged?: () => void
   /** Replaces the state with a snapshot; the app reloads when this resolves. */
-  onRestoreBackup: (path: string) => Promise<void>;
+  onRestoreBackup: (path: string) => Promise<void>
   /**
    * A category asked for by a link outside this panel (the AI chat's settings shortcut).
    * The sequence number is what lets the same category be asked for twice in a row.
    */
-  focusCategory?: { category: SettingsCategory; seq: number } | null;
+  focusCategory?: { category: SettingsCategory; seq: number } | null
   /** Called once the requested category is on screen, so the next open starts at the top. */
-  onFocusConsumed?: () => void;
+  onFocusConsumed?: () => void
 }
 
 const NAV: { cat: Category; key: string }[] = [
@@ -69,30 +69,30 @@ const NAV: { cat: Category; key: string }[] = [
   { cat: "backups", key: "settings.catBackups" },
   { cat: "encryption", key: "enc.category" },
   { cat: "ai", key: "settings.catAi" },
-  { cat: "about", key: "settings.catAbout" },
-];
+  { cat: "about", key: "settings.catAbout" }
+]
 
 /** The three kinds of snapshot, keyed by the kind the backend records. */
 const BACKUP_KIND: Record<string, string> = {
   auto: "backup.kindAuto",
   manual: "backup.kindManual",
-  "pre-restore": "backup.kindPreRestore",
-};
+  "pre-restore": "backup.kindPreRestore"
+}
 
 /** Bytes as the About page and the status bar read them: 1024-based, at most one decimal. */
 function sizeLabel(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
 /** What an endpoint is called in the picker: its label, else the host of its URL. */
 function endpointLabel(endpoint: AiEndpoint): string {
-  if (endpoint.name.trim()) return endpoint.name.trim();
-  const url = endpoint.baseUrl.trim();
-  const scheme = url.indexOf("://");
-  const host = scheme >= 0 ? url.slice(scheme + 3).split("/")[0] : url;
-  return host || endpoint.id;
+  if (endpoint.name.trim()) return endpoint.name.trim()
+  const url = endpoint.baseUrl.trim()
+  const scheme = url.indexOf("://")
+  const host = scheme >= 0 ? url.slice(scheme + 3).split("/")[0] : url
+  return host || endpoint.id
 }
 
 /**
@@ -101,26 +101,32 @@ function endpointLabel(endpoint: AiEndpoint): string {
  * A list rather than a number field: "never" has no minute count to type, and a field that
  * took 0 for it would show a bare `0` where the choice deserves a word.
  */
-const IDLE_MINUTES = [5, 10, 30, 60, 240, 0];
+const IDLE_MINUTES = [5, 10, 30, 60, 240, 0]
 
-const WHITESPACE_MODES = ["none", "boundary", "selection", "all", "trailing"] as const;
+const WHITESPACE_MODES = [
+  "none",
+  "boundary",
+  "selection",
+  "all",
+  "trailing"
+] as const
 /** Where a name wider than its column or tab loses characters. Middle first: it is the default. */
-const NAME_ELLIPSIS = ["middle", "end"] as const;
+const NAME_ELLIPSIS = ["middle", "end"] as const
 /** `auto` last: it is the fallback that decides by file type, not a layout of its own. */
-const PREVIEW_LAYOUTS = ["text", "split", "preview", "auto"] as const;
-const PREVIEW_WIDTHS = ["narrow", "wide", "full"] as const;
+const PREVIEW_LAYOUTS = ["text", "split", "preview", "auto"] as const
+const PREVIEW_WIDTHS = ["narrow", "wide", "full"] as const
 /** The palettes a Graphviz drawing can be drawn in. `auto` first: it is the default. */
-const DOT_THEMES = ["auto", "light", "dark"] as const;
+const DOT_THEMES = ["auto", "light", "dark"] as const
 /** Sides a navigation column can take; the markdown outline and the PDF's bookmarks both pick
  * from this list. Right first: it is the default, and it keeps the column off the Explorer's
  * edge. */
-const TOC_SIDES = ["right", "left"] as const;
+const TOC_SIDES = ["right", "left"] as const
 /** Slideshow paces, in seconds. A select rather than a number field for the same reason as
  * the idle limits: these are the paces worth offering, and a typed 0 has no meaning. */
-const GALLERY_INTERVALS = [2, 3, 5, 8, 10, 15, 30] as const;
-const THEMES = ["system", "dark", "light"] as const;
+const GALLERY_INTERVALS = [2, 3, 5, 8, 10, 15, 30] as const
+const THEMES = ["system", "dark", "light"] as const
 /** `auto` first: it is the default, and `ask` is the opt-in for anyone who wants to see each draft before it lands. */
-const DRAFT_MODES = ["auto", "ask"] as const;
+const DRAFT_MODES = ["auto", "ask"] as const
 const ENCODINGS = [
   "auto",
   "utf-8",
@@ -130,8 +136,8 @@ const ENCODINGS = [
   "shift-jis",
   "euc-kr",
   "utf-16le",
-  "utf-16be",
-];
+  "utf-16be"
+]
 
 /**
  * The size units the largest-file setting offers, 1024-based like the status bar's readout.
@@ -144,15 +150,15 @@ const ENCODINGS = [
 const SIZE_UNITS = [
   { key: "B", factor: 1 },
   { key: "KB", factor: 1024 },
-  { key: "MB", factor: 1024 * 1024 },
-] as const;
+  { key: "MB", factor: 1024 * 1024 }
+] as const
 
-type SizeUnitKey = (typeof SIZE_UNITS)[number]["key"];
+type SizeUnitKey = (typeof SIZE_UNITS)[number]["key"]
 
 /** The unit a byte count reads in most naturally: the smallest one where it is at least 1. */
 function sizeUnitOf(bytes: number): SizeUnitKey {
-  if (bytes >= 1024 * 1024) return "MB";
-  return bytes >= 1024 ? "KB" : "B";
+  if (bytes >= 1024 * 1024) return "MB"
+  return bytes >= 1024 ? "KB" : "B"
 }
 
 export default function SettingsPanel({
@@ -165,31 +171,31 @@ export default function SettingsPanel({
   onVersionsChanged,
   onRestoreBackup,
   focusCategory,
-  onFocusConsumed,
+  onFocusConsumed
 }: Props) {
   // The first entry in NAV, so opening Settings lands on it rather than on the second one.
-  const [category, setCategory] = useState<Category>("general");
+  const [category, setCategory] = useState<Category>("general")
   useEffect(() => {
-    if (!focusCategory) return;
-    setCategory(focusCategory.category);
-    onFocusConsumed?.();
-  }, [focusCategory, onFocusConsumed]);
+    if (!focusCategory) return
+    setCategory(focusCategory.category)
+    onFocusConsumed?.()
+  }, [focusCategory, onFocusConsumed])
   /** Whether an OCR engine and at least one recognizer language are available. */
-  const [ocrAvailable, setOcrAvailable] = useState(false);
+  const [ocrAvailable, setOcrAvailable] = useState(false)
   useEffect(() => {
-    let live = true;
+    let live = true
     loadOcrLanguages()
       .then(() => {
-        if (live) setOcrAvailable(true);
+        if (live) setOcrAvailable(true)
       })
       .catch(() => {
-        if (live) setOcrAvailable(false);
-      });
+        if (live) setOcrAvailable(false)
+      })
     return () => {
-      live = false;
-    };
-  }, []);
-  const [version, setVersion] = useState("…");
+      live = false
+    }
+  }, [])
+  const [version, setVersion] = useState("…")
   /**
    * Update check state. The `Update` handle is kept because installing needs the same object
    * the check returned; a second check while one is on screen would replace it, so the button
@@ -197,48 +203,51 @@ export default function SettingsPanel({
    */
   const [updatePhase, setUpdatePhase] = useState<
     "idle" | "checking" | "available" | "latest" | "downloading" | "installing"
-  >("idle");
-  const [update, setUpdate] = useState<Update | null>(null);
-  const [updateProgress, setUpdateProgress] = useState<{ done: number; total: number } | null>(null);
+  >("idle")
+  const [update, setUpdate] = useState<Update | null>(null)
+  const [updateProgress, setUpdateProgress] = useState<{
+    done: number
+    total: number
+  } | null>(null)
   /** The two storage folders, or null while the backend has not said where they are. */
-  const [dirs, setDirs] = useState<StoreDirs | null>(null);
-  const [dirsError, setDirsError] = useState<string | null>(null);
+  const [dirs, setDirs] = useState<StoreDirs | null>(null)
+  const [dirsError, setDirsError] = useState<string | null>(null)
   /**
    * Whether the button that empties the version store is armed. Two clicks because what it
    * deletes cannot be got back: the history is the only copy of those earlier texts.
    */
-  const [versionsArmed, setVersionsArmed] = useState(false);
+  const [versionsArmed, setVersionsArmed] = useState(false)
   /** How many passwords the credential store is holding, or null when it would not say. */
-  const [remembered, setRemembered] = useState<number | null>(null);
-  const [rememberedError, setRememberedError] = useState<string | null>(null);
+  const [remembered, setRemembered] = useState<number | null>(null)
+  const [rememberedError, setRememberedError] = useState<string | null>(null)
   /** Snapshots on disk, or null when the folder could not be read. */
-  const [backups, setBackups] = useState<BackupList | null>(null);
-  const [backupError, setBackupError] = useState<string | null>(null);
-  const [backupBusy, setBackupBusy] = useState(false);
-  const [gitAuth, setGitAuth] = useState<GitAuthView | null>(null);
-  const [gitName, setGitName] = useState("");
+  const [backups, setBackups] = useState<BackupList | null>(null)
+  const [backupError, setBackupError] = useState<string | null>(null)
+  const [backupBusy, setBackupBusy] = useState(false)
+  const [gitAuth, setGitAuth] = useState<GitAuthView | null>(null)
+  const [gitName, setGitName] = useState("")
   /** The stored key, read back for display; "" when none is stored or it cannot be read. */
-  const [aiKey, setAiKey] = useState("");
+  const [aiKey, setAiKey] = useState("")
   /** The key in the box: the stored one on open, what the reader is typing after that. */
-  const [aiKeyDraft, setAiKeyDraft] = useState("");
-  const [aiKeyReveal, setAiKeyReveal] = useState(false);
+  const [aiKeyDraft, setAiKeyDraft] = useState("")
+  const [aiKeyReveal, setAiKeyReveal] = useState(false)
   /** Model ids the endpoint answered with, for the field's list. */
-  const [aiModels, setAiModels] = useState<string[]>([]);
-  const [aiModelsBusy, setAiModelsBusy] = useState(false);
+  const [aiModels, setAiModels] = useState<string[]>([])
+  const [aiModelsBusy, setAiModelsBusy] = useState(false)
   /** Whether the model field is showing the fetched list rather than a free-text box. */
-  const [aiModelList, setAiModelList] = useState(false);
-  const [gitEmail, setGitEmail] = useState("");
-  const [gitBusy, setGitBusy] = useState(false);
+  const [aiModelList, setAiModelList] = useState(false)
+  const [gitEmail, setGitEmail] = useState("")
+  const [gitBusy, setGitBusy] = useState(false)
   /** The snapshot a second, explicit click would restore. */
-  const [restoreTarget, setRestoreTarget] = useState<BackupInfo | null>(null);
+  const [restoreTarget, setRestoreTarget] = useState<BackupInfo | null>(null)
   // The exclusion list is typed as free text, so what is being edited and what is stored
   // are two things: `excludedText` is the field's own state (it takes `png, JPG` and
   // `.png` alike) and is only parsed on the way out. The stored value is written back into
   // the field whenever it changes elsewhere, which is also how a rejected entry gets
   // corrected instead of being left on screen looking saved.
-  const joined = settings.excludedExtensions.join(", ");
-  const [excludedText, setExcludedText] = useState(joined);
-  useEffect(() => setExcludedText(joined), [joined]);
+  const joined = settings.excludedExtensions.join(", ")
+  const [excludedText, setExcludedText] = useState(joined)
+  useEffect(() => setExcludedText(joined), [joined])
 
   /**
    * The unit the largest-file field is written in. Starts wherever the stored value reads best
@@ -247,33 +256,35 @@ export default function SettingsPanel({
    */
   const [sizeUnit, setSizeUnit] = useState<SizeUnitKey>(() =>
     sizeUnitOf(settings.versioningMaxFileSize)
-  );
-  const sizeFactor = SIZE_UNITS.find((u) => u.key === sizeUnit)?.factor ?? 1;
+  )
+  const sizeFactor = SIZE_UNITS.find((u) => u.key === sizeUnit)?.factor ?? 1
 
   const commitExcluded = (text: string) => {
-    const list = parseExtensionList(text);
+    const list = parseExtensionList(text)
     // Compared as text: the order of a list the user cannot see is not a change worth a
     // registry rewrite.
     if (list.join(",") === settings.excludedExtensions.join(",")) {
-      setExcludedText(joined);
-      return;
+      setExcludedText(joined)
+      return
     }
-    onSaveSettings({ excludedExtensions: list });
-  };
+    onSaveSettings({ excludedExtensions: list })
+  }
 
   // Read the packaged version instead of hardcoding it, so About cannot drift from tauri.conf.json.
   // The folders are read at the same moment: both are things only the running build knows, and
   // the About page is small enough that a second call costs nothing.
   useEffect(() => {
-    getVersion().then(setVersion).catch(() => setVersion("unknown"));
+    getVersion()
+      .then(setVersion)
+      .catch(() => setVersion("unknown"))
     api
       .getStoreDirs()
       .then((found) => {
-        setDirs(found);
-        setDirsError(null);
+        setDirs(found)
+        setDirsError(null)
       })
-      .catch((e) => setDirsError(errorMessage(e)));
-  }, []);
+      .catch((e) => setDirsError(errorMessage(e)))
+  }, [])
 
   /**
    * Ask the release endpoint whether a newer version exists.
@@ -283,24 +294,24 @@ export default function SettingsPanel({
    * is less alarming than one frozen on an error.
    */
   const checkForUpdate = async () => {
-    setUpdatePhase("checking");
-    setUpdate(null);
-    setUpdateProgress(null);
+    setUpdatePhase("checking")
+    setUpdate(null)
+    setUpdateProgress(null)
     try {
-      const found = await check();
+      const found = await check()
       if (found) {
         // The handle is a Rust resource; a second check makes the first one unreachable.
-        if (update) void update.close();
-        setUpdate(found);
-        setUpdatePhase("available");
+        if (update) void update.close()
+        setUpdate(found)
+        setUpdatePhase("available")
       } else {
-        setUpdatePhase("latest");
+        setUpdatePhase("latest")
       }
     } catch (e) {
-      setUpdatePhase("idle");
-      onToast(errorMessage(e));
+      setUpdatePhase("idle")
+      onToast(errorMessage(e))
     }
-  };
+  }
 
   /**
    * Download the update and hand it to the installer.
@@ -309,32 +320,37 @@ export default function SettingsPanel({
    * await only runs when it finished without closing this process.
    */
   const installUpdate = async () => {
-    if (!update) return;
-    setUpdatePhase("downloading");
-    setUpdateProgress({ done: 0, total: 0 });
+    if (!update) return
+    setUpdatePhase("downloading")
+    setUpdateProgress({ done: 0, total: 0 })
     try {
       await update.downloadAndInstall((event) => {
         if (event.event === "Started") {
-          setUpdateProgress({ done: 0, total: event.data.contentLength ?? 0 });
+          setUpdateProgress({ done: 0, total: event.data.contentLength ?? 0 })
         } else if (event.event === "Progress") {
           setUpdateProgress((prev) =>
-            prev ? { done: prev.done + event.data.chunkLength, total: prev.total } : prev
-          );
+            prev
+              ? { done: prev.done + event.data.chunkLength, total: prev.total }
+              : prev
+          )
         } else {
-          setUpdatePhase("installing");
+          setUpdatePhase("installing")
         }
-      });
-      setUpdatePhase("available");
+      })
+      setUpdatePhase("available")
     } catch (e) {
-      setUpdatePhase("available");
-      onToast(errorMessage(e));
+      setUpdatePhase("available")
+      onToast(errorMessage(e))
     }
-  };
+  }
 
   const updatePercent =
     updateProgress && updateProgress.total > 0
-      ? Math.min(100, Math.round((updateProgress.done / updateProgress.total) * 100))
-      : 0;
+      ? Math.min(
+          100,
+          Math.round((updateProgress.done / updateProgress.total) * 100)
+        )
+      : 0
 
   /**
    * Hand one of those folders to the shell. Only the two paths the backend just returned are
@@ -342,8 +358,8 @@ export default function SettingsPanel({
    * which is why nothing from a document or a click is allowed to reach it.
    */
   const openFolder = (path?: string) => {
-    if (path) openPath(path).catch((e) => onToast(errorMessage(e)));
-  };
+    if (path) openPath(path).catch((e) => onToast(errorMessage(e)))
+  }
 
   /**
    * Ask the credential store how much it is holding.
@@ -356,136 +372,147 @@ export default function SettingsPanel({
     api
       .rememberedPasswordCount()
       .then((n) => {
-        setRemembered(n);
-        setRememberedError(null);
+        setRemembered(n)
+        setRememberedError(null)
       })
       .catch((e) => {
-        setRemembered(null);
-        setRememberedError(errorMessage(e));
-      });
-  };
+        setRemembered(null)
+        setRememberedError(errorMessage(e))
+      })
+  }
   useEffect(() => {
-    readRemembered();
-  }, []);
+    readRemembered()
+  }, [])
 
   // Each endpoint has a key of its own, so switching endpoints has to swap the box's contents
   // and forget the list fetched for the previous one.
-  const activeEndpointId = settings.aiActive;
+  const activeEndpointId = settings.aiActive
   useEffect(() => {
-    if (!activeEndpointId) return;
-    setAiKey("");
-    setAiKeyDraft("");
-    setAiKeyReveal(false);
-    setAiModels([]);
-    setAiModelList(false);
+    if (!activeEndpointId) return
+    setAiKey("")
+    setAiKeyDraft("")
+    setAiKeyReveal(false)
+    setAiModels([])
+    setAiModelList(false)
     api
       .aiKey(activeEndpointId)
       .then((key) => {
-        setAiKey(key);
-        setAiKeyDraft(key);
+        setAiKey(key)
+        setAiKeyDraft(key)
       })
       // A key this account cannot decrypt reads the same as none: the box is empty and the
       // reader types one. Saying nothing here is better than a hint they cannot act on.
-      .catch(() => setAiKey(""));
-  }, [activeEndpointId]);
+      .catch(() => setAiKey(""))
+  }, [activeEndpointId])
 
   /** The endpoint the page is editing: the active one, or the first when the id is stale. */
   const endpoint =
-    settings.aiEndpoints.find((candidate) => candidate.id === settings.aiActive) ??
+    settings.aiEndpoints.find(
+      (candidate) => candidate.id === settings.aiActive
+    ) ??
     settings.aiEndpoints[0] ??
-    null;
+    null
 
   /** Write one field of the endpoint being edited. */
   const updateEndpoint = (patch: Partial<AiEndpoint>) => {
-    if (!endpoint) return;
+    if (!endpoint) return
     onSaveSettings({
       aiEndpoints: settings.aiEndpoints.map((candidate) =>
         candidate.id === endpoint.id ? { ...candidate, ...patch } : candidate
-      ),
-    });
-  };
+      )
+    })
+  }
 
   /** Add an endpoint beside the ones already there and switch to it. */
   const addAiEndpoint = () => {
-    const id = crypto.randomUUID();
+    const id = crypto.randomUUID()
     onSaveSettings({
       aiEndpoints: [
         ...settings.aiEndpoints,
-        { id, name: "", baseUrl: "https://api.openai.com/v1", model: "gpt-4o-mini" },
+        {
+          id,
+          name: "",
+          baseUrl: "https://api.openai.com/v1",
+          model: "gpt-4o-mini"
+        }
       ],
-      aiActive: id,
-    });
-  };
+      aiActive: id
+    })
+  }
 
   /** Remove the one being edited. The last endpoint stays: the page always needs a target. */
   const removeAiEndpoint = () => {
-    if (!endpoint || settings.aiEndpoints.length <= 1) return;
-    const remaining = settings.aiEndpoints.filter((candidate) => candidate.id !== endpoint.id);
+    if (!endpoint || settings.aiEndpoints.length <= 1) return
+    const remaining = settings.aiEndpoints.filter(
+      (candidate) => candidate.id !== endpoint.id
+    )
     onSaveSettings({
       aiEndpoints: remaining,
       aiActive: remaining[0].id,
       // A completion choice pointing at the endpoint that just went away follows the active
       // one again; the backend clears the same id when a file is read.
       aiCompletionEndpoint:
-        settings.aiCompletionEndpoint === endpoint.id ? "" : settings.aiCompletionEndpoint,
-    });
-  };
+        settings.aiCompletionEndpoint === endpoint.id
+          ? ""
+          : settings.aiCompletionEndpoint
+    })
+  }
 
   const saveAiKey = () => {
-    const value = aiKeyDraft.trim();
-    if (!value || !endpoint) return;
+    const value = aiKeyDraft.trim()
+    if (!value || !endpoint) return
     api
       .aiSetKey(endpoint.id, value)
       .then(() => {
-        setAiKey(value);
-        setAiKeyDraft(value);
+        setAiKey(value)
+        setAiKeyDraft(value)
       })
-      .catch((e) => onToast(errorMessage(e)));
-  };
+      .catch((e) => onToast(errorMessage(e)))
+  }
 
   const clearAiKey = () => {
-    if (!endpoint) return;
+    if (!endpoint) return
     api
       .aiClearKey(endpoint.id)
       .then(() => {
-        setAiKey("");
-        setAiKeyDraft("");
+        setAiKey("")
+        setAiKeyDraft("")
       })
-      .catch((e) => onToast(errorMessage(e)));
-  };
+      .catch((e) => onToast(errorMessage(e)))
+  }
 
   /** Ask the edited endpoint what it offers, for the model field's list. */
   const fetchAiModels = () => {
-    if (aiModelsBusy || !endpoint) return;
-    setAiModelsBusy(true);
+    if (aiModelsBusy || !endpoint) return
+    setAiModelsBusy(true)
     api
       .aiModels(endpoint.id)
       .then((list) => {
-        setAiModels(list);
+        setAiModels(list)
         // A fetched list is what was asked for: show it as the picker rather than leaving it
         // behind a datalist the reader has to discover.
-        if (list.length > 0) setAiModelList(true);
+        if (list.length > 0) setAiModelList(true)
       })
       .catch((e) => onToast(errorMessage(e)))
-      .finally(() => setAiModelsBusy(false));
-  };
+      .finally(() => setAiModelsBusy(false))
+  }
 
   /** Read the snapshot list. A folder change calls this again once the setting is written. */
   const refreshBackups = useCallback(() => {
     api
       .listConfigBackups()
       .then((list) => {
-        setBackups(list);
-        setBackupError(null);
+        setBackups(list)
+        setBackupError(null)
       })
       .catch((e) => {
-        setBackups(null);
-        setBackupError(errorMessage(e));
-      });
-  }, []);
+        setBackups(null)
+        setBackupError(errorMessage(e))
+      })
+  }, [])
   useEffect(() => {
-    refreshBackups();
-  }, [refreshBackups]);
+    refreshBackups()
+  }, [refreshBackups])
 
   /**
    * Change the folder and read the list only once the setting is on disk: the backend resolves
@@ -494,120 +521,120 @@ export default function SettingsPanel({
   const saveBackupDir = (dir: string) => {
     Promise.resolve(onSaveSettings({ backupDir: dir }))
       .then(refreshBackups)
-      .catch((e) => onToast(errorMessage(e)));
-  };
+      .catch((e) => onToast(errorMessage(e)))
+  }
 
   const chooseBackupDir = () => {
     pickFolder()
       .then((picked) => {
-        if (picked) saveBackupDir(picked);
+        if (picked) saveBackupDir(picked)
       })
-      .catch((e) => onToast(errorMessage(e)));
-  };
+      .catch((e) => onToast(errorMessage(e)))
+  }
 
   const loadGitAuth = useCallback(() => {
     api
       .gitAuthView()
       .then((view) => {
-        setGitAuth(view);
-        setGitName(view.identity?.name ?? "");
-        setGitEmail(view.identity?.email ?? "");
+        setGitAuth(view)
+        setGitName(view.identity?.name ?? "")
+        setGitEmail(view.identity?.email ?? "")
       })
-      .catch((e) => onToast(errorMessage(e)));
-  }, [onToast]);
+      .catch((e) => onToast(errorMessage(e)))
+  }, [onToast])
 
   useEffect(() => {
-    if (category === "git" && !gitAuth) loadGitAuth();
-  }, [category, gitAuth, loadGitAuth]);
+    if (category === "git" && !gitAuth) loadGitAuth()
+  }, [category, gitAuth, loadGitAuth])
 
   const saveGitIdentity = async () => {
-    if (gitBusy || !gitName.trim() || !gitEmail.trim()) return;
-    setGitBusy(true);
+    if (gitBusy || !gitName.trim() || !gitEmail.trim()) return
+    setGitBusy(true)
     try {
-      await api.gitSaveIdentity(gitName.trim(), gitEmail.trim());
-      loadGitAuth();
+      await api.gitSaveIdentity(gitName.trim(), gitEmail.trim())
+      loadGitAuth()
     } catch (e) {
-      onToast(errorMessage(e));
+      onToast(errorMessage(e))
     } finally {
-      setGitBusy(false);
+      setGitBusy(false)
     }
-  };
+  }
 
   const clearGitIdentity = async () => {
     try {
-      await api.gitClearIdentity();
-      loadGitAuth();
+      await api.gitClearIdentity()
+      loadGitAuth()
     } catch (e) {
-      onToast(errorMessage(e));
+      onToast(errorMessage(e))
     }
-  };
+  }
 
   const forgetGitCredential = async (host: string) => {
     try {
-      await api.gitForgetCredential(host);
-      loadGitAuth();
+      await api.gitForgetCredential(host)
+      loadGitAuth()
     } catch (e) {
-      onToast(errorMessage(e));
+      onToast(errorMessage(e))
     }
-  };
+  }
 
   const forgetGitHost = async (host: string) => {
     try {
-      await api.gitForgetHost(host);
-      loadGitAuth();
+      await api.gitForgetHost(host)
+      loadGitAuth()
     } catch (e) {
-      onToast(errorMessage(e));
+      onToast(errorMessage(e))
     }
-  };
+  }
 
   const forgetGitCert = async (host: string) => {
     try {
-      await api.gitForgetCert(host);
-      loadGitAuth();
+      await api.gitForgetCert(host)
+      loadGitAuth()
     } catch (e) {
-      onToast(errorMessage(e));
+      onToast(errorMessage(e))
     }
-  };
+  }
 
   const backupNow = () => {
-    if (backupBusy) return;
-    setBackupBusy(true);
+    if (backupBusy) return
+    setBackupBusy(true)
     api
       .createConfigBackup()
       .then((info) => {
-        onToast(t("backup.done", { file: info.file }));
-        refreshBackups();
+        onToast(t("backup.done", { file: info.file }))
+        refreshBackups()
       })
       .catch((e) => onToast(errorMessage(e)))
-      .finally(() => setBackupBusy(false));
-  };
+      .finally(() => setBackupBusy(false))
+  }
 
   /**
    * Restore the picked snapshot. Success reloads the window, so only a failure returns here;
    * the confirmation stays up so the same choice can be tried again.
    */
   const restoreNow = () => {
-    if (!restoreTarget || backupBusy) return;
-    setBackupBusy(true);
+    if (!restoreTarget || backupBusy) return
+    setBackupBusy(true)
     onRestoreBackup(restoreTarget.path).catch((e) => {
-      setBackupBusy(false);
-      onToast(errorMessage(e));
-    });
-  };
+      setBackupBusy(false)
+      onToast(errorMessage(e))
+    })
+  }
 
   const clearRemembered = () => {
     api
       .clearRememberedPasswords()
       .then((n) => {
-        setRemembered(0);
-        setRememberedError(null);
-        onToast(t("enc.clearedRemembered", { n: String(n) }));
+        setRemembered(0)
+        setRememberedError(null)
+        onToast(t("enc.clearedRemembered", { n: String(n) }))
       })
       .catch((e) => {
-        setRemembered(null);
-        setRememberedError(errorMessage(e));
-      });
-  };
+        setRemembered(null)
+        setRememberedError(errorMessage(e))
+      })
+  }
 
   /**
    * Empty the version store. The first click only arms the button; the second one deletes.
@@ -617,24 +644,24 @@ export default function SettingsPanel({
    */
   const clearVersions = () => {
     if (!versionsArmed) {
-      setVersionsArmed(true);
-      return;
+      setVersionsArmed(true)
+      return
     }
-    setVersionsArmed(false);
+    setVersionsArmed(false)
     api
       .clearVersions()
       .then(() => {
-        onVersionsChanged?.();
-        onToast(t("ver.cleared"));
+        onVersionsChanged?.()
+        onToast(t("ver.cleared"))
       })
-      .catch((e) => onToast(errorMessage(e)));
-  };
+      .catch((e) => onToast(errorMessage(e)))
+  }
 
   useEffect(() => {
-    if (!versionsArmed) return;
-    const off = window.setTimeout(() => setVersionsArmed(false), 8000);
-    return () => window.clearTimeout(off);
-  }, [versionsArmed]);
+    if (!versionsArmed) return
+    const off = window.setTimeout(() => setVersionsArmed(false), 8000)
+    return () => window.clearTimeout(off)
+  }, [versionsArmed])
 
   return (
     <div className="settings-panel" style={{ display: "flex" }}>
@@ -683,28 +710,34 @@ export default function SettingsPanel({
                     // Applied on blur too, so Enter is a shortcut rather than the only way
                     // to commit — a field that needs Enter would look broken otherwise.
                     if (e.key === "Enter") {
-                      commitExcluded(excludedText);
-                      e.currentTarget.blur();
+                      commitExcluded(excludedText)
+                      e.currentTarget.blur()
                     }
                     if (e.key === "Escape") {
-                      setExcludedText(joined);
-                      e.currentTarget.blur();
+                      setExcludedText(joined)
+                      e.currentTarget.blur()
                     }
                   }}
                 />
               </SettingField>
               <p className="muted">{t("settings.menuExcludeDesc")}</p>
-              {menu?.staleLayout && <p className="setting-warn">{t("settings.warnLayout")}</p>}
+              {menu?.staleLayout && (
+                <p className="setting-warn">{t("settings.warnLayout")}</p>
+              )}
               {menu?.registered && (
                 <div className="setting-target">
-                  <div className="setting-desc">{t("settings.currentlyLaunches")}</div>
+                  <div className="setting-desc">
+                    {t("settings.currentlyLaunches")}
+                  </div>
                   <code>{menu.registered}</code>
                 </div>
               )}
               {menu?.installed && !menu.matchesCurrent && (
                 <p className="setting-warn">{t("settings.warnStale")}</p>
               )}
-              {menu?.debugBuild && <p className="setting-warn">{t("settings.warnDebug")}</p>}
+              {menu?.debugBuild && (
+                <p className="setting-warn">{t("settings.warnDebug")}</p>
+              )}
             </div>
           </div>
         )}
@@ -725,7 +758,9 @@ export default function SettingsPanel({
                 >
                   {LANGUAGES.map((option) => (
                     <option key={option.value} value={option.value}>
-                      {option.value === "system" ? t("settings.language.system") : option.label}
+                      {option.value === "system"
+                        ? t("settings.language.system")
+                        : option.label}
                     </option>
                   ))}
                 </select>
@@ -760,7 +795,9 @@ export default function SettingsPanel({
                 <select
                   className="select"
                   value={settings.explorerNameEllipsis}
-                  onChange={(e) => onSaveSettings({ explorerNameEllipsis: e.target.value })}
+                  onChange={(e) =>
+                    onSaveSettings({ explorerNameEllipsis: e.target.value })
+                  }
                 >
                   {NAME_ELLIPSIS.map((option) => (
                     <option key={option} value={option}>
@@ -780,8 +817,8 @@ export default function SettingsPanel({
                   max={32}
                   value={settings.fontSize}
                   onChange={(e) => {
-                    const size = Number(e.target.value);
-                    if (!Number.isNaN(size)) onSaveSettings({ fontSize: size });
+                    const size = Number(e.target.value)
+                    if (!Number.isNaN(size)) onSaveSettings({ fontSize: size })
                   }}
                 />
               </SettingField>
@@ -793,12 +830,14 @@ export default function SettingsPanel({
                   type="number"
                   value={settings.sidebarFont}
                   onChange={(e) => {
-                    const size = Number(e.target.value);
-                    if (Number.isNaN(size)) return;
+                    const size = Number(e.target.value)
+                    if (Number.isNaN(size)) return
                     // Stored whether or not it changed: saving the clamped number is also what
                     // puts that number back into the box, so the field never shows a size the app
                     // is not using.
-                    onSaveSettings({ sidebarFont: Math.min(Math.max(size, 11), 20) });
+                    onSaveSettings({
+                      sidebarFont: Math.min(Math.max(size, 11), 20)
+                    })
                   }}
                 />
               </SettingField>
@@ -822,7 +861,9 @@ export default function SettingsPanel({
                 <select
                   className="select"
                   value={settings.draftRestore}
-                  onChange={(e) => onSaveSettings({ draftRestore: e.target.value })}
+                  onChange={(e) =>
+                    onSaveSettings({ draftRestore: e.target.value })
+                  }
                 >
                   {DRAFT_MODES.map((option) => (
                     <option key={option} value={option}>
@@ -848,8 +889,9 @@ export default function SettingsPanel({
                   disabled={!settings.expandFolders}
                   value={settings.expandDepth}
                   onChange={(e) => {
-                    const depth = Number(e.target.value);
-                    if (!Number.isNaN(depth) && depth >= 1) onSaveSettings({ expandDepth: depth });
+                    const depth = Number(e.target.value)
+                    if (!Number.isNaN(depth) && depth >= 1)
+                      onSaveSettings({ expandDepth: depth })
                   }}
                 />
               </SettingField>
@@ -866,7 +908,9 @@ export default function SettingsPanel({
                 <select
                   className="select"
                   value={settings.renderWhitespace}
-                  onChange={(e) => onSaveSettings({ renderWhitespace: e.target.value })}
+                  onChange={(e) =>
+                    onSaveSettings({ renderWhitespace: e.target.value })
+                  }
                 >
                   {WHITESPACE_MODES.map((mode) => (
                     <option key={mode} value={mode}>
@@ -893,8 +937,9 @@ export default function SettingsPanel({
                   max={8}
                   value={settings.tabSize}
                   onChange={(e) => {
-                    const n = Number(e.target.value);
-                    if (!Number.isNaN(n) && n >= 1) onSaveSettings({ tabSize: n });
+                    const n = Number(e.target.value)
+                    if (!Number.isNaN(n) && n >= 1)
+                      onSaveSettings({ tabSize: n })
                   }}
                 />
               </SettingField>
@@ -936,7 +981,9 @@ export default function SettingsPanel({
                 <select
                   className="select"
                   value={settings.lineEnding}
-                  onChange={(e) => onSaveSettings({ lineEnding: e.target.value })}
+                  onChange={(e) =>
+                    onSaveSettings({ lineEnding: e.target.value })
+                  }
                 >
                   {LINE_ENDINGS.map((option) => (
                     <option key={option} value={option}>
@@ -972,9 +1019,9 @@ export default function SettingsPanel({
                   disabled={!settings.autoSave}
                   value={settings.autoSaveInterval}
                   onChange={(e) => {
-                    const sec = Math.trunc(Number(e.target.value));
-                    if (Number.isNaN(sec) || sec < 1) return;
-                    onSaveSettings({ autoSaveInterval: Math.min(sec, 3600) });
+                    const sec = Math.trunc(Number(e.target.value))
+                    if (Number.isNaN(sec) || sec < 1) return
+                    onSaveSettings({ autoSaveInterval: Math.min(sec, 3600) })
                   }}
                 />
               </SettingField>
@@ -986,7 +1033,9 @@ export default function SettingsPanel({
                 <select
                   className="select"
                   value={settings.previewLayout}
-                  onChange={(e) => onSaveSettings({ previewLayout: e.target.value })}
+                  onChange={(e) =>
+                    onSaveSettings({ previewLayout: e.target.value })
+                  }
                 >
                   {PREVIEW_LAYOUTS.map((layout) => (
                     <option key={layout} value={layout}>
@@ -1000,7 +1049,9 @@ export default function SettingsPanel({
                 <select
                   className="select"
                   value={settings.previewWidth}
-                  onChange={(e) => onSaveSettings({ previewWidth: e.target.value })}
+                  onChange={(e) =>
+                    onSaveSettings({ previewWidth: e.target.value })
+                  }
                 >
                   {PREVIEW_WIDTHS.map((width) => (
                     <option key={width} value={width}>
@@ -1048,7 +1099,9 @@ export default function SettingsPanel({
                 <select
                   className="select"
                   value={settings.pdfOutlineSide}
-                  onChange={(e) => onSaveSettings({ pdfOutlineSide: e.target.value })}
+                  onChange={(e) =>
+                    onSaveSettings({ pdfOutlineSide: e.target.value })
+                  }
                 >
                   {TOC_SIDES.map((side) => (
                     <option key={side} value={side}>
@@ -1070,7 +1123,7 @@ export default function SettingsPanel({
                   value={settings.galleryInterval}
                   onChange={(e) =>
                     onSaveSettings({
-                      galleryInterval: Number(e.target.value),
+                      galleryInterval: Number(e.target.value)
                     })
                   }
                 >
@@ -1111,12 +1164,14 @@ export default function SettingsPanel({
                   value={settings.archiveKeepDays > 0 ? "days" : "exit"}
                   onChange={(e) =>
                     onSaveSettings({
-                      archiveKeepDays: e.target.value === "days" ? 7 : 0,
+                      archiveKeepDays: e.target.value === "days" ? 7 : 0
                     })
                   }
                 >
                   <option value="exit">{t("settings.archiveCacheExit")}</option>
-                  <option value="days">{t("settings.archiveCacheDays", { n: 7 })}</option>
+                  <option value="days">
+                    {t("settings.archiveCacheDays", { n: 7 })}
+                  </option>
                 </select>
               </SettingField>
               <p className="muted">{t("settings.archiveCacheDesc")}</p>
@@ -1142,9 +1197,9 @@ export default function SettingsPanel({
                   onClick={() => {
                     void pickFolder()
                       .then((dir) => {
-                        if (dir) void onSaveSettings({ notesDir: dir });
+                        if (dir) void onSaveSettings({ notesDir: dir })
                       })
-                      .catch((error) => onToast(errorMessage(error)));
+                      .catch((error) => onToast(errorMessage(error)))
                   }}
                 >
                   {t("settings.notesChoose")}
@@ -1168,11 +1223,11 @@ export default function SettingsPanel({
                   max={100}
                   value={settings.stickyIdleOpacity}
                   onChange={(e) => {
-                    const n = Math.trunc(Number(e.target.value));
-                    if (Number.isNaN(n)) return;
+                    const n = Math.trunc(Number(e.target.value))
+                    if (Number.isNaN(n)) return
                     onSaveSettings({
-                      stickyIdleOpacity: Math.min(Math.max(n, 0), 100),
-                    });
+                      stickyIdleOpacity: Math.min(Math.max(n, 0), 100)
+                    })
                   }}
                 />
                 <span className="muted">%</span>
@@ -1192,14 +1247,16 @@ export default function SettingsPanel({
                   max={60}
                   value={settings.stickyFadeDelay}
                   onChange={(e) => {
-                    const n = Math.trunc(Number(e.target.value));
-                    if (Number.isNaN(n)) return;
+                    const n = Math.trunc(Number(e.target.value))
+                    if (Number.isNaN(n)) return
                     onSaveSettings({
-                      stickyFadeDelay: Math.min(Math.max(n, 0), 60),
-                    });
+                      stickyFadeDelay: Math.min(Math.max(n, 0), 60)
+                    })
                   }}
                 />
-                <span className="muted">{t("settings.stickyFadeDelayUnit")}</span>
+                <span className="muted">
+                  {t("settings.stickyFadeDelayUnit")}
+                </span>
               </SettingField>
               <p className="muted">{t("settings.stickyFadeDelayDesc")}</p>
             </div>
@@ -1213,9 +1270,9 @@ export default function SettingsPanel({
                         value={color}
                         aria-label={`${t("settings.stickyColor")} ${index + 1}`}
                         onChange={(event) => {
-                          const next = [...settings.stickyColors];
-                          next[index] = event.target.value;
-                          void onSaveSettings({ stickyColors: next });
+                          const next = [...settings.stickyColors]
+                          next[index] = event.target.value
+                          void onSaveSettings({ stickyColors: next })
                         }}
                       />
                       {settings.stickyColors.length > 1 && (
@@ -1226,7 +1283,7 @@ export default function SettingsPanel({
                             void onSaveSettings({
                               stickyColors: settings.stickyColors.filter(
                                 (_, i) => i !== index
-                              ),
+                              )
                             })
                           }
                         >
@@ -1242,10 +1299,13 @@ export default function SettingsPanel({
                       onClick={() => {
                         const unused = DEFAULT_STICKY_COLORS.find(
                           (c) => !settings.stickyColors.includes(c)
-                        );
+                        )
                         void onSaveSettings({
-                          stickyColors: [...settings.stickyColors, unused ?? "#ffffff"],
-                        });
+                          stickyColors: [
+                            ...settings.stickyColors,
+                            unused ?? "#ffffff"
+                          ]
+                        })
                       }}
                     >
                       <IconPlus size={12} />
@@ -1254,7 +1314,9 @@ export default function SettingsPanel({
                   <button
                     className="btn small"
                     onClick={() =>
-                      void onSaveSettings({ stickyColors: [...DEFAULT_STICKY_COLORS] })
+                      void onSaveSettings({
+                        stickyColors: [...DEFAULT_STICKY_COLORS]
+                      })
                     }
                   >
                     {t("settings.stickyColorsReset")}
@@ -1280,9 +1342,11 @@ export default function SettingsPanel({
                   max={5}
                   value={settings.gitScanDepth}
                   onChange={(e) => {
-                    const depth = Number(e.target.value);
-                    if (Number.isNaN(depth)) return;
-                    onSaveSettings({ gitScanDepth: Math.min(Math.max(depth, 0), 5) });
+                    const depth = Number(e.target.value)
+                    if (Number.isNaN(depth)) return
+                    onSaveSettings({
+                      gitScanDepth: Math.min(Math.max(depth, 0), 5)
+                    })
                   }}
                 />
               </SettingField>
@@ -1291,10 +1355,18 @@ export default function SettingsPanel({
               <h3>{t("git.settingsIdentity")}</h3>
               <p className="muted">{t("git.settingsIdentityDesc")}</p>
               <SettingField label={t("git.identityName")}>
-                <input className="settings-text" value={gitName} onChange={(e) => setGitName(e.target.value)} />
+                <input
+                  className="settings-text"
+                  value={gitName}
+                  onChange={(e) => setGitName(e.target.value)}
+                />
               </SettingField>
               <SettingField label={t("git.identityEmail")}>
-                <input className="settings-text" value={gitEmail} onChange={(e) => setGitEmail(e.target.value)} />
+                <input
+                  className="settings-text"
+                  value={gitEmail}
+                  onChange={(e) => setGitEmail(e.target.value)}
+                />
               </SettingField>
               <div className="git-setting-actions">
                 <button
@@ -1305,7 +1377,11 @@ export default function SettingsPanel({
                   {t("git.identitySave")}
                 </button>
                 {gitAuth?.identity && (
-                  <button className="btn" disabled={gitBusy} onClick={() => void clearGitIdentity()}>
+                  <button
+                    className="btn"
+                    disabled={gitBusy}
+                    onClick={() => void clearGitIdentity()}
+                  >
                     {t("git.identityClear")}
                   </button>
                 )}
@@ -1317,13 +1393,19 @@ export default function SettingsPanel({
                 <p className="muted">{t("git.settingsNoCredentials")}</p>
               ) : (
                 gitAuth!.credentials.map((credential) => (
-                  <div key={`${credential.kind}:${credential.host}`} className="git-setting-row">
+                  <div
+                    key={`${credential.kind}:${credential.host}`}
+                    className="git-setting-row"
+                  >
                     <span className="git-setting-name">
                       {credential.host} · {credential.kind}
                       {credential.username ? ` · ${credential.username}` : ""}
                       {credential.keyPath ? ` · ${credential.keyPath}` : ""}
                     </span>
-                    <button className="btn" onClick={() => void forgetGitCredential(credential.host)}>
+                    <button
+                      className="btn"
+                      onClick={() => void forgetGitCredential(credential.host)}
+                    >
                       {t("git.settingsForget")}
                     </button>
                   </div>
@@ -1340,7 +1422,10 @@ export default function SettingsPanel({
                     <span className="git-setting-name" title={host.fingerprint}>
                       {host.host} · {host.fingerprint.slice(0, 16)}…
                     </span>
-                    <button className="btn" onClick={() => void forgetGitHost(host.host)}>
+                    <button
+                      className="btn"
+                      onClick={() => void forgetGitHost(host.host)}
+                    >
                       {t("git.settingsForget")}
                     </button>
                   </div>
@@ -1358,7 +1443,10 @@ export default function SettingsPanel({
                     <span className="git-setting-name" title={cert.fingerprint}>
                       {cert.host} · {cert.fingerprint.slice(0, 16)}…
                     </span>
-                    <button className="btn" onClick={() => void forgetGitCert(cert.host)}>
+                    <button
+                      className="btn"
+                      onClick={() => void forgetGitCert(cert.host)}
+                    >
                       {t("git.settingsForget")}
                     </button>
                   </div>
@@ -1381,9 +1469,14 @@ export default function SettingsPanel({
               <p className="muted store-path">
                 {settings.backupDir || backups?.dir || ""}
               </p>
-              {!settings.backupDir && <p className="muted">{t("backup.defaultHint")}</p>}
+              {!settings.backupDir && (
+                <p className="muted">{t("backup.defaultHint")}</p>
+              )}
               {settings.backupDir && (
-                <button className="btn small backup-reset" onClick={() => saveBackupDir("")}>
+                <button
+                  className="btn small backup-reset"
+                  onClick={() => saveBackupDir("")}
+                >
                   {t("backup.useDefault")}
                 </button>
               )}
@@ -1393,15 +1486,21 @@ export default function SettingsPanel({
                   step={1}
                   value={settings.backupRetain}
                   onChange={(e) => {
-                    const n = Math.trunc(Number(e.target.value));
-                    if (Number.isNaN(n)) return;
-                    onSaveSettings({ backupRetain: Math.min(Math.max(n, 1), 100) });
+                    const n = Math.trunc(Number(e.target.value))
+                    if (Number.isNaN(n)) return
+                    onSaveSettings({
+                      backupRetain: Math.min(Math.max(n, 1), 100)
+                    })
                   }}
                 />
               </SettingField>
               <p className="muted">{t("backup.retainDesc")}</p>
               <div className="backup-actions">
-                <button className="btn small" disabled={backupBusy} onClick={backupNow}>
+                <button
+                  className="btn small"
+                  disabled={backupBusy}
+                  onClick={backupNow}
+                >
                   {t("backup.now")}
                 </button>
                 <button
@@ -1410,7 +1509,9 @@ export default function SettingsPanel({
                   onClick={() => {
                     // Through the backend: the webview's `openPath` is scoped to the three
                     // folders About opens, and a backup folder can be anywhere the user picked.
-                    api.openBackupFolder().catch((e) => onToast(errorMessage(e)));
+                    api
+                      .openBackupFolder()
+                      .catch((e) => onToast(errorMessage(e)))
                   }}
                 >
                   {t("backup.openFolder")}
@@ -1429,11 +1530,17 @@ export default function SettingsPanel({
                         <span className="backup-kind">
                           {t(BACKUP_KIND[snapshot.kind] ?? "backup.kindManual")}
                         </span>
-                        <span className="backup-when" title={snapshot.createdAt}>
+                        <span
+                          className="backup-when"
+                          title={snapshot.createdAt}
+                        >
                           {formatWhen(snapshot.createdAt)}
                         </span>
                         <span className="backup-summary">
-                          {t("backup.summary", { groups: snapshot.groups, tabs: snapshot.tabs })}
+                          {t("backup.summary", {
+                            groups: snapshot.groups,
+                            tabs: snapshot.tabs
+                          })}
                           {" · "}
                           {sizeLabel(snapshot.bytes)}
                         </span>
@@ -1454,10 +1561,12 @@ export default function SettingsPanel({
                           would be replaced stays visible above the question. */}
                       {restoreTarget?.path === snapshot.path && (
                         <div className="backup-confirm">
-                          <div className="backup-confirm-title">{t("backup.confirmTitle")}</div>
+                          <div className="backup-confirm-title">
+                            {t("backup.confirmTitle")}
+                          </div>
                           <p className="muted">
                             {t("backup.confirmBody", {
-                              when: formatWhen(restoreTarget.createdAt),
+                              when: formatWhen(restoreTarget.createdAt)
                             })}
                           </p>
                           <div className="backup-actions">
@@ -1495,7 +1604,9 @@ export default function SettingsPanel({
                   className="select"
                   value={settings.encryptIdleMinutes}
                   onChange={(e) =>
-                    onSaveSettings({ encryptIdleMinutes: Number(e.target.value) })
+                    onSaveSettings({
+                      encryptIdleMinutes: Number(e.target.value)
+                    })
                   }
                 >
                   {IDLE_MINUTES.map((minutes) => (
@@ -1527,7 +1638,9 @@ export default function SettingsPanel({
                     ? t("enc.rememberedNone")
                     : t("enc.rememberedCount", { n: String(remembered) })}
               </p>
-              {rememberedError && <p className="setting-warn">{rememberedError}</p>}
+              {rememberedError && (
+                <p className="setting-warn">{rememberedError}</p>
+              )}
             </div>
             <ArchivePasswordSettings onNotice={onToast} />
           </div>
@@ -1596,12 +1709,17 @@ export default function SettingsPanel({
                   value={settings.aiCompletionLength}
                   onChange={(e) =>
                     onSaveSettings({
-                      aiCompletionLength: e.target.value as Settings["aiCompletionLength"],
+                      aiCompletionLength: e.target
+                        .value as Settings["aiCompletionLength"]
                     })
                   }
                 >
-                  <option value="line">{t("settings.aiCompletionLengthLine")}</option>
-                  <option value="block">{t("settings.aiCompletionLengthBlock")}</option>
+                  <option value="line">
+                    {t("settings.aiCompletionLengthLine")}
+                  </option>
+                  <option value="block">
+                    {t("settings.aiCompletionLengthBlock")}
+                  </option>
                 </select>
               </SettingField>
               <p className="muted">{t("settings.aiCompletionLengthDesc")}</p>
@@ -1634,7 +1752,9 @@ export default function SettingsPanel({
                         Keeping it as an option is what stops the select from showing another
                         model's name over the stored value. */}
                     {!aiModels.includes(endpoint?.model ?? "") && (
-                      <option value={endpoint?.model ?? ""}>{endpoint?.model ?? ""}</option>
+                      <option value={endpoint?.model ?? ""}>
+                        {endpoint?.model ?? ""}
+                      </option>
                     )}
                     {aiModels.map((id) => (
                       <option key={id} value={id}>
@@ -1651,12 +1771,23 @@ export default function SettingsPanel({
                   />
                 )}
                 {aiModels.length > 0 && (
-                  <button className="btn small" onClick={() => setAiModelList((on) => !on)}>
-                    {aiModelList ? t("settings.aiModelManual") : t("settings.aiModelPick")}
+                  <button
+                    className="btn small"
+                    onClick={() => setAiModelList((on) => !on)}
+                  >
+                    {aiModelList
+                      ? t("settings.aiModelManual")
+                      : t("settings.aiModelPick")}
                   </button>
                 )}
-                <button className="btn small" onClick={fetchAiModels} disabled={aiModelsBusy}>
-                  {aiModelsBusy ? t("settings.aiModelsBusy") : t("settings.aiModelsFetch")}
+                <button
+                  className="btn small"
+                  onClick={fetchAiModels}
+                  disabled={aiModelsBusy}
+                >
+                  {aiModelsBusy
+                    ? t("settings.aiModelsBusy")
+                    : t("settings.aiModelsFetch")}
                 </button>
               </SettingField>
               <p className="muted">
@@ -1672,8 +1803,8 @@ export default function SettingsPanel({
                   step={1000}
                   value={settings.aiTimeoutMs}
                   onChange={(e) => {
-                    const ms = Number(e.target.value);
-                    if (!Number.isNaN(ms)) onSaveSettings({ aiTimeoutMs: ms });
+                    const ms = Number(e.target.value)
+                    if (!Number.isNaN(ms)) onSaveSettings({ aiTimeoutMs: ms })
                   }}
                 />
               </SettingField>
@@ -1683,11 +1814,14 @@ export default function SettingsPanel({
                   value={settings.aiContextScope}
                   onChange={(e) =>
                     onSaveSettings({
-                      aiContextScope: e.target.value as Settings["aiContextScope"],
+                      aiContextScope: e.target
+                        .value as Settings["aiContextScope"]
                     })
                   }
                 >
-                  <option value="selection">{t("settings.aiContextSelection")}</option>
+                  <option value="selection">
+                    {t("settings.aiContextSelection")}
+                  </option>
                   <option value="file">{t("settings.aiContextFile")}</option>
                   <option value="none">{t("settings.aiContextNone")}</option>
                 </select>
@@ -1701,17 +1835,32 @@ export default function SettingsPanel({
                   placeholder={t("settings.aiKeyPlaceholder")}
                   onChange={(e) => setAiKeyDraft(e.target.value)}
                 />
-                <button className="btn small" onClick={() => setAiKeyReveal((on) => !on)}>
-                  {aiKeyReveal ? t("settings.aiKeyHide") : t("settings.aiKeyShow")}
+                <button
+                  className="btn small"
+                  onClick={() => setAiKeyReveal((on) => !on)}
+                >
+                  {aiKeyReveal
+                    ? t("settings.aiKeyHide")
+                    : t("settings.aiKeyShow")}
                 </button>
-                <button className="btn small" onClick={saveAiKey} disabled={!aiKeyDraft.trim()}>
+                <button
+                  className="btn small"
+                  onClick={saveAiKey}
+                  disabled={!aiKeyDraft.trim()}
+                >
                   {t("settings.aiKeySave")}
                 </button>
-                <button className="btn small" onClick={clearAiKey} disabled={!aiKey && !aiKeyDraft}>
+                <button
+                  className="btn small"
+                  onClick={clearAiKey}
+                  disabled={!aiKey && !aiKeyDraft}
+                >
                   {t("settings.aiKeyClear")}
                 </button>
               </SettingField>
-              <p className="muted">{aiKey ? t("settings.aiKeySet") : t("settings.aiKeyNone")}</p>
+              <p className="muted">
+                {aiKey ? t("settings.aiKeySet") : t("settings.aiKeyNone")}
+              </p>
             </div>
           </div>
         )}
@@ -1748,9 +1897,11 @@ export default function SettingsPanel({
                   step={1}
                   value={settings.versioningShowLimit}
                   onChange={(e) => {
-                    const n = Math.trunc(Number(e.target.value));
-                    if (Number.isNaN(n)) return;
-                    onSaveSettings({ versioningShowLimit: Math.min(Math.max(n, 1), 500) });
+                    const n = Math.trunc(Number(e.target.value))
+                    if (Number.isNaN(n)) return
+                    onSaveSettings({
+                      versioningShowLimit: Math.min(Math.max(n, 1), 500)
+                    })
                   }}
                 />
               </SettingField>
@@ -1764,12 +1915,15 @@ export default function SettingsPanel({
                   type="number"
                   value={settings.versioningMaxFileSize / sizeFactor}
                   onChange={(e) => {
-                    const n = Number(e.target.value);
-                    if (Number.isNaN(n)) return;
-                    const bytes = Math.round(n * sizeFactor);
+                    const n = Number(e.target.value)
+                    if (Number.isNaN(n)) return
+                    const bytes = Math.round(n * sizeFactor)
                     onSaveSettings({
-                      versioningMaxFileSize: Math.min(Math.max(bytes, 1024), 33554432),
-                    });
+                      versioningMaxFileSize: Math.min(
+                        Math.max(bytes, 1024),
+                        33554432
+                      )
+                    })
                   }}
                 />
                 <select
@@ -1829,7 +1983,8 @@ export default function SettingsPanel({
               <p className="muted">
                 {updatePhase === "idle" && t("settings.updateIdle")}
                 {updatePhase === "checking" && t("settings.updateChecking")}
-                {updatePhase === "latest" && t("settings.updateLatest", { version })}
+                {updatePhase === "latest" &&
+                  t("settings.updateLatest", { version })}
                 {updatePhase === "available" &&
                   update &&
                   t("settings.updateFound", { version: update.version })}
@@ -1839,7 +1994,10 @@ export default function SettingsPanel({
               </p>
               {updatePhase === "available" && update && (
                 <SettingField label={t("settings.updateInstall")}>
-                  <button className="btn small primary" onClick={() => void installUpdate()}>
+                  <button
+                    className="btn small primary"
+                    onClick={() => void installUpdate()}
+                  >
                     {t("settings.updateInstallAction")}
                   </button>
                 </SettingField>
@@ -1890,5 +2048,5 @@ export default function SettingsPanel({
         )}
       </div>
     </div>
-  );
+  )
 }

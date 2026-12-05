@@ -1,17 +1,17 @@
-import { defineConfig, type Plugin } from "vite";
-import react from "@vitejs/plugin-react";
-import { cpSync, createReadStream, existsSync, statSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import path from "node:path";
+import { defineConfig, type Plugin } from "vite"
+import react from "@vitejs/plugin-react"
+import { cpSync, createReadStream, existsSync, statSync } from "node:fs"
+import { fileURLToPath } from "node:url"
+import path from "node:path"
 // @ts-expect-error type error without @types/node package
-import process from "node:process";
-const host = process.env.TAURI_DEV_HOST;
+import process from "node:process"
+const host = process.env.TAURI_DEV_HOST
 
-const projectRoot = fileURLToPath(new URL(".", import.meta.url));
+const projectRoot = fileURLToPath(new URL(".", import.meta.url))
 /** Where pdf.js keeps the decoders and CMaps it fetches at render time. */
-const pdfjsDist = path.join(projectRoot, "node_modules", "pdfjs-dist");
+const pdfjsDist = path.join(projectRoot, "node_modules", "pdfjs-dist")
 /** The URL prefix the reader asks these under; see `PdfViewer`. */
-const pdfjsAssetsBase = "/pdfjs-assets/";
+const pdfjsAssetsBase = "/pdfjs-assets/"
 
 /**
  * Serves pdf.js's own data files: the CMaps a CJK document names instead of embedding a font,
@@ -25,20 +25,20 @@ const pdfjsAssetsBase = "/pdfjs-assets/";
  * embeds them with the rest of `dist`.
  */
 function pdfjsData(): Plugin {
-  const groups = ["cmaps", "standard_fonts", "wasm"];
-  let outDir = path.join(projectRoot, "dist");
+  const groups = ["cmaps", "standard_fonts", "wasm"]
+  let outDir = path.join(projectRoot, "dist")
   return {
     name: "pdfjs-data",
     configResolved(config) {
-      outDir = path.resolve(config.root, config.build.outDir);
+      outDir = path.resolve(config.root, config.build.outDir)
     },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        const url = (req.url ?? "").split("?")[0];
-        if (!url.startsWith(pdfjsAssetsBase)) return next();
-        const rel = decodeURIComponent(url.slice(pdfjsAssetsBase.length));
-        const group = rel.split(/[\\/]/)[0];
-        const file = path.resolve(pdfjsDist, rel);
+        const url = (req.url ?? "").split("?")[0]
+        if (!url.startsWith(pdfjsAssetsBase)) return next()
+        const rel = decodeURIComponent(url.slice(pdfjsAssetsBase.length))
+        const group = rel.split(/[\\/]/)[0]
+        const file = path.resolve(pdfjsDist, rel)
         // Only the three data folders are served, and nothing that climbs out of them.
         if (
           !groups.includes(group) ||
@@ -46,29 +46,33 @@ function pdfjsData(): Plugin {
           !existsSync(file) ||
           statSync(file).isDirectory()
         ) {
-          res.statusCode = 404;
-          res.end();
-          return;
+          res.statusCode = 404
+          res.end()
+          return
         }
         const types: Record<string, string> = {
           ".wasm": "application/wasm",
-          ".js": "text/javascript",
-        };
+          ".js": "text/javascript"
+        }
         res.setHeader(
           "Content-Type",
           types[path.extname(file)] ?? "application/octet-stream"
-        );
-        createReadStream(file).pipe(res);
-      });
+        )
+        createReadStream(file).pipe(res)
+      })
     },
     closeBundle() {
       for (const group of groups) {
-        cpSync(path.join(pdfjsDist, group), path.join(outDir, "pdfjs-assets", group), {
-          recursive: true,
-        });
+        cpSync(
+          path.join(pdfjsDist, group),
+          path.join(outDir, "pdfjs-assets", group),
+          {
+            recursive: true
+          }
+        )
       }
-    },
-  };
+    }
+  }
 }
 
 // https://vite.dev/config/
@@ -95,12 +99,12 @@ export default defineConfig(() => ({
       ? {
           protocol: "ws",
           host,
-          port: 1521,
+          port: 1521
         }
       : undefined,
     watch: {
       // 3. tell Vite to ignore watching `src-tauri`
-      ignored: ["**/src-tauri/**"],
-    },
-  },
-}));
+      ignored: ["**/src-tauri/**"]
+    }
+  }
+}))

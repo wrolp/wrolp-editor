@@ -1,13 +1,13 @@
-import { useId, type ReactNode } from "react";
+import { useId, type ReactNode } from "react"
 
 interface Props {
-  label: string;
-  checked: boolean;
-  disabled?: boolean;
-  onChange: (checked: boolean) => void;
-  description?: ReactNode;
-  indeterminate?: boolean;
-  hint?: ReactNode;
+  label: string
+  checked: boolean
+  disabled?: boolean
+  onChange: (checked: boolean) => void
+  description?: ReactNode
+  indeterminate?: boolean
+  hint?: ReactNode
 }
 
 /**
@@ -26,9 +26,9 @@ export default function SettingCheck({
   onChange,
   description,
   indeterminate,
-  hint,
+  hint
 }: Props) {
-  const id = useId();
+  const id = useId()
   return (
     <div className="setting-row setting-check">
       <input
@@ -38,7 +38,7 @@ export default function SettingCheck({
         disabled={disabled}
         aria-labelledby={`${id}-label`}
         ref={(el) => {
-          if (el) el.indeterminate = !!indeterminate && !disabled;
+          if (el) el.indeterminate = !!indeterminate && !disabled
         }}
         onChange={(e) => onChange(e.target.checked)}
       />
@@ -46,5 +46,5 @@ export default function SettingCheck({
       {hint && <span className="muted">{hint}</span>}
       {description && <div className="setting-desc">{description}</div>}
     </div>
-  );
+  )
 }

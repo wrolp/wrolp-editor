@@ -1,108 +1,108 @@
-import type { Monaco } from "@monaco-editor/loader";
-import type { editor } from "monaco-editor";
-import type { Draft, FileSettings, GitLogEntry } from "./tauri";
+import type { Monaco } from "@monaco-editor/loader"
+import type { editor } from "monaco-editor"
+import type { Draft, FileSettings, GitLogEntry } from "./tauri"
 
 export interface Tab {
-  id: number;
+  id: number
   /** Normalized absolute path from the backend, or untitled://xxx for new files. */
-  path: string;
-  name: string;
-  language: string;
+  path: string
+  name: string
+  language: string
   /** Baseline content on disk, used to decide whether the tab is dirty. */
-  original: string;
+  original: string
   /**
    * Modification time that `original` was read at, epoch milliseconds; undefined for a buffer
    * that never came off disk. It belongs to the baseline, so anything that moves `original`
    * moves this with it — a stat that disagrees means another program wrote the file.
    */
-  mtime?: number;
-  dirty: boolean;
+  mtime?: number
+  dirty: boolean
   /**
    * Text to seed the Monaco model with when it is first created. Only restored scratch
    * tabs use it: their content has no draft file to come back from.
    */
-  initialValue?: string;
-  isSettings?: boolean;
+  initialValue?: string
+  isSettings?: boolean
   /**
    * A file with no text buffer: a picture the previews draw, or a PDF the reader draws. Its
    * bytes are never decoded, so `original` is empty and any edit would be nonsense: the file
    * is only ever drawn, never saved from the tab.
    */
-  isBinary?: boolean;
+  isBinary?: boolean
   /**
    * The editor could not read this file as text (too large, undecodable, a foreign container,
    * or binary content). `original` is empty and nothing here is ever saved, drafted or
    * versioned; the tab exists so the failure can be read and handed to another app.
    */
-  unopenable?: { error: string };
+  unopenable?: { error: string }
   /**
    * The tab shows the file's bytes as a hex dump instead of its text. It is not a file tab:
    * the bytes are read a range at a time by the viewer, there is no model, draft or save, and
    * the editor keeps the last document mounted behind it. `path` is the real file.
    */
-  hex?: boolean;
+  hex?: boolean
   /**
    * The archive this file came out of, when the tab was opened from an unpacked copy. The copy
    * is a view: the tab is read-only, saving is refused with a word about why, and the way to
    * change the file is to export it somewhere first.
    */
-  archiveSource?: { archive: string; entry: string };
+  archiveSource?: { archive: string; entry: string }
   /**
    * A read-only side-by-side diff. The text is a snapshot taken when the comparison was
    * started: the pair has no model of its own, so it is never dirty and never carries a draft.
    */
-  compare?: ComparePair;
+  compare?: ComparePair
   /** A three-way merge of one conflicted path. Not a file tab: nothing here is saved by the
    * editor's own save path, and it is never part of the group store. */
-  merge?: MergeTabData;
+  merge?: MergeTabData
   /**
    * A whole-folder picture view rather than a file. `path` is `gallery://<folder>` and the
    * tab has no buffer, no draft and no save: everything that looks for a file has to skip it,
    * which is what `isFileTab` does.
    */
   gallery?: {
-    dir: string;
+    dir: string
     /** The picture the gallery was opened from, so "browse this folder" lands on it. */
-    startPath?: string;
+    startPath?: string
     /**
      * The zip the pictures live in, when they are read in place rather than from a folder.
      * `dir` is then the folder inside the archive, and `path` names both.
      */
-    archive?: string;
+    archive?: string
     /** Whether the first listing should include subfolders. */
-    recursive?: boolean;
-  };
+    recursive?: boolean
+  }
   /**
    * A commit's changed files and their diffs, read-only. The tab keeps the repository root
    * because the panel may switch to another repository while this one stays open.
    */
-  commit?: CommitTabData;
+  commit?: CommitTabData
   /**
    * The full-width Git management page. One per group, whose `path` is the key `git://page` —
    * never a file, so `isFileTab` keeps it out of every save, draft and version path.
    */
-  gitPage?: boolean;
+  gitPage?: boolean
   /**
    * Encoding the file on disk turned out to be, and whether it carried a BOM. A save
    * must write the same encoding back or a legacy file comes out mangled.
    */
-  encoding: string;
-  bom: boolean;
+  encoding: string
+  bom: boolean
   /** Size on disk in bytes; null when there is no file yet (untitled, settings). */
-  bytes: number | null;
+  bytes: number | null
   /** This file's overrides of the global editor view settings; null means "inherit". */
-  fileSettings: FileSettings;
+  fileSettings: FileSettings
   /**
    * The file on disk is an encrypted container. `bytes` and `mtime` then describe the
    * ciphertext, which is what a save has to beat when it checks that nobody else wrote it.
    */
-  encrypted?: boolean;
+  encrypted?: boolean
   /**
    * Encrypted with no key this session can reach, so a read of it comes back empty and a
    * write is refused until a password is accepted. Text already on screen stays: locking
    * stops what happens next, it does not take back what was legitimately decrypted.
    */
-  locked?: boolean;
+  locked?: boolean
 }
 
 /**
@@ -116,7 +116,7 @@ export interface Tab {
  * unlocks to `locked: false` and never comes here.
  */
 export function isLockedBlank(tab: Tab): boolean {
-  return !!tab.locked && tab.original === "";
+  return !!tab.locked && tab.original === ""
 }
 
 /**
@@ -128,23 +128,27 @@ export function isLockedBlank(tab: Tab): boolean {
  * neither collide with another pair nor collapse when the two sides are swapped.
  */
 export interface CompareSide {
-  path: string;
-  name: string;
-  content: string;
-  language: string;
+  path: string
+  name: string
+  content: string
+  language: string
   /**
    * Where the text came from. A version is a third answer rather than a variety of `disk`: its
    * content is a snapshot the file no longer holds, and two versions of one file have to land on
    * two different diff models.
    */
-  kind: "buffer" | "disk" | "version" | "git";
+  kind: "buffer" | "disk" | "version" | "git"
   /** The version this side was read from, present when `kind` is `version`. */
-  oid?: string;
+  oid?: string
 }
 
 /** Identity of one side of a comparison, in the same shape for a side or a source. */
-export function sideKey(kind: CompareSide["kind"], path: string, oid?: string): string {
-  return `${kind}:${pathKey(path)}${oid ? `:${oid}` : ""}`;
+export function sideKey(
+  kind: CompareSide["kind"],
+  path: string,
+  oid?: string
+): string {
+  return `${kind}:${pathKey(path)}${oid ? `:${oid}` : ""}`
 }
 
 /**
@@ -154,54 +158,61 @@ export function sideKey(kind: CompareSide["kind"], path: string, oid?: string): 
  */
 export type CompareRef =
   | { kind: "disk"; path: string }
-  | { kind: "buffer"; tabId: number; path: string };
+  | { kind: "buffer"; tabId: number; path: string }
 
 export interface ComparePair {
-  left: CompareSide;
-  right: CompareSide;
+  left: CompareSide
+  right: CompareSide
 }
 
 /** The three texts and the file metadata a three-way merge tab needs. */
 export interface MergeTabData {
   /** Repository work tree, for the write-back commands. */
-  root: string;
+  root: string
   /** Absolute path of the conflicted file. */
-  path: string;
-  base: string | null;
-  ours: string | null;
-  theirs: string | null;
+  path: string
+  base: string | null
+  ours: string | null
+  theirs: string | null
   /** Working-tree text with markers; never empty for a file that exists. This is the live
    * snapshot the tab keeps across mounts. */
-  merged: string;
+  merged: string
   /** The text the file had when the tab opened, for the dirty comparison. */
-  originalMerged: string;
-  binary: boolean;
-  encoding: string;
-  bom: boolean;
-  eol: string;
-  tooLarge: boolean;
+  originalMerged: string
+  binary: boolean
+  encoding: string
+  bom: boolean
+  eol: string
+  tooLarge: boolean
   /** Regions a three-way merge settled before the view opened; 0 when git's markers stand. */
-  autosolved?: number;
+  autosolved?: number
 }
 
 /**
  * What the sidebar shows. Every place that used to ask `view === "history" ? … : …` has to
  * name the extra views: a fallback would file one under explorer and say nothing about it.
  */
-export type SidebarView = "explorer" | "history" | "notes" | "versions" | "git";
+export type SidebarView = "explorer" | "history" | "notes" | "versions" | "git"
 
 /**
  * How a git status letter is coloured in the Explorer. `ignored` is not a change: it says the
  * path is on disk but out of the repository's mind, and it is drawn as a dimmed `!`.
  */
-export type GitMarkTone = "add" | "mod" | "del" | "ren" | "conflict" | "type" | "ignored";
+export type GitMarkTone =
+  | "add"
+  | "mod"
+  | "del"
+  | "ren"
+  | "conflict"
+  | "type"
+  | "ignored"
 
 /** One changed path as the Explorer decorates it. */
 export interface GitMark {
-  letter: string;
-  tone: GitMarkTone;
+  letter: string
+  tone: GitMarkTone
   /** True when that letter comes from the index rather than the working tree. */
-  staged: boolean;
+  staged: boolean
 }
 
 /**
@@ -223,7 +234,7 @@ export type EditorMenuCommand =
   | "toggleMinimap"
   | "togglePreview"
   | "fileSettings"
-  | "close";
+  | "close"
 
 /**
  * A tab backed by a real file the user can edit. Settings, comparison and gallery tabs are
@@ -241,24 +252,30 @@ export function isFileTab(tab: Tab): boolean {
     // A hex view reads the bytes, it does not hold the document: it has no model, no draft
     // and nothing to save, and the editor must keep showing the file behind it.
     !tab.hex
-  );
+  )
 }
 
 /**
  * The comparison tab a new comparison would replace: the one on screen when it is a comparison,
  * otherwise the rightmost one. New tabs append, so the rightmost is the most recently opened.
  */
-export function compareReplaceTarget(tabs: Tab[], activeId: number | null): Tab | null {
-  const compareTabs = tabs.filter((tab) => !!tab.compare);
-  if (compareTabs.length === 0) return null;
-  return compareTabs.find((tab) => tab.id === activeId) ?? compareTabs[compareTabs.length - 1];
+export function compareReplaceTarget(
+  tabs: Tab[],
+  activeId: number | null
+): Tab | null {
+  const compareTabs = tabs.filter((tab) => !!tab.compare)
+  if (compareTabs.length === 0) return null
+  return (
+    compareTabs.find((tab) => tab.id === activeId) ??
+    compareTabs[compareTabs.length - 1]
+  )
 }
 
 /** The repository and log row a commit tab was opened from. */
 export interface CommitTabData {
   /** Work tree the commit belongs to; the tab keeps working when the panel switches away. */
-  root: string;
-  entry: GitLogEntry;
+  root: string
+  entry: GitLogEntry
 }
 
 /**
@@ -267,10 +284,10 @@ export interface CommitTabData {
  */
 export function firstEolOf(text: string): string {
   for (let i = 0; i < text.length; i++) {
-    if (text[i] === "\r") return text[i + 1] === "\n" ? "crlf" : "cr";
-    if (text[i] === "\n") return "lf";
+    if (text[i] === "\r") return text[i + 1] === "\n" ? "crlf" : "cr"
+    if (text[i] === "\n") return "lf"
   }
-  return "";
+  return ""
 }
 
 /**
@@ -278,7 +295,7 @@ export function firstEolOf(text: string): string {
  * Monaco's model joins its lines with LF or CRLF and nothing else — a choice it cannot type is
  * a choice its status bar would have to lie about.
  */
-export const LINE_ENDINGS = ["lf", "crlf"] as const;
+export const LINE_ENDINGS = ["lf", "crlf"] as const
 
 /**
  * The line endings this tab is written with.
@@ -293,8 +310,9 @@ export function lineEndingFor(
   tab: { original: string; fileSettings: FileSettings },
   defaultEol: string
 ): string {
-  const wanted = tab.fileSettings.lineEnding ?? (firstEolOf(tab.original) || defaultEol);
-  return wanted.toLowerCase() === "crlf" ? "crlf" : "lf";
+  const wanted =
+    tab.fileSettings.lineEnding ?? (firstEolOf(tab.original) || defaultEol)
+  return wanted.toLowerCase() === "crlf" ? "crlf" : "lf"
 }
 
 /**
@@ -306,18 +324,18 @@ export function eolSequence(
   sequences: { LF: number; CRLF: number },
   choice: string
 ): number {
-  return choice === "crlf" ? sequences.CRLF : sequences.LF;
+  return choice === "crlf" ? sequences.CRLF : sequences.LF
 }
 
 /** Added and removed line counts of a comparison, as Monaco reports them. */
 export interface DiffStats {
-  added: number;
-  removed: number;
+  added: number
+  removed: number
 }
 
 export interface EditorHandle {
-  editor: editor.IStandaloneCodeEditor;
-  monaco: Monaco;
+  editor: editor.IStandaloneCodeEditor
+  monaco: Monaco
 }
 
 /**
@@ -331,31 +349,31 @@ export type AiEnhanceAction =
   | "shorten"
   | "translateEn"
   | "translateZh"
-  | "comment";
+  | "comment"
 
 /** A non-empty editor selection, handed to the AI as the context of one question. */
 export interface AiSelection {
-  text: string;
-  startLine: number;
-  endLine: number;
+  text: string
+  startLine: number
+  endLine: number
 }
 
 /** Monaco cursor position (structural, so it does not depend on internal type names). */
 export interface CursorPos {
-  lineNumber: number;
-  column: number;
+  lineNumber: number
+  column: number
 }
 
 export interface PendingRestore {
-  tabId: number;
-  path: string;
-  name: string;
-  draft: Draft;
+  tabId: number
+  path: string
+  name: string
+  draft: Draft
 }
 
 /** Comparison key for paths: Windows is case-insensitive, separators unified. */
 export function pathKey(path: string): string {
-  return path.replace(/\\/g, "/").toLowerCase();
+  return path.replace(/\\/g, "/").toLowerCase()
 }
 
 /**
@@ -364,9 +382,9 @@ export function pathKey(path: string): string {
  */
 export interface EditStats {
   /** Selected characters across all cursors; 0 when nothing is selected. */
-  selectionChars: number;
+  selectionChars: number
   /** Line span of the selection; 1 for a single-line selection, 0 when empty. */
-  selectionLines: number;
+  selectionLines: number
   /** Whole-document length, newlines included. */
-  totalChars: number;
+  totalChars: number
 }

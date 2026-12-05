@@ -1,18 +1,18 @@
-import { useEffect, useState } from "react";
-import { t } from "../lib/i18n";
-import { useModalDrag } from "../hooks/useModalDrag";
-import type { GitRemote } from "../lib/tauri";
-import { IconClose } from "./icons";
+import { useEffect, useState } from "react"
+import { t } from "../lib/i18n"
+import { useModalDrag } from "../hooks/useModalDrag"
+import type { GitRemote } from "../lib/tauri"
+import { IconClose } from "./icons"
 
 interface Props {
   /** The folder name, for the title. */
-  name: string;
-  remotes: GitRemote[];
+  name: string
+  remotes: GitRemote[]
   /** Add a remote, or move an existing one to a new URL; resolves false when it was refused. */
-  onSave: (name: string, url: string) => Promise<boolean>;
-  onRemove: (name: string) => Promise<boolean>;
-  onClose: () => void;
-  onError: (message: string) => void;
+  onSave: (name: string, url: string) => Promise<boolean>
+  onRemove: (name: string) => Promise<boolean>
+  onClose: () => void
+  onError: (message: string) => void
 }
 
 /**
@@ -28,80 +28,81 @@ export default function GitRemotesDialog({
   onSave,
   onRemove,
   onClose,
-  onError,
+  onError
 }: Props) {
-  const drag = useModalDrag<HTMLDivElement>();
+  const drag = useModalDrag<HTMLDivElement>()
   /** The remote whose URL is in the box, or null. */
-  const [editing, setEditing] = useState<string | null>(null);
-  const [draft, setDraft] = useState("");
+  const [editing, setEditing] = useState<string | null>(null)
+  const [draft, setDraft] = useState("")
   /** The remote a second click would remove. */
-  const [confirming, setConfirming] = useState<string | null>(null);
-  const [newName, setNewName] = useState("");
-  const [newUrl, setNewUrl] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState<string | null>(null)
+  const [newName, setNewName] = useState("")
+  const [newUrl, setNewUrl] = useState("")
+  const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
+        event.preventDefault()
+        onClose()
       }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [onClose])
 
   // A remote removed elsewhere (another window, `git remote remove`) must not leave its edit box
   // pointing at a name that no longer exists.
   useEffect(() => {
     if (editing && !remotes.some((item) => item.name === editing)) {
-      setEditing(null);
-      setDraft("");
+      setEditing(null)
+      setDraft("")
     }
-    if (confirming && !remotes.some((item) => item.name === confirming)) setConfirming(null);
-  }, [remotes, editing, confirming]);
+    if (confirming && !remotes.some((item) => item.name === confirming))
+      setConfirming(null)
+  }, [remotes, editing, confirming])
 
   const save = async (remoteName: string, url: string) => {
-    if (busy) return;
+    if (busy) return
     if (!url.trim()) {
-      onError(t("git.remotes.urlRequired"));
-      return;
+      onError(t("git.remotes.urlRequired"))
+      return
     }
-    setBusy(true);
+    setBusy(true)
     try {
       if (await onSave(remoteName, url)) {
-        setEditing(null);
-        setDraft("");
+        setEditing(null)
+        setDraft("")
         if (remoteName === newName.trim()) {
-          setNewName("");
-          setNewUrl("");
+          setNewName("")
+          setNewUrl("")
         }
       }
     } finally {
-      setBusy(false);
+      setBusy(false)
     }
-  };
+  }
 
   const remove = async (remoteName: string) => {
-    if (busy) return;
-    setBusy(true);
+    if (busy) return
+    setBusy(true)
     try {
-      if (await onRemove(remoteName)) setConfirming(null);
+      if (await onRemove(remoteName)) setConfirming(null)
     } finally {
-      setBusy(false);
+      setBusy(false)
     }
-  };
+  }
 
   const add = async () => {
-    const name = newName.trim();
+    const name = newName.trim()
     if (!name || !newUrl.trim()) {
-      onError(t("git.remotes.bothRequired"));
-      return;
+      onError(t("git.remotes.bothRequired"))
+      return
     }
-    await save(name, newUrl);
-  };
+    await save(name, newUrl)
+  }
 
-  const existing = remotes.some((item) => item.name === newName.trim());
+  const existing = remotes.some((item) => item.name === newName.trim())
 
   return (
     <div className="modal-overlay">
@@ -139,24 +140,26 @@ export default function GitRemotesDialog({
                     disabled={busy}
                     onClick={() => {
                       if (editing === item.name) {
-                        setEditing(null);
-                        return;
+                        setEditing(null)
+                        return
                       }
-                      setEditing(item.name);
-                      setDraft(item.url);
-                      setConfirming(null);
+                      setEditing(item.name)
+                      setDraft(item.url)
+                      setConfirming(null)
                     }}
                   >
-                    {editing === item.name ? t("close.cancel") : t("git.remotes.edit")}
+                    {editing === item.name
+                      ? t("close.cancel")
+                      : t("git.remotes.edit")}
                   </button>
                   <button
                     className="btn small"
                     disabled={busy}
                     onClick={() => {
-                      if (confirming === item.name) void remove(item.name);
+                      if (confirming === item.name) void remove(item.name)
                       else {
-                        setConfirming(item.name);
-                        setEditing(null);
+                        setConfirming(item.name)
+                        setEditing(null)
                       }
                     }}
                   >
@@ -175,10 +178,10 @@ export default function GitRemotesDialog({
                       autoFocus
                       onChange={(e) => setDraft(e.target.value)}
                       onKeyDown={(e) => {
-                        if (e.key === "Enter") void save(item.name, draft);
+                        if (e.key === "Enter") void save(item.name, draft)
                         if (e.key === "Escape") {
-                          e.stopPropagation();
-                          setEditing(null);
+                          e.stopPropagation()
+                          setEditing(null)
                         }
                       }}
                     />
@@ -215,7 +218,7 @@ export default function GitRemotesDialog({
               value={newUrl}
               onChange={(e) => setNewUrl(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") void add();
+                if (e.key === "Enter") void add()
               }}
             />
             <button
@@ -230,5 +233,5 @@ export default function GitRemotesDialog({
         </section>
       </div>
     </div>
-  );
+  )
 }

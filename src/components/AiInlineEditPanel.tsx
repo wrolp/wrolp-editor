@@ -2,32 +2,39 @@ import {
   useEffect,
   useRef,
   useState,
-  type PointerEvent as ReactPointerEvent,
-} from "react";
-import type { AiInlineEditController } from "../hooks/useInlineEdit";
-import { t } from "../lib/i18n";
-import { MarkdownAnswer } from "./AiChatPanel";
+  type PointerEvent as ReactPointerEvent
+} from "react"
+import type { AiInlineEditController } from "../hooks/useInlineEdit"
+import { t } from "../lib/i18n"
+import { MarkdownAnswer } from "./AiChatPanel"
 
 /**
  * The panel inside the editor's content widget: the instruction box first, then the streamed
  * replacement — or, in answer mode, the streamed answer, which is only read.
  */
-export default function AiInlineEditPanel({ edit }: { edit: AiInlineEditController }) {
-  const inputRef = useRef<HTMLTextAreaElement>(null);
-  const rootRef = useRef<HTMLDivElement>(null);
+export default function AiInlineEditPanel({
+  edit
+}: {
+  edit: AiInlineEditController
+}) {
+  const inputRef = useRef<HTMLTextAreaElement>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
   /** The size a corner drag set; null keeps the stylesheet's width and a content-sized body. */
-  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
-  const [resizing, setResizing] = useState(false);
+  const [size, setSize] = useState<{ width: number; height: number } | null>(
+    null
+  )
+  const [resizing, setResizing] = useState(false)
   const resizeDrag = useRef<{
-    startX: number;
-    startY: number;
-    width: number;
-    height: number;
-  } | null>(null);
+    startX: number
+    startY: number
+    width: number
+    height: number
+  } | null>(null)
 
   const scrollBody = () =>
-    rootRef.current?.querySelector<HTMLElement>(".ai-edit-answer, .ai-edit-preview") ??
-    null;
+    rootRef.current?.querySelector<HTMLElement>(
+      ".ai-edit-answer, .ai-edit-preview"
+    ) ?? null
 
   /**
    * Drag the bottom-right corner to widen the panel and give the answer/preview more height.
@@ -35,95 +42,98 @@ export default function AiInlineEditPanel({ edit }: { edit: AiInlineEditControll
    * cannot be pulled off screen.
    */
   const startResize = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const root = rootRef.current;
-    if (!root) return;
-    e.preventDefault();
-    const body = scrollBody();
+    const root = rootRef.current
+    if (!root) return
+    e.preventDefault()
+    const body = scrollBody()
     resizeDrag.current = {
       startX: e.clientX,
       startY: e.clientY,
       width: root.offsetWidth,
-      height: body?.offsetHeight ?? 0,
-    };
-    setResizing(true);
-    document.body.classList.add("resizing-diag");
-  };
+      height: body?.offsetHeight ?? 0
+    }
+    setResizing(true)
+    document.body.classList.add("resizing-diag")
+  }
 
   useEffect(() => {
-    if (!resizing) return;
+    if (!resizing) return
     const move = (event: PointerEvent) => {
-      const drag = resizeDrag.current;
-      if (!drag) return;
+      const drag = resizeDrag.current
+      if (!drag) return
       setSize({
         width: Math.round(
-          Math.min(window.innerWidth - 80, Math.max(280, drag.width + event.clientX - drag.startX))
+          Math.min(
+            window.innerWidth - 80,
+            Math.max(280, drag.width + event.clientX - drag.startX)
+          )
         ),
         height: Math.round(
           Math.min(
             window.innerHeight - 120,
             Math.max(96, drag.height + event.clientY - drag.startY)
           )
-        ),
-      });
-    };
+        )
+      })
+    }
     const finish = () => {
-      resizeDrag.current = null;
-      setResizing(false);
-      document.body.classList.remove("resizing-diag");
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", finish);
-    window.addEventListener("pointercancel", finish);
+      resizeDrag.current = null
+      setResizing(false)
+      document.body.classList.remove("resizing-diag")
+    }
+    window.addEventListener("pointermove", move)
+    window.addEventListener("pointerup", finish)
+    window.addEventListener("pointercancel", finish)
     return () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", finish);
-      window.removeEventListener("pointercancel", finish);
-    };
-  }, [resizing]);
+      window.removeEventListener("pointermove", move)
+      window.removeEventListener("pointerup", finish)
+      window.removeEventListener("pointercancel", finish)
+    }
+  }, [resizing])
 
   useEffect(() => {
     if (edit.phase === "input") {
       // Monaco takes the keyboard back when the key that opened the widget finishes, so the
       // field asks again for a few frames rather than losing to it once.
-      let cancelled = false;
-      let tries = 0;
+      let cancelled = false
+      let tries = 0
       const focus = () => {
-        if (cancelled) return;
-        const field = inputRef.current;
-        if (!field) return;
-        field.focus();
+        if (cancelled) return
+        const field = inputRef.current
+        if (!field) return
+        field.focus()
         if (document.activeElement !== field && tries < 12) {
-          tries += 1;
-          window.setTimeout(focus, 25);
+          tries += 1
+          window.setTimeout(focus, 25)
         }
-      };
-      const timer = window.setTimeout(focus, 0);
+      }
+      const timer = window.setTimeout(focus, 0)
       return () => {
-        cancelled = true;
-        window.clearTimeout(timer);
-      };
+        cancelled = true
+        window.clearTimeout(timer)
+      }
     }
-    if (edit.phase !== "idle") rootRef.current?.focus();
-  }, [edit.phase]);
+    if (edit.phase !== "idle") rootRef.current?.focus()
+  }, [edit.phase])
 
   useEffect(() => {
-    edit.layout();
-  }, [edit.phase, edit.preview, edit.instruction, edit.layout, size]);
+    edit.layout()
+  }, [edit.phase, edit.preview, edit.instruction, edit.layout, size])
 
   useEffect(() => {
-    const root = rootRef.current;
-    if (!root) return;
+    const root = rootRef.current
+    if (!root) return
     // Monaco scrolls the editor from a wheel listener on the editor's root node, and this
     // panel is mounted inside that node: a wheel over the panel would scroll the document
     // behind it instead of the answer. Stopping the bubble here leaves the event to the
     // browser, which scrolls the nearest scroller inside the panel; it is deliberately not
     // prevented, or that inner scroll would be cancelled too.
-    const keepWheel = (event: WheelEvent) => event.stopPropagation();
-    root.addEventListener("wheel", keepWheel);
-    return () => root.removeEventListener("wheel", keepWheel);
-  }, []);
+    const keepWheel = (event: WheelEvent) => event.stopPropagation()
+    root.addEventListener("wheel", keepWheel)
+    return () => root.removeEventListener("wheel", keepWheel)
+  }, [])
 
-  const isAnswer = edit.mode === "answer";
+  const isAnswer = edit.mode === "answer"
 
   const hint =
     edit.phase === "input"
@@ -132,7 +142,7 @@ export default function AiInlineEditPanel({ edit }: { edit: AiInlineEditControll
         ? t("ai.editStopHint")
         : edit.phase === "preview"
           ? t("ai.editApplyHint")
-          : "";
+          : ""
 
   return (
     <div
@@ -153,8 +163,12 @@ export default function AiInlineEditPanel({ edit }: { edit: AiInlineEditControll
             <button
               type="button"
               className="ai-edit-close"
-              title={t(edit.phase === "generating" ? "ai.stop" : "ai.editClose")}
-              aria-label={t(edit.phase === "generating" ? "ai.stop" : "ai.editClose")}
+              title={t(
+                edit.phase === "generating" ? "ai.stop" : "ai.editClose"
+              )}
+              aria-label={t(
+                edit.phase === "generating" ? "ai.stop" : "ai.editClose"
+              )}
               onClick={edit.cancel}
             >
               ×
@@ -174,10 +188,10 @@ export default function AiInlineEditPanel({ edit }: { edit: AiInlineEditControll
             onChange={(event) => edit.setInstruction(event.target.value)}
             onKeyDown={(event) => {
               // Chinese input uses Enter to pick a candidate.
-              if (event.nativeEvent.isComposing) return;
+              if (event.nativeEvent.isComposing) return
               if (event.key === "Enter" && !event.shiftKey) {
-                event.preventDefault();
-                edit.submit();
+                event.preventDefault()
+                edit.submit()
               }
             }}
           />
@@ -203,21 +217,33 @@ export default function AiInlineEditPanel({ edit }: { edit: AiInlineEditControll
           {isAnswer ? (
             <div
               className="ai-edit-answer"
-              style={size ? { height: size.height, maxHeight: "none" } : undefined}
+              style={
+                size ? { height: size.height, maxHeight: "none" } : undefined
+              }
             >
               {edit.preview ? (
                 <MarkdownAnswer text={edit.preview} />
               ) : (
-                t(edit.phase === "generating" ? "ai.editGenerating" : "ai.answerEmpty")
+                t(
+                  edit.phase === "generating"
+                    ? "ai.editGenerating"
+                    : "ai.answerEmpty"
+                )
               )}
             </div>
           ) : (
             <pre
               className={`ai-edit-preview${edit.preview ? "" : " is-empty"}`}
-              style={size ? { height: size.height, maxHeight: "none" } : undefined}
+              style={
+                size ? { height: size.height, maxHeight: "none" } : undefined
+              }
             >
               {edit.preview ||
-                t(edit.phase === "generating" ? "ai.editGenerating" : "ai.editEmpty")}
+                t(
+                  edit.phase === "generating"
+                    ? "ai.editGenerating"
+                    : "ai.editEmpty"
+                )}
             </pre>
           )}
           {!isAnswer && (
@@ -266,5 +292,5 @@ export default function AiInlineEditPanel({ edit }: { edit: AiInlineEditControll
         />
       )}
     </div>
-  );
+  )
 }

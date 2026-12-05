@@ -8,10 +8,10 @@ import {
   useState,
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
-  type ReactNode,
-} from "react";
-import { getCurrentWindow } from "@tauri-apps/api/window";
-import { formatWhen, t } from "../lib/i18n";
+  type ReactNode
+} from "react"
+import { getCurrentWindow } from "@tauri-apps/api/window"
+import { formatWhen, t } from "../lib/i18n"
 import {
   IconBatchRename,
   IconChevron,
@@ -45,12 +45,12 @@ import {
   IconThaw,
   IconTrash,
   IconTreeChevron,
-  IconVersions,
-} from "./icons";
-import FileIcon from "./FileIcon";
-import DeleteEntryDialog from "./DeleteEntryDialog";
-import BatchRenameDialog from "./BatchRenameDialog";
-import FilePropertiesDialog from "./FilePropertiesDialog";
+  IconVersions
+} from "./icons"
+import FileIcon from "./FileIcon"
+import DeleteEntryDialog from "./DeleteEntryDialog"
+import BatchRenameDialog from "./BatchRenameDialog"
+import FilePropertiesDialog from "./FilePropertiesDialog"
 import {
   api,
   copyText,
@@ -62,40 +62,35 @@ import {
   type GitLocalPathState,
   type HistoryEntry,
   type VersionEntry,
-  type VersionSummary,
-} from "../lib/tauri";
-import {
-  basename,
-  isPreviewableImage,
-  isUnder,
-  isUntitled,
-} from "../lib/path";
+  type VersionSummary
+} from "../lib/tauri"
+import { basename, isPreviewableImage, isUnder, isUntitled } from "../lib/path"
 import {
   EXPLORER_SORTS,
   sortEntries,
-  type ExplorerSort,
-} from "../lib/explorerSort";
-import type { NameEllipsis } from "../lib/nameEllipsis";
-import NameText from "./NameText";
-import { pathKey, type GitMark, type SidebarView } from "../lib/types";
-import { useMenuPlacement } from "../hooks/useMenuPlacement";
+  type ExplorerSort
+} from "../lib/explorerSort"
+import type { NameEllipsis } from "../lib/nameEllipsis"
+import NameText from "./NameText"
+import { pathKey, type GitMark, type SidebarView } from "../lib/types"
+import { useMenuPlacement } from "../hooks/useMenuPlacement"
 
 /** A tree node an action is aimed at. `name` keeps the folder's trailing separator. */
 interface NodeTarget {
-  path: string;
-  name: string;
-  isDir: boolean;
+  path: string
+  name: string
+  isDir: boolean
 }
 
 /** A tree node the Explorer context menu is acting on. */
 interface MenuTarget extends NodeTarget {
-  x: number;
-  y: number;
+  x: number
+  y: number
 }
 
 /** What "Copy" or "Cut" last took: the node, and which of the two gestures took it. */
 interface ClipTarget extends NodeTarget {
-  cut: boolean;
+  cut: boolean
 }
 
 /**
@@ -105,7 +100,7 @@ interface ClipTarget extends NodeTarget {
  * until a password has been accepted, so both the row it is named in and the call it ends up
  * making differ from a plain new file's.
  */
-export type EntryKind = "file" | "dir" | "encrypted";
+export type EntryKind = "file" | "dir" | "encrypted"
 
 /**
  * A new entry being named: the folder it will go into, and what it will be.
@@ -113,15 +108,15 @@ export type EntryKind = "file" | "dir" | "encrypted";
  * `null` when nothing is being created. Only one at a time, because there is one input.
  */
 interface CreatingTarget {
-  dir: string;
-  kind: EntryKind;
+  dir: string
+  kind: EntryKind
 }
 
 /** The naming row's placeholder, which is the only place the three kinds read differently. */
 function kindPlaceholder(kind: EntryKind) {
-  if (kind === "dir") return t("side.newFolderName");
-  if (kind === "encrypted") return t("side.newEncryptedName");
-  return t("side.newFileName");
+  if (kind === "dir") return t("side.newFolderName")
+  if (kind === "encrypted") return t("side.newEncryptedName")
+  return t("side.newFileName")
 }
 
 /**
@@ -133,8 +128,8 @@ function kindPlaceholder(kind: EntryKind) {
  * send a folder that has already answered one of them back to the disk.
  */
 interface RefreshRequest {
-  path: string;
-  token: number;
+  path: string
+  token: number
 }
 
 /**
@@ -144,34 +139,34 @@ interface RefreshRequest {
  * two levels down is not visible until the folders above it are read again.
  */
 function covers(refresh: RefreshRequest | null, path: string): number {
-  if (!refresh) return 0;
-  return isUnder(path, refresh.path) ? refresh.token : 0;
+  if (!refresh) return 0
+  return isUnder(path, refresh.path) ? refresh.token : 0
 }
 
 /** `.folder-menu`'s CSS width. The panel is placed by hand, so the number is needed twice. */
-const FOLDER_MENU_WIDTH = 260;
+const FOLDER_MENU_WIDTH = 260
 
 /** How far the pointer has to travel before a press on a row becomes a drag. */
-const DRAG_THRESHOLD = 4;
+const DRAG_THRESHOLD = 4
 
 /**
  * How often the folders on screen are asked for their stamp. A stamp is one metadata call per
  * open folder — far cheaper than re-reading a listing — and 1.2 s is short enough that a file
  * created by another program is already in the tree by the time the user looks back at it.
  */
-const DIR_POLL_MS = 1200;
+const DIR_POLL_MS = 1200
 
 /**
  * Tells the panel that a folder is open on screen, so a change another program makes inside it
  * can be noticed and only that folder read again. Returns the call that stops watching.
  */
-type WatchDir = (path: string) => () => void;
+type WatchDir = (path: string) => () => void
 
 /** How tall `.folder-menu`'s caret is, and so how far below the arrow the panel starts. */
-const FOLDER_MENU_CARET = 6;
+const FOLDER_MENU_CARET = 6
 
 /** The breath between the sort button and the menu it opens. */
-const SORT_MENU_GAP = 4;
+const SORT_MENU_GAP = 4
 
 /** The row each order takes in the sort menu, and the text it reads as. */
 const SORT_LABELS: Record<ExplorerSort, string> = {
@@ -182,8 +177,8 @@ const SORT_LABELS: Record<ExplorerSort, string> = {
   "type-asc": "side.sortByTypeAsc",
   "type-desc": "side.sortByTypeDesc",
   "size-desc": "side.sortBySizeDesc",
-  "size-asc": "side.sortBySizeAsc",
-};
+  "size-asc": "side.sortBySizeAsc"
+}
 
 /**
  * How many rows one folder may draw in a single commit.
@@ -193,7 +188,7 @@ const SORT_LABELS: Record<ExplorerSort, string> = {
  * app froze" was. One screenful appears immediately and the rest follows a chunk per frame,
  * so the rows above stay clickable while the folder fills in.
  */
-const LEVEL_CHUNK = 200;
+const LEVEL_CHUNK = 200
 
 /**
  * The name of a tree row, or the input that stands in for it while that row is renamed.
@@ -209,46 +204,46 @@ function RowName({
   mode = "middle",
   placeholder,
   onCommit,
-  onCancel,
+  onCancel
 }: {
-  editing: boolean;
-  name: string;
+  editing: boolean
+  name: string
   /** How a name wider than the row is shortened. Unused while it is being edited. */
-  mode?: NameEllipsis;
+  mode?: NameEllipsis
   /** Shown in place of the name while an empty input waits to be filled in. */
-  placeholder?: string;
-  onCommit: (name: string) => Promise<boolean>;
-  onCancel: () => void;
+  placeholder?: string
+  onCommit: (name: string) => Promise<boolean>
+  onCancel: () => void
 }) {
   // A folder's listing carries a trailing separator, which is not part of its name.
-  const current = name.replace(/\/$/, "");
-  const [value, setValue] = useState(current);
-  const busy = useRef(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const current = name.replace(/\/$/, "")
+  const [value, setValue] = useState(current)
+  const busy = useRef(false)
+  const inputRef = useRef<HTMLInputElement>(null)
   // A row that was already on screen when the edit started has to be seeded from the entry
   // rather than keep whatever the last edit left behind.
   useEffect(() => {
-    if (editing) setValue(current);
-  }, [editing, current]);
+    if (editing) setValue(current)
+  }, [editing, current])
 
-  if (!editing) return <NameText name={current} mode={mode} className="tn" />;
+  if (!editing) return <NameText name={current} mode={mode} className="tn" />
 
   const submit = () => {
-    if (busy.current) return;
-    const next = value.trim();
+    if (busy.current) return
+    const next = value.trim()
     if (!next || next === current) {
-      onCancel();
-      return;
+      onCancel()
+      return
     }
     // One gesture can both press Enter and take the focus away, and the rename is a
     // filesystem operation that must not be asked for twice.
-    busy.current = true;
+    busy.current = true
     void onCommit(next).then((ok) => {
-      busy.current = false;
+      busy.current = false
       // A refused name stays open, with the text picked out so it can be retyped.
-      if (!ok) inputRef.current?.select();
-    });
-  };
+      if (!ok) inputRef.current?.select()
+    })
+  }
 
   return (
     <input
@@ -265,100 +260,100 @@ function RowName({
       onContextMenu={(e) => e.stopPropagation()}
       onChange={(e) => setValue(e.target.value)}
       onKeyDown={(e) => {
-        e.stopPropagation();
-        if (e.key === "Enter") submit();
-        if (e.key === "Escape") onCancel();
+        e.stopPropagation()
+        if (e.key === "Enter") submit()
+        if (e.key === "Escape") onCancel()
       }}
       onBlur={submit}
     />
-  );
+  )
 }
 
 interface TreeHandlers {
-  activePath: string | null;
+  activePath: string | null
   /** Where a name too wide for its row is cut: both ends (`middle`) or the end (`end`). */
-  nameEllipsis: NameEllipsis;
-  onOpenPath: (path: string) => void;
+  nameEllipsis: NameEllipsis
+  onOpenPath: (path: string) => void
   /** Opens a side-by-side comparison between this file and another one. */
-  onCompare: (path: string) => void;
-  onError: (message: string) => void;
+  onCompare: (path: string) => void
+  onError: (message: string) => void
   /**
    * A folder starts collapsed once its depth reaches this. 0 collapses every level, which
    * is the default: an Explorer that opens already unfolded hides how deep the folder
    * goes, and a deep tree costs a listing per level before anything is read.
    */
-  expandLimit: number;
+  expandLimit: number
   /** Opens the Explorer context menu for a node. */
-  onContextMenu: (target: NodeTarget, x: number, y: number) => void;
+  onContextMenu: (target: NodeTarget, x: number, y: number) => void
   /** `pathKey` of the node whose name is being edited in place, or null. */
-  renaming: string | null;
+  renaming: string | null
   /** Renames a node on disk; resolves false when the name was refused. */
-  onRename: (target: NodeTarget, name: string) => Promise<boolean>;
+  onRename: (target: NodeTarget, name: string) => Promise<boolean>
   /** Gives up on the edit in progress without touching the disk. */
-  onRenameEnd: () => void;
+  onRenameEnd: () => void
   /** `pathKey`s of the rows selected for a batch action. */
-  selected: ReadonlySet<string>;
+  selected: ReadonlySet<string>
   /** Adds a row to the selection or takes it out, without opening anything (Ctrl+click). */
-  onToggleSelect: (target: NodeTarget) => void;
+  onToggleSelect: (target: NodeTarget) => void
   /** Selects every sibling between the anchor and this row (Shift+click). */
-  onSelectRange: (target: NodeTarget, siblings: NodeTarget[]) => void;
+  onSelectRange: (target: NodeTarget, siblings: NodeTarget[]) => void
   /**
    * A row was pressed. That may be a click or the start of a drag, and only the pointer
    * travelling far enough from where it went down decides which.
    */
-  onRowPress: (target: NodeTarget, e: ReactPointerEvent<HTMLDivElement>) => void;
+  onRowPress: (target: NodeTarget, e: ReactPointerEvent<HTMLDivElement>) => void
   /** The folder a new entry is being named in, and what it will be; null when idle. */
-  creating: CreatingTarget | null;
+  creating: CreatingTarget | null
   /** Creates a node on disk; resolves false when the name or the disk refused it. */
-  onCreate: (dir: string, name: string, kind: EntryKind) => Promise<boolean>;
+  onCreate: (dir: string, name: string, kind: EntryKind) => Promise<boolean>
   /** Gives up on the new entry without touching the disk. */
-  onCreateEnd: () => void;
+  onCreateEnd: () => void
   /**
    * Per-folder refetch counters. A change to one entry only invalidates the listing of the
    * folder that held it, and re-reading just that one is what leaves the rest of the tree
    * expanded the way the user left it.
    */
-  refreshed: Record<string, number>;
+  refreshed: Record<string, number>
   /**
    * The refresh aimed at a folder, which reaches everything inside it. The latest one only:
    * a folder remembers the highest token it was given, so a request about one subtree never
    * sends another one back to the disk.
    */
-  refresh: RefreshRequest | null;
+  refresh: RefreshRequest | null
   /**
    * An open folder tells the panel it is on screen, so a change made inside it by another
    * program can be noticed and only that folder read again. Returns the call that stops.
    */
-  watchDir: WatchDir;
+  watchDir: WatchDir
   /** Changed paths by `pathKey`, drawn as a one-letter badge on the row. */
-  gitMarks: ReadonlyMap<string, GitMark>;
+  gitMarks: ReadonlyMap<string, GitMark>
   /** How many changed paths sit under each folder, by `pathKey`. */
-  gitDirs: ReadonlyMap<string, number>;
+  gitDirs: ReadonlyMap<string, number>
   /**
    * How each folder's rows are ordered. Every level of the tree reads it, so a change made
    * in the header re-reads no folder: the listings already on hand are sorted again.
    */
-  sort: ExplorerSort;
+  sort: ExplorerSort
 }
 
 interface NodeProps extends TreeHandlers {
-  depth: number;
+  depth: number
   /**
    * Folded folders, by `pathKey`: the user's own answer. It lives above the rows because
    * showing another view unmounts the Explorer, and a fold is a choice about the folder rather
    * than about the view on screen. A folder with no entry follows `expandLimit`.
    */
-  folded: ReadonlyMap<string, boolean>;
+  folded: ReadonlyMap<string, boolean>
   /** Folds or opens a folder, remembering the answer for this root folder. */
-  onFold: (key: string, folded: boolean) => void;
+  onFold: (key: string, folded: boolean) => void
 }
 
 interface LevelProps extends NodeProps {
-  entries: FsEntry[];
+  entries: FsEntry[]
 }
 
 function indent(depth: number) {
-  return { paddingLeft: 12 + depth * 16 };
+  return { paddingLeft: 12 + depth * 16 }
 }
 
 /**
@@ -373,12 +368,12 @@ function NewRow({
   depth,
   kind,
   onCommit,
-  onCancel,
+  onCancel
 }: {
-  depth: number;
-  kind: EntryKind;
-  onCommit: (name: string) => Promise<boolean>;
-  onCancel: () => void;
+  depth: number
+  kind: EntryKind
+  onCommit: (name: string) => Promise<boolean>
+  onCancel: () => void
 }) {
   return (
     <div className="tree-row file" style={indent(depth)}>
@@ -400,7 +395,7 @@ function NewRow({
         onCancel={onCancel}
       />
     </div>
-  );
+  )
 }
 
 function FileRow({
@@ -418,15 +413,19 @@ function FileRow({
   onSelectRange,
   onRowPress,
   siblings,
-  gitMarks,
+  gitMarks
 }: NodeProps & { entry: FsEntry; siblings: NodeTarget[] }) {
-  const key = pathKey(entry.path);
-  const active = !!activePath && pathKey(activePath) === key;
-  const editing = renaming === key;
-  const mark = gitMarks.get(key);
+  const key = pathKey(entry.path)
+  const active = !!activePath && pathKey(activePath) === key
+  const editing = renaming === key
+  const mark = gitMarks.get(key)
   // Ignored is not a change to act on, so the row reads as present but out of the project.
-  const ignored = mark?.tone === "ignored";
-  const target: NodeTarget = { path: entry.path, name: entry.name, isDir: false };
+  const ignored = mark?.tone === "ignored"
+  const target: NodeTarget = {
+    path: entry.path,
+    name: entry.name,
+    isDir: false
+  }
   return (
     <div
       className={`tree-row file${active ? " ctx-active" : ""}${selected.has(key) ? " sel" : ""}${
@@ -454,22 +453,22 @@ function FileRow({
               // A modified click is about the selection, not about opening: it stops here
               // so the view's own handler does not clear what it just changed.
               if (e.ctrlKey || e.metaKey) {
-                e.stopPropagation();
-                onToggleSelect(target);
-                return;
+                e.stopPropagation()
+                onToggleSelect(target)
+                return
               }
               if (e.shiftKey) {
-                e.stopPropagation();
-                onSelectRange(target, siblings);
-                return;
+                e.stopPropagation()
+                onSelectRange(target, siblings)
+                return
               }
-              onOpenPath(entry.path);
+              onOpenPath(entry.path)
             }
       }
       onContextMenu={(e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        openMenu(target, e.clientX, e.clientY);
+        e.preventDefault()
+        e.stopPropagation()
+        openMenu(target, e.clientX, e.clientY)
       }}
     >
       <span className="chev" />
@@ -495,15 +494,15 @@ function FileRow({
                 ? "git.markIgnored"
                 : mark.staged
                   ? "git.markStaged"
-                  : "git.markUnstaged",
-            ),
+                  : "git.markUnstaged"
+            )
           })}
         >
           {mark.letter}
         </span>
       )}
     </div>
-  );
+  )
 }
 
 function FolderNode({
@@ -526,68 +525,71 @@ function FolderNode({
   siblings,
   ...handlers
 }: NodeProps & { entry: FsEntry; siblings: NodeTarget[] }) {
-  const key = pathKey(entry.path);
+  const key = pathKey(entry.path)
   // The setting decides a folder nobody has touched. Once this one is folded or opened by hand,
   // that answer outlives the rows: another view unmounts them, and a fold is about the folder,
   // not about which view is looked at. Read on mount only, so folding one folder re-renders
   // that node rather than every row on screen.
   const [collapsed, setCollapsed] = useState(
     () => handlers.folded.get(key) ?? depth >= expandLimit
-  );
+  )
   /**
    * The listing, with the refetch counter it was read for. Keeping the counter next to the
    * entries is what lets one folder be re-read without touching the rest of the tree: a
    * plain state reset would fold it as well, and the rows the user opened are the reason
    * the folder was worth expanding.
    */
-  const [listing, setListing] = useState<{ token: number; entries: FsEntry[] } | null>(null);
+  const [listing, setListing] = useState<{
+    token: number
+    entries: FsEntry[]
+  } | null>(null)
   // Two ways to be asked for the same listing again: a counter of this folder's own, and the
   // counter of a refresh aimed at a folder above it. The higher one wins, so a folder always
   // re-reads at the newest request that covers it and never falls back to a stale question.
-  const token = Math.max(refreshed[key] ?? 0, covers(refresh, entry.path));
-  const editing = renaming === key;
-  const naming = !!creating && pathKey(creating.dir) === key;
-  const folderCount = handlers.gitDirs.get(key) ?? 0;
+  const token = Math.max(refreshed[key] ?? 0, covers(refresh, entry.path))
+  const editing = renaming === key
+  const naming = !!creating && pathKey(creating.dir) === key
+  const folderCount = handlers.gitDirs.get(key) ?? 0
   // An ignored directory is reported by git as one path ending in a slash, so the folder row
   // itself is what dims — there is no file inside it to carry the mark.
-  const folderIgnored = handlers.gitMarks.get(key)?.tone === "ignored";
-  const target: NodeTarget = { path: entry.path, name: entry.name, isDir: true };
+  const folderIgnored = handlers.gitMarks.get(key)?.tone === "ignored"
+  const target: NodeTarget = { path: entry.path, name: entry.name, isDir: true }
 
   // A folder being added to has to be open: an input row created inside a collapsed folder
   // would be off screen, taking the focus with it.
   useEffect(() => {
-    if (!naming || !collapsed) return;
-    setCollapsed(false);
-    handlers.onFold(key, false);
-  }, [naming, collapsed, key, handlers.onFold]);
+    if (!naming || !collapsed) return
+    setCollapsed(false)
+    handlers.onFold(key, false)
+  }, [naming, collapsed, key, handlers.onFold])
 
   // An open folder is the only kind a change outside the app can make wrong: it has rows on
   // screen, and those rows are a reading of the disk that may no longer hold. Closing it
   // unregisters — the rows go with it, and opening it again reads the disk afresh.
   useEffect(() => {
-    if (collapsed) return;
-    return handlers.watchDir(entry.path);
-  }, [collapsed, entry.path, handlers.watchDir]);
+    if (collapsed) return
+    return handlers.watchDir(entry.path)
+  }, [collapsed, entry.path, handlers.watchDir])
 
   useEffect(() => {
     // `>=` and not `===`: a listing read for a later counter than this folder has been asked
     // for is still current, and re-reading it would be work for no newer answer.
-    if (collapsed || (listing !== null && listing.token >= token)) return;
-    let alive = true;
+    if (collapsed || (listing !== null && listing.token >= token)) return
+    let alive = true
     api
       .listDir(entry.path)
       .then((list) => {
-        if (alive) setListing({ token, entries: list });
+        if (alive) setListing({ token, entries: list })
       })
       .catch((e) => {
-        if (alive) setListing({ token, entries: [] });
-        handlers.onError(`${entry.name}: ${errorMessage(e)}`);
-      });
+        if (alive) setListing({ token, entries: [] })
+        handlers.onError(`${entry.name}: ${errorMessage(e)}`)
+      })
     return () => {
-      alive = false;
-    };
+      alive = false
+    }
     // handlers only report failures; they are not part of the fetch condition
-  }, [collapsed, listing?.token, token, entry.name, entry.path]);
+  }, [collapsed, listing?.token, token, entry.name, entry.path])
 
   // The rows already read stay on screen while a newer listing is on its way. Blanking them
   // for a loading row would unmount every folder open inside, and a folder that mounts starts
@@ -596,7 +598,7 @@ function FolderNode({
   const children = useMemo(
     () => (listing ? sortEntries(listing.entries, handlers.sort) : null),
     [listing, handlers.sort]
-  );
+  )
 
   return (
     <>
@@ -620,24 +622,24 @@ function FolderNode({
             ? undefined
             : (e) => {
                 if (e.ctrlKey || e.metaKey) {
-                  e.stopPropagation();
-                  onToggleSelect(target);
-                  return;
+                  e.stopPropagation()
+                  onToggleSelect(target)
+                  return
                 }
                 if (e.shiftKey) {
-                  e.stopPropagation();
-                  onSelectRange(target, siblings);
-                  return;
+                  e.stopPropagation()
+                  onSelectRange(target, siblings)
+                  return
                 }
-                const next = !collapsed;
-                setCollapsed(next);
-                handlers.onFold(key, next);
+                const next = !collapsed
+                setCollapsed(next)
+                handlers.onFold(key, next)
               }
         }
         onContextMenu={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          openMenu(target, e.clientX, e.clientY);
+          e.preventDefault()
+          e.stopPropagation()
+          openMenu(target, e.clientX, e.clientY)
         }}
       >
         {/* An icon, not a character: it stays crisp at any DPI, and the expanded
@@ -708,7 +710,7 @@ function FolderNode({
         </>
       )}
     </>
-  );
+  )
 }
 
 function TreeLevel({ entries, depth, ...handlers }: LevelProps) {
@@ -716,38 +718,49 @@ function TreeLevel({ entries, depth, ...handlers }: LevelProps) {
   // between. Built once per listing rather than per row, and passed to every chunk because
   // a selection spans the rows of the folder, not just the chunk the click landed in.
   const siblings = useMemo<NodeTarget[]>(
-    () => entries.map((entry) => ({ path: entry.path, name: entry.name, isDir: entry.isDir })),
+    () =>
+      entries.map((entry) => ({
+        path: entry.path,
+        name: entry.name,
+        isDir: entry.isDir
+      })),
     [entries]
-  );
+  )
   // A folder can hold thousands of names. Making a row for every one of them in a single
   // commit blocks the paint for seconds, so the listing is cut into fixed chunks and each
   // frame draws one more. Cutting it once is what lets `TreeChunk`'s memo leave the chunks
   // already on screen alone when another one arrives.
   const chunks = useMemo(() => {
-    const out: FsEntry[][] = [];
+    const out: FsEntry[][] = []
     for (let start = 0; start < entries.length; start += LEVEL_CHUNK) {
-      out.push(entries.slice(start, start + LEVEL_CHUNK));
+      out.push(entries.slice(start, start + LEVEL_CHUNK))
     }
-    return out;
-  }, [entries]);
-  const [drawn, setDrawn] = useState(1);
+    return out
+  }, [entries])
+  const [drawn, setDrawn] = useState(1)
   // A re-read can return fewer entries than the one already drawn (a deletion). The counter
   // has to come back down with it, or the next read would start by drawing everything.
   useEffect(() => {
-    if (drawn > chunks.length) setDrawn(chunks.length);
-  }, [drawn, chunks.length]);
+    if (drawn > chunks.length) setDrawn(chunks.length)
+  }, [drawn, chunks.length])
   useEffect(() => {
-    if (drawn >= chunks.length) return;
-    const frame = window.requestAnimationFrame(() => setDrawn((n) => n + 1));
-    return () => window.cancelAnimationFrame(frame);
-  }, [drawn, chunks.length]);
+    if (drawn >= chunks.length) return
+    const frame = window.requestAnimationFrame(() => setDrawn((n) => n + 1))
+    return () => window.cancelAnimationFrame(frame)
+  }, [drawn, chunks.length])
   return (
     <>
       {chunks.slice(0, drawn).map((chunk, index) => (
-        <TreeChunk key={index} {...handlers} entries={chunk} depth={depth} siblings={siblings} />
+        <TreeChunk
+          key={index}
+          {...handlers}
+          entries={chunk}
+          depth={depth}
+          siblings={siblings}
+        />
       ))}
     </>
-  );
+  )
 }
 
 /**
@@ -784,168 +797,175 @@ const TreeChunk = memo(function TreeChunk({
         )
       )}
     </>
-  );
-});
+  )
+})
 
-interface Props extends Omit<
-  TreeHandlers,
-  | "onContextMenu"
-  | "expandLimit"
-  | "renaming"
-  | "onRenameEnd"
-  | "refreshed"
-  | "refresh"
-  | "watchDir"
-  | "creating"
-  | "onCreate"
-  | "onCreateEnd"
-  | "selected"
-  | "onToggleSelect"
-  | "onSelectRange"
-  | "onRowPress"
-> {
-  visible: boolean;
-  width: number;
+interface Props
+  extends Omit<
+    TreeHandlers,
+    | "onContextMenu"
+    | "expandLimit"
+    | "renaming"
+    | "onRenameEnd"
+    | "refreshed"
+    | "refresh"
+    | "watchDir"
+    | "creating"
+    | "onCreate"
+    | "onCreateEnd"
+    | "selected"
+    | "onToggleSelect"
+    | "onSelectRange"
+    | "onRowPress"
+  > {
+  visible: boolean
+  width: number
   /**
    * Text size in CSS pixels for the sidebar's list content: the file tree, the recent files and
    * the folder menu. It reaches them as the `--sidebar-font` custom property, because each of
    * those rules sets its own size and an inherited value on this element was simply overridden.
    * The panel's chrome — tabs, buttons, tooltips — keeps its own sizes.
    */
-  fontSize: number;
+  fontSize: number
   /** Where a tree row's name is cut when the column cannot hold it: both ends, or the end. */
-  nameEllipsis: NameEllipsis;
+  nameEllipsis: NameEllipsis
   /** Store a new row order for the files to remember; `sort` is what is on screen. */
-  onSortChange: (sort: ExplorerSort) => void;
-  view: SidebarView;
-  rootDir: string | null;
-  history: HistoryEntry[];
+  onSortChange: (sort: ExplorerSort) => void
+  view: SidebarView
+  rootDir: string | null
+  history: HistoryEntry[]
   /** Every file the store holds versions of, newest activity first. */
-  versionList: VersionSummary[];
+  versionList: VersionSummary[]
   /** The active file's timeline, newest first. Empty when it has no versions. */
-  activeVersions: VersionEntry[];
+  activeVersions: VersionEntry[]
   /** Expand folders when a directory is opened; off means every folder starts folded. */
-  expandFolders: boolean;
+  expandFolders: boolean
   /** How many levels to expand when `expandFolders` is on. */
-  expandDepth: number;
-  onSetView: (view: SidebarView) => void;
-  onPickFolder: () => void;
-  onRemoveHistory: (path: string) => void;
+  expandDepth: number
+  onSetView: (view: SidebarView) => void
+  onPickFolder: () => void
+  onRemoveHistory: (path: string) => void
   /** Remove several entries in one write; the paths are the ones the list shows. */
-  onRemoveHistoryMany: (paths: string[]) => void;
+  onRemoveHistoryMany: (paths: string[]) => void
   /** Ask to forget every opened file; the caller owns the confirmation dialog. */
-  onClearHistory: () => void;
+  onClearHistory: () => void
   /** Hand a file to the OS's default application (validated on the backend). */
-  onOpenSystem: (path: string) => void;
+  onOpenSystem: (path: string) => void
   /** Read a file's raw bytes in a hex view instead of as text. */
-  onOpenHex: (path: string) => void;
+  onOpenHex: (path: string) => void
   /** Folders this group's Explorer has been pointed at, newest first. */
-  folderHistory: FolderHistoryEntry[];
+  folderHistory: FolderHistoryEntry[]
   /** Forgets one folder so it stops being offered. */
-  onRemoveFolder: (path: string) => void;
+  onRemoveFolder: (path: string) => void
   /** Reveals a path in the Windows Explorer. */
-  onReveal: (path: string) => void;
+  onReveal: (path: string) => void
   /** Points the Explorer at a folder, the same action as the tab menu's. */
-  onSetRoot: (dir: string) => void;
+  onSetRoot: (dir: string) => void
   /** Opens the folder's pictures in a gallery tab, optionally landing on one of them. */
-  onBrowseImages: (dir: string, startPath?: string) => void;
+  onBrowseImages: (dir: string, startPath?: string) => void
   /**
    * Unpacks an archive and points the Explorer at the copy. The copy is read-only, so this is
    * how an archive is read without it ever becoming a second place to edit files.
    */
-  onBrowseArchive: (path: string) => void;
+  onBrowseArchive: (path: string) => void
   /** Shows the pictures inside an archive without unpacking the rest of it. */
-  onBrowseArchiveImages: (path: string) => void;
+  onBrowseArchiveImages: (path: string) => void
   /**
    * Copy one file out of the unpacked archive to a folder the user picks: the only way a file
    * leaves the read-only copy in a form that can be saved over.
    */
-  onExportFromArchive: (path: string) => void;
+  onExportFromArchive: (path: string) => void
   /**
    * The archive whose unpacked copy the Explorer is showing, or null when it shows a folder.
    * `source` is the archive itself, for the two buttons on the note.
    */
-  archive: { dir: string; source: string; name: string; entries: number; bytes: number } | null;
+  archive: {
+    dir: string
+    source: string
+    name: string
+    entries: number
+    bytes: number
+  } | null
   /** Leave the unpacked copy and go back to the folder the archive lives in. */
-  onCloseArchive: () => void;
+  onCloseArchive: () => void
   /** Reveal the archive, not the copy, in Windows Explorer. */
-  onShowArchive: (path: string) => void;
+  onShowArchive: (path: string) => void
   /** Open one version beside what the editor holds now. */
-  onCompareVersion: (path: string, oid: string) => void;
+  onCompareVersion: (path: string, oid: string) => void
   /** Put a version's text into the editor, marked unsaved. */
-  onRestoreVersion: (path: string, oid: string) => void;
+  onRestoreVersion: (path: string, oid: string) => void
   /**
    * Creates a file, a folder or an encrypted file in `dir`; resolves false when the name was
    * refused, which leaves the input open with the text picked out. An encrypted one also
    * resolves false when the password question was answered with nothing, and resolves only
    * once the container is on disk.
    */
-  onCreate: (dir: string, name: string, kind: EntryKind) => Promise<boolean>;
+  onCreate: (dir: string, name: string, kind: EntryKind) => Promise<boolean>
   /**
    * Copies `source` into the folder `target`, whole if it is a folder. Resolves false when
    * nothing was copied, in which case the tree is left showing what it already has.
    */
-  onPaste: (source: string, target: string) => Promise<boolean>;
+  onPaste: (source: string, target: string) => Promise<boolean>
   /**
    * Moves `source` into the folder `target`, whole if it is a folder. Resolves false when the
    * move was refused — the name is taken, the target is inside the entry — in which case
    * nothing on disk changed and the tree still shows what it had.
    */
-  onMove: (source: string, target: string) => Promise<boolean>;
+  onMove: (source: string, target: string) => Promise<boolean>
   /**
    * Pastes the files sitting on the system clipboard — the ones Explorer copied — into `dir`.
    * Resolves false when nothing landed, which leaves the tree showing what it already has.
    */
-  onPasteFiles: (dir: string) => Promise<boolean>;
+  onPasteFiles: (dir: string) => Promise<boolean>
   /**
    * Copies the paths Windows Explorer dropped onto the tree into `dir`. Resolves false when
    * nothing landed, which leaves the tree showing what it already has.
    */
-  onDropFiles: (paths: string[], dir: string) => Promise<boolean>;
+  onDropFiles: (paths: string[], dir: string) => Promise<boolean>
   /** Open the paths dropped outside the Explorer as tabs, the way an editor takes a file. */
-  onOpenDroppedFiles: (paths: string[]) => void;
+  onOpenDroppedFiles: (paths: string[]) => void
   /**
    * Deletes a file, or a folder and everything in it. The prompt is asked here rather than
    * in the tree, and the caller is only reached once the user has answered it.
    */
-  onDelete: (target: NodeTarget) => Promise<boolean>;
+  onDelete: (target: NodeTarget) => Promise<boolean>
   /**
    * Renames the entries the tree has selected, as one batch. Every name is checked before
    * anything moves, so a refused one leaves the disk as it was. Resolves false then, which
    * keeps the dialog up with the names the user typed.
    */
-  onBatchRename: (items: { path: string; name: string }[]) => Promise<boolean>;
+  onBatchRename: (items: { path: string; name: string }[]) => Promise<boolean>
   /** Explorer decorations for the active repository's changed paths. */
-  gitMarks: ReadonlyMap<string, GitMark>;
-  gitDirs: ReadonlyMap<string, number>;
+  gitMarks: ReadonlyMap<string, GitMark>
+  gitDirs: ReadonlyMap<string, number>
   /**
    * A local-only git change was made from the tree (ignore, assume). The repository root is
    * handed back because the affected repository is not necessarily the one the panel shows.
    */
-  onGitLocalChanged: (repoRoot: string) => void;
+  onGitLocalChanged: (repoRoot: string) => void
   /** Open the local Git settings dialog for a repository. */
-  onOpenLocalSettings: (repoRoot: string) => void;
+  onOpenLocalSettings: (repoRoot: string) => void
   /**
    * The Source Control panel, mounted here so it shares the sidebar's width and scroll area.
    * It is passed as a node rather than as a dozen props: every one of its decisions is the
    * panel's own, and Sidebar only owns the column it sits in.
    */
-  gitPanel: ReactNode;
+  gitPanel: ReactNode
   /** The Notes view, mounted here for the same reason as `gitPanel`. */
-  notesPanel: ReactNode;
+  notesPanel: ReactNode
 }
 
 /** A byte count in the short form a note row can hold: `1.4 MB`, `812 KB`, `97 B`. */
 function sizeLabel(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  const units = ["KB", "MB", "GB"];
-  let value = bytes / 1024;
-  let unit = 0;
+  if (bytes < 1024) return `${bytes} B`
+  const units = ["KB", "MB", "GB"]
+  let value = bytes / 1024
+  let unit = 0
   while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit += 1;
+    value /= 1024
+    unit += 1
   }
-  return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`;
+  return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`
 }
 
 export default function Sidebar(props: Props) {
@@ -986,61 +1006,61 @@ export default function Sidebar(props: Props) {
     onCompareVersion,
     onRestoreVersion,
     onGitLocalChanged,
-    onOpenLocalSettings,
-  } = props;
+    onOpenLocalSettings
+  } = props
   /**
    * The files with history that are not the one on screen. Compared by `pathKey` rather than by
    * string, because the store spells paths the way the filesystem does and a tab may have been
    * opened with a different case or separator.
    */
   const others = useMemo(() => {
-    const active = activePath ? pathKey(activePath) : "";
-    return versionList.filter((item) => pathKey(item.path) !== active);
-  }, [activePath, versionList]);
-  const [entries, setEntries] = useState<FsEntry[]>([]);
-  const [menu, setMenu] = useState<MenuTarget | null>(null);
+    const active = activePath ? pathKey(activePath) : ""
+    return versionList.filter((item) => pathKey(item.path) !== active)
+  }, [activePath, versionList])
+  const [entries, setEntries] = useState<FsEntry[]>([])
+  const [menu, setMenu] = useState<MenuTarget | null>(null)
   /** History rows picked for a bulk remove, by `pathKey`. Independent of the tree's selection. */
-  const [histSelected, setHistSelected] = useState<Set<string>>(new Set());
+  const [histSelected, setHistSelected] = useState<Set<string>>(new Set())
   /** The row a Shift+click measures its range from, within the history list. */
-  const [histAnchor, setHistAnchor] = useState<string | null>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const menuAt = useMenuPlacement(menu, menuRef);
+  const [histAnchor, setHistAnchor] = useState<string | null>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const menuAt = useMenuPlacement(menu, menuRef)
   /** The node's local git state once the probe has answered; null while asking or outside a repo. */
-  const [localGit, setLocalGit] = useState<GitLocalPathState | null>(null);
+  const [localGit, setLocalGit] = useState<GitLocalPathState | null>(null)
   /** The path the probe was asked about, so a late answer for another row is dropped. */
-  const localGitFor = useRef<string | null>(null);
+  const localGitFor = useRef<string | null>(null)
   /** The row whose archive probe is the current one: a slow answer for an old row is dropped. */
-  const archiveProbe = useRef<string | null>(null);
+  const archiveProbe = useRef<string | null>(null)
   /** `pathKey` of the node whose name is being edited in place. */
-  const [renaming, setRenaming] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<string | null>(null)
   /** The folder a new entry is being named in, and what it will be. */
-  const [creating, setCreating] = useState<CreatingTarget | null>(null);
+  const [creating, setCreating] = useState<CreatingTarget | null>(null)
   /** The node waiting on the delete prompt, or null. */
-  const [deleting, setDeleting] = useState<NodeTarget | null>(null);
+  const [deleting, setDeleting] = useState<NodeTarget | null>(null)
   /** The file or folder whose properties dialog is open, or null. */
-  const [propsFor, setPropsFor] = useState<string | null>(null);
+  const [propsFor, setPropsFor] = useState<string | null>(null)
   /**
    * The rows picked for a batch, by `pathKey`, each with the name it answers to.
    *
    * A map rather than a set of paths: the dialog needs names, and a rename between picking
    * and opening it would leave a set of paths that no row explains any more.
    */
-  const [selected, setSelected] = useState<Map<string, NodeTarget>>(new Map());
+  const [selected, setSelected] = useState<Map<string, NodeTarget>>(new Map())
   /** `pathKey` of the row a Shift+click measures its range from. */
-  const [anchor, setAnchor] = useState<string | null>(null);
+  const [anchor, setAnchor] = useState<string | null>(null)
   /** The entries waiting in the batch rename dialog, or null. */
-  const [batch, setBatch] = useState<NodeTarget[] | null>(null);
+  const [batch, setBatch] = useState<NodeTarget[] | null>(null)
   /** Whether the recent-folders menu is open under the picker button. */
-  const [foldersOpen, setFoldersOpen] = useState(false);
+  const [foldersOpen, setFoldersOpen] = useState(false)
   /** Counts refresh presses: each one remounts the glyph, which replays its one-turn spin. */
-  const [refreshSpins, setRefreshSpins] = useState(0);
+  const [refreshSpins, setRefreshSpins] = useState(0)
   /** Whether the row-order menu is open under the sort button. */
-  const [sortOpen, setSortOpen] = useState(false);
+  const [sortOpen, setSortOpen] = useState(false)
   /** Where that menu opens: the sort button's corner, taken when it is pressed. */
-  const [sortAt, setSortAt] = useState<{ x: number; y: number } | null>(null);
-  const sortButton = useRef<HTMLButtonElement>(null);
-  const sortMenu = useRef<HTMLDivElement>(null);
-  const sortMenuAt = useMenuPlacement(sortAt, sortMenu);
+  const [sortAt, setSortAt] = useState<{ x: number; y: number } | null>(null)
+  const sortButton = useRef<HTMLButtonElement>(null)
+  const sortMenu = useRef<HTMLDivElement>(null)
+  const sortMenuAt = useMenuPlacement(sortAt, sortMenu)
   /**
    * Where the open panel sits: the arrow's screen rect, taken the moment it opens.
    *
@@ -1051,13 +1071,13 @@ export default function Sidebar(props: Props) {
    * at it even when the clamp below has slid the panel back into the window.
    */
   const [foldersAt, setFoldersAt] = useState<{
-    left: number;
-    top: number;
-    caret: number;
-  } | null>(null);
-  const foldersArrow = useRef<HTMLButtonElement>(null);
+    left: number
+    top: number
+    caret: number
+  } | null>(null)
+  const foldersArrow = useRef<HTMLButtonElement>(null)
   /** The open panel itself, so a wheel inside it can be told from a wheel anywhere else. */
-  const foldersPanel = useRef<HTMLDivElement>(null);
+  const foldersPanel = useRef<HTMLDivElement>(null)
   /**
    * What "Copy" or "Cut" last took, waiting to be pasted.
    *
@@ -1068,12 +1088,12 @@ export default function Sidebar(props: Props) {
    * paste does: the bytes move instead of being copied, and the entry is then out of the
    * clipboard, because a cut happens once.
    */
-  const [clipboard, setClipboard] = useState<ClipTarget | null>(null);
-  const [refreshed, setRefreshed] = useState<Record<string, number>>({});
+  const [clipboard, setClipboard] = useState<ClipTarget | null>(null)
+  const [refreshed, setRefreshed] = useState<Record<string, number>>({})
   /** The refresh aimed at one folder, and what it covers. See `covers`. */
-  const [refresh, setRefresh] = useState<RefreshRequest | null>(null);
+  const [refresh, setRefresh] = useState<RefreshRequest | null>(null)
   /** Only ever counts up: a folder compares tokens with `>=`, which is what needs that. */
-  const refreshSeq = useRef(0);
+  const refreshSeq = useRef(0)
   /**
    * The folders on screen, by path, with the stamp last read for each.
    *
@@ -1081,22 +1101,26 @@ export default function Sidebar(props: Props) {
    * re-read it. The next stamp becomes the baseline instead of counting as a change — otherwise
    * every listing the app writes would be followed by a second read of its own making.
    */
-  const watchedDirs = useRef(new Map<string, number | null>());
+  const watchedDirs = useRef(new Map<string, number | null>())
   const watchDir = useCallback<WatchDir>((path) => {
-    watchedDirs.current.set(path, null);
+    watchedDirs.current.set(path, null)
     return () => {
-      watchedDirs.current.delete(path);
-    };
-  }, []);
+      watchedDirs.current.delete(path)
+    }
+  }, [])
   // 0 means "collapse everything", which is what having the setting off has to mean: a
   // negative or missing depth would otherwise expand the top level by accident.
-  const expandLimit = props.expandFolders ? Math.max(1, Math.floor(props.expandDepth)) : 0;
+  const expandLimit = props.expandFolders
+    ? Math.max(1, Math.floor(props.expandDepth))
+    : 0
   // `parentOf` answers "" for a drive root and a UNC share, which is what hides the row
   // there: there is genuinely nowhere to go up to.
-  const parentDir = rootDir ? parentOf(rootDir) : "";
+  const parentDir = rootDir ? parentOf(rootDir) : ""
   // `C:\` is its own name, and a UNC share keeps both segments; only the trailing separator
   // goes, so the tooltip never names a dangling backslash.
-  const parentName = parentDir ? parentDir.replace(/[\\/]+$/, "") || parentDir : "";
+  const parentName = parentDir
+    ? parentDir.replace(/[\\/]+$/, "") || parentDir
+    : ""
 
   /**
    * Ask which repository the row belongs to and what this machine already decided about it.
@@ -1104,16 +1128,16 @@ export default function Sidebar(props: Props) {
    * over a context menu would be noise about a menu the user has not chosen anything from.
    */
   const probeLocalGit = useCallback(async (path: string) => {
-    const wanted = pathKey(path);
-    localGitFor.current = wanted;
-    setLocalGit(null);
+    const wanted = pathKey(path)
+    localGitFor.current = wanted
+    setLocalGit(null)
     try {
-      const state = await api.gitLocalState(path);
-      if (localGitFor.current === wanted) setLocalGit(state);
+      const state = await api.gitLocalState(path)
+      if (localGitFor.current === wanted) setLocalGit(state)
     } catch {
-      if (localGitFor.current === wanted) setLocalGit(null);
+      if (localGitFor.current === wanted) setLocalGit(null)
     }
-  }, []);
+  }, [])
 
   /**
    * Whether the tree is showing an unpacked archive: a view of somebody else's bytes, so every
@@ -1122,36 +1146,42 @@ export default function Sidebar(props: Props) {
    * courtesy, not the boundary.
    */
   const readOnly =
-    archive !== null && rootDir !== null && pathKey(rootDir) === pathKey(archive.dir);
+    archive !== null &&
+    rootDir !== null &&
+    pathKey(rootDir) === pathKey(archive.dir)
 
   /** What the local git group would offer for the row under the pointer. */
   const localGitActions = localGit
     ? {
         ignore: !localGit.tracked && !localGit.ignored,
         gitignore: !localGit.tracked && !localGit.ignored,
-        unignore: !localGit.tracked && localGit.ignored && !!localGit.localPattern,
+        unignore:
+          !localGit.tracked && localGit.ignored && !!localGit.localPattern,
         assume: localGit.tracked && !localGit.assumed,
-        unassume: localGit.tracked && localGit.assumed,
+        unassume: localGit.tracked && localGit.assumed
       }
-    : null;
+    : null
 
   /**
    * The archive the row under the pointer is, if it is one. Read from its bytes rather than its
    * name, so a `.zip` that is anything else does not offer a menu item that would only fail.
    */
-  const [archiveHit, setArchiveHit] = useState<{ path: string; format: string } | null>(null);
+  const [archiveHit, setArchiveHit] = useState<{
+    path: string
+    format: string
+  } | null>(null)
   const probeArchive = useCallback(async (path: string) => {
-    const wanted = pathKey(path);
-    archiveProbe.current = wanted;
-    setArchiveHit(null);
+    const wanted = pathKey(path)
+    archiveProbe.current = wanted
+    setArchiveHit(null)
     try {
-      const format = await api.archiveDetect(path);
-      if (archiveProbe.current === wanted && format) setArchiveHit({ path, format });
+      const format = await api.archiveDetect(path)
+      if (archiveProbe.current === wanted && format)
+        setArchiveHit({ path, format })
     } catch {
-      if (archiveProbe.current === wanted) setArchiveHit(null);
+      if (archiveProbe.current === wanted) setArchiveHit(null)
     }
-  }, []);
-
+  }, [])
 
   /**
    * Apply one local-only change. Both outcomes are reported through `onError`, which is what
@@ -1160,119 +1190,127 @@ export default function Sidebar(props: Props) {
   const runLocalGit = async (
     kind: "ignore" | "gitignore" | "unignore" | "assume" | "unassume"
   ) => {
-    const target = menu;
-    const state = localGit;
-    if (!target || !state) return;
-    setMenu(null);
-    localGitFor.current = null;
-    setLocalGit(null);
-    const name = target.name.replace(/\/$/, "");
+    const target = menu
+    const state = localGit
+    if (!target || !state) return
+    setMenu(null)
+    localGitFor.current = null
+    setLocalGit(null)
+    const name = target.name.replace(/\/$/, "")
     try {
       if (kind === "ignore") {
-        await api.gitLocalIgnore(target.path);
-        onError(t("side.localIgnoreDone", { name }));
+        await api.gitLocalIgnore(target.path)
+        onError(t("side.localIgnoreDone", { name }))
       } else if (kind === "gitignore") {
-        await api.gitRepoIgnore(target.path);
-        onError(t("side.gitignoreDone", { name }));
+        await api.gitRepoIgnore(target.path)
+        onError(t("side.gitignoreDone", { name }))
       } else if (kind === "unignore") {
-        if (!state.localPattern) return;
-        await api.gitLocalUnignore(state.repoRoot, state.localPattern);
-        onError(t("side.localUnignoreDone", { name }));
+        if (!state.localPattern) return
+        await api.gitLocalUnignore(state.repoRoot, state.localPattern)
+        onError(t("side.localUnignoreDone", { name }))
       } else {
-        await api.gitAssumeUnchanged(state.repoRoot, [target.path], kind === "assume");
-        onError(t(kind === "assume" ? "side.assumeDone" : "side.unassumeDone", { name }));
+        await api.gitAssumeUnchanged(
+          state.repoRoot,
+          [target.path],
+          kind === "assume"
+        )
+        onError(
+          t(kind === "assume" ? "side.assumeDone" : "side.unassumeDone", {
+            name
+          })
+        )
       }
-      onGitLocalChanged(state.repoRoot);
+      onGitLocalChanged(state.repoRoot)
     } catch (e) {
-      onError(errorMessage(e));
+      onError(errorMessage(e))
     }
-  };
+  }
 
   // Any click elsewhere, a scroll, or losing focus dismisses the menu. `mousedown` rather
   // than `click` so the click that opened it cannot immediately close it again.
   useEffect(() => {
-    if (!menu) return;
+    if (!menu) return
     const close = () => {
-      localGitFor.current = null;
-      setLocalGit(null);
-      setMenu(null);
-    };
+      localGitFor.current = null
+      setLocalGit(null)
+      setMenu(null)
+    }
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
-    };
-    window.addEventListener("mousedown", close);
-    window.addEventListener("wheel", close, { passive: true });
-    window.addEventListener("blur", close);
-    window.addEventListener("keydown", onKey);
+      if (e.key === "Escape") close()
+    }
+    window.addEventListener("mousedown", close)
+    window.addEventListener("wheel", close, { passive: true })
+    window.addEventListener("blur", close)
+    window.addEventListener("keydown", onKey)
     return () => {
-      window.removeEventListener("mousedown", close);
-      window.removeEventListener("wheel", close);
-      window.removeEventListener("blur", close);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [menu]);
+      window.removeEventListener("mousedown", close)
+      window.removeEventListener("wheel", close)
+      window.removeEventListener("blur", close)
+      window.removeEventListener("keydown", onKey)
+    }
+  }, [menu])
 
   // The same dismissal for the folder menu: the button's own click stops propagation, so a
   // click elsewhere closes this and only this while the context menu keeps its own rules.
   useEffect(() => {
-    if (!foldersOpen) return;
-    const close = () => setFoldersOpen(false);
+    if (!foldersOpen) return
+    const close = () => setFoldersOpen(false)
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
-    };
+      if (e.key === "Escape") close()
+    }
     // A wheel over the panel is how one reaches the folders at the bottom of a long history, so
     // it cannot dismiss it: inside the panel the gesture belongs to the list. Everywhere else
     // it still closes, which is what the rest of the menus do. (Dismissing on `mousedown` stays
     // right even for the scrollbar, because Chromium delivers no DOM mouse event for that.)
     const onWheel = (e: WheelEvent) => {
-      if (foldersPanel.current?.contains(e.target as Node)) return;
-      close();
-    };
-    window.addEventListener("mousedown", close);
-    window.addEventListener("wheel", onWheel, { passive: true });
-    window.addEventListener("blur", close);
-    window.addEventListener("keydown", onKey);
+      if (foldersPanel.current?.contains(e.target as Node)) return
+      close()
+    }
+    window.addEventListener("mousedown", close)
+    window.addEventListener("wheel", onWheel, { passive: true })
+    window.addEventListener("blur", close)
+    window.addEventListener("keydown", onKey)
     return () => {
-      window.removeEventListener("mousedown", close);
-      window.removeEventListener("wheel", onWheel);
-      window.removeEventListener("blur", close);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [foldersOpen]);
+      window.removeEventListener("mousedown", close)
+      window.removeEventListener("wheel", onWheel)
+      window.removeEventListener("blur", close)
+      window.removeEventListener("keydown", onKey)
+    }
+  }, [foldersOpen])
 
   // Same dismissal for the row-order menu. Its button stops `mousedown` for the same reason:
   // otherwise a press on it while the menu is open would close the menu and reopen it.
   useEffect(() => {
-    if (!sortOpen) return;
-    const close = () => setSortOpen(false);
+    if (!sortOpen) return
+    const close = () => setSortOpen(false)
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
-    };
-    window.addEventListener("mousedown", close);
-    window.addEventListener("wheel", close, { passive: true });
-    window.addEventListener("blur", close);
-    window.addEventListener("keydown", onKey);
+      if (e.key === "Escape") close()
+    }
+    window.addEventListener("mousedown", close)
+    window.addEventListener("wheel", close, { passive: true })
+    window.addEventListener("blur", close)
+    window.addEventListener("keydown", onKey)
     return () => {
-      window.removeEventListener("mousedown", close);
-      window.removeEventListener("wheel", close);
-      window.removeEventListener("blur", close);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [sortOpen]);
+      window.removeEventListener("mousedown", close)
+      window.removeEventListener("wheel", close)
+      window.removeEventListener("blur", close)
+      window.removeEventListener("keydown", onKey)
+    }
+  }, [sortOpen])
 
   const copy = async (text: string) => {
-    const ok = await copyText(text);
-    onError(ok ? t("side.copied", { value: text }) : t("side.copyFailed"));
-  };
+    const ok = await copyText(text)
+    onError(ok ? t("side.copied", { value: text }) : t("side.copyFailed"))
+  }
 
   /** Path relative to the tree root, which is what a teammate would want pasted. */
   const relativeToRoot = (path: string) => {
-    if (!rootDir) return path;
-    const root = rootDir.replace(/[\\/]+$/, "");
+    if (!rootDir) return path
+    const root = rootDir.replace(/[\\/]+$/, "")
     return pathKey(path).startsWith(pathKey(root) + "/")
       ? path.slice(root.length + 1)
-      : path;
-  };
+      : path
+  }
 
   /**
    * Re-read one folder, and everything open inside it.
@@ -1287,18 +1325,18 @@ export default function Sidebar(props: Props) {
    * the rows the user opened are the reason the tree was worth opening.
    */
   const bumpFolder = (dir: string) => {
-    const token = ++refreshSeq.current;
-    setRefreshed((prev) => ({ ...prev, [pathKey(dir)]: token }));
-    setRefresh({ path: dir, token });
+    const token = ++refreshSeq.current
+    setRefreshed((prev) => ({ ...prev, [pathKey(dir)]: token }))
+    setRefresh({ path: dir, token })
     // What is about to be read becomes the folder's new baseline, so the poll does not report
     // this read's own change back as if another program had made it.
-    if (watchedDirs.current.has(dir)) watchedDirs.current.set(dir, null);
+    if (watchedDirs.current.has(dir)) watchedDirs.current.set(dir, null)
     // A gallery tab is not part of the tree, so it cannot be bumped directly. The folder name
     // is enough for it to decide whether the change was inside what it is showing.
     window.dispatchEvent(
       new CustomEvent<string>("wrolp:folder-changed", { detail: dir })
-    );
-  };
+    )
+  }
 
   /**
    * Rename a node through the caller, then re-read just the folder that held it. Only a
@@ -1306,16 +1344,16 @@ export default function Sidebar(props: Props) {
    * can be corrected.
    */
   const commitRename = async (target: NodeTarget, name: string) => {
-    if (!(await props.onRename(target, name))) return false;
-    setRenaming(null);
+    if (!(await props.onRename(target, name))) return false
+    setRenaming(null)
     // `parentOf` answers "" for a drive or share root, where the folder holding the entry is
     // the one the Explorer itself is showing.
-    const parent = parentOf(target.path) || rootDir;
+    const parent = parentOf(target.path) || rootDir
     // A missing parent means there is no tree either: nothing is on screen that the rename
     // could have changed, so there is nothing to re-read.
-    if (parent) bumpFolder(parent);
-    return true;
-  };
+    if (parent) bumpFolder(parent)
+    return true
+  }
 
   /**
    * Create the entry being named, then re-read the folder it went into.
@@ -1325,11 +1363,11 @@ export default function Sidebar(props: Props) {
    * that was never given resolves false and leaves the name input where it was.
    */
   const commitCreate = async (dir: string, name: string, kind: EntryKind) => {
-    if (!(await props.onCreate(dir, name, kind))) return false;
-    setCreating(null);
-    bumpFolder(dir);
-    return true;
-  };
+    if (!(await props.onCreate(dir, name, kind))) return false
+    setCreating(null)
+    bumpFolder(dir)
+    return true
+  }
 
   /**
    * A paste lands inside a folder, and a file has no inside. Right-clicking one still means
@@ -1337,13 +1375,13 @@ export default function Sidebar(props: Props) {
    * gives, and the one that makes a paste offered next to any row do something useful.
    */
   const pasteTarget = (target: NodeTarget | null): string | null => {
-    if (!target) return null;
+    if (!target) return null
     // A right-click on the blank area names the folder being shown, which is the folder the
     // copy goes into — the only reading that is not a dead end.
-    if (!target.path) return rootDir;
-    if (target.isDir) return target.path;
-    return parentOf(target.path) || rootDir;
-  };
+    if (!target.path) return rootDir
+    if (target.isDir) return target.path
+    return parentOf(target.path) || rootDir
+  }
 
   /**
    * Put whatever is waiting into `dir`, then re-read what changed.
@@ -1358,22 +1396,25 @@ export default function Sidebar(props: Props) {
    */
   const pasteInto = async (dir: string) => {
     if (readOnly) {
-      onError(t("err.archive_read_only"));
-      return;
+      onError(t("err.archive_read_only"))
+      return
     }
     if (clipboard) {
-      const source = clipboard.path;
-      const cut = clipboard.cut;
-      if (!(await (cut ? props.onMove(source, dir) : props.onPaste(source, dir)))) return;
-      if (cut) setClipboard(null);
-      bumpFolder(dir);
-      const from = parentOf(source);
-      if (cut && from && pathKey(from) !== pathKey(dir)) bumpFolder(from);
-      return;
+      const source = clipboard.path
+      const cut = clipboard.cut
+      if (
+        !(await (cut ? props.onMove(source, dir) : props.onPaste(source, dir)))
+      )
+        return
+      if (cut) setClipboard(null)
+      bumpFolder(dir)
+      const from = parentOf(source)
+      if (cut && from && pathKey(from) !== pathKey(dir)) bumpFolder(from)
+      return
     }
-    if (!(await props.onPasteFiles(dir))) return;
-    bumpFolder(dir);
-  };
+    if (!(await props.onPasteFiles(dir))) return
+    bumpFolder(dir)
+  }
 
   /**
    * Paste whatever is waiting, from one row: the entry copied inside the tree if there is one,
@@ -1382,10 +1423,10 @@ export default function Sidebar(props: Props) {
    * rows whose names differ by where the copy was made.
    */
   const runPasteAny = async (target: NodeTarget | null) => {
-    const dir = pasteTarget(target);
-    if (!dir) return;
-    await pasteInto(dir);
-  };
+    const dir = pasteTarget(target)
+    if (!dir) return
+    await pasteInto(dir)
+  }
 
   /**
    * Cut the row the last press landed in, which is what a Ctrl+X over the tree is aimed at.
@@ -1393,14 +1434,14 @@ export default function Sidebar(props: Props) {
    * menu's own Copy does.
    */
   const cutRow = (row: { path: string; isDir: boolean } | null) => {
-    if (!row) return;
-    const path = row.path.replace(/[\\/]+$/, "");
-    if (!path) return;
-    const known = selected.get(pathKey(path));
-    const name = (known?.name ?? basename(path)).replace(/\/$/, "");
-    setClipboard({ path, name, isDir: row.isDir, cut: true });
-    onError(t("side.cutReady", { name }));
-  };
+    if (!row) return
+    const path = row.path.replace(/[\\/]+$/, "")
+    if (!path) return
+    const known = selected.get(pathKey(path))
+    const name = (known?.name ?? basename(path)).replace(/\/$/, "")
+    setClipboard({ path, name, isDir: row.isDir, cut: true })
+    onError(t("side.cutReady", { name }))
+  }
 
   /**
    * Move one or more rows into a folder, then re-read both ends.
@@ -1413,29 +1454,31 @@ export default function Sidebar(props: Props) {
   const runMove = async (sources: string[], dir: string) => {
     const wanted = sources.filter(
       (source) =>
-        pathKey(source) !== pathKey(dir) && pathKey(parentOf(source)) !== pathKey(dir)
-    );
+        pathKey(source) !== pathKey(dir) &&
+        pathKey(parentOf(source)) !== pathKey(dir)
+    )
     const moved = wanted.filter(
       (source) =>
         !wanted.some(
-          (other) => pathKey(other) !== pathKey(source) && isUnder(source, other)
+          (other) =>
+            pathKey(other) !== pathKey(source) && isUnder(source, other)
         )
-    );
-    const changed = new Set<string>();
-    let any = false;
+    )
+    const changed = new Set<string>()
+    let any = false
     for (const source of moved) {
-      if (!(await props.onMove(source, dir))) continue;
-      any = true;
-      const from = parentOf(source);
-      if (from) changed.add(from);
+      if (!(await props.onMove(source, dir))) continue
+      any = true
+      const from = parentOf(source)
+      if (from) changed.add(from)
     }
-    if (!any) return;
-    changed.add(dir);
-    for (const folder of changed) bumpFolder(folder);
+    if (!any) return
+    changed.add(dir)
+    for (const folder of changed) bumpFolder(folder)
     // The rows that moved are no longer in the folder they were picked in, so the highlight
     // they carried would point at nothing.
-    clearSelection();
-  };
+    clearSelection()
+  }
 
   /**
    * The rows in flight: filled in once a press has travelled far enough to be a drag.
@@ -1443,7 +1486,7 @@ export default function Sidebar(props: Props) {
    * A row that is part of the selection carries the selection; any other row carries itself,
    * which is what lets one file be moved without clearing what was picked before it.
    */
-  const dragPaths = useRef<string[]>([]);
+  const dragPaths = useRef<string[]>([])
 
   /**
    * A press that may still turn into a drag, and whether it already has.
@@ -1453,39 +1496,45 @@ export default function Sidebar(props: Props) {
    * pointerup would otherwise stay half-started.
    */
   const dragPress = useRef<{
-    x: number;
-    y: number;
-    rows: NodeTarget[];
-    el: HTMLElement;
-    pointerId: number;
-    active: boolean;
-  } | null>(null);
+    x: number
+    y: number
+    rows: NodeTarget[]
+    el: HTMLElement
+    pointerId: number
+    active: boolean
+  } | null>(null)
   /** When the click that follows a drag has to be swallowed, and 0 when there is none. */
-  const suppressClick = useRef(0);
+  const suppressClick = useRef(0)
 
-  const startDragPress = (target: NodeTarget, e: ReactPointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return;
-    const key = pathKey(target.path);
+  const startDragPress = (
+    target: NodeTarget,
+    e: ReactPointerEvent<HTMLDivElement>
+  ) => {
+    if (e.button !== 0) return
+    const key = pathKey(target.path)
     dragPress.current = {
       x: e.clientX,
       y: e.clientY,
-      rows: selected.has(key) && selected.size > 1 ? [...selected.values()] : [target],
+      rows:
+        selected.has(key) && selected.size > 1
+          ? [...selected.values()]
+          : [target],
       el: e.currentTarget,
       pointerId: e.pointerId,
-      active: false,
-    };
-  };
+      active: false
+    }
+  }
 
   /** The folder a drop at `el` would land in, or null where a drop means nothing. */
   const moveDirAt = (el: HTMLElement | null): string | null => {
-    if (!el) return null;
-    const folder = el.closest<HTMLElement>(".tree-row.folder");
-    if (folder) return folder.dataset.dir ?? null;
+    if (!el) return null
+    const folder = el.closest<HTMLElement>(".tree-row.folder")
+    if (folder) return folder.dataset.dir ?? null
     // A file row is not a place, and neither is the header: only the blank space of the tree
     // belongs to the folder the Explorer is showing.
-    if (el.closest(".tree-row")) return null;
-    return el.closest(".tree") ? rootDir : null;
-  };
+    if (el.closest(".tree-row")) return null
+    return el.closest(".tree") ? rootDir : null
+  }
 
   /**
    * True when the rows in flight may land in `dir`.
@@ -1501,20 +1550,20 @@ export default function Sidebar(props: Props) {
         pathKey(path) !== pathKey(dir) &&
         pathKey(parentOf(path)) !== pathKey(dir) &&
         !isUnder(dir, path)
-    );
+    )
 
   /**
    * Lights up the folder a drop would land in. Written straight to the row's class, the same
    * way the native drop highlight is: a drag reports a position many times a second, and
    * re-rendering the tree on each of those is not worth a highlight.
    */
-  const moveTargetRow = useRef<HTMLElement | null>(null);
+  const moveTargetRow = useRef<HTMLElement | null>(null)
   const markMoveTarget = (row: HTMLElement | null) => {
-    if (moveTargetRow.current === row) return;
-    moveTargetRow.current?.classList.remove("drop-target");
-    row?.classList.add("drop-target");
-    moveTargetRow.current = row;
-  };
+    if (moveTargetRow.current === row) return
+    moveTargetRow.current?.classList.remove("drop-target")
+    row?.classList.add("drop-target")
+    moveTargetRow.current = row
+  }
 
   /**
    * The pointer moving while a row is pressed: the gesture becomes a drag once it has gone
@@ -1522,71 +1571,79 @@ export default function Sidebar(props: Props) {
    * underneath it.
    */
   const dragMove = (e: PointerEvent) => {
-    const press = dragPress.current;
-    if (!press) return;
+    const press = dragPress.current
+    if (!press) return
     if (!press.active) {
       if (
         Math.abs(e.clientX - press.x) < DRAG_THRESHOLD &&
         Math.abs(e.clientY - press.y) < DRAG_THRESHOLD
       ) {
-        return;
+        return
       }
-      press.active = true;
+      press.active = true
       // A folder's listing spells its name with a trailing separator, and a path handed to
       // the backend must not: the separator would name a folder that does not exist as such.
-      dragPaths.current = press.rows.map((row) => row.path.replace(/[\\/]+$/, ""));
-      document.body.classList.add("tree-dragging");
+      dragPaths.current = press.rows.map((row) =>
+        row.path.replace(/[\\/]+$/, "")
+      )
+      document.body.classList.add("tree-dragging")
       try {
-        press.el.setPointerCapture(press.pointerId);
+        press.el.setPointerCapture(press.pointerId)
       } catch {
         // The row was re-read out of the tree while it was pressed. The release still
         // reaches the window, so the gesture can finish without the capture.
       }
     }
-    const under = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null;
-    const dir = moveDirAt(under);
+    const under = document.elementFromPoint(
+      e.clientX,
+      e.clientY
+    ) as HTMLElement | null
+    const dir = moveDirAt(under)
     if (!dir || !canMoveTo(dir)) {
-      markMoveTarget(null);
-      return;
+      markMoveTarget(null)
+      return
     }
-    markMoveTarget(under?.closest<HTMLElement>(".tree-row.folder") ?? null);
-  };
+    markMoveTarget(under?.closest<HTMLElement>(".tree-row.folder") ?? null)
+  }
 
   /** The pointer going up: land the rows where they were let go, or drop the gesture. */
   const dragEnd = (e: PointerEvent) => {
-    const press = dragPress.current;
-    dragPress.current = null;
-    document.body.classList.remove("tree-dragging");
+    const press = dragPress.current
+    dragPress.current = null
+    document.body.classList.remove("tree-dragging")
     if (!press?.active) {
-      markMoveTarget(null);
-      return;
+      markMoveTarget(null)
+      return
     }
     // The release is followed by a click, and that click is the tail of a drag rather than
     // a request to open the row it happens to land on.
-    suppressClick.current = Date.now();
-    const under = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null;
-    const dir = moveDirAt(under);
-    const paths = dragPaths.current;
-    const allowed = !!dir && canMoveTo(dir);
-    dragPaths.current = [];
-    markMoveTarget(null);
-    if (!dir || !allowed) return;
-    void runMove(paths, dir);
-  };
+    suppressClick.current = Date.now()
+    const under = document.elementFromPoint(
+      e.clientX,
+      e.clientY
+    ) as HTMLElement | null
+    const dir = moveDirAt(under)
+    const paths = dragPaths.current
+    const allowed = !!dir && canMoveTo(dir)
+    dragPaths.current = []
+    markMoveTarget(null)
+    if (!dir || !allowed) return
+    void runMove(paths, dir)
+  }
 
   /** A drag that will never be released on purpose: the pointer was cancelled, or the window lost it. */
   const dragCancel = () => {
-    const press = dragPress.current;
-    dragPress.current = null;
-    if (press?.active) suppressClick.current = Date.now();
-    dragPaths.current = [];
-    document.body.classList.remove("tree-dragging");
-    markMoveTarget(null);
-  };
+    const press = dragPress.current
+    dragPress.current = null
+    if (press?.active) suppressClick.current = Date.now()
+    dragPaths.current = []
+    document.body.classList.remove("tree-dragging")
+    markMoveTarget(null)
+  }
 
-  const dragHandlers = { move: dragMove, end: dragEnd, cancel: dragCancel };
-  const dragHandlersRef = useRef(dragHandlers);
-  dragHandlersRef.current = dragHandlers;
+  const dragHandlers = { move: dragMove, end: dragEnd, cancel: dragCancel }
+  const dragHandlersRef = useRef(dragHandlers)
+  dragHandlersRef.current = dragHandlers
 
   /**
    * A drag inside the tree is followed on the window, not by the HTML drag events: Tauri
@@ -1595,31 +1652,31 @@ export default function Sidebar(props: Props) {
    * `dragstart` ever reaches the page. Pointer events are not affected by that.
    */
   useEffect(() => {
-    const move = (e: PointerEvent) => dragHandlersRef.current.move(e);
-    const end = (e: PointerEvent) => dragHandlersRef.current.end(e);
-    const cancel = () => dragHandlersRef.current.cancel();
+    const move = (e: PointerEvent) => dragHandlersRef.current.move(e)
+    const end = (e: PointerEvent) => dragHandlersRef.current.end(e)
+    const cancel = () => dragHandlersRef.current.cancel()
     const guardClick = (e: MouseEvent) => {
-      const at = suppressClick.current;
-      if (!at) return;
-      suppressClick.current = 0;
+      const at = suppressClick.current
+      if (!at) return
+      suppressClick.current = 0
       // The click a release leaves behind arrives at once; anything later is the user's.
-      if (Date.now() - at > 800) return;
-      e.preventDefault();
-      e.stopPropagation();
-    };
-    window.addEventListener("pointermove", move, true);
-    window.addEventListener("pointerup", end, true);
-    window.addEventListener("pointercancel", cancel, true);
-    window.addEventListener("blur", cancel);
-    window.addEventListener("click", guardClick, true);
+      if (Date.now() - at > 800) return
+      e.preventDefault()
+      e.stopPropagation()
+    }
+    window.addEventListener("pointermove", move, true)
+    window.addEventListener("pointerup", end, true)
+    window.addEventListener("pointercancel", cancel, true)
+    window.addEventListener("blur", cancel)
+    window.addEventListener("click", guardClick, true)
     return () => {
-      window.removeEventListener("pointermove", move, true);
-      window.removeEventListener("pointerup", end, true);
-      window.removeEventListener("pointercancel", cancel, true);
-      window.removeEventListener("blur", cancel);
-      window.removeEventListener("click", guardClick, true);
-    };
-  }, []);
+      window.removeEventListener("pointermove", move, true)
+      window.removeEventListener("pointerup", end, true)
+      window.removeEventListener("pointercancel", cancel, true)
+      window.removeEventListener("blur", cancel)
+      window.removeEventListener("click", guardClick, true)
+    }
+  }, [])
 
   /**
    * The two gestures that bring files in from Windows Explorer. Both are window-level, not
@@ -1639,10 +1696,10 @@ export default function Sidebar(props: Props) {
     readOnly,
     view,
     visible,
-    width,
-  };
-  const dropRef = useRef(dropState);
-  dropRef.current = dropState;
+    width
+  }
+  const dropRef = useRef(dropState)
+  dropRef.current = dropState
 
   /**
    * The element under a drag position.
@@ -1653,61 +1710,80 @@ export default function Sidebar(props: Props) {
    * lands a few rows further down, so the folder under the pointer was reported as the one
    * after it.
    */
-  const elementAt = (position: { x: number; y: number }): HTMLElement | null => {
-    const scale = window.devicePixelRatio || 1;
-    return document.elementFromPoint(position.x / scale, position.y / scale) as HTMLElement | null;
-  };
+  const elementAt = (position: {
+    x: number
+    y: number
+  }): HTMLElement | null => {
+    const scale = window.devicePixelRatio || 1
+    return document.elementFromPoint(
+      position.x / scale,
+      position.y / scale
+    ) as HTMLElement | null
+  }
 
   /**
    * Lights up the folder a drop would land in. Written straight to the row's class rather than
    * through state: a drag reports a position many times a second, and re-rendering the tree on
    * each of those is not worth a highlight.
    */
-  const dropTargetRow = useRef<HTMLElement | null>(null);
-  const markDropTarget = (phase: string, position: { x: number; y: number }) => {
+  const dropTargetRow = useRef<HTMLElement | null>(null)
+  const markDropTarget = (
+    phase: string,
+    position: { x: number; y: number }
+  ) => {
     const clear = () => {
-      dropTargetRow.current?.classList.remove("drop-target");
-      dropTargetRow.current = null;
-    };
+      dropTargetRow.current?.classList.remove("drop-target")
+      dropTargetRow.current = null
+    }
     // Only a drag in the air lights anything: a drop ends it, and so does leaving the window.
     if (phase !== "enter" && phase !== "over") {
-      clear();
-      return;
+      clear()
+      return
     }
-    const state = dropRef.current;
+    const state = dropRef.current
     if (!state.visible || state.view !== "explorer") {
-      clear();
-      return;
+      clear()
+      return
     }
-    const row = elementAt(position)?.closest<HTMLElement>(".tree-row.folder") ?? null;
-    if (row === dropTargetRow.current) return;
-    clear();
-    row?.classList.add("drop-target");
-    dropTargetRow.current = row;
-  };
+    const row =
+      elementAt(position)?.closest<HTMLElement>(".tree-row.folder") ?? null
+    if (row === dropTargetRow.current) return
+    clear()
+    row?.classList.add("drop-target")
+    dropTargetRow.current = row
+  }
 
   /**
    * The same drop reaches the page twice: once as Tauri's `tauri://drag-drop` and once as
    * `wrolp:file-drop`, emitted by the window event loop. Whichever arrives first does the
    * work; the other is the same set of paths a moment later.
    */
-  const lastDrop = useRef<{ key: string; at: number } | null>(null);
-  const handleFileDrop = (paths: string[], position: { x: number; y: number }) => {
-    if (!paths.length) return;
-    const key = paths.join("\u0000");
-    const now = Date.now();
-    if (lastDrop.current && lastDrop.current.key === key && now - lastDrop.current.at < 800) {
-      return;
+  const lastDrop = useRef<{ key: string; at: number } | null>(null)
+  const handleFileDrop = (
+    paths: string[],
+    position: { x: number; y: number }
+  ) => {
+    if (!paths.length) return
+    const key = paths.join("\u0000")
+    const now = Date.now()
+    if (
+      lastDrop.current &&
+      lastDrop.current.key === key &&
+      now - lastDrop.current.at < 800
+    ) {
+      return
     }
-    lastDrop.current = { key, at: now };
-    const state = dropRef.current;
-    const scale = window.devicePixelRatio || 1;
-    const hit = elementAt(position);
+    lastDrop.current = { key, at: now }
+    const state = dropRef.current
+    const scale = window.devicePixelRatio || 1
+    const hit = elementAt(position)
     // A hit test can come back empty during a native drag, so the sidebar's own column
     // is a second way to recognise a drop over the tree.
     const overSidebar =
-      state.visible && (!!hit?.closest(".sidebar") || position.x / scale <= state.width);
-    const dir = hit?.closest<HTMLElement>("[data-dir]")?.dataset.dir || state.rootDir;
+      state.visible &&
+      (!!hit?.closest(".sidebar") || position.x / scale <= state.width)
+    const dir =
+      hit?.closest<HTMLElement>("[data-dir]")?.dataset.dir || state.rootDir
     // Over the Explorer the files land in the folder it names. Everywhere else — the
     // editor, the other sidebar views, a hidden sidebar — a file dropped on an editor
     // opens as a tab, which is what makes the gesture visible wherever it lands.
@@ -1715,70 +1791,76 @@ export default function Sidebar(props: Props) {
       // Dropping files onto an unpacked archive would copy them into a folder the next
       // clean-up deletes; the refusal is the one the backend would give anyway.
       if (state.readOnly) {
-        state.onError(t("err.archive_read_only"));
-        return;
+        state.onError(t("err.archive_read_only"))
+        return
       }
       void state.onDropFiles(paths, dir).then((ok) => {
-        if (ok) state.bumpFolder(dir);
-      });
+        if (ok) state.bumpFolder(dir)
+      })
     } else {
-      state.onOpenDroppedFiles(paths);
+      state.onOpenDroppedFiles(paths)
     }
-  };
-  const dropHandler = useRef(handleFileDrop);
-  dropHandler.current = handleFileDrop;
-  const dragMark = useRef(markDropTarget);
-  dragMark.current = markDropTarget;
+  }
+  const dropHandler = useRef(handleFileDrop)
+  dropHandler.current = handleFileDrop
+  const dragMark = useRef(markDropTarget)
+  dragMark.current = markDropTarget
 
   useEffect(() => {
-    let alive = true;
-    let stopWindow: (() => void) | undefined;
-    let stops: ((() => void) | undefined)[] = [];
+    let alive = true
+    let stopWindow: (() => void) | undefined
+    let stops: ((() => void) | undefined)[] = []
     void getCurrentWindow()
       .onDragDropEvent((event) => {
-        const payload = event.payload;
+        const payload = event.payload
         if (payload.type === "drop") {
-          dragMark.current("leave", payload.position);
-          dropHandler.current(payload.paths, payload.position);
-          return;
+          dragMark.current("leave", payload.position)
+          dropHandler.current(payload.paths, payload.position)
+          return
         }
         if (payload.type === "enter" || payload.type === "over") {
-          dragMark.current(payload.type, payload.position);
-          return;
+          dragMark.current(payload.type, payload.position)
+          return
         }
         // `leave`: the drag was cancelled or left the window.
-        dragMark.current("leave", { x: 0, y: 0 });
+        dragMark.current("leave", { x: 0, y: 0 })
       })
       .then((f) => {
-        if (alive) stopWindow = f;
-        else f();
-      });
+        if (alive) stopWindow = f
+        else f()
+      })
     const subscribe = (
       event: string,
-      handler: (payload: { paths?: string[]; phase?: string; x: number; y: number }) => void
+      handler: (payload: {
+        paths?: string[]
+        phase?: string
+        x: number
+        y: number
+      }) => void
     ) =>
-      void listen<{ paths?: string[]; phase?: string; x: number; y: number }>(event, (e) =>
-        handler(e.payload)
+      void listen<{ paths?: string[]; phase?: string; x: number; y: number }>(
+        event,
+        (e) => handler(e.payload)
       ).then((f) => {
-        if (alive) stops.push(f);
-        else f();
-      });
+        if (alive) stops.push(f)
+        else f()
+      })
     subscribe("wrolp:file-drop", (payload) => {
-      const position = { x: payload.x, y: payload.y };
-      dragMark.current("leave", position);
-      if (payload.paths?.length) dropHandler.current(payload.paths, position);
-    });
+      const position = { x: payload.x, y: payload.y }
+      dragMark.current("leave", position)
+      if (payload.paths?.length) dropHandler.current(payload.paths, position)
+    })
     subscribe("wrolp:file-drag", (payload) => {
-      dragMark.current(payload.phase ?? "leave", { x: payload.x, y: payload.y });
-    });
+      dragMark.current(payload.phase ?? "leave", { x: payload.x, y: payload.y })
+    })
     return () => {
-      alive = false;
-      stopWindow?.();
-      for (const stop of stops) stop?.();
-      stops = [];
-      dragMark.current("leave", { x: 0, y: 0 });
-    };
-  }, []);
+      alive = false
+      stopWindow?.()
+      for (const stop of stops) stop?.()
+      stops = []
+      dragMark.current("leave", { x: 0, y: 0 })
+    }
+  }, [])
 
   /**
    * Where the last press landed in this sidebar. A shortcut follows the last place used, and
@@ -1786,24 +1868,24 @@ export default function Sidebar(props: Props) {
    * space of the tree names the folder being shown and no row.
    */
   const sidebarPress = useRef<{
-    used: boolean;
-    dir: string | null;
-    row: { path: string; isDir: boolean } | null;
-  }>({ used: false, dir: null, row: null });
+    used: boolean
+    dir: string | null
+    row: { path: string; isDir: boolean } | null
+  }>({ used: false, dir: null, row: null })
   useEffect(() => {
     const track = (e: PointerEvent) => {
-      const el = e.target as HTMLElement | null;
-      const row = el?.closest<HTMLElement>(".tree-row") ?? null;
-      const path = row?.dataset.path;
+      const el = e.target as HTMLElement | null
+      const row = el?.closest<HTMLElement>(".tree-row") ?? null
+      const path = row?.dataset.path
       sidebarPress.current = {
         used: !!el?.closest(".sidebar"),
         dir: el?.closest<HTMLElement>("[data-dir]")?.dataset.dir ?? null,
-        row: path ? { path, isDir: !!row?.classList.contains("folder") } : null,
-      };
-    };
-    window.addEventListener("pointerdown", track, true);
-    return () => window.removeEventListener("pointerdown", track, true);
-  }, []);
+        row: path ? { path, isDir: !!row?.classList.contains("folder") } : null
+      }
+    }
+    window.addEventListener("pointerdown", track, true)
+    return () => window.removeEventListener("pointerdown", track, true)
+  }, [])
 
   /**
    * Ctrl+X and Ctrl+V over the tree: cut the row the last press landed in, and paste into
@@ -1812,48 +1894,53 @@ export default function Sidebar(props: Props) {
    */
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey)) return;
-      const key = e.key.toLowerCase();
-      if (key !== "v" && key !== "x") return;
-      const el = e.target as HTMLElement | null;
+      if (!(e.ctrlKey || e.metaKey)) return
+      const key = e.key.toLowerCase()
+      if (key !== "v" && key !== "x") return
+      const el = e.target as HTMLElement | null
       // Monaco, a rename field and any dialog keep their own paste and cut.
-      if (el?.closest("input, textarea, [contenteditable], .monaco-editor, .modal")) return;
+      if (
+        el?.closest(
+          "input, textarea, [contenteditable], .monaco-editor, .modal"
+        )
+      )
+        return
       // So does the rest of the window: a shortcut aimed at the editor is not a request to
       // work on files, even when the editor happens not to hold the focus.
-      if (!sidebarPress.current.used) return;
-      const state = dropRef.current;
-      if (!state.visible || state.view !== "explorer") return;
+      if (!sidebarPress.current.used) return
+      const state = dropRef.current
+      if (!state.visible || state.view !== "explorer") return
       if (key === "x") {
-        e.preventDefault();
-        state.cutRow(sidebarPress.current.row);
-        return;
+        e.preventDefault()
+        state.cutRow(sidebarPress.current.row)
+        return
       }
-      const dir = sidebarPress.current.dir || state.rootDir;
-      if (!dir) return;
-      e.preventDefault();
-      void state.pasteInto(dir);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+      const dir = sidebarPress.current.dir || state.rootDir
+      if (!dir) return
+      e.preventDefault()
+      void state.pasteInto(dir)
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [])
 
   /**
    * Carry out a delete the user has confirmed. The prompt is the only thing standing
    * between the menu and this, which is why nothing else calls the caller's delete.
    */
   const confirmDelete = async () => {
-    const target = deleting;
-    if (!target) return;
-    const gone = await props.onDelete(target);
-    setDeleting(null);
+    const target = deleting
+    if (!target) return
+    const gone = await props.onDelete(target)
+    setDeleting(null)
     // Only a delete that happened needs the folder re-read: a refused one left the listing
     // the tree already holds correct.
     if (gone) {
       // `parentOf` answers "" for a drive or share root, where the folder holding the
       // entry is the one the Explorer itself is showing.
-      bumpFolder(parentOf(target.path) || rootDir || "");
+      bumpFolder(parentOf(target.path) || rootDir || "")
     }
-  };
+  }
 
   /**
    * The selection, and the two gestures that build it.
@@ -1863,85 +1950,91 @@ export default function Sidebar(props: Props) {
    * also what keeps a plain click on a row meaning "open it" for everybody else.
    */
   const toggleSelect = (target: NodeTarget) => {
-    const key = pathKey(target.path);
+    const key = pathKey(target.path)
     setSelected((prev) => {
-      const next = new Map(prev);
-      if (next.has(key)) next.delete(key);
-      else next.set(key, target);
-      return next;
-    });
-    setAnchor(key);
-  };
+      const next = new Map(prev)
+      if (next.has(key)) next.delete(key)
+      else next.set(key, target)
+      return next
+    })
+    setAnchor(key)
+  }
 
   /** Everything between the anchor and this row, in the order the folder draws them. */
   const selectRange = (target: NodeTarget, siblings: NodeTarget[]) => {
-    const key = pathKey(target.path);
-    const to = siblings.findIndex((item) => pathKey(item.path) === key);
+    const key = pathKey(target.path)
+    const to = siblings.findIndex((item) => pathKey(item.path) === key)
     const from =
-      anchor === null ? -1 : siblings.findIndex((item) => pathKey(item.path) === anchor);
+      anchor === null
+        ? -1
+        : siblings.findIndex((item) => pathKey(item.path) === anchor)
     // No anchor in this folder — a first Shift+click, or one after a click in another folder:
     // the range is then the row itself, which is the only reading that is not a guess.
     if (from < 0 || to < 0) {
-      setSelected(new Map([[key, target]]));
-      setAnchor(key);
-      return;
+      setSelected(new Map([[key, target]]))
+      setAnchor(key)
+      return
     }
-    const [start, end] = from <= to ? [from, to] : [to, from];
+    const [start, end] = from <= to ? [from, to] : [to, from]
     setSelected(
-      new Map(siblings.slice(start, end + 1).map((item) => [pathKey(item.path), item]))
-    );
-  };
+      new Map(
+        siblings.slice(start, end + 1).map((item) => [pathKey(item.path), item])
+      )
+    )
+  }
 
   const clearSelection = () => {
-    setSelected(new Map());
-    setAnchor(null);
-  };
+    setSelected(new Map())
+    setAnchor(null)
+  }
 
   /** Ctrl+click on a history row: in or out of the bulk selection, nothing opened. */
   const toggleHistSelect = (path: string) => {
-    const key = pathKey(path);
+    const key = pathKey(path)
     setHistSelected((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-    setHistAnchor(key);
-  };
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+    setHistAnchor(key)
+  }
 
   /** Shift+click on a history row: everything between the anchor and it, in list order. */
   const histSelectRange = (path: string) => {
-    const key = pathKey(path);
-    const keys = history.map((item) => pathKey(item.path));
-    const to = keys.indexOf(key);
-    const from = histAnchor === null ? -1 : keys.indexOf(histAnchor);
+    const key = pathKey(path)
+    const keys = history.map((item) => pathKey(item.path))
+    const to = keys.indexOf(key)
+    const from = histAnchor === null ? -1 : keys.indexOf(histAnchor)
     if (from < 0 || to < 0) {
-      setHistSelected(new Set([key]));
-      setHistAnchor(key);
-      return;
+      setHistSelected(new Set([key]))
+      setHistAnchor(key)
+      return
     }
-    const [start, end] = from <= to ? [from, to] : [to, from];
-    setHistSelected(new Set(keys.slice(start, end + 1)));
-  };
+    const [start, end] = from <= to ? [from, to] : [to, from]
+    setHistSelected(new Set(keys.slice(start, end + 1)))
+  }
 
   /**
    * Carry out a batch the dialog has worked out, then re-read every folder an entry came
    * from: rows are listings of one folder, so those folders are the whole of what changed.
    */
-  const applyBatch = async (items: { path: string; name: string }[]): Promise<boolean> => {
-    const targets = batch;
-    if (!targets) return false;
-    if (!(await props.onBatchRename(items))) return false;
-    const dirs = new Set<string>();
+  const applyBatch = async (
+    items: { path: string; name: string }[]
+  ): Promise<boolean> => {
+    const targets = batch
+    if (!targets) return false
+    if (!(await props.onBatchRename(items))) return false
+    const dirs = new Set<string>()
     for (const target of targets) {
-      const parent = parentOf(target.path) || rootDir;
-      if (parent) dirs.add(parent);
+      const parent = parentOf(target.path) || rootDir
+      if (parent) dirs.add(parent)
     }
-    for (const dir of dirs) bumpFolder(dir);
-    setBatch(null);
-    clearSelection();
-    return true;
-  };
+    for (const dir of dirs) bumpFolder(dir)
+    setBatch(null)
+    clearSelection()
+    return true
+  }
 
   /**
    * Open the batch dialog on everything a folder holds, without the user selecting it row by
@@ -1950,67 +2043,67 @@ export default function Sidebar(props: Props) {
    */
   const batchFolder = async (dir: string) => {
     const list = await api.listDir(dir).catch((e) => {
-      onError(errorMessage(e));
-      return null;
-    });
-    if (!list) return;
+      onError(errorMessage(e))
+      return null
+    })
+    if (!list) return
     if (list.length === 0) {
-      onError(t("batch.emptyFolder"));
-      return;
+      onError(t("batch.emptyFolder"))
+      return
     }
     setBatch(
       list.map((entry) => ({
         path: entry.path,
         // Folders carry their trailing separator here; the dialog works on bare names.
         name: basename(entry.path),
-        isDir: entry.isDir,
+        isDir: entry.isDir
       }))
-    );
-  };
+    )
+  }
 
   // The Explorer's own folder is one more listing, so it takes the same pair of counters any
   // other folder does: its own slot, and a request aimed at it or at something above it.
   const rootToken = rootDir
     ? Math.max(refreshed[pathKey(rootDir)] ?? 0, covers(refresh, rootDir))
-    : 0;
+    : 0
 
   useEffect(() => {
     if (!rootDir) {
-      setEntries([]);
-      return;
+      setEntries([])
+      return
     }
-    let alive = true;
+    let alive = true
     // A refresh that arrives while this read is in flight re-runs the effect and `alive`
     // drops the older answer, so the last question asked is the one that gets answered.
     api
       .listDir(rootDir)
       .then((list) => {
-        if (alive) setEntries(list);
+        if (alive) setEntries(list)
       })
       .catch((e) => {
-        if (!alive) return;
-        setEntries([]);
-        onError(errorMessage(e));
-      });
+        if (!alive) return
+        setEntries([])
+        onError(errorMessage(e))
+      })
     return () => {
-      alive = false;
-    };
+      alive = false
+    }
     // Re-fetch on view switch, explicit refresh and a rename in this folder. The token only
     // ever counts up, so these do not re-run for a refresh aimed somewhere else in the tree.
-  }, [rootDir, onError, view, rootToken]);
+  }, [rootDir, onError, view, rootToken])
 
   /**
    * `bumpFolder` through a ref: the poll below must not restart every time the tree re-renders,
    * and the function it calls is rebuilt on each of those.
    */
-  const bumpRef = useRef(bumpFolder);
-  bumpRef.current = bumpFolder;
+  const bumpRef = useRef(bumpFolder)
+  bumpRef.current = bumpFolder
 
   // The tree of another folder is another set of open folders: the ones registered against the
   // old root went with it.
   useEffect(() => {
-    watchedDirs.current.clear();
-  }, [rootDir]);
+    watchedDirs.current.clear()
+  }, [rootDir])
 
   /**
    * Keep the open folders honest about the disk.
@@ -2025,15 +2118,16 @@ export default function Sidebar(props: Props) {
    * expansion and the folders below stay exactly as the user left them.
    */
   useEffect(() => {
-    if (!visible || view !== "explorer" || !rootDir) return;
+    if (!visible || view !== "explorer" || !rootDir) return
     // The root is a listing like any other but has no folder row of its own, so nothing else
     // registers it.
-    if (!watchedDirs.current.has(rootDir)) watchedDirs.current.set(rootDir, null);
-    let alive = true;
-    let reported = false;
+    if (!watchedDirs.current.has(rootDir))
+      watchedDirs.current.set(rootDir, null)
+    let alive = true
+    let reported = false
     const tick = async () => {
-      const paths = [...watchedDirs.current.keys()];
-      if (paths.length === 0) return;
+      const paths = [...watchedDirs.current.keys()]
+      if (paths.length === 0) return
       // A folder that cannot be read answers 0, which is a change like any other: the re-read
       // is what makes a row disappear once its folder is gone.
       const stamps = await api.dirStamps(paths).catch((e: unknown) => {
@@ -2041,44 +2135,44 @@ export default function Sidebar(props: Props) {
         // no-op is the hardest kind of bug to report. The usual cause is a build whose
         // backend predates the command.
         if (!reported) {
-          reported = true;
-          console.warn("explorer: folder stamps unavailable", e);
+          reported = true
+          console.warn("explorer: folder stamps unavailable", e)
         }
-        return null;
-      });
-      if (!alive || !stamps) return;
+        return null
+      })
+      if (!alive || !stamps) return
       for (const stamp of stamps) {
-        const seen = watchedDirs.current.get(stamp.path);
+        const seen = watchedDirs.current.get(stamp.path)
         // Closed while the answer was on its way: nothing on screen to correct.
-        if (seen === undefined) continue;
-        watchedDirs.current.set(stamp.path, stamp.mtime);
-        if (seen !== null && seen !== stamp.mtime) bumpRef.current(stamp.path);
+        if (seen === undefined) continue
+        watchedDirs.current.set(stamp.path, stamp.mtime)
+        if (seen !== null && seen !== stamp.mtime) bumpRef.current(stamp.path)
       }
-    };
+    }
     const timer = window.setInterval(() => {
       // A window nobody is looking at has no rows to correct.
-      if (!document.hidden) void tick();
-    }, DIR_POLL_MS);
+      if (!document.hidden) void tick()
+    }, DIR_POLL_MS)
     // Coming back to the window is the moment a stale tree is most likely to be looked at, so
     // the next reading is taken right away rather than up to a poll later.
-    const onFocus = () => void tick();
-    window.addEventListener("focus", onFocus);
+    const onFocus = () => void tick()
+    window.addEventListener("focus", onFocus)
     return () => {
-      alive = false;
-      window.clearInterval(timer);
-      window.removeEventListener("focus", onFocus);
-    };
-  }, [visible, view, rootDir]);
+      alive = false
+      window.clearInterval(timer)
+      window.removeEventListener("focus", onFocus)
+    }
+  }, [visible, view, rootDir])
 
   // Rows of another folder are not rows of this one, so a selection does not outlive a change
   // of what the tree is showing. The history's own selection dies on the same boundary: a
   // bulk remove aimed at the list must not stay armed once the list is off screen.
   useEffect(() => {
-    setSelected(new Map());
-    setAnchor(null);
-    setHistSelected(new Set());
-    setHistAnchor(null);
-  }, [view, rootDir]);
+    setSelected(new Map())
+    setAnchor(null)
+    setHistSelected(new Set())
+    setHistAnchor(null)
+  }, [view, rootDir])
 
   /**
    * Folded folders by `pathKey`, the user's own answer. A ref rather than state: it is read
@@ -2086,73 +2180,76 @@ export default function Sidebar(props: Props) {
    * shows the answer. It lives here because showing another view unmounts the Explorer, and the
    * fold is about the folder rather than about the view on screen.
    */
-  const folded = useRef(new Map<string, boolean>());
+  const folded = useRef(new Map<string, boolean>())
   const rememberFold = useCallback((key: string, value: boolean) => {
-    folded.current.set(key, value);
-  }, []);
+    folded.current.set(key, value)
+  }, [])
   // Another root folder is another tree, so the folds that named rows of the old one are
   // dropped before the new rows are created, not after: clearing once the tree was built could
   // hand a folder of the new root a fold that was made about a same-named folder of the old one.
-  const foldedRoot = useRef(rootDir);
+  const foldedRoot = useRef(rootDir)
   if (foldedRoot.current !== rootDir) {
-    foldedRoot.current = rootDir;
-    folded.current.clear();
+    foldedRoot.current = rootDir
+    folded.current.clear()
   }
 
   /**
    * Where each view was scrolled to, by name. Only the active view is mounted, so its scrollTop
    * goes with it; this is what brings the position back when the view returns.
    */
-  const scrollTops = useRef(new Map<string, number>());
-  const viewHost = useRef<HTMLDivElement | null>(null);
+  const scrollTops = useRef(new Map<string, number>())
+  const viewHost = useRef<HTMLDivElement | null>(null)
 
   // Scroll does not bubble, but a capture listener still reaches the element that owns the bar:
   // the view itself in one stylesheet, the Explorer's tree in another. Remembering the target's
   // position covers both without asking which one is in force.
   useEffect(() => {
-    const host = viewHost.current;
-    if (!host) return;
+    const host = viewHost.current
+    if (!host) return
     const remember = (e: Event) => {
-      if (!(e.target instanceof HTMLElement) || !e.target.isConnected) return;
-      scrollTops.current.set(view, e.target.scrollTop);
-    };
-    host.addEventListener("scroll", remember, true);
-    return () => host.removeEventListener("scroll", remember, true);
-  }, [view]);
+      if (!(e.target instanceof HTMLElement) || !e.target.isConnected) return
+      scrollTops.current.set(view, e.target.scrollTop)
+    }
+    host.addEventListener("scroll", remember, true)
+    return () => host.removeEventListener("scroll", remember, true)
+  }, [view])
 
   useLayoutEffect(() => {
-    const host = viewHost.current;
-    const saved = scrollTops.current.get(view);
-    if (!host || saved === undefined) return;
-    const tree = host.querySelector<HTMLElement>(".tree");
+    const host = viewHost.current
+    const saved = scrollTops.current.get(view)
+    if (!host || saved === undefined) return
+    const tree = host.querySelector<HTMLElement>(".tree")
     const apply = () => {
-      host.scrollTop = saved;
-      if (tree) tree.scrollTop = saved;
-    };
-    apply();
-    if (saved === 0) return;
+      host.scrollTop = saved
+      if (tree) tree.scrollTop = saved
+    }
+    apply()
+    if (saved === 0) return
     // An Explorer that comes back re-reads the folders that were open, so the height the saved
     // position needs may not exist yet. Every row that lands is a chance to put it back, and
     // the user's first gesture ends the attempt so the view never fights them.
-    const observer = new MutationObserver(apply);
-    observer.observe(host, { childList: true, subtree: true });
-    const stop = () => observer.disconnect();
-    host.addEventListener("wheel", stop, { passive: true });
-    host.addEventListener("pointerdown", stop);
-    host.addEventListener("keydown", stop);
+    const observer = new MutationObserver(apply)
+    observer.observe(host, { childList: true, subtree: true })
+    const stop = () => observer.disconnect()
+    host.addEventListener("wheel", stop, { passive: true })
+    host.addEventListener("pointerdown", stop)
+    host.addEventListener("keydown", stop)
     return () => {
-      observer.disconnect();
-      host.removeEventListener("wheel", stop);
-      host.removeEventListener("pointerdown", stop);
-      host.removeEventListener("keydown", stop);
-    };
-  }, [view]);
+      observer.disconnect()
+      host.removeEventListener("wheel", stop)
+      host.removeEventListener("pointerdown", stop)
+      host.removeEventListener("keydown", stop)
+    }
+  }, [view])
 
   // The order is a view of the listing, not another read of the disk: the rows already in
   // hand are sorted again, so changing it costs a render and never a directory visit.
-  const sortedEntries = useMemo(() => sortEntries(entries, sort), [entries, sort]);
+  const sortedEntries = useMemo(
+    () => sortEntries(entries, sort),
+    [entries, sort]
+  )
 
-  if (!visible) return null;
+  if (!visible) return null
 
   return (
     <div
@@ -2196,462 +2293,502 @@ export default function Sidebar(props: Props) {
       </div>
 
       {view === "explorer" && (
-      <div
-        // `explorer` rather than only `active`: this is the one view with a header of its own
-        // above the rows, and the stylesheet pins that header and scrolls the tree instead.
-        className={`side-view explorer${view === "explorer" ? " active" : ""}`}
-        ref={viewHost}
-        // Every part of the Explorer answers a right-click with the tree's own menu: the
-        // path bar, the buttons and the blank space below the rows alike. The browser's menu
-        // offers nothing here a text editor can do, and a native one opening over a dark
-        // panel reads as a broken app. `preventDefault` is unconditional for that reason —
-        // even where no folder is open yet, there is one thing worth offering.
-        onContextMenu={(e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          // A right-click on a row is that row's business; its own handler has already
-          // answered it and stopped the event.
-          if ((e.target as HTMLElement).closest(".tree-row")) return;
-          // The root menu has no node of its own: a probe still in flight for a row must not
-          // paint its local-git group under this one.
-          localGitFor.current = null;
-          setLocalGit(null);
-          setMenu({ path: "", name: "", isDir: true, x: e.clientX, y: e.clientY });
-        }}
-      >
-        <div className="side-actions">
-          {/* A split button: the picker on the left, the recent-folders menu as its right
+        <div
+          // `explorer` rather than only `active`: this is the one view with a header of its own
+          // above the rows, and the stylesheet pins that header and scrolls the tree instead.
+          className={`side-view explorer${view === "explorer" ? " active" : ""}`}
+          ref={viewHost}
+          // Every part of the Explorer answers a right-click with the tree's own menu: the
+          // path bar, the buttons and the blank space below the rows alike. The browser's menu
+          // offers nothing here a text editor can do, and a native one opening over a dark
+          // panel reads as a broken app. `preventDefault` is unconditional for that reason —
+          // even where no folder is open yet, there is one thing worth offering.
+          onContextMenu={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            // A right-click on a row is that row's business; its own handler has already
+            // answered it and stopped the event.
+            if ((e.target as HTMLElement).closest(".tree-row")) return
+            // The root menu has no node of its own: a probe still in flight for a row must not
+            // paint its local-git group under this one.
+            localGitFor.current = null
+            setLocalGit(null)
+            setMenu({
+              path: "",
+              name: "",
+              isDir: true,
+              x: e.clientX,
+              y: e.clientY
+            })
+          }}
+        >
+          <div className="side-actions">
+            {/* A split button: the picker on the left, the recent-folders menu as its right
               half. They belong together because they are two ways to answer the same
               question — where the Explorer should look — and splitting one control in two
               makes the alternative a click further away than it needs to be. `mousedown` is
               stopped so the window listener that dismisses the menu cannot close it on the
               very click that opened it. */}
-          <div
-            className="side-split"
-            onMouseDown={(e) => e.stopPropagation()}
-          >
-            <button className="side-btn side-split-main" onClick={onPickFolder}>
-              {t("side.openFolder")}
-            </button>
-            <div className="side-split-tail">
+            <div
+              className="side-split"
+              onMouseDown={(e) => e.stopPropagation()}
+            >
               <button
-                ref={foldersArrow}
-                className={`side-btn side-split-arrow${foldersOpen ? " active" : ""}`}
-                title={t("side.recentFolders")}
-                aria-label={t("side.recentFolders")}
-                aria-expanded={foldersOpen}
-                onClick={() => {
-                  // Placed on the way open, not kept up to date: the panel closes itself on
-                  // the next wheel or click, so the rect cannot go stale while it is shown.
-                  if (!foldersOpen) {
-                    const r = foldersArrow.current?.getBoundingClientRect();
-                    if (r) {
-                      // Centred on the arrow, so the panel reads as the arrow's own dropdown
-                      // rather than as something hanging off its left edge.
-                      const mid = r.left + r.width / 2;
-                      const left = Math.max(
-                        8,
-                        Math.min(
-                          mid - FOLDER_MENU_WIDTH / 2,
-                          window.innerWidth - FOLDER_MENU_WIDTH - 8,
-                        ),
-                      );
-                      setFoldersAt({
-                        left,
-                        top: r.bottom + FOLDER_MENU_CARET,
-                        caret: mid - left,
-                      });
-                    }
-                  }
-                  setFoldersOpen((v) => !v);
-                }}
+                className="side-btn side-split-main"
+                onClick={onPickFolder}
               >
-                {/* Down, not sideways: this opens a panel below itself, and `IconTreeChevron`
-                    points right because it means "expand" in the tree. */}
-                <IconChevron size={14} />
+                {t("side.openFolder")}
               </button>
-              {foldersOpen && foldersAt && (
-                <div
-                  ref={foldersPanel}
-                  className="folder-menu"
-                  style={
-                    {
-                      left: foldersAt.left,
-                      top: foldersAt.top,
-                      // Where the arrow's middle sits inside the panel, so the caret points at
-                      // it from wherever the panel ended up after the clamp.
-                      "--caret": `${foldersAt.caret}px`,
-                    } as CSSProperties
-                  }
+              <div className="side-split-tail">
+                <button
+                  ref={foldersArrow}
+                  className={`side-btn side-split-arrow${foldersOpen ? " active" : ""}`}
+                  title={t("side.recentFolders")}
+                  aria-label={t("side.recentFolders")}
+                  aria-expanded={foldersOpen}
+                  onClick={() => {
+                    // Placed on the way open, not kept up to date: the panel closes itself on
+                    // the next wheel or click, so the rect cannot go stale while it is shown.
+                    if (!foldersOpen) {
+                      const r = foldersArrow.current?.getBoundingClientRect()
+                      if (r) {
+                        // Centred on the arrow, so the panel reads as the arrow's own dropdown
+                        // rather than as something hanging off its left edge.
+                        const mid = r.left + r.width / 2
+                        const left = Math.max(
+                          8,
+                          Math.min(
+                            mid - FOLDER_MENU_WIDTH / 2,
+                            window.innerWidth - FOLDER_MENU_WIDTH - 8
+                          )
+                        )
+                        setFoldersAt({
+                          left,
+                          top: r.bottom + FOLDER_MENU_CARET,
+                          caret: mid - left
+                        })
+                      }
+                    }
+                    setFoldersOpen((v) => !v)
+                  }}
                 >
-                  {/* The list scrolls rather than the panel, because the caret is drawn outside
+                  {/* Down, not sideways: this opens a panel below itself, and `IconTreeChevron`
+                    points right because it means "expand" in the tree. */}
+                  <IconChevron size={14} />
+                </button>
+                {foldersOpen && foldersAt && (
+                  <div
+                    ref={foldersPanel}
+                    className="folder-menu"
+                    style={
+                      {
+                        left: foldersAt.left,
+                        top: foldersAt.top,
+                        // Where the arrow's middle sits inside the panel, so the caret points at
+                        // it from wherever the panel ended up after the clamp.
+                        "--caret": `${foldersAt.caret}px`
+                      } as CSSProperties
+                    }
+                  >
+                    {/* The list scrolls rather than the panel, because the caret is drawn outside
                       the panel's box and a scroll container would clip it away. */}
-                  <div className="folder-menu-list" role="menu">
-                    {folderHistory.length === 0 ? (
-                      <div className="empty">{t("side.noFolderHistory")}</div>
-                    ) : (
-                      folderHistory.map((item) => (
-                        <div
-                          key={item.path}
-                          className={`ctx-item folder-item${item.exists ? "" : " gone"}`}
-                          title={item.exists ? item.path : `${item.path} — ${t("side.folderGone")}`}
-                          // A folder that is not there cannot be pointed at, so the row is
-                          // shown but inert: greyed, and saying why on hover rather than
-                          // failing on click.
-                          onClick={() => {
-                            if (!item.exists) return;
-                            onSetRoot(item.path);
-                            setFoldersOpen(false);
-                          }}
-                        >
-                          <span className="ctx-icon">
-                            <IconOpenFolder size={14} />
-                          </span>
-                          <span className="folder-item-name">{item.name}</span>
-                          <button
-                            className="folder-item-remove"
-                            title={t("side.removeFolder")}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onRemoveFolder(item.path);
+                    <div className="folder-menu-list" role="menu">
+                      {folderHistory.length === 0 ? (
+                        <div className="empty">{t("side.noFolderHistory")}</div>
+                      ) : (
+                        folderHistory.map((item) => (
+                          <div
+                            key={item.path}
+                            className={`ctx-item folder-item${item.exists ? "" : " gone"}`}
+                            title={
+                              item.exists
+                                ? item.path
+                                : `${item.path} — ${t("side.folderGone")}`
+                            }
+                            // A folder that is not there cannot be pointed at, so the row is
+                            // shown but inert: greyed, and saying why on hover rather than
+                            // failing on click.
+                            onClick={() => {
+                              if (!item.exists) return
+                              onSetRoot(item.path)
+                              setFoldersOpen(false)
                             }}
                           >
-                            ×
-                          </button>
-                        </div>
-                      ))
-                    )}
+                            <span className="ctx-icon">
+                              <IconOpenFolder size={14} />
+                            </span>
+                            <span className="folder-item-name">
+                              {item.name}
+                            </span>
+                            <button
+                              className="folder-item-remove"
+                              title={t("side.removeFolder")}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                onRemoveFolder(item.path)
+                              }}
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ))
+                      )}
+                    </div>
                   </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
-          </div>
-          <button
-            className="side-btn side-btn-icon"
-            title={t("side.refresh")}
-            onClick={() => {
-              setRefreshSpins((n) => n + 1);
-              // The whole tree is the root folder's own subtree, so this is the same request
-              // the root's context menu makes: every open folder re-reads and stays open.
-              if (!rootDir) return;
-              bumpFolder(rootDir);
-              // The rows a selection was made against are re-read, so it does not survive
-              // the refresh; the folders' expansion does.
-              clearSelection();
-            }}
-          >
-            {/* Keyed by the press count so a second press remounts the glyph and starts the
+            <button
+              className="side-btn side-btn-icon"
+              title={t("side.refresh")}
+              onClick={() => {
+                setRefreshSpins((n) => n + 1)
+                // The whole tree is the root folder's own subtree, so this is the same request
+                // the root's context menu makes: every open folder re-reads and stays open.
+                if (!rootDir) return
+                bumpFolder(rootDir)
+                // The rows a selection was made against are re-read, so it does not survive
+                // the refresh; the folders' expansion does.
+                clearSelection()
+              }}
+            >
+              {/* Keyed by the press count so a second press remounts the glyph and starts the
                 turn over, rather than being swallowed by an animation still running. */}
-            <span key={refreshSpins} className={`side-refresh-glyph${refreshSpins ? " spin" : ""}`}>
-              ↻
-            </span>
-          </button>
-        </div>
-        {/* Under the picker, above the rows: where the tree is and how it is read. The sort
+              <span
+                key={refreshSpins}
+                className={`side-refresh-glyph${refreshSpins ? " spin" : ""}`}
+              >
+                ↻
+              </span>
+            </button>
+          </div>
+          {/* Under the picker, above the rows: where the tree is and how it is read. The sort
             control sits after "go up" because both act on the folder on screen rather than on
             where the Explorer is pointed. */}
-        <div className="side-root" title={rootDir ?? undefined}>
-          <NameText name={rootDir ?? t("side.noFolder")} mode="middle" className="side-root-path" />
-          <button
-            className="side-root-btn"
-            title={parentDir ? t("side.upToParentNamed", { name: parentName }) : t("side.noParent")}
-            aria-label={t("side.upToParent")}
-            disabled={!parentDir}
-            onClick={() => parentDir && onSetRoot(parentDir)}
-          >
-            <IconGoUp size={13} />
-          </button>
-          <button
-            ref={sortButton}
-            className={`side-root-btn${sortOpen ? " active" : ""}`}
-            title={t("side.sort")}
-            aria-label={t("side.sort")}
-            aria-expanded={sortOpen}
-            // The menu closes on a `mousedown` anywhere: without this, pressing the button
-            // while it is open would close it and then reopen it.
-            onMouseDown={(e) => e.stopPropagation()}
-            onClick={() => {
-              if (sortOpen) {
-                setSortOpen(false);
-                return;
+          <div className="side-root" title={rootDir ?? undefined}>
+            <NameText
+              name={rootDir ?? t("side.noFolder")}
+              mode="middle"
+              className="side-root-path"
+            />
+            <button
+              className="side-root-btn"
+              title={
+                parentDir
+                  ? t("side.upToParentNamed", { name: parentName })
+                  : t("side.noParent")
               }
-              // Placed on the way open: the menu closes itself on the next wheel or click,
-              // so the rect cannot go stale while it is shown.
-              const r = sortButton.current?.getBoundingClientRect();
-              if (r) setSortAt({ x: r.left, y: r.bottom + SORT_MENU_GAP });
-              setSortOpen(true);
-            }}
-          >
-            <IconSort size={13} />
-          </button>
-        </div>
-        {sortOpen && sortAt && (
-          <div
-            ref={sortMenu}
-            className="ctx-menu sort-menu"
-            style={sortMenuAt}
-            // A press inside the menu is the menu's own business; dismissing on the way down
-            // would unmount the row before its click could land.
-            onMouseDown={(e) => e.stopPropagation()}
-          >
-            {EXPLORER_SORTS.map((value) => (
-              <div
-                key={value}
-                className="ctx-item"
-                onClick={() => {
-                  onSortChange(value);
-                  setSortOpen(false);
-                }}
-              >
-                <span>{t(SORT_LABELS[value])}</span>
-                <span className="ctx-check">{sort === value ? "✓" : ""}</span>
-              </div>
-            ))}
+              aria-label={t("side.upToParent")}
+              disabled={!parentDir}
+              onClick={() => parentDir && onSetRoot(parentDir)}
+            >
+              <IconGoUp size={13} />
+            </button>
+            <button
+              ref={sortButton}
+              className={`side-root-btn${sortOpen ? " active" : ""}`}
+              title={t("side.sort")}
+              aria-label={t("side.sort")}
+              aria-expanded={sortOpen}
+              // The menu closes on a `mousedown` anywhere: without this, pressing the button
+              // while it is open would close it and then reopen it.
+              onMouseDown={(e) => e.stopPropagation()}
+              onClick={() => {
+                if (sortOpen) {
+                  setSortOpen(false)
+                  return
+                }
+                // Placed on the way open: the menu closes itself on the next wheel or click,
+                // so the rect cannot go stale while it is shown.
+                const r = sortButton.current?.getBoundingClientRect()
+                if (r) setSortAt({ x: r.left, y: r.bottom + SORT_MENU_GAP })
+                setSortOpen(true)
+              }}
+            >
+              <IconSort size={13} />
+            </button>
           </div>
-        )}
-        {/* The unpacked copy is a view, not a folder: the note says where it came from, and
+          {sortOpen && sortAt && (
+            <div
+              ref={sortMenu}
+              className="ctx-menu sort-menu"
+              style={sortMenuAt}
+              // A press inside the menu is the menu's own business; dismissing on the way down
+              // would unmount the row before its click could land.
+              onMouseDown={(e) => e.stopPropagation()}
+            >
+              {EXPLORER_SORTS.map((value) => (
+                <div
+                  key={value}
+                  className="ctx-item"
+                  onClick={() => {
+                    onSortChange(value)
+                    setSortOpen(false)
+                  }}
+                >
+                  <span>{t(SORT_LABELS[value])}</span>
+                  <span className="ctx-check">{sort === value ? "✓" : ""}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          {/* The unpacked copy is a view, not a folder: the note says where it came from, and
             the two buttons are how to leave it — one reveals the archive, the other deletes
             the copy and goes back to the folder it lived in. */}
-        {archive && rootDir && pathKey(rootDir) === pathKey(archive.dir) && (
-          <div className="archive-note" title={t("side.archiveReadOnly")}>
-            <span className="archive-note-text">
-              {t("side.archiveNote", {
-                name: archive.name,
-                count: archive.entries,
-                size: sizeLabel(archive.bytes),
-              })}
-            </span>
-            <button
-              className="archive-note-btn"
-              onClick={() => onShowArchive(archive.source)}
-            >
-              {t("side.archiveReveal")}
-            </button>
-            <button className="archive-note-btn" onClick={onCloseArchive}>
-              {t("side.archiveClose")}
-            </button>
-          </div>
-        )}
-        {/* The handler the tree used to carry now sits on the whole view, so the blank
+          {archive && rootDir && pathKey(rootDir) === pathKey(archive.dir) && (
+            <div className="archive-note" title={t("side.archiveReadOnly")}>
+              <span className="archive-note-text">
+                {t("side.archiveNote", {
+                  name: archive.name,
+                  count: archive.entries,
+                  size: sizeLabel(archive.bytes)
+                })}
+              </span>
+              <button
+                className="archive-note-btn"
+                onClick={() => onShowArchive(archive.source)}
+              >
+                {t("side.archiveReveal")}
+              </button>
+              <button className="archive-note-btn" onClick={onCloseArchive}>
+                {t("side.archiveClose")}
+              </button>
+            </div>
+          )}
+          {/* The handler the tree used to carry now sits on the whole view, so the blank
             space below the rows is covered by the same one: the round trip to the root
             folder's own row is the only way to create anything in it. */}
-        <div className="tree" onClick={clearSelection}>
-          {rootDir === null ? (
-            <div className="empty">{t("side.noFolder")}</div>
-          ) : (
-            <>
-              <TreeLevel
-                // A different folder is a different listing: remounting resets how much of
-                // it has been drawn, while a refresh of the same folder keeps the rows the
-                // user already had on screen.
-                key={rootDir}
-                entries={sortedEntries}
-                depth={0}
-                activePath={activePath}
-                nameEllipsis={nameEllipsis}
-                sort={sort}
-                onOpenPath={onOpenPath}
-                onCompare={onCompare}
-                expandLimit={expandLimit}
-                onError={onError}
-                renaming={renaming}
-                onRename={commitRename}
-                onRenameEnd={() => setRenaming(null)}
-                creating={creating}
-                onCreate={commitCreate}
-                onCreateEnd={() => setCreating(null)}
-                refreshed={refreshed}
-                refresh={refresh}
-                watchDir={watchDir}
-                folded={folded.current}
-                onFold={rememberFold}
-                gitMarks={props.gitMarks}
-                gitDirs={props.gitDirs}
-                selected={new Set(selected.keys())}
-                onToggleSelect={toggleSelect}
-                onSelectRange={selectRange}
-                onRowPress={startDragPress}
-                onContextMenu={(target, x, y) => {
-                  // A right-click outside the selection means that row alone: keeping a
-                  // selection the user is not looking at would make the menu act on rows
-                  // other than the one under the pointer.
-                  if (!selected.has(pathKey(target.path))) {
-                    setSelected(new Map());
-                    setAnchor(pathKey(target.path));
-                  }
-                  setMenu({ ...target, x, y });
-                  if (target.isDir) {
-                    setArchiveHit(null);
-                  } else {
-                    void probeArchive(target.path);
-                  }
-                  void probeLocalGit(target.path);
-                }}
-              />
-              {creating && pathKey(creating.dir) === pathKey(rootDir) && (
-                <NewRow
+          <div className="tree" onClick={clearSelection}>
+            {rootDir === null ? (
+              <div className="empty">{t("side.noFolder")}</div>
+            ) : (
+              <>
+                <TreeLevel
+                  // A different folder is a different listing: remounting resets how much of
+                  // it has been drawn, while a refresh of the same folder keeps the rows the
+                  // user already had on screen.
+                  key={rootDir}
+                  entries={sortedEntries}
                   depth={0}
-                  kind={creating.kind}
-                  onCommit={(name) => commitCreate(rootDir, name, creating.kind)}
-                  onCancel={() => setCreating(null)}
+                  activePath={activePath}
+                  nameEllipsis={nameEllipsis}
+                  sort={sort}
+                  onOpenPath={onOpenPath}
+                  onCompare={onCompare}
+                  expandLimit={expandLimit}
+                  onError={onError}
+                  renaming={renaming}
+                  onRename={commitRename}
+                  onRenameEnd={() => setRenaming(null)}
+                  creating={creating}
+                  onCreate={commitCreate}
+                  onCreateEnd={() => setCreating(null)}
+                  refreshed={refreshed}
+                  refresh={refresh}
+                  watchDir={watchDir}
+                  folded={folded.current}
+                  onFold={rememberFold}
+                  gitMarks={props.gitMarks}
+                  gitDirs={props.gitDirs}
+                  selected={new Set(selected.keys())}
+                  onToggleSelect={toggleSelect}
+                  onSelectRange={selectRange}
+                  onRowPress={startDragPress}
+                  onContextMenu={(target, x, y) => {
+                    // A right-click outside the selection means that row alone: keeping a
+                    // selection the user is not looking at would make the menu act on rows
+                    // other than the one under the pointer.
+                    if (!selected.has(pathKey(target.path))) {
+                      setSelected(new Map())
+                      setAnchor(pathKey(target.path))
+                    }
+                    setMenu({ ...target, x, y })
+                    if (target.isDir) {
+                      setArchiveHit(null)
+                    } else {
+                      void probeArchive(target.path)
+                    }
+                    void probeLocalGit(target.path)
+                  }}
                 />
-              )}
-            </>
-          )}
+                {creating && pathKey(creating.dir) === pathKey(rootDir) && (
+                  <NewRow
+                    depth={0}
+                    kind={creating.kind}
+                    onCommit={(name) =>
+                      commitCreate(rootDir, name, creating.kind)
+                    }
+                    onCancel={() => setCreating(null)}
+                  />
+                )}
+              </>
+            )}
+          </div>
         </div>
-      </div>
       )}
 
       {view === "history" && (
-      <div className={`side-view${view === "history" ? " active" : ""}`} ref={viewHost}>
-        {history.length > 0 && (
-          <div className="side-actions">
-            {histSelected.size > 0 && (
-              <button
-                className="side-btn"
-                onClick={() => {
-                  onRemoveHistoryMany(
-                    history
-                      .filter((h) => histSelected.has(pathKey(h.path)))
-                      .map((h) => h.path)
-                  );
-                  setHistSelected(new Set());
-                  setHistAnchor(null);
-                }}
-              >
-                {t("side.removeSelected", { n: histSelected.size })}
-              </button>
-            )}
-            <button className="side-btn" onClick={onClearHistory}>
-              {t("side.clearHistory")}
-            </button>
-          </div>
-        )}
-        {history.length === 0 ? (
-          <div className="empty">{t("side.noHistory")}</div>
-        ) : (
-          history.map((item) => {
-            const key = pathKey(item.path);
-            return (
-              <div
-                key={item.path}
-                className={`hist-item${histSelected.has(key) ? " selected" : ""}`}
-                title={item.path}
-                onClick={(e) => {
-                  // Multi-select rides the same modifiers as the tree: Ctrl toggles, Shift
-                  // spans. A plain click keeps opening the file, but first drops a selection
-                  // that would otherwise keep a bulk remove armed against rows off screen.
-                  if (e.ctrlKey || e.metaKey) {
-                    toggleHistSelect(item.path);
-                    return;
-                  }
-                  if (e.shiftKey) {
-                    histSelectRange(item.path);
-                    return;
-                  }
-                  if (histSelected.size > 0) {
-                    setHistSelected(new Set());
-                    setHistAnchor(null);
-                  }
-                  onOpenPath(item.path);
-                }}
-              >
-                <span className="hi-name">{item.name}</span>
-                <span className="hi-path">{item.path}</span>
+        <div
+          className={`side-view${view === "history" ? " active" : ""}`}
+          ref={viewHost}
+        >
+          {history.length > 0 && (
+            <div className="side-actions">
+              {histSelected.size > 0 && (
                 <button
-                  className="hist-remove"
-                  title={t("side.removeHistory")}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onRemoveHistory(item.path);
+                  className="side-btn"
+                  onClick={() => {
+                    onRemoveHistoryMany(
+                      history
+                        .filter((h) => histSelected.has(pathKey(h.path)))
+                        .map((h) => h.path)
+                    )
+                    setHistSelected(new Set())
+                    setHistAnchor(null)
                   }}
                 >
-                  ×
+                  {t("side.removeSelected", { n: histSelected.size })}
                 </button>
-              </div>
-            );
-          })
-        )}
-      </div>
+              )}
+              <button className="side-btn" onClick={onClearHistory}>
+                {t("side.clearHistory")}
+              </button>
+            </div>
+          )}
+          {history.length === 0 ? (
+            <div className="empty">{t("side.noHistory")}</div>
+          ) : (
+            history.map((item) => {
+              const key = pathKey(item.path)
+              return (
+                <div
+                  key={item.path}
+                  className={`hist-item${histSelected.has(key) ? " selected" : ""}`}
+                  title={item.path}
+                  onClick={(e) => {
+                    // Multi-select rides the same modifiers as the tree: Ctrl toggles, Shift
+                    // spans. A plain click keeps opening the file, but first drops a selection
+                    // that would otherwise keep a bulk remove armed against rows off screen.
+                    if (e.ctrlKey || e.metaKey) {
+                      toggleHistSelect(item.path)
+                      return
+                    }
+                    if (e.shiftKey) {
+                      histSelectRange(item.path)
+                      return
+                    }
+                    if (histSelected.size > 0) {
+                      setHistSelected(new Set())
+                      setHistAnchor(null)
+                    }
+                    onOpenPath(item.path)
+                  }}
+                >
+                  <span className="hi-name">{item.name}</span>
+                  <span className="hi-path">{item.path}</span>
+                  <button
+                    className="hist-remove"
+                    title={t("side.removeHistory")}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onRemoveHistory(item.path)
+                    }}
+                  >
+                    ×
+                  </button>
+                </div>
+              )
+            })
+          )}
+        </div>
       )}
 
       {/* Versions: the active file's timeline opened, everything else folded to one line. The
           list of other files comes from the store's own folders, so it costs no history walk to
           show — which is why it says when a file was last recorded rather than how many times. */}
       {view === "versions" && (
-      <div className={`side-view${view === "versions" ? " active" : ""}`} ref={viewHost}>
-        {activePath && !isUntitled(activePath) ? (
-          <div className="ver-current">
-            <div className="ver-head" title={activePath}>
-              <IconVersions size={13} />
-              <span className="ver-head-name">{basename(activePath)}</span>
-            </div>
-            {activeVersions.length === 0 ? (
-              <div className="empty">{t("ver.noneForThis")}</div>
-            ) : (
-              activeVersions.map((v) => (
-                <div
-                  key={v.oid}
-                  className="ver-item"
-                  // The row truncates its note, so the whole of it belongs in the tooltip: the title
-                  // it shows, the lines written under that, and the ISO instant behind the formatted
-                  // time.
-                  title={`${formatWhen(v.ts)}${v.message ? ` · ${v.message}` : ""}\n${v.ts}${
-                    v.body ? `\n\n${v.body}` : ""
-                  }`}
-                >
-                  <span className="vi-when">{formatWhen(v.ts)}</span>
-                  {v.message && <span className="vi-note">{v.message}</span>}
-                  <span className="vi-actions">
-                    <button
-                      className="vi-btn"
-                      title={t("ver.compare")}
-                      onClick={() => onCompareVersion(activePath, v.oid)}
-                    >
-                      <IconCompare size={13} />
-                    </button>
-                    <button
-                      className="vi-btn"
-                      title={t("ver.restore")}
-                      onClick={() => onRestoreVersion(activePath, v.oid)}
-                    >
-                      <IconRevert size={13} />
-                    </button>
-                  </span>
-                </div>
-              ))
-            )}
-          </div>
-        ) : (
-          <div className="empty">{t("ver.noFile")}</div>
-        )}
-        {others.length > 0 && (
-          <>
-            <div className="ver-section">{t("ver.otherFiles")}</div>
-            {others.map((item) => (
-              <div
-                key={item.path}
-                className="hist-item"
-                title={item.path}
-                onClick={() => onOpenPath(item.path)}
-              >
-                <span className="hi-name">{item.name}</span>
-                <span className="hi-path">{formatWhen(item.latestTs)}</span>
+        <div
+          className={`side-view${view === "versions" ? " active" : ""}`}
+          ref={viewHost}
+        >
+          {activePath && !isUntitled(activePath) ? (
+            <div className="ver-current">
+              <div className="ver-head" title={activePath}>
+                <IconVersions size={13} />
+                <span className="ver-head-name">{basename(activePath)}</span>
               </div>
-            ))}
-          </>
-        )}
-      </div>
+              {activeVersions.length === 0 ? (
+                <div className="empty">{t("ver.noneForThis")}</div>
+              ) : (
+                activeVersions.map((v) => (
+                  <div
+                    key={v.oid}
+                    className="ver-item"
+                    // The row truncates its note, so the whole of it belongs in the tooltip: the title
+                    // it shows, the lines written under that, and the ISO instant behind the formatted
+                    // time.
+                    title={`${formatWhen(v.ts)}${v.message ? ` · ${v.message}` : ""}\n${v.ts}${
+                      v.body ? `\n\n${v.body}` : ""
+                    }`}
+                  >
+                    <span className="vi-when">{formatWhen(v.ts)}</span>
+                    {v.message && <span className="vi-note">{v.message}</span>}
+                    <span className="vi-actions">
+                      <button
+                        className="vi-btn"
+                        title={t("ver.compare")}
+                        onClick={() => onCompareVersion(activePath, v.oid)}
+                      >
+                        <IconCompare size={13} />
+                      </button>
+                      <button
+                        className="vi-btn"
+                        title={t("ver.restore")}
+                        onClick={() => onRestoreVersion(activePath, v.oid)}
+                      >
+                        <IconRevert size={13} />
+                      </button>
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          ) : (
+            <div className="empty">{t("ver.noFile")}</div>
+          )}
+          {others.length > 0 && (
+            <>
+              <div className="ver-section">{t("ver.otherFiles")}</div>
+              {others.map((item) => (
+                <div
+                  key={item.path}
+                  className="hist-item"
+                  title={item.path}
+                  onClick={() => onOpenPath(item.path)}
+                >
+                  <span className="hi-name">{item.name}</span>
+                  <span className="hi-path">{formatWhen(item.latestTs)}</span>
+                </div>
+              ))}
+            </>
+          )}
+        </div>
       )}
 
       {view === "notes" && (
-        <div className={`side-view notes-view${view === "notes" ? " active" : ""}`} ref={viewHost}>
+        <div
+          className={`side-view notes-view${view === "notes" ? " active" : ""}`}
+          ref={viewHost}
+        >
           {props.notesPanel}
         </div>
       )}
 
       {view === "git" && (
-        <div className={`side-view${view === "git" ? " active" : ""}`} ref={viewHost}>
+        <div
+          className={`side-view${view === "git" ? " active" : ""}`}
+          ref={viewHost}
+        >
           {props.gitPanel}
         </div>
       )}
@@ -2671,8 +2808,8 @@ export default function Sidebar(props: Props) {
               <div
                 className="ctx-item"
                 onClick={() => {
-                  onPickFolder();
-                  setMenu(null);
+                  onPickFolder()
+                  setMenu(null)
                 }}
               >
                 <span className="ctx-icon">
@@ -2685,8 +2822,8 @@ export default function Sidebar(props: Props) {
                 <div
                   className="ctx-item"
                   onClick={() => {
-                    onBrowseImages(rootDir);
-                    setMenu(null);
+                    onBrowseImages(rootDir)
+                    setMenu(null)
                   }}
                 >
                   <span className="ctx-icon">
@@ -2697,8 +2834,8 @@ export default function Sidebar(props: Props) {
                 <div
                   className="ctx-item"
                   onClick={() => {
-                    bumpFolder(rootDir);
-                    setMenu(null);
+                    bumpFolder(rootDir)
+                    setMenu(null)
                   }}
                 >
                   <span className="ctx-icon">
@@ -2715,8 +2852,8 @@ export default function Sidebar(props: Props) {
                     <div
                       className="ctx-item"
                       onClick={() => {
-                        setCreating({ dir: rootDir, kind: "file" });
-                        setMenu(null);
+                        setCreating({ dir: rootDir, kind: "file" })
+                        setMenu(null)
                       }}
                     >
                       <span className="ctx-icon">
@@ -2727,8 +2864,8 @@ export default function Sidebar(props: Props) {
                     <div
                       className="ctx-item"
                       onClick={() => {
-                        setCreating({ dir: rootDir, kind: "encrypted" });
-                        setMenu(null);
+                        setCreating({ dir: rootDir, kind: "encrypted" })
+                        setMenu(null)
                       }}
                     >
                       <span className="ctx-icon">
@@ -2739,8 +2876,8 @@ export default function Sidebar(props: Props) {
                     <div
                       className="ctx-item"
                       onClick={() => {
-                        setCreating({ dir: rootDir, kind: "dir" });
-                        setMenu(null);
+                        setCreating({ dir: rootDir, kind: "dir" })
+                        setMenu(null)
                       }}
                     >
                       <span className="ctx-icon">
@@ -2751,9 +2888,9 @@ export default function Sidebar(props: Props) {
                     <div
                       className="ctx-item"
                       onClick={() => {
-                        const dir = rootDir;
-                        setMenu(null);
-                        void batchFolder(dir);
+                        const dir = rootDir
+                        setMenu(null)
+                        void batchFolder(dir)
                       }}
                     >
                       <span className="ctx-icon">
@@ -2770,8 +2907,8 @@ export default function Sidebar(props: Props) {
                     <div
                       className="ctx-item"
                       onClick={() => {
-                        void runPasteAny({ path: "", name: "", isDir: true });
-                        setMenu(null);
+                        void runPasteAny({ path: "", name: "", isDir: true })
+                        setMenu(null)
                       }}
                     >
                       <span className="ctx-icon">
@@ -2793,8 +2930,8 @@ export default function Sidebar(props: Props) {
                   <div
                     className="ctx-item"
                     onClick={() => {
-                      onOpenPath(menu.path);
-                      setMenu(null);
+                      onOpenPath(menu.path)
+                      setMenu(null)
                     }}
                   >
                     <span className="ctx-icon">
@@ -2808,8 +2945,8 @@ export default function Sidebar(props: Props) {
                     <div
                       className="ctx-item"
                       onClick={() => {
-                        onBrowseImages(parentOf(menu.path), menu.path);
-                        setMenu(null);
+                        onBrowseImages(parentOf(menu.path), menu.path)
+                        setMenu(null)
                       }}
                     >
                       <span className="ctx-icon">
@@ -2822,8 +2959,8 @@ export default function Sidebar(props: Props) {
                     <div
                       className="ctx-item"
                       onClick={() => {
-                        onExportFromArchive(menu.path);
-                        setMenu(null);
+                        onExportFromArchive(menu.path)
+                        setMenu(null)
                       }}
                     >
                       <span className="ctx-icon">
@@ -2835,42 +2972,43 @@ export default function Sidebar(props: Props) {
                   {/* Offered only when the bytes say it is one: an archive is read by
                       unpacking it into the app's cache and showing that copy, and an item
                       that led to "not an archive" would be a menu lying about the file. */}
-                  {archiveHit && pathKey(archiveHit.path) === pathKey(menu.path) && (
-                    <>
-                      <div
-                        className="ctx-item"
-                        onClick={() => {
-                          onBrowseArchive(menu.path);
-                          setMenu(null);
-                        }}
-                      >
-                        <span className="ctx-icon">
-                          <IconFolder size={14} />
-                        </span>
-                        {t("side.menuBrowseArchive")}
-                      </div>
-                      {/* The gallery reads a zip's or a 7z's entries in place; tar and tar.gz
+                  {archiveHit &&
+                    pathKey(archiveHit.path) === pathKey(menu.path) && (
+                      <>
+                        <div
+                          className="ctx-item"
+                          onClick={() => {
+                            onBrowseArchive(menu.path)
+                            setMenu(null)
+                          }}
+                        >
+                          <span className="ctx-icon">
+                            <IconFolder size={14} />
+                          </span>
+                          {t("side.menuBrowseArchive")}
+                        </div>
+                        {/* The gallery reads a zip's or a 7z's entries in place; tar and tar.gz
                           answer with `archive_stream_only` and this entry simply says why when
                           it is tried. */}
-                      <div
-                        className="ctx-item"
-                        onClick={() => {
-                          onBrowseArchiveImages(menu.path);
-                          setMenu(null);
-                        }}
-                      >
-                        <span className="ctx-icon">
-                          <IconImage size={14} />
-                        </span>
-                        {t("side.menuBrowseArchiveImages")}
-                      </div>
-                    </>
-                  )}
+                        <div
+                          className="ctx-item"
+                          onClick={() => {
+                            onBrowseArchiveImages(menu.path)
+                            setMenu(null)
+                          }}
+                        >
+                          <span className="ctx-icon">
+                            <IconImage size={14} />
+                          </span>
+                          {t("side.menuBrowseArchiveImages")}
+                        </div>
+                      </>
+                    )}
                   <div
                     className="ctx-item"
                     onClick={() => {
-                      onCompare(menu.path);
-                      setMenu(null);
+                      onCompare(menu.path)
+                      setMenu(null)
                     }}
                   >
                     <span className="ctx-icon">
@@ -2881,8 +3019,8 @@ export default function Sidebar(props: Props) {
                   <div
                     className="ctx-item"
                     onClick={() => {
-                      onOpenSystem(menu.path);
-                      setMenu(null);
+                      onOpenSystem(menu.path)
+                      setMenu(null)
                     }}
                   >
                     <span className="ctx-icon">
@@ -2896,8 +3034,8 @@ export default function Sidebar(props: Props) {
                   <div
                     className="ctx-item"
                     onClick={() => {
-                      onOpenHex(menu.path);
-                      setMenu(null);
+                      onOpenHex(menu.path)
+                      setMenu(null)
                     }}
                   >
                     <span className="ctx-icon">
@@ -2910,8 +3048,8 @@ export default function Sidebar(props: Props) {
               <div
                 className="ctx-item"
                 onClick={() => {
-                  onReveal(menu.path);
-                  setMenu(null);
+                  onReveal(menu.path)
+                  setMenu(null)
                 }}
               >
                 <span className="ctx-icon">
@@ -2925,8 +3063,8 @@ export default function Sidebar(props: Props) {
               <div
                 className="ctx-item"
                 onClick={() => {
-                  setPropsFor(menu.path);
-                  setMenu(null);
+                  setPropsFor(menu.path)
+                  setMenu(null)
                 }}
               >
                 <span className="ctx-icon">
@@ -2942,8 +3080,8 @@ export default function Sidebar(props: Props) {
                   <div
                     className="ctx-item"
                     onClick={() => {
-                      onBrowseImages(menu.path);
-                      setMenu(null);
+                      onBrowseImages(menu.path)
+                      setMenu(null)
                     }}
                   >
                     <span className="ctx-icon">
@@ -2957,8 +3095,8 @@ export default function Sidebar(props: Props) {
                   <div
                     className="ctx-item"
                     onClick={() => {
-                      bumpFolder(menu.path);
-                      setMenu(null);
+                      bumpFolder(menu.path)
+                      setMenu(null)
                     }}
                   >
                     <span className="ctx-icon">
@@ -2969,8 +3107,8 @@ export default function Sidebar(props: Props) {
                   <div
                     className="ctx-item"
                     onClick={() => {
-                      onSetRoot(menu.path);
-                      setMenu(null);
+                      onSetRoot(menu.path)
+                      setMenu(null)
                     }}
                   >
                     <span className="ctx-icon">
@@ -2982,7 +3120,9 @@ export default function Sidebar(props: Props) {
               )}
               {/* Nothing in this block is offered in a read-only view, so the heading goes
                   with them rather than sitting over an empty stretch of menu. */}
-              {!readOnly && <div className="ctx-title">{t("menu.group.edit")}</div>}
+              {!readOnly && (
+                <div className="ctx-title">{t("menu.group.edit")}</div>
+              )}
               {/* Both edits replace this menu, so the node they were aimed at is
                   remembered first. A new entry goes *into* a folder, never out of a
                   file, which is why these are offered on a folder only. */}
@@ -2993,8 +3133,8 @@ export default function Sidebar(props: Props) {
                       <div
                         className="ctx-item"
                         onClick={() => {
-                          setCreating({ dir: menu.path, kind: "file" });
-                          setMenu(null);
+                          setCreating({ dir: menu.path, kind: "file" })
+                          setMenu(null)
                         }}
                       >
                         <span className="ctx-icon">
@@ -3005,8 +3145,8 @@ export default function Sidebar(props: Props) {
                       <div
                         className="ctx-item"
                         onClick={() => {
-                          setCreating({ dir: menu.path, kind: "encrypted" });
-                          setMenu(null);
+                          setCreating({ dir: menu.path, kind: "encrypted" })
+                          setMenu(null)
                         }}
                       >
                         <span className="ctx-icon">
@@ -3017,8 +3157,8 @@ export default function Sidebar(props: Props) {
                       <div
                         className="ctx-item"
                         onClick={() => {
-                          setCreating({ dir: menu.path, kind: "dir" });
-                          setMenu(null);
+                          setCreating({ dir: menu.path, kind: "dir" })
+                          setMenu(null)
                         }}
                       >
                         <span className="ctx-icon">
@@ -3035,9 +3175,9 @@ export default function Sidebar(props: Props) {
                     <div
                       className="ctx-item"
                       onClick={() => {
-                        const dir = menu.path;
-                        setMenu(null);
-                        void batchFolder(dir);
+                        const dir = menu.path
+                        setMenu(null)
+                        void batchFolder(dir)
                       }}
                     >
                       <span className="ctx-icon">
@@ -3051,26 +3191,28 @@ export default function Sidebar(props: Props) {
               {/* Two or more rows are a different question from one: one pattern applied to
                   each, previewed first. Offered only while the row under the pointer is part
                   of the selection, so the count and the target cannot disagree. */}
-              {!readOnly && selected.size >= 2 && selected.has(pathKey(menu.path)) && (
-                <div
-                  className="ctx-item"
-                  onClick={() => {
-                    setBatch([...selected.values()]);
-                    setMenu(null);
-                  }}
-                >
-                  <span className="ctx-icon">
-                    <IconBatchRename size={14} />
-                  </span>
-                  {t("side.menuBatchRename", { count: selected.size })}
-                </div>
-              )}
+              {!readOnly &&
+                selected.size >= 2 &&
+                selected.has(pathKey(menu.path)) && (
+                  <div
+                    className="ctx-item"
+                    onClick={() => {
+                      setBatch([...selected.values()])
+                      setMenu(null)
+                    }}
+                  >
+                    <span className="ctx-icon">
+                      <IconBatchRename size={14} />
+                    </span>
+                    {t("side.menuBatchRename", { count: selected.size })}
+                  </div>
+                )}
               {!readOnly && (
                 <div
                   className="ctx-item"
                   onClick={() => {
-                    setRenaming(pathKey(menu.path));
-                    setMenu(null);
+                    setRenaming(pathKey(menu.path))
+                    setMenu(null)
                   }}
                 >
                   <span className="ctx-icon">
@@ -3086,9 +3228,9 @@ export default function Sidebar(props: Props) {
                 <div
                   className="ctx-item"
                   onClick={() => {
-                    const dir = parentOf(menu.path) || rootDir;
-                    setMenu(null);
-                    if (dir) void batchFolder(dir);
+                    const dir = parentOf(menu.path) || rootDir
+                    setMenu(null)
+                    if (dir) void batchFolder(dir)
                   }}
                 >
                   <span className="ctx-icon">
@@ -3104,11 +3246,18 @@ export default function Sidebar(props: Props) {
               <div
                 className="ctx-item"
                 onClick={() => {
-                  setClipboard({ path: menu.path, name: menu.name, isDir: menu.isDir, cut: false });
+                  setClipboard({
+                    path: menu.path,
+                    name: menu.name,
+                    isDir: menu.isDir,
+                    cut: false
+                  })
                   // Nothing else moves when a copy is taken, so without a word about it the
                   // menu closing would be the only sign that anything happened.
-                  onError(t("side.copyReady", { name: menu.name.replace(/\/$/, "") }));
-                  setMenu(null);
+                  onError(
+                    t("side.copyReady", { name: menu.name.replace(/\/$/, "") })
+                  )
+                  setMenu(null)
                 }}
               >
                 <span className="ctx-icon">
@@ -3123,9 +3272,18 @@ export default function Sidebar(props: Props) {
                   <div
                     className="ctx-item"
                     onClick={() => {
-                      setClipboard({ path: menu.path, name: menu.name, isDir: menu.isDir, cut: true });
-                      onError(t("side.cutReady", { name: menu.name.replace(/\/$/, "") }));
-                      setMenu(null);
+                      setClipboard({
+                        path: menu.path,
+                        name: menu.name,
+                        isDir: menu.isDir,
+                        cut: true
+                      })
+                      onError(
+                        t("side.cutReady", {
+                          name: menu.name.replace(/\/$/, "")
+                        })
+                      )
+                      setMenu(null)
                     }}
                   >
                     <span className="ctx-icon">
@@ -3136,8 +3294,8 @@ export default function Sidebar(props: Props) {
                   <div
                     className="ctx-item"
                     onClick={() => {
-                      void runPasteAny(menu);
-                      setMenu(null);
+                      void runPasteAny(menu)
+                      setMenu(null)
                     }}
                   >
                     <span className="ctx-icon">
@@ -3149,13 +3307,25 @@ export default function Sidebar(props: Props) {
               )}
               {/* All four put text on the clipboard, so all four carry the same shape:
                   what differs is the text, and that is what the label says. */}
-              <div className="ctx-item" onClick={() => { void copy(menu.name); setMenu(null); }}>
+              <div
+                className="ctx-item"
+                onClick={() => {
+                  void copy(menu.name)
+                  setMenu(null)
+                }}
+              >
                 <span className="ctx-icon">
                   <IconCopy size={14} />
                 </span>
                 {t("side.menuCopyName")}
               </div>
-              <div className="ctx-item" onClick={() => { void copy(menu.path); setMenu(null); }}>
+              <div
+                className="ctx-item"
+                onClick={() => {
+                  void copy(menu.path)
+                  setMenu(null)
+                }}
+              >
                 <span className="ctx-icon">
                   <IconCopy size={14} />
                 </span>
@@ -3163,7 +3333,10 @@ export default function Sidebar(props: Props) {
               </div>
               <div
                 className="ctx-item"
-                onClick={() => { void copy(relativeToRoot(menu.path)); setMenu(null); }}
+                onClick={() => {
+                  void copy(relativeToRoot(menu.path))
+                  setMenu(null)
+                }}
               >
                 <span className="ctx-icon">
                   <IconCopy size={14} />
@@ -3172,7 +3345,10 @@ export default function Sidebar(props: Props) {
               </div>
               <div
                 className="ctx-item"
-                onClick={() => { void copy(parentOf(menu.path)); setMenu(null); }}
+                onClick={() => {
+                  void copy(parentOf(menu.path))
+                  setMenu(null)
+                }}
               >
                 <span className="ctx-icon">
                   <IconCopy size={14} />
@@ -3183,7 +3359,10 @@ export default function Sidebar(props: Props) {
                 <>
                   <div className="ctx-title">{t("menu.group.git")}</div>
                   {localGitActions?.ignore && (
-                    <div className="ctx-item" onClick={() => void runLocalGit("ignore")}>
+                    <div
+                      className="ctx-item"
+                      onClick={() => void runLocalGit("ignore")}
+                    >
                       <span className="ctx-icon">
                         <IconEyeOff size={14} />
                       </span>
@@ -3191,7 +3370,10 @@ export default function Sidebar(props: Props) {
                     </div>
                   )}
                   {localGitActions?.gitignore && (
-                    <div className="ctx-item" onClick={() => void runLocalGit("gitignore")}>
+                    <div
+                      className="ctx-item"
+                      onClick={() => void runLocalGit("gitignore")}
+                    >
                       <span className="ctx-icon">
                         <IconGitignore size={14} />
                       </span>
@@ -3199,7 +3381,10 @@ export default function Sidebar(props: Props) {
                     </div>
                   )}
                   {localGitActions?.unignore && (
-                    <div className="ctx-item" onClick={() => void runLocalGit("unignore")}>
+                    <div
+                      className="ctx-item"
+                      onClick={() => void runLocalGit("unignore")}
+                    >
                       <span className="ctx-icon">
                         <IconEye size={14} />
                       </span>
@@ -3207,7 +3392,10 @@ export default function Sidebar(props: Props) {
                     </div>
                   )}
                   {localGitActions?.assume && (
-                    <div className="ctx-item" onClick={() => void runLocalGit("assume")}>
+                    <div
+                      className="ctx-item"
+                      onClick={() => void runLocalGit("assume")}
+                    >
                       <span className="ctx-icon">
                         <IconFreeze size={14} />
                       </span>
@@ -3215,7 +3403,10 @@ export default function Sidebar(props: Props) {
                     </div>
                   )}
                   {localGitActions?.unassume && (
-                    <div className="ctx-item" onClick={() => void runLocalGit("unassume")}>
+                    <div
+                      className="ctx-item"
+                      onClick={() => void runLocalGit("unassume")}
+                    >
                       <span className="ctx-icon">
                         <IconThaw size={14} />
                       </span>
@@ -3225,8 +3416,8 @@ export default function Sidebar(props: Props) {
                   <div
                     className="ctx-item"
                     onClick={() => {
-                      setMenu(null);
-                      onOpenLocalSettings(localGit.repoRoot);
+                      setMenu(null)
+                      onOpenLocalSettings(localGit.repoRoot)
                     }}
                   >
                     <span className="ctx-icon">
@@ -3236,15 +3427,21 @@ export default function Sidebar(props: Props) {
                   </div>
                 </>
               )}
-              {!readOnly && <div className="ctx-title">{t("menu.group.danger")}</div>}
+              {!readOnly && (
+                <div className="ctx-title">{t("menu.group.danger")}</div>
+              )}
               {/* Delete opens a prompt rather than acting, so the target is handed over
                   whole: it is the prompt that shows the name and calls the delete. */}
               {!readOnly && (
                 <div
                   className="ctx-item ctx-danger"
                   onClick={() => {
-                    setDeleting({ path: menu.path, name: menu.name, isDir: menu.isDir });
-                    setMenu(null);
+                    setDeleting({
+                      path: menu.path,
+                      name: menu.name,
+                      isDir: menu.isDir
+                    })
+                    setMenu(null)
                   }}
                 >
                   <span className="ctx-icon">
@@ -3268,7 +3465,10 @@ export default function Sidebar(props: Props) {
       )}
 
       {propsFor && (
-        <FilePropertiesDialog path={propsFor} onClose={() => setPropsFor(null)} />
+        <FilePropertiesDialog
+          path={propsFor}
+          onClose={() => setPropsFor(null)}
+        />
       )}
 
       {batch && (
@@ -3279,5 +3479,5 @@ export default function Sidebar(props: Props) {
         />
       )}
     </div>
-  );
+  )
 }

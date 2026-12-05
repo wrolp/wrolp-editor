@@ -11,8 +11,8 @@
  * Copy and Cut are the app's own: they need "copy the current line" when there is no selection
  * and a Tauri clipboard write, so they do not go through Monaco's commands.
  */
-import { readText } from "@tauri-apps/plugin-clipboard-manager";
-import * as monaco from "monaco-editor";
+import { readText } from "@tauri-apps/plugin-clipboard-manager"
+import * as monaco from "monaco-editor"
 
 /**
  * The app's own answer to "paste a screenshot": the editor module registers a handler for the
@@ -20,38 +20,43 @@ import * as monaco from "monaco-editor";
  * Returning false means the clipboard held no picture either, so the command does nothing —
  * the same outcome as an empty clipboard.
  */
-type ImagePasteHandler = (editor: monaco.editor.ICodeEditor) => Promise<boolean>;
-let imagePasteHandler: ImagePasteHandler | null = null;
+type ImagePasteHandler = (editor: monaco.editor.ICodeEditor) => Promise<boolean>
+let imagePasteHandler: ImagePasteHandler | null = null
 
 export function setImagePasteHandler(handler: ImagePasteHandler | null): void {
-  imagePasteHandler = handler;
+  imagePasteHandler = handler
 }
 
-monaco.editor.registerCommand("editor.action.clipboardPasteAction", async () => {
-  const target = monaco.editor.getEditors().find((editor) => editor.hasTextFocus());
-  if (!target || !target.getModel()) return;
-  const text = await readText().catch(() => null);
-  // `getSelections` answers null for a model that went away mid-click, which is the one case
-  // the guard above cannot cover.
-  const selections = target.getSelections();
-  if (text !== null && text !== "") {
-    if (!selections) return;
-    // One edit per cursor, so a paste with several carets puts the text at each of them. A
-    // read-only document — a locked encrypted file included — is refused by `executeEdits`
-    // itself.
-    target.executeEdits(
-      "paste",
-      selections.map((selection) => ({
-        range: selection,
-        text,
-        forceMoveMarkers: true,
-      }))
-    );
-    target.focus();
-    return;
+monaco.editor.registerCommand(
+  "editor.action.clipboardPasteAction",
+  async () => {
+    const target = monaco.editor
+      .getEditors()
+      .find((editor) => editor.hasTextFocus())
+    if (!target || !target.getModel()) return
+    const text = await readText().catch(() => null)
+    // `getSelections` answers null for a model that went away mid-click, which is the one case
+    // the guard above cannot cover.
+    const selections = target.getSelections()
+    if (text !== null && text !== "") {
+      if (!selections) return
+      // One edit per cursor, so a paste with several carets puts the text at each of them. A
+      // read-only document — a locked encrypted file included — is refused by `executeEdits`
+      // itself.
+      target.executeEdits(
+        "paste",
+        selections.map((selection) => ({
+          range: selection,
+          text,
+          forceMoveMarkers: true
+        }))
+      )
+      target.focus()
+      return
+    }
+    // No text: the clipboard may hold a screenshot. The handler saves it and writes the link,
+    // or stays out of the way when the active document is not a Markdown file.
+    if (imagePasteHandler && (await imagePasteHandler(target))) return
+    target.focus()
   }
-  // No text: the clipboard may hold a screenshot. The handler saves it and writes the link,
-  // or stays out of the way when the active document is not a Markdown file.
-  if (imagePasteHandler && (await imagePasteHandler(target))) return;
-  target.focus();
-});
+)

@@ -1,22 +1,29 @@
-import { useEffect, useRef } from "react";
-import { t } from "../lib/i18n";
-import { useMenuPlacement } from "../hooks/useMenuPlacement";
-import type { GitLocalPathState } from "../lib/tauri";
-import { IconEyeOff, IconFile, IconFreeze, IconGitignore, IconLocal, IconThaw } from "./icons";
+import { useEffect, useRef } from "react"
+import { t } from "../lib/i18n"
+import { useMenuPlacement } from "../hooks/useMenuPlacement"
+import type { GitLocalPathState } from "../lib/tauri"
+import {
+  IconEyeOff,
+  IconFile,
+  IconFreeze,
+  IconGitignore,
+  IconLocal,
+  IconThaw
+} from "./icons"
 
 interface Props {
   /** The path's local state, or null while the probe is still in flight. */
-  state: GitLocalPathState | null;
-  x: number;
-  y: number;
-  onClose: () => void;
+  state: GitLocalPathState | null
+  x: number
+  y: number
+  onClose: () => void
   /** Open the file itself — the same thing the row's own icon button does. */
-  onOpen: () => void;
-  onIgnore: () => void;
+  onOpen: () => void
+  onIgnore: () => void
   /** Write the pattern to the tracked `.gitignore` rather than this machine's exclude file. */
-  onIgnoreRepo: () => void;
-  onAssume: (enabled: boolean) => void;
-  onOpenSettings: () => void;
+  onIgnoreRepo: () => void
+  onAssume: (enabled: boolean) => void
+  onOpenSettings: () => void
 }
 
 /**
@@ -35,27 +42,27 @@ export default function GitRowMenu({
   onIgnore,
   onIgnoreRepo,
   onAssume,
-  onOpenSettings,
+  onOpenSettings
 }: Props) {
-  const ref = useRef<HTMLDivElement>(null);
-  const at = useMenuPlacement({ x, y }, ref);
+  const ref = useRef<HTMLDivElement>(null)
+  const at = useMenuPlacement({ x, y }, ref)
 
   useEffect(() => {
-    const close = () => onClose();
+    const close = () => onClose()
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close();
-    };
-    window.addEventListener("mousedown", close);
-    window.addEventListener("wheel", close, { passive: true });
-    window.addEventListener("blur", close);
-    window.addEventListener("keydown", onKey);
+      if (event.key === "Escape") close()
+    }
+    window.addEventListener("mousedown", close)
+    window.addEventListener("wheel", close, { passive: true })
+    window.addEventListener("blur", close)
+    window.addEventListener("keydown", onKey)
     return () => {
-      window.removeEventListener("mousedown", close);
-      window.removeEventListener("wheel", close);
-      window.removeEventListener("blur", close);
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [onClose]);
+      window.removeEventListener("mousedown", close)
+      window.removeEventListener("wheel", close)
+      window.removeEventListener("blur", close)
+      window.removeEventListener("keydown", onKey)
+    }
+  }, [onClose])
 
   const action = state
     ? state.tracked
@@ -65,7 +72,7 @@ export default function GitRowMenu({
       : state.ignored
         ? null
         : "ignore"
-    : null;
+    : null
 
   return (
     <div
@@ -125,5 +132,5 @@ export default function GitRowMenu({
         {t("side.menuLocalSettings")}
       </div>
     </div>
-  );
+  )
 }

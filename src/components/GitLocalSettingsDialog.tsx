@@ -1,20 +1,20 @@
-import { useCallback, useEffect, useState } from "react";
-import { translateError, t } from "../lib/i18n";
-import { useModalDrag } from "../hooks/useModalDrag";
-import { api, errorMessage, type GitLocalView } from "../lib/tauri";
-import { IconClose } from "./icons";
+import { useCallback, useEffect, useState } from "react"
+import { translateError, t } from "../lib/i18n"
+import { useModalDrag } from "../hooks/useModalDrag"
+import { api, errorMessage, type GitLocalView } from "../lib/tauri"
+import { IconClose } from "./icons"
 
 interface Props {
   /** Repository work tree whose local state this dialog edits. */
-  root: string;
+  root: string
   /** The folder name, for the title. */
-  name: string;
-  onClose: () => void;
+  name: string
+  onClose: () => void
   /** A local ignore or assume bit changed; the caller refreshes the panels and counts. */
-  onChanged: () => void;
+  onChanged: () => void
   /** Open a path in the editor. The exclude file is created first by the backend. */
-  onOpenPath: (path: string) => void;
-  onError: (message: string) => void;
+  onOpenPath: (path: string) => void
+  onError: (message: string) => void
 }
 
 /**
@@ -31,69 +31,69 @@ export default function GitLocalSettingsDialog({
   onClose,
   onChanged,
   onOpenPath,
-  onError,
+  onError
 }: Props) {
-  const drag = useModalDrag<HTMLDivElement>();
-  const [view, setView] = useState<GitLocalView | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const drag = useModalDrag<HTMLDivElement>()
+  const [view, setView] = useState<GitLocalView | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
 
   const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
+    setLoading(true)
+    setError(null)
     try {
-      setView(await api.gitLocalView(root));
+      setView(await api.gitLocalView(root))
     } catch (e) {
-      setError(errorMessage(e));
+      setError(errorMessage(e))
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  }, [root]);
+  }, [root])
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    void load()
+  }, [load])
 
   // Escape leaves; a click on the overlay does not, the same as the other question-sized dialogs.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        event.preventDefault();
-        onClose();
+        event.preventDefault()
+        onClose()
       }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  }, [onClose])
 
   const act = async (action: () => Promise<unknown>) => {
-    if (busy) return;
-    setBusy(true);
+    if (busy) return
+    setBusy(true)
     try {
-      await action();
-      await load();
-      onChanged();
+      await action()
+      await load()
+      onChanged()
     } catch (e) {
-      onError(errorMessage(e));
+      onError(errorMessage(e))
     } finally {
-      setBusy(false);
+      setBusy(false)
     }
-  };
+  }
 
   const openExclude = async () => {
-    if (busy) return;
-    setBusy(true);
+    if (busy) return
+    setBusy(true)
     try {
-      const path = await api.gitExcludeOpen(root);
-      onOpenPath(path);
-      onClose();
+      const path = await api.gitExcludeOpen(root)
+      onOpenPath(path)
+      onClose()
     } catch (e) {
-      onError(errorMessage(e));
+      onError(errorMessage(e))
     } finally {
-      setBusy(false);
+      setBusy(false)
     }
-  };
+  }
 
   return (
     <div className="modal-overlay">
@@ -129,7 +129,11 @@ export default function GitLocalSettingsDialog({
             <section className="local-git-section">
               <div className="local-git-head">
                 <h4>{t("git.local.ignoresTitle")}</h4>
-                <button className="btn small" disabled={busy} onClick={() => void openExclude()}>
+                <button
+                  className="btn small"
+                  disabled={busy}
+                  onClick={() => void openExclude()}
+                >
                   {t("git.local.openExclude")}
                 </button>
               </div>
@@ -145,7 +149,9 @@ export default function GitLocalSettingsDialog({
                       <button
                         className="btn small"
                         disabled={busy}
-                        onClick={() => void act(() => api.gitLocalUnignore(root, pattern))}
+                        onClick={() =>
+                          void act(() => api.gitLocalUnignore(root, pattern))
+                        }
                       >
                         {t("git.local.remove")}
                       </button>
@@ -154,7 +160,9 @@ export default function GitLocalSettingsDialog({
                 </ul>
               )}
               {!view.excludeExists && (
-                <p className="muted local-git-note">{t("git.local.excludeMissing")}</p>
+                <p className="muted local-git-note">
+                  {t("git.local.excludeMissing")}
+                </p>
               )}
             </section>
 
@@ -165,7 +173,9 @@ export default function GitLocalSettingsDialog({
                   <button
                     className="btn small"
                     disabled={busy}
-                    onClick={() => void act(() => api.gitAssumeUnchanged(root, [], false))}
+                    onClick={() =>
+                      void act(() => api.gitAssumeUnchanged(root, [], false))
+                    }
                   >
                     {t("git.local.unassumeAll")}
                   </button>
@@ -184,7 +194,9 @@ export default function GitLocalSettingsDialog({
                         className="btn small"
                         disabled={busy}
                         onClick={() =>
-                          void act(() => api.gitAssumeUnchanged(root, [file.abs], false))
+                          void act(() =>
+                            api.gitAssumeUnchanged(root, [file.abs], false)
+                          )
                         }
                       >
                         {t("git.local.unassume")}
@@ -193,16 +205,20 @@ export default function GitLocalSettingsDialog({
                   ))}
                 </ul>
               )}
-              <p className="local-git-warning">{t("git.local.assumeWarning")}</p>
+              <p className="local-git-warning">
+                {t("git.local.assumeWarning")}
+              </p>
             </section>
 
             {view.truncated && (
               <p className="muted local-git-note">{t("git.local.truncated")}</p>
             )}
-            <p className="muted local-git-note">{t("git.local.commentsNote")}</p>
+            <p className="muted local-git-note">
+              {t("git.local.commentsNote")}
+            </p>
           </>
         ) : null}
       </div>
     </div>
-  );
+  )
 }

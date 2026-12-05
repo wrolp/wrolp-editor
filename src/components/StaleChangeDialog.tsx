@@ -1,17 +1,17 @@
-import { t } from "../lib/i18n";
-import { useModalDrag } from "../hooks/useModalDrag";
-import type { Tab } from "../lib/types";
+import { t } from "../lib/i18n"
+import { useModalDrag } from "../hooks/useModalDrag"
+import type { Tab } from "../lib/types"
 
 interface Props {
-  tab: Tab;
+  tab: Tab
   /** The prompt came from a save, so declining it has an action attached: write anyway. */
-  fromSave: boolean;
+  fromSave: boolean
   /** Open the comparison over this prompt, which stays up behind it. */
-  onCompare: () => void;
+  onCompare: () => void
   /** Give up the tab's text and rebuild it from disk. */
-  onReload: () => void;
+  onReload: () => void
   /** Keep the tab's text. */
-  onKeep: () => void;
+  onKeep: () => void
 }
 
 /**
@@ -22,8 +22,14 @@ interface Props {
  * text being argued about has to stay visible — and "Compare" opens the two versions over this
  * prompt instead of replacing it, because looking at the difference is not an answer to it.
  */
-export default function StaleChangeDialog({ tab, fromSave, onCompare, onReload, onKeep }: Props) {
-  const drag = useModalDrag<HTMLDivElement>();
+export default function StaleChangeDialog({
+  tab,
+  fromSave,
+  onCompare,
+  onReload,
+  onKeep
+}: Props) {
+  const drag = useModalDrag<HTMLDivElement>()
   return (
     <div className="modal-overlay">
       <div className="modal" ref={drag.ref}>
@@ -46,5 +52,5 @@ export default function StaleChangeDialog({ tab, fromSave, onCompare, onReload, 
         </div>
       </div>
     </div>
-  );
+  )
 }

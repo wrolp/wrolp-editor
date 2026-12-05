@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from "react";
-import { t } from "../lib/i18n";
-import { useModalDrag } from "../hooks/useModalDrag";
-import type { NameProblem } from "../hooks/useGroups";
+import { useEffect, useRef, useState } from "react"
+import { t } from "../lib/i18n"
+import { useModalDrag } from "../hooks/useModalDrag"
+import type { NameProblem } from "../hooks/useGroups"
 
 interface Props {
-  validate: (name: string) => NameProblem;
-  onConfirm: (name: string) => void;
-  onCancel: () => void;
+  validate: (name: string) => NameProblem
+  onConfirm: (name: string) => void
+  onCancel: () => void
 }
 
 /**
@@ -14,21 +14,25 @@ interface Props {
  * instead of deriving it from a folder. Duplicate names are refused rather than suffixed:
  * two rows reading the same thing cannot be told apart in the switcher.
  */
-export default function NewGroupDialog({ validate, onConfirm, onCancel }: Props) {
-  const [value, setValue] = useState("");
-  const [problem, setProblem] = useState<NameProblem>("ok");
-  const inputRef = useRef<HTMLInputElement>(null);
-  const drag = useModalDrag<HTMLDivElement>();
+export default function NewGroupDialog({
+  validate,
+  onConfirm,
+  onCancel
+}: Props) {
+  const [value, setValue] = useState("")
+  const [problem, setProblem] = useState<NameProblem>("ok")
+  const inputRef = useRef<HTMLInputElement>(null)
+  const drag = useModalDrag<HTMLDivElement>()
 
   useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
+    inputRef.current?.focus()
+  }, [])
 
   const submit = () => {
-    const check = validate(value);
-    setProblem(check);
-    if (check === "ok") onConfirm(value.trim());
-  };
+    const check = validate(value)
+    setProblem(check)
+    if (check === "ok") onConfirm(value.trim())
+  }
 
   return (
     <div className="modal-overlay">
@@ -42,12 +46,12 @@ export default function NewGroupDialog({ validate, onConfirm, onCancel }: Props)
           value={value}
           placeholder={t("grp.renameHint")}
           onChange={(e) => {
-            setValue(e.target.value);
-            if (problem !== "ok") setProblem("ok");
+            setValue(e.target.value)
+            if (problem !== "ok") setProblem("ok")
           }}
           onKeyDown={(e) => {
-            if (e.key === "Enter") submit();
-            if (e.key === "Escape") onCancel();
+            if (e.key === "Enter") submit()
+            if (e.key === "Escape") onCancel()
           }}
         />
         {problem !== "ok" && (
@@ -65,5 +69,5 @@ export default function NewGroupDialog({ validate, onConfirm, onCancel }: Props)
         </div>
       </div>
     </div>
-  );
+  )
 }

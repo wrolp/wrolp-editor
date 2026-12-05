@@ -6,11 +6,11 @@ import {
   useMemo,
   useRef,
   useState,
-  type MouseEvent as ReactMouseEvent,
-} from "react";
-import { LOG_PAGE_CHOICES, type GitController } from "../hooks/useGit";
-import { buildGraph } from "../lib/gitGraph";
-import { formatWhen, t } from "../lib/i18n";
+  type MouseEvent as ReactMouseEvent
+} from "react"
+import { LOG_PAGE_CHOICES, type GitController } from "../hooks/useGit"
+import { buildGraph } from "../lib/gitGraph"
+import { formatWhen, t } from "../lib/i18n"
 import {
   api,
   copyText,
@@ -19,26 +19,26 @@ import {
   type GitCommitFile,
   type GitHooksInfo,
   type GitLogEntry,
-  type GitRefLabel,
-} from "../lib/tauri";
-import GraphCell from "./GitGraphRow";
-import SidebarResizer from "./SidebarResizer";
+  type GitRefLabel
+} from "../lib/tauri"
+import GraphCell from "./GitGraphRow"
+import SidebarResizer from "./SidebarResizer"
 
 /** The i18n key behind each change kind, for the badge's tooltip. */
 const CHANGE_LABEL: Record<string, string> = {
   added: "git.pageAdded",
   modified: "git.pageModified",
   deleted: "git.pageDeleted",
-  renamed: "git.pageRenamed",
-};
+  renamed: "git.pageRenamed"
+}
 
 /**
  * Everything the row can say about a commit without expanding it: the full hash, who wrote it,
  * when, and the whole message rather than the subject line the row has room for.
  */
 function commitTooltip(entry: GitLogEntry): string {
-  const message = (entry.message || entry.summary).trim();
-  return `${entry.oid}\n${entry.author} <${entry.email}>\n${formatWhen(entry.time)}\n\n${message}`;
+  const message = (entry.message || entry.summary).trim()
+  return `${entry.oid}\n${entry.author} <${entry.email}>\n${formatWhen(entry.time)}\n\n${message}`
 }
 
 /**
@@ -54,8 +54,8 @@ const HOOKS_WE_RUN = new Set([
   "post-commit",
   "pre-push",
   "post-checkout",
-  "post-merge",
-]);
+  "post-merge"
+])
 
 /** The class a file's status letter takes: the same four colours as the change badges. */
 const FILE_TONE: Record<string, string> = {
@@ -64,35 +64,35 @@ const FILE_TONE: Record<string, string> = {
   D: "deleted",
   R: "renamed",
   C: "renamed",
-  T: "modified",
-};
+  T: "modified"
+}
 
 /** Columns a drag can resize, with the width each refuses to go below. */
-type ColumnKey = "graph" | "changes" | "author" | "date" | "email";
+type ColumnKey = "graph" | "changes" | "author" | "date" | "email"
 const COLUMN_MIN: Record<ColumnKey, number> = {
   graph: 40,
   changes: 56,
   author: 48,
   date: 64,
-  email: 80,
-};
+  email: 80
+}
 const COLUMN_START: Record<ColumnKey, number> = {
   graph: 40,
   changes: 118,
   author: 120,
   date: 132,
-  email: 180,
-};
+  email: 180
+}
 /**
  * The short hash is a fixed column: seven characters and the cell's copy target are the whole
  * content, so it neither takes part in the fit-to-width scaling nor has a drag handle. Letting
  * it shrink with the window is what cut the hash off on a narrow one.
  */
-const SHA_WIDTH = 78;
+const SHA_WIDTH = 78
 
 /** What one request reads, and the ceiling the page keeps for itself. */
-const ALL_PAGE = 200;
-const ROW_LIMIT = 5000;
+const ALL_PAGE = 200
+const ROW_LIMIT = 5000
 
 /**
  * Where the page remembers itself: column widths, the open commit and the table's scroll
@@ -100,33 +100,33 @@ const ROW_LIMIT = 5000;
  * costs nothing, which is why it lives in `localStorage` instead of the settings file the
  * backend owns.
  */
-const STORE_KEY = "wrolp.gitPage";
+const STORE_KEY = "wrolp.gitPage"
 
 interface PageStore {
-  widths?: Partial<Record<ColumnKey, number>>;
+  widths?: Partial<Record<ColumnKey, number>>
   /** Set the first time a column is dragged: only then are the widths the reader's choice. */
-  customized?: boolean;
+  customized?: boolean
   /** Width of the left column (the view list), dragged by the reader. */
-  navWidth?: number;
+  navWidth?: number
   /** Which of the two lists the page last showed. */
-  view?: "history" | "branches";
-  repos?: Record<string, { expanded?: string; scrollTop?: number }>;
+  view?: "history" | "branches"
+  repos?: Record<string, { expanded?: string; scrollTop?: number }>
 }
 
 function readStore(): PageStore {
   try {
-    const raw = localStorage.getItem(STORE_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : {};
-    return parsed && typeof parsed === "object" ? (parsed as PageStore) : {};
+    const raw = localStorage.getItem(STORE_KEY)
+    const parsed: unknown = raw ? JSON.parse(raw) : {}
+    return parsed && typeof parsed === "object" ? (parsed as PageStore) : {}
   } catch {
     // A corrupt entry is not worth an error: the page simply starts at its defaults.
-    return {};
+    return {}
   }
 }
 
 function writeStore(next: PageStore): void {
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(next));
+    localStorage.setItem(STORE_KEY, JSON.stringify(next))
   } catch {
     // Storage can be full or refused; the page works without remembering anything.
   }
@@ -137,36 +137,36 @@ function writeStore(next: PageStore): void {
  * saved by an older build is dropped instead of being carried forward as dead data.
  */
 function storedWidths(): Partial<Record<ColumnKey, number>> {
-  const widths = readStore().widths ?? {};
-  const out: Partial<Record<ColumnKey, number>> = {};
+  const widths = readStore().widths ?? {}
+  const out: Partial<Record<ColumnKey, number>> = {}
   for (const key of Object.keys(COLUMN_START) as ColumnKey[]) {
-    const value = widths[key];
-    if (typeof value === "number") out[key] = value;
+    const value = widths[key]
+    if (typeof value === "number") out[key] = value
   }
-  return out;
+  return out
 }
 
 interface Props {
-  git: GitController;
+  git: GitController
   /** The repository the group has selected; the page follows it rather than holding its own. */
-  repoRoot: string | null;
-  repoName: string;
+  repoRoot: string | null
+  repoName: string
   /** Open one commit's changed files as a tab, the same view the sidebar opens. */
-  onOpenCommit: (entry: GitLogEntry) => void;
+  onOpenCommit: (entry: GitLogEntry) => void
   /** Open one changed file's diff against the commit. */
-  onOpenCommitFile: (entry: GitLogEntry, file: GitCommitFile) => void;
-  onOpenLocalSettings: (root: string) => void;
+  onOpenCommitFile: (entry: GitLogEntry, file: GitCommitFile) => void
+  onOpenLocalSettings: (root: string) => void
   /** Open the script behind a hook name, the same way a file row opens it. */
-  onOpenFile: (path: string) => void;
+  onOpenFile: (path: string) => void
   /** Fall back to the Source Control sidebar, which is where the everyday actions live. */
-  onOpenSourcePanel: () => void;
+  onOpenSourcePanel: () => void
   /** Something worth reading happened without being a failure (a hash copied). */
-  onNotice: (message: string) => void;
+  onNotice: (message: string) => void
   /**
    * A read this page owns failed. The history is paged here rather than through the controller,
    * so the controller's toast never sees these errors.
    */
-  onError: (message: string) => void;
+  onError: (message: string) => void
 }
 
 /**
@@ -190,7 +190,7 @@ export default function GitPage({
   onOpenFile,
   onOpenSourcePanel,
   onNotice,
-  onError,
+  onError
 }: Props) {
   /**
    * Held in a ref rather than a dependency: the caller passes an inline arrow, so a new function
@@ -198,17 +198,17 @@ export default function GitPage({
    * time, and the effect below would re-read the history on every status poll — the "Reading…"
    * label flashing every few seconds.
    */
-  const onErrorRef = useRef(onError);
-  onErrorRef.current = onError;
+  const onErrorRef = useRef(onError)
+  onErrorRef.current = onError
 
-  const head = git.status?.repo.head ?? null;
+  const head = git.status?.repo.head ?? null
   const branch = head
     ? head.unborn
       ? (head.branch ?? t("git.unborn"))
       : head.detached
         ? `${t("git.detached")} ${head.short ?? ""}`.trim()
         : (head.branch ?? "HEAD")
-    : "";
+    : ""
 
   /**
    * The history shown here, separate from the controller's list.
@@ -217,41 +217,42 @@ export default function GitPage({
    * the controller would narrow the sidebar too, and the two are on screen at the same time.
    * So the page owns its paging: same repository, same 5 s status poll, its own rows.
    */
-  const [rows, setRows] = useState<GitLogEntry[]>([]);
-  const rowsRef = useRef<GitLogEntry[]>([]);
-  rowsRef.current = rows;
-  const [rowsLoading, setRowsLoading] = useState(false);
+  const [rows, setRows] = useState<GitLogEntry[]>([])
+  const rowsRef = useRef<GitLogEntry[]>([])
+  rowsRef.current = rows
+  const [rowsLoading, setRowsLoading] = useState(false)
   /**
    * Whether the "Reading…" note is worth showing. A local read usually answers in a few
    * milliseconds, and painting the note for one frame on every keystroke reads as a flicker;
    * it appears only when the read actually takes long enough to be waited for.
    */
-  const [showLoading, setShowLoading] = useState(false);
-  const [rowsHasMore, setRowsHasMore] = useState(false);
-  const [rowsCapped, setRowsCapped] = useState(false);
-  const [scanCapped, setScanCapped] = useState(false);
-  const [pageSize, setPageSize] = useState(100);
+  const [showLoading, setShowLoading] = useState(false)
+  const [rowsHasMore, setRowsHasMore] = useState(false)
+  const [rowsCapped, setRowsCapped] = useState(false)
+  const [scanCapped, setScanCapped] = useState(false)
+  const [pageSize, setPageSize] = useState(100)
   /** `all`, `head` or `ref:<name>`. */
-  const [scope, setScope] = useState("all");
-  const [search, setSearch] = useState("");
+  const [scope, setScope] = useState("all")
+  const [search, setSearch] = useState("")
   /** What the box holds; `search` follows it after a pause so a keystroke is not a request. */
-  const [searchInput, setSearchInput] = useState("");
-  const rowSeq = useRef(0);
+  const [searchInput, setSearchInput] = useState("")
+  const rowSeq = useRef(0)
   /** The HEAD the rows were read against; `undefined` until a status has arrived. */
-  const seenHead = useRef<string | null | undefined>(undefined);
+  const seenHead = useRef<string | null | undefined>(undefined)
 
   /**
    * One pass over the whole list, not per row: the lanes are a property of the order the
    * commits arrived in, and recomputing them per row would open a branch per row instead of
    * continuing the line the previous row left waiting.
    */
-  const filtered = search !== "";
-  const layout = useMemo(() => buildGraph(rows), [rows]);
+  const filtered = search !== ""
+  const layout = useMemo(() => buildGraph(rows), [rows])
   /** Enough for the widest row, so the column does not resize as merges come into view. */
   const graphWidth = useMemo(
-    () => (filtered ? 40 : Math.max(40, ...layout.rows.map((row) => row.lanes * 10))),
+    () =>
+      filtered ? 40 : Math.max(40, ...layout.rows.map((row) => row.lanes * 10)),
     [layout, filtered]
-  );
+  )
 
   /**
    * Read one page. `more` continues from the rows already shown; the backend counts `skip` in
@@ -260,14 +261,14 @@ export default function GitPage({
   const loadRows = useCallback(
     async (more = false) => {
       if (!repoRoot) {
-        setRows([]);
-        setRowsHasMore(false);
-        setRowsCapped(false);
-        setScanCapped(false);
-        return;
+        setRows([])
+        setRowsHasMore(false)
+        setRowsCapped(false)
+        setScanCapped(false)
+        return
       }
-      const mine = ++rowSeq.current;
-      setRowsLoading(true);
+      const mine = ++rowSeq.current
+      setRowsLoading(true)
       try {
         const page = await api.gitLogPage(
           repoRoot,
@@ -275,32 +276,32 @@ export default function GitPage({
           more ? rowsRef.current.length : 0,
           scope,
           search || null
-        );
+        )
         // A slow answer from an older query must not replace the rows of a newer one.
-        if (mine !== rowSeq.current) return;
-        const next = more ? [...rowsRef.current, ...page.entries] : page.entries;
-        setRows(next);
-        setRowsHasMore(!page.reachedEnd && next.length < ROW_LIMIT);
-        setRowsCapped(next.length >= ROW_LIMIT);
-        setScanCapped(page.scanCapped);
+        if (mine !== rowSeq.current) return
+        const next = more ? [...rowsRef.current, ...page.entries] : page.entries
+        setRows(next)
+        setRowsHasMore(!page.reachedEnd && next.length < ROW_LIMIT)
+        setRowsCapped(next.length >= ROW_LIMIT)
+        setScanCapped(page.scanCapped)
       } catch (e) {
-        if (mine === rowSeq.current) onErrorRef.current(errorMessage(e));
+        if (mine === rowSeq.current) onErrorRef.current(errorMessage(e))
       } finally {
-        if (mine === rowSeq.current) setRowsLoading(false);
+        if (mine === rowSeq.current) setRowsLoading(false)
       }
     },
     [repoRoot, pageSize, scope, search]
-  );
+  )
 
   /** Walk the rest of the filtered history in one go, collecting pages before painting once. */
   const loadAllRows = useCallback(async () => {
-    if (!repoRoot) return;
-    const mine = ++rowSeq.current;
-    setRowsLoading(true);
+    if (!repoRoot) return
+    const mine = ++rowSeq.current
+    setRowsLoading(true)
     try {
-      let collected: GitLogEntry[] = [];
-      let done = false;
-      let capped = false;
+      let collected: GitLogEntry[] = []
+      let done = false
+      let capped = false
       while (collected.length < ROW_LIMIT) {
         const page = await api.gitLogPage(
           repoRoot,
@@ -308,48 +309,48 @@ export default function GitPage({
           collected.length,
           scope,
           search || null
-        );
-        if (mine !== rowSeq.current) return;
-        collected = [...collected, ...page.entries];
-        capped = capped || page.scanCapped;
+        )
+        if (mine !== rowSeq.current) return
+        collected = [...collected, ...page.entries]
+        capped = capped || page.scanCapped
         if (page.reachedEnd) {
-          done = true;
-          break;
+          done = true
+          break
         }
         // A page that added nothing cannot be asked past: there is nowhere left to walk.
-        if (page.entries.length === 0) break;
+        if (page.entries.length === 0) break
       }
-      setRows(collected);
-      setRowsHasMore(!done && collected.length < ROW_LIMIT && !capped);
-      setRowsCapped(collected.length >= ROW_LIMIT);
-      setScanCapped(capped);
+      setRows(collected)
+      setRowsHasMore(!done && collected.length < ROW_LIMIT && !capped)
+      setRowsCapped(collected.length >= ROW_LIMIT)
+      setScanCapped(capped)
     } catch (e) {
-      if (mine === rowSeq.current) onErrorRef.current(errorMessage(e));
+      if (mine === rowSeq.current) onErrorRef.current(errorMessage(e))
     } finally {
-      if (mine === rowSeq.current) setRowsLoading(false);
+      if (mine === rowSeq.current) setRowsLoading(false)
     }
-  }, [repoRoot, scope, search]);
+  }, [repoRoot, scope, search])
 
   // The box follows the typing; the request follows the box. 300 ms is long enough to finish a
   // word and short enough that the list feels tied to the field.
   useEffect(() => {
-    const timer = window.setTimeout(() => setSearch(searchInput.trim()), 300);
-    return () => window.clearTimeout(timer);
-  }, [searchInput]);
+    const timer = window.setTimeout(() => setSearch(searchInput.trim()), 300)
+    return () => window.clearTimeout(timer)
+  }, [searchInput])
 
   // A different repository, scope, query or page size starts again from the newest commit.
   useEffect(() => {
-    void loadRows();
-  }, [loadRows]);
+    void loadRows()
+  }, [loadRows])
 
   useEffect(() => {
     if (!rowsLoading) {
-      setShowLoading(false);
-      return;
+      setShowLoading(false)
+      return
     }
-    const timer = window.setTimeout(() => setShowLoading(true), 200);
-    return () => window.clearTimeout(timer);
-  }, [rowsLoading]);
+    const timer = window.setTimeout(() => setShowLoading(true), 200)
+    return () => window.clearTimeout(timer)
+  }, [rowsLoading])
 
   /**
    * How many files each shown commit touched, keyed by oid.
@@ -359,32 +360,32 @@ export default function GitPage({
    * once per batch and keeps what it got, so scrolling back does not read the same commits
    * again.
    */
-  const [stats, setStats] = useState<Record<string, CommitStats>>({});
+  const [stats, setStats] = useState<Record<string, CommitStats>>({})
 
   useEffect(() => {
-    if (!repoRoot || rows.length === 0) return;
+    if (!repoRoot || rows.length === 0) return
     const missing = rows
       .map((entry) => entry.oid)
-      .filter((oid) => stats[oid] === undefined);
-    if (missing.length === 0) return;
-    let cancelled = false;
+      .filter((oid) => stats[oid] === undefined)
+    if (missing.length === 0) return
+    let cancelled = false
     void api
       .gitCommitStats(repoRoot, missing.slice(0, 200))
       .then((list) => {
-        if (cancelled) return;
+        if (cancelled) return
         setStats((previous) => {
-          const next = { ...previous };
-          for (const row of list) next[row.oid] = row;
-          return next;
-        });
+          const next = { ...previous }
+          for (const row of list) next[row.oid] = row
+          return next
+        })
       })
       .catch(() => {
         // The counts are decoration: a failure leaves the column empty, not an error banner.
-      });
+      })
     return () => {
-      cancelled = true;
-    };
-  }, [repoRoot, rows, stats]);
+      cancelled = true
+    }
+  }, [repoRoot, rows, stats])
 
   /**
    * The commit whose file list is open, and the lists read so far. One at a time: the table is
@@ -393,29 +394,35 @@ export default function GitPage({
    */
   const [expanded, setExpanded] = useState<string | null>(
     () => readStore().repos?.[repoRoot ?? ""]?.expanded ?? null
-  );
-  const [files, setFiles] = useState<Record<string, GitCommitFile[]>>({});
-  const [filesLoading, setFilesLoading] = useState(false);
+  )
+  const [files, setFiles] = useState<Record<string, GitCommitFile[]>>({})
+  const [filesLoading, setFilesLoading] = useState(false)
 
   /** Widths the reader dragged the columns to; the message column keeps whatever is left. */
   const [widths, setWidths] = useState<Record<ColumnKey, number>>(() => ({
     ...COLUMN_START,
-    ...storedWidths(),
-  }));
-  const drag = useRef<{ key: ColumnKey; startX: number; startWidth: number } | null>(null);
+    ...storedWidths()
+  }))
+  const drag = useRef<{
+    key: ColumnKey
+    startX: number
+    startWidth: number
+  } | null>(null)
 
   /** Which list the main column is showing. The nav is a switch, so one is on screen at a time. */
   const [view, setView] = useState<"history" | "branches">(() =>
     readStore().view === "branches" ? "branches" : "history"
-  );
+  )
 
   /**
    * The left column's width, dragged by the divider between it and the list. The bounds are
    * the reader's side of the page: the list needs a name and a count, the table needs room for
    * its five fixed columns, and neither may be squeezed out entirely.
    */
-  const NAV_DEFAULT = 220;
-  const [navWidth, setNavWidth] = useState(() => readStore().navWidth ?? NAV_DEFAULT);
+  const NAV_DEFAULT = 220
+  const [navWidth, setNavWidth] = useState(
+    () => readStore().navWidth ?? NAV_DEFAULT
+  )
 
   /**
    * The hooks this repository has, listed in the nav so they are known before a commit.
@@ -423,58 +430,63 @@ export default function GitPage({
    * arrives, the previous one's list must not stand in for it — a stale list reads as
    * "the page did not follow the switch", and the read can queue behind status walks.
    */
-  const [hooks, setHooks] = useState<{ root: string; info: GitHooksInfo } | null>(null);
+  const [hooks, setHooks] = useState<{
+    root: string
+    info: GitHooksInfo
+  } | null>(null)
   useEffect(() => {
     if (!repoRoot) {
-      setHooks(null);
-      return;
+      setHooks(null)
+      return
     }
-    let cancelled = false;
+    let cancelled = false
     void api
       .gitHooks(repoRoot)
       .then((info) => {
-        if (!cancelled) setHooks({ root: repoRoot, info });
+        if (!cancelled) setHooks({ root: repoRoot, info })
       })
       .catch(() => {
         // A repository the page cannot read has nothing to list; the table will say why.
-        if (!cancelled) setHooks(null);
-      });
+        if (!cancelled) setHooks(null)
+      })
     return () => {
-      cancelled = true;
-    };
-  }, [repoRoot]);
-  const repoHooks = hooks && hooks.root === repoRoot ? hooks.info : null;
+      cancelled = true
+    }
+  }, [repoRoot])
+  const repoHooks = hooks && hooks.root === repoRoot ? hooks.info : null
 
   useEffect(() => {
-    writeStore({ ...readStore(), view });
-  }, [view]);
+    writeStore({ ...readStore(), view })
+  }, [view])
 
   /** The table's own scroller, so its position can be read and put back. */
-  const tableRef = useRef<HTMLDivElement>(null);
-  const pendingScroll = useRef<number>(readStore().repos?.[repoRoot ?? ""]?.scrollTop ?? 0);
-  const restoredScroll = useRef(false);
+  const tableRef = useRef<HTMLDivElement>(null)
+  const pendingScroll = useRef<number>(
+    readStore().repos?.[repoRoot ?? ""]?.scrollTop ?? 0
+  )
+  const restoredScroll = useRef(false)
 
   /**
    * True once the reader has dragged a column. Until then the columns shrink to fit the table,
    * so a narrow window does not produce a horizontal scrollbar nobody asked for; after a drag
    * the widths are the reader's own and may overflow, with the bar as the way back.
    */
-  const [resized, setResized] = useState(() => readStore().customized === true);
-  const [wrapWidth, setWrapWidth] = useState(0);
+  const [resized, setResized] = useState(() => readStore().customized === true)
+  const [wrapWidth, setWrapWidth] = useState(0)
 
   useLayoutEffect(() => {
-    const element = tableRef.current;
-    if (!element) return;
-    setWrapWidth(element.clientWidth);
+    const element = tableRef.current
+    if (!element) return
+    setWrapWidth(element.clientWidth)
     const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) setWrapWidth(entry.contentRect.width);
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
+      for (const entry of entries) setWrapWidth(entry.contentRect.width)
+    })
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
 
   /** Room the message column keeps for itself when the columns are being fitted. */
-  const MESSAGE_MIN = 150;
+  const MESSAGE_MIN = 150
 
   /**
    * The widths actually drawn: the stored ones, scaled down to the table's width while the
@@ -482,22 +494,22 @@ export default function GitPage({
    * pixels — and the hash column is fixed, so the text columns give way first.
    */
   const tuned = useMemo(() => {
-    const graph = Math.max(widths.graph, graphWidth);
-    const keys: ColumnKey[] = ["changes", "author", "date", "email"];
-    const total = keys.reduce((sum, key) => sum + widths[key], 0);
+    const graph = Math.max(widths.graph, graphWidth)
+    const keys: ColumnKey[] = ["changes", "author", "date", "email"]
+    const total = keys.reduce((sum, key) => sum + widths[key], 0)
     // The hash column keeps its width, so the space it takes is off the table before the rest
     // is shared out; without it the message column pays for the fixed column twice.
-    const budget = wrapWidth - graph - SHA_WIDTH - MESSAGE_MIN;
+    const budget = wrapWidth - graph - SHA_WIDTH - MESSAGE_MIN
     if (resized || wrapWidth === 0 || budget <= 0 || total <= budget) {
-      return { ...widths, graph };
+      return { ...widths, graph }
     }
-    const factor = budget / total;
-    const next = { ...widths, graph };
+    const factor = budget / total
+    const next = { ...widths, graph }
     for (const key of keys) {
-      next[key] = Math.max(COLUMN_MIN[key], Math.round(widths[key] * factor));
+      next[key] = Math.max(COLUMN_MIN[key], Math.round(widths[key] * factor))
     }
-    return next;
-  }, [widths, graphWidth, resized, wrapWidth]);
+    return next
+  }, [widths, graphWidth, resized, wrapWidth])
 
   /**
    * A different repository is a different history: counts, the open commit and the scroll
@@ -505,142 +517,145 @@ export default function GitPage({
    * shape, so they come along unchanged.
    */
   useEffect(() => {
-    const saved = readStore().repos?.[repoRoot ?? ""];
-    setStats({});
-    setFiles({});
-    setExpanded(saved?.expanded ?? null);
-    setWidths({ ...COLUMN_START, ...storedWidths() });
-    pendingScroll.current = saved?.scrollTop ?? 0;
-    restoredScroll.current = false;
-    setConfirm(null);
-    setRows([]);
-    setRowsHasMore(false);
-    setRowsCapped(false);
-    setScanCapped(false);
+    const saved = readStore().repos?.[repoRoot ?? ""]
+    setStats({})
+    setFiles({})
+    setExpanded(saved?.expanded ?? null)
+    setWidths({ ...COLUMN_START, ...storedWidths() })
+    pendingScroll.current = saved?.scrollTop ?? 0
+    restoredScroll.current = false
+    setConfirm(null)
+    setRows([])
+    setRowsHasMore(false)
+    setRowsCapped(false)
+    setScanCapped(false)
     // A branch-scoped filter belongs to the repository that had that branch. Returning to the
     // defaults only when they are not already there keeps the repo switch from asking twice.
-    setScope((current) => (current === "all" ? current : "all"));
-    setSearch((current) => (current === "" ? current : ""));
-    setSearchInput((current) => (current === "" ? current : ""));
-    seenHead.current = undefined;
-  }, [repoRoot]);
+    setScope((current) => (current === "all" ? current : "all"))
+    setSearch((current) => (current === "" ? current : ""))
+    setSearchInput((current) => (current === "" ? current : ""))
+    seenHead.current = undefined
+  }, [repoRoot])
 
   // A commit, a checkout or a reset moves HEAD; the rows were read against the old one. This is
   // the same trigger the sidebar uses, so the two lists never disagree about what is newest.
-  const headOid = head?.oid ?? null;
+  const headOid = head?.oid ?? null
   useEffect(() => {
-    if (!git.status) return;
+    if (!git.status) return
     if (seenHead.current === undefined) {
-      seenHead.current = headOid;
-      return;
+      seenHead.current = headOid
+      return
     }
-    if (seenHead.current === headOid) return;
-    seenHead.current = headOid;
-    void loadRows();
-  }, [git.status, headOid, loadRows]);
+    if (seenHead.current === headOid) return
+    seenHead.current = headOid
+    void loadRows()
+  }, [git.status, headOid, loadRows])
 
   useEffect(() => {
-    if (!repoRoot || !expanded || files[expanded] !== undefined) return;
-    let cancelled = false;
-    setFilesLoading(true);
+    if (!repoRoot || !expanded || files[expanded] !== undefined) return
+    let cancelled = false
+    setFilesLoading(true)
     void api
       .gitCommitFiles(repoRoot, expanded)
       .then((list) => {
-        if (cancelled) return;
-        setFiles((previous) => ({ ...previous, [expanded]: list }));
+        if (cancelled) return
+        setFiles((previous) => ({ ...previous, [expanded]: list }))
       })
       .catch(() => {
         // Same as the counts: an unreadable list reads as an empty one.
       })
       .finally(() => {
-        if (!cancelled) setFilesLoading(false);
-      });
+        if (!cancelled) setFilesLoading(false)
+      })
     return () => {
-      cancelled = true;
-    };
-  }, [repoRoot, expanded, files]);
+      cancelled = true
+    }
+  }, [repoRoot, expanded, files])
 
   // Remember what changed, one entry at a time: the next mount reopens the page as it was left.
   // Widths are only written once the reader has dragged something — the fitted defaults are a
   // answer to this window's size, not a preference worth carrying to the next one.
   useEffect(() => {
-    if (!resized) return;
-    writeStore({ ...readStore(), widths, customized: true });
-  }, [widths, resized]);
+    if (!resized) return
+    writeStore({ ...readStore(), widths, customized: true })
+  }, [widths, resized])
 
   useEffect(() => {
-    if (!repoRoot) return;
-    const store = readStore();
-    const repos = { ...(store.repos ?? {}) };
-    repos[repoRoot] = { ...(repos[repoRoot] ?? {}), expanded: expanded ?? undefined };
-    writeStore({ ...store, repos });
-  }, [expanded, repoRoot]);
+    if (!repoRoot) return
+    const store = readStore()
+    const repos = { ...(store.repos ?? {}) }
+    repos[repoRoot] = {
+      ...(repos[repoRoot] ?? {}),
+      expanded: expanded ?? undefined
+    }
+    writeStore({ ...store, repos })
+  }, [expanded, repoRoot])
 
-  const scrollTimer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(scrollTimer.current), []);
+  const scrollTimer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(scrollTimer.current), [])
 
   /** Written after the scrolling stops: a wheel would otherwise rewrite storage per notch. */
   const onTableScroll = () => {
-    window.clearTimeout(scrollTimer.current);
+    window.clearTimeout(scrollTimer.current)
     scrollTimer.current = window.setTimeout(() => {
-      if (!repoRoot) return;
-      const store = readStore();
-      const repos = { ...(store.repos ?? {}) };
+      if (!repoRoot) return
+      const store = readStore()
+      const repos = { ...(store.repos ?? {}) }
       repos[repoRoot] = {
         ...(repos[repoRoot] ?? {}),
-        scrollTop: tableRef.current?.scrollTop ?? 0,
-      };
-      writeStore({ ...store, repos });
-    }, 200);
-  };
+        scrollTop: tableRef.current?.scrollTop ?? 0
+      }
+      writeStore({ ...store, repos })
+    }, 200)
+  }
 
   // The rows arrive after the first paint, so the remembered position can only be applied once
   // there is something to scroll.
   useEffect(() => {
-    if (restoredScroll.current || rows.length === 0) return;
-    const element = tableRef.current;
-    if (!element) return;
-    element.scrollTop = pendingScroll.current;
-    restoredScroll.current = true;
-  }, [rows.length, repoRoot]);
+    if (restoredScroll.current || rows.length === 0) return
+    const element = tableRef.current
+    if (!element) return
+    element.scrollTop = pendingScroll.current
+    restoredScroll.current = true
+  }, [rows.length, repoRoot])
 
   useEffect(() => {
     const move = (event: MouseEvent) => {
-      const active = drag.current;
-      if (!active) return;
+      const active = drag.current
+      if (!active) return
       const width = Math.max(
         COLUMN_MIN[active.key],
         active.startWidth + event.clientX - active.startX
-      );
-      setWidths((previous) => ({ ...previous, [active.key]: width }));
-    };
+      )
+      setWidths((previous) => ({ ...previous, [active.key]: width }))
+    }
     const stop = () => {
-      if (!drag.current) return;
-      drag.current = null;
-      document.body.classList.remove("col-resizing");
-    };
-    window.addEventListener("mousemove", move);
-    window.addEventListener("mouseup", stop);
+      if (!drag.current) return
+      drag.current = null
+      document.body.classList.remove("col-resizing")
+    }
+    window.addEventListener("mousemove", move)
+    window.addEventListener("mouseup", stop)
     return () => {
-      window.removeEventListener("mousemove", move);
-      window.removeEventListener("mouseup", stop);
-    };
-  }, []);
+      window.removeEventListener("mousemove", move)
+      window.removeEventListener("mouseup", stop)
+    }
+  }, [])
 
   const startResize = (key: ColumnKey) => (event: ReactMouseEvent) => {
-    event.preventDefault();
-    event.stopPropagation();
+    event.preventDefault()
+    event.stopPropagation()
     // Adopt what is on screen before the first movement: an auto-fitted column would otherwise
     // jump back to its stored width the moment the drag starts.
     if (!resized) {
-      setWidths(tuned);
-      setResized(true);
+      setWidths(tuned)
+      setResized(true)
     }
-    drag.current = { key, startX: event.clientX, startWidth: tuned[key] };
+    drag.current = { key, startX: event.clientX, startWidth: tuned[key] }
     // The whole window follows the drag; the body class keeps the cursor consistent over cells
     // that would otherwise set their own.
-    document.body.classList.add("col-resizing");
-  };
+    document.body.classList.add("col-resizing")
+  }
 
   /**
    * A destructive git action waiting for a modal answer. Branch and tag deletion, and every
@@ -651,167 +666,172 @@ export default function GitPage({
     | { kind: "branch"; name: string; unmerged: boolean }
     | { kind: "tag"; name: string }
     | { kind: "reset"; oid: string; mode: "soft" | "mixed" | "hard" }
-    | null;
-  const [confirm, setConfirm] = useState<GitConfirm>(null);
-  const [branchBusy, setBranchBusy] = useState<string | null>(null);
+    | null
+  const [confirm, setConfirm] = useState<GitConfirm>(null)
+  const [branchBusy, setBranchBusy] = useState<string | null>(null)
 
   /**
    * The create dialog: a branch or a tag, from HEAD or from a commit the reader right-clicked.
    * `from` is the commit oid; null means the current HEAD.
    */
-  type GitCreate = { kind: "branch" | "tag"; from: string | null } | null;
-  const [create, setCreate] = useState<GitCreate>(null);
-  const [createName, setCreateName] = useState("");
-  const [createMessage, setCreateMessage] = useState("");
-  const [createCheckout, setCreateCheckout] = useState(true);
+  type GitCreate = { kind: "branch" | "tag"; from: string | null } | null
+  const [create, setCreate] = useState<GitCreate>(null)
+  const [createName, setCreateName] = useState("")
+  const [createMessage, setCreateMessage] = useState("")
+  const [createCheckout, setCreateCheckout] = useState(true)
 
   const switchToBranch = async (name: string) => {
-    if (branchBusy) return;
-    setBranchBusy(name);
+    if (branchBusy) return
+    setBranchBusy(name)
     try {
       // Errors (dirty tree, unfinished operation) are reported by the controller itself.
-      await git.switchBranch(name);
+      await git.switchBranch(name)
     } finally {
-      setBranchBusy(null);
+      setBranchBusy(null)
     }
-  };
+  }
 
   /** The delete confirmation, when accepted, is the delete itself. */
   const removeBranch = async (name: string, force: boolean) => {
-    if (branchBusy) return;
-    setBranchBusy(name);
+    if (branchBusy) return
+    setBranchBusy(name)
     try {
-      const result = await git.deleteBranch(name, force);
+      const result = await git.deleteBranch(name, force)
       if (result.ok) {
-        setConfirm(null);
+        setConfirm(null)
         // The branch's chip may be on a row that is still on screen.
-        void loadRows();
-      } else if (result.unmerged && !force) setConfirm({ kind: "branch", name, unmerged: true });
-      else setConfirm(null);
+        void loadRows()
+      } else if (result.unmerged && !force)
+        setConfirm({ kind: "branch", name, unmerged: true })
+      else setConfirm(null)
     } finally {
-      setBranchBusy(null);
+      setBranchBusy(null)
     }
-  };
+  }
 
   /** Totals for the commit whose files are open, which the status line reports. */
-  const expandedFiles = expanded ? files[expanded] : undefined;
+  const expandedFiles = expanded ? files[expanded] : undefined
   const expandedTotals = expandedFiles?.reduce(
-    (sum, file) => ({ added: sum.added + file.added, deleted: sum.deleted + file.deleted }),
+    (sum, file) => ({
+      added: sum.added + file.added,
+      deleted: sum.deleted + file.deleted
+    }),
     { added: 0, deleted: 0 }
-  );
+  )
 
   const copySha = (entry: GitLogEntry) => {
     void copyText(entry.oid).then((ok) =>
       onNotice(ok ? t("git.pageCopied") : t("side.copyFailed"))
-    );
-  };
+    )
+  }
 
   /**
    * The right-click menu on a history row: on a ref badge it acts on that branch or tag; on the
    * row itself it offers resetting the current branch to the commit.
    */
   const [rowMenu, setRowMenu] = useState<{
-    x: number;
-    y: number;
-    entry: GitLogEntry;
-    ref: GitRefLabel | null;
-  } | null>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
+    x: number
+    y: number
+    entry: GitLogEntry
+    ref: GitRefLabel | null
+  } | null>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (!rowMenu) return;
+    if (!rowMenu) return
     const close = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setRowMenu(null);
+        setRowMenu(null)
       }
-    };
+    }
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setRowMenu(null);
-    };
-    window.addEventListener("mousedown", close);
-    window.addEventListener("keydown", escape);
+      if (event.key === "Escape") setRowMenu(null)
+    }
+    window.addEventListener("mousedown", close)
+    window.addEventListener("keydown", escape)
     return () => {
-      window.removeEventListener("mousedown", close);
-      window.removeEventListener("keydown", escape);
-    };
-  }, [rowMenu]);
+      window.removeEventListener("mousedown", close)
+      window.removeEventListener("keydown", escape)
+    }
+  }, [rowMenu])
 
   const openRowMenu = (
     event: ReactMouseEvent,
     entry: GitLogEntry,
     ref: GitRefLabel | null
   ) => {
-    event.preventDefault();
-    event.stopPropagation();
-    setRowMenu({ x: event.clientX, y: event.clientY, entry, ref });
-  };
+    event.preventDefault()
+    event.stopPropagation()
+    setRowMenu({ x: event.clientX, y: event.clientY, entry, ref })
+  }
 
   /** Switch to the ref the menu was opened over: a branch, or a detached checkout for a tag. */
   const menuSwitch = async () => {
-    if (!rowMenu?.ref) return;
-    const { ref, entry } = rowMenu;
-    setRowMenu(null);
-    if (ref.kind === "tag") await git.checkoutCommit(entry.oid);
-    else await git.switchBranch(ref.name);
-  };
+    if (!rowMenu?.ref) return
+    const { ref, entry } = rowMenu
+    setRowMenu(null)
+    if (ref.kind === "tag") await git.checkoutCommit(entry.oid)
+    else await git.switchBranch(ref.name)
+  }
 
   /** Delete the ref through the same confirmation dialog as the branch view. */
   const menuDelete = () => {
-    if (!rowMenu?.ref) return;
-    const { ref } = rowMenu;
-    setRowMenu(null);
-    if (ref.kind === "tag") setConfirm({ kind: "tag", name: ref.name });
-    else setConfirm({ kind: "branch", name: ref.name, unmerged: false });
-  };
+    if (!rowMenu?.ref) return
+    const { ref } = rowMenu
+    setRowMenu(null)
+    if (ref.kind === "tag") setConfirm({ kind: "tag", name: ref.name })
+    else setConfirm({ kind: "branch", name: ref.name, unmerged: false })
+  }
 
   const menuReset = (mode: "soft" | "mixed" | "hard") => {
-    if (!rowMenu) return;
-    const oid = rowMenu.entry.oid;
-    setRowMenu(null);
-    setConfirm({ kind: "reset", oid, mode });
-  };
+    if (!rowMenu) return
+    const oid = rowMenu.entry.oid
+    setRowMenu(null)
+    setConfirm({ kind: "reset", oid, mode })
+  }
 
   /** The confirm dialog's one action, which differs only in what it does afterwards. */
   const runConfirm = () => {
-    if (!confirm) return;
-    const action = confirm;
-    if (action.kind === "branch") void removeBranch(action.name, action.unmerged);
+    if (!confirm) return
+    const action = confirm
+    if (action.kind === "branch")
+      void removeBranch(action.name, action.unmerged)
     else if (action.kind === "tag") {
-      setConfirm(null);
+      setConfirm(null)
       // The tag name is one of the chips on a row; the branch list has no tag column.
-      void git.deleteTag(action.name).then(() => void loadRows());
+      void git.deleteTag(action.name).then(() => void loadRows())
     } else {
-      setConfirm(null);
+      setConfirm(null)
       // A reset moves HEAD, which reloads on its own; the explicit call also covers the case
       // where the target is the commit HEAD already points at.
-      void git.resetTo(action.oid, action.mode).then(() => void loadRows());
+      void git.resetTo(action.oid, action.mode).then(() => void loadRows())
     }
-  };
+  }
 
   const openCreateBranch = (from: string | null) => {
-    setCreateName("");
-    setCreateMessage("");
-    setCreateCheckout(true);
-    setCreate({ kind: "branch", from });
-  };
+    setCreateName("")
+    setCreateMessage("")
+    setCreateCheckout(true)
+    setCreate({ kind: "branch", from })
+  }
 
   const openCreateTag = (from: string | null) => {
-    setCreateName("");
-    setCreateMessage("");
-    setCreate({ kind: "tag", from });
-  };
+    setCreateName("")
+    setCreateMessage("")
+    setCreate({ kind: "tag", from })
+  }
 
   const runCreate = async () => {
-    if (!create) return;
-    const name = createName.trim();
-    if (!name) return;
-    const from = create.from;
-    setCreate(null);
-    if (create.kind === "branch") await git.createBranch(name, createCheckout);
-    else await git.createTag(name, createMessage.trim() || null, from);
+    if (!create) return
+    const name = createName.trim()
+    if (!name) return
+    const from = create.from
+    setCreate(null)
+    if (create.kind === "branch") await git.createBranch(name, createCheckout)
+    else await git.createTag(name, createMessage.trim() || null, from)
     // A new ref is a chip on a row; the rows the page holds predate it.
-    void loadRows();
-  };
+    void loadRows()
+  }
 
   return (
     <div className="git-page">
@@ -862,13 +882,17 @@ export default function GitPage({
           className="git-page-action"
           disabled={!repoRoot || rowsLoading}
           onClick={() => {
-            void git.refresh();
-            void loadRows();
+            void git.refresh()
+            void loadRows()
           }}
         >
           {t("git.refresh")}
         </button>
-        <button type="button" className="git-page-action" onClick={onOpenSourcePanel}>
+        <button
+          type="button"
+          className="git-page-action"
+          onClick={onOpenSourcePanel}
+        >
           {t("git.pageSourcePanel")}
         </button>
       </div>
@@ -876,7 +900,11 @@ export default function GitPage({
       {!repoRoot ? (
         <div className="git-page-empty">
           <div className="git-page-empty-title">{t("git.pageNoRepo")}</div>
-          <button type="button" className="git-page-action" onClick={onOpenSourcePanel}>
+          <button
+            type="button"
+            className="git-page-action"
+            onClick={onOpenSourcePanel}
+          >
             {t("git.pageSourcePanel")}
           </button>
         </div>
@@ -910,10 +938,12 @@ export default function GitPage({
               <div className="git-page-hooks">
                 <div className="git-page-nav-title">
                   {t("git.pageHooks")}
-                  <span className="git-page-count">{repoHooks.names.length}</span>
+                  <span className="git-page-count">
+                    {repoHooks.names.length}
+                  </span>
                 </div>
                 {repoHooks.names.map((name) => {
-                  const wired = HOOKS_WE_RUN.has(name);
+                  const wired = HOOKS_WE_RUN.has(name)
                   return (
                     <button
                       key={name}
@@ -925,12 +955,13 @@ export default function GitPage({
                           : t("git.pageHookIdle", { name })
                       }\n${t("git.pageHookOpen")}`}
                       onClick={() => {
-                        if (repoHooks.dir) onOpenFile(`${repoHooks.dir}/${name}`);
+                        if (repoHooks.dir)
+                          onOpenFile(`${repoHooks.dir}/${name}`)
                       }}
                     >
                       {name}
                     </button>
-                  );
+                  )
                 })}
               </div>
             )}
@@ -953,7 +984,7 @@ export default function GitPage({
             onChange={setNavWidth}
             onCommit={(width) => {
               // Persisted at the end of the drag, not on every pointer move.
-              writeStore({ ...readStore(), navWidth: width });
+              writeStore({ ...readStore(), navWidth: width })
             }}
           />
 
@@ -982,7 +1013,10 @@ export default function GitPage({
                       {git.branches
                         .filter((item) => !item.remote)
                         .map((item) => (
-                          <option key={`l:${item.name}`} value={`ref:${item.name}`}>
+                          <option
+                            key={`l:${item.name}`}
+                            value={`ref:${item.name}`}
+                          >
                             {item.name}
                           </option>
                         ))}
@@ -993,7 +1027,10 @@ export default function GitPage({
                       {git.branches
                         .filter((item) => item.remote)
                         .map((item) => (
-                          <option key={`r:${item.name}`} value={`ref:${item.name}`}>
+                          <option
+                            key={`r:${item.name}`}
+                            value={`ref:${item.name}`}
+                          >
                             {item.name}
                           </option>
                         ))}
@@ -1012,19 +1049,23 @@ export default function GitPage({
                     type="button"
                     className="git-page-filter-clear"
                     onClick={() => {
-                      setSearchInput("");
-                      setSearch("");
-                      setScope("all");
+                      setSearchInput("")
+                      setSearch("")
+                      setScope("all")
                     }}
                   >
                     {t("git.pageClearFilters")}
                   </button>
                 )}
-                {showLoading && <span className="git-page-note">{t("git.pageLoading")}</span>}
+                {showLoading && (
+                  <span className="git-page-note">{t("git.pageLoading")}</span>
+                )}
               </div>
             )}
             {view === "history" && filtered && (
-              <div className="git-page-note">{t("git.pageFilteredNoGraph")}</div>
+              <div className="git-page-note">
+                {t("git.pageFilteredNoGraph")}
+              </div>
             )}
             {view === "history" && scanCapped && (
               <div className="git-page-note">{t("git.pageScanCapped")}</div>
@@ -1048,25 +1089,40 @@ export default function GitPage({
                   <tr>
                     <th>
                       {t("git.pageColGraph")}
-                      <span className="git-page-col-resize" onMouseDown={startResize("graph")} />
+                      <span
+                        className="git-page-col-resize"
+                        onMouseDown={startResize("graph")}
+                      />
                     </th>
                     <th>{t("git.pageColSha")}</th>
                     <th>
                       {t("git.pageColChanges")}
-                      <span className="git-page-col-resize" onMouseDown={startResize("changes")} />
+                      <span
+                        className="git-page-col-resize"
+                        onMouseDown={startResize("changes")}
+                      />
                     </th>
                     <th>{t("git.pageColMessage")}</th>
                     <th>
                       {t("git.pageColAuthor")}
-                      <span className="git-page-col-resize" onMouseDown={startResize("author")} />
+                      <span
+                        className="git-page-col-resize"
+                        onMouseDown={startResize("author")}
+                      />
                     </th>
                     <th>
                       {t("git.pageColDate")}
-                      <span className="git-page-col-resize" onMouseDown={startResize("date")} />
+                      <span
+                        className="git-page-col-resize"
+                        onMouseDown={startResize("date")}
+                      />
                     </th>
                     <th>
                       {t("git.pageColEmail")}
-                      <span className="git-page-col-resize" onMouseDown={startResize("email")} />
+                      <span
+                        className="git-page-col-resize"
+                        onMouseDown={startResize("email")}
+                      />
                     </th>
                   </tr>
                 </thead>
@@ -1083,9 +1139,9 @@ export default function GitPage({
                     </tr>
                   )}
                   {rows.map((entry, index) => {
-                    const isHead = entry.refs.some((ref) => ref.kind === "head");
-                    const names = entry.refs.map((ref) => ref.name).join(", ");
-                    const stat = stats[entry.oid];
+                    const isHead = entry.refs.some((ref) => ref.kind === "head")
+                    const names = entry.refs.map((ref) => ref.name).join(", ")
+                    const stat = stats[entry.oid]
                     // Fixed order — added, modified, deleted, renamed — so two rows can be
                     // compared by eye without reading the letters again.
                     const changes = stat
@@ -1094,12 +1150,12 @@ export default function GitPage({
                             ["added", stat.added, "A"],
                             ["modified", stat.modified, "M"],
                             ["deleted", stat.deleted, "D"],
-                            ["renamed", stat.renamed, "R"],
+                            ["renamed", stat.renamed, "R"]
                           ] as const
                         ).filter(([, count]) => count > 0)
-                      : [];
-                    const isOpen = expanded === entry.oid;
-                    const list = files[entry.oid] ?? [];
+                      : []
+                    const isOpen = expanded === entry.oid
+                    const list = files[entry.oid] ?? []
                     return (
                       <Fragment
                         // The oid is the commit's identity; the index only keeps React from
@@ -1110,7 +1166,9 @@ export default function GitPage({
                           className={`${isHead ? "current " : ""}${isOpen ? "expanded" : ""}`.trim()}
                           onClick={() => setExpanded(isOpen ? null : entry.oid)}
                           onDoubleClick={() => onOpenCommit(entry)}
-                          onContextMenu={(event) => openRowMenu(event, entry, null)}
+                          onContextMenu={(event) =>
+                            openRowMenu(event, entry, null)
+                          }
                           title={commitTooltip(entry)}
                         >
                           <td className="graph">
@@ -1118,7 +1176,11 @@ export default function GitPage({
                                 can never close. The column stays for alignment; the graph is
                                 only drawn when the walk is whole. */}
                             {!filtered && (
-                              <GraphCell row={layout.rows[index]} head={isHead} names={names} />
+                              <GraphCell
+                                row={layout.rows[index]}
+                                head={isHead}
+                                names={names}
+                              />
                             )}
                           </td>
                           <td className="oid">
@@ -1129,8 +1191,8 @@ export default function GitPage({
                               className="git-page-sha"
                               title={t("git.pageCopySha")}
                               onClick={(event) => {
-                                event.stopPropagation();
-                                copySha(entry);
+                                event.stopPropagation()
+                                copySha(entry)
                               }}
                             >
                               {entry.short}
@@ -1141,7 +1203,9 @@ export default function GitPage({
                               <span
                                 key={kind}
                                 className={`git-page-change ${kind}`}
-                                title={t(CHANGE_LABEL[kind], { n: String(count) })}
+                                title={t(CHANGE_LABEL[kind], {
+                                  n: String(count)
+                                })}
                               >
                                 {letter}
                                 {count}
@@ -1203,32 +1267,38 @@ export default function GitPage({
                                     {entry.parents.length > 0 && (
                                       <span>
                                         {t("git.pageParents")}:{" "}
-                                        {entry.parents.map((oid) => oid.slice(0, 7)).join(" ")}
+                                        {entry.parents
+                                          .map((oid) => oid.slice(0, 7))
+                                          .join(" ")}
                                       </span>
                                     )}
                                   </div>
                                 </div>
                                 <div className="git-page-files-head">
                                   <span>
-                                    {filesLoading && files[entry.oid] === undefined
+                                    {filesLoading &&
+                                    files[entry.oid] === undefined
                                       ? t("git.pageFilesLoading")
-                                      : t("git.pageChangedFiles", { n: String(list.length) })}
+                                      : t("git.pageChangedFiles", {
+                                          n: String(list.length)
+                                        })}
                                   </span>
                                   <button
                                     type="button"
                                     onClick={(event) => {
-                                      event.stopPropagation();
-                                      onOpenCommit(entry);
+                                      event.stopPropagation()
+                                      onOpenCommit(entry)
                                     }}
                                   >
                                     {t("git.pageOpenCommit")}
                                   </button>
                                 </div>
-                                {files[entry.oid] !== undefined && list.length === 0 && (
-                                  <div className="git-page-files-empty">
-                                    {t("git.pageFilesEmpty")}
-                                  </div>
-                                )}
+                                {files[entry.oid] !== undefined &&
+                                  list.length === 0 && (
+                                    <div className="git-page-files-empty">
+                                      {t("git.pageFilesEmpty")}
+                                    </div>
+                                  )}
                                 {list.map((file) => (
                                   <button
                                     type="button"
@@ -1236,8 +1306,8 @@ export default function GitPage({
                                     className="git-page-file"
                                     title={file.oldPath ?? file.path}
                                     onClick={(event) => {
-                                      event.stopPropagation();
-                                      onOpenCommitFile(entry, file);
+                                      event.stopPropagation()
+                                      onOpenCommitFile(entry, file)
                                     }}
                                   >
                                     <span
@@ -1245,21 +1315,29 @@ export default function GitPage({
                                     >
                                       {file.status}
                                     </span>
-                                    <span className="git-page-file-path">{file.path}</span>
+                                    <span className="git-page-file-path">
+                                      {file.path}
+                                    </span>
                                     {(file.added > 0 || file.deleted > 0) && (
                                       <span
                                         className="git-page-file-lines"
                                         title={t("git.pageFileLines", {
                                           added: String(file.added),
-                                          deleted: String(file.deleted),
+                                          deleted: String(file.deleted)
                                         })}
                                       >
-                                        <span className="added">+{file.added}</span>
-                                        <span className="deleted">−{file.deleted}</span>
+                                        <span className="added">
+                                          +{file.added}
+                                        </span>
+                                        <span className="deleted">
+                                          −{file.deleted}
+                                        </span>
                                       </span>
                                     )}
                                     {file.oldPath && (
-                                      <span className="git-page-file-old">← {file.oldPath}</span>
+                                      <span className="git-page-file-old">
+                                        ← {file.oldPath}
+                                      </span>
                                     )}
                                   </button>
                                 ))}
@@ -1268,7 +1346,7 @@ export default function GitPage({
                           </tr>
                         )}
                       </Fragment>
-                    );
+                    )
                   })}
                 </tbody>
               </table>
@@ -1323,7 +1401,9 @@ export default function GitPage({
             >
               {t("git.pageBranches")}
             </div>
-            <div className={`git-page-create${view === "branches" ? "" : " git-page-hidden"}`}>
+            <div
+              className={`git-page-create${view === "branches" ? "" : " git-page-hidden"}`}
+            >
               <button
                 type="button"
                 className="git-page-more"
@@ -1345,10 +1425,12 @@ export default function GitPage({
               className={`git-page-list git-page-branch-list${view === "branches" ? "" : " git-page-hidden"}`}
             >
               {git.branches.length === 0 && (
-                <div className="git-page-note">{t("git.pageEmptyBranches")}</div>
+                <div className="git-page-note">
+                  {t("git.pageEmptyBranches")}
+                </div>
               )}
               {git.branches.map((item) => {
-                const busy = branchBusy === item.name;
+                const busy = branchBusy === item.name
                 return (
                   <div
                     // A local and a remote branch can share a name, so the pair is the key.
@@ -1385,14 +1467,20 @@ export default function GitPage({
                           type="button"
                           title={t("git.deleteBranch", { name: item.name })}
                           disabled={busy || item.current}
-                          onClick={() => setConfirm({ kind: "branch", name: item.name, unmerged: false })}
+                          onClick={() =>
+                            setConfirm({
+                              kind: "branch",
+                              name: item.name,
+                              unmerged: false
+                            })
+                          }
                         >
                           {t("git.delete")}
                         </button>
                       )}
                     </span>
                   </div>
-                );
+                )
               })}
             </div>
           </div>
@@ -1401,27 +1489,35 @@ export default function GitPage({
 
       <div className="git-page-status">
         <span className="git-page-status-text">
-          {git.error ?? (git.loading ? t("git.pageLoading") : t("git.pageReadOnlyNote"))}
+          {git.error ??
+            (git.loading ? t("git.pageLoading") : t("git.pageReadOnlyNote"))}
         </span>
         <span className="git-page-status-counts">
           {t("git.pageLoaded", { n: String(rows.length) })}
-          {expandedTotals && (expandedTotals.added > 0 || expandedTotals.deleted > 0) && (
-            <>
-              <span className="git-page-status-sep">·</span>
-              <span className="added">+{expandedTotals.added}</span>
-              <span className="deleted">−{expandedTotals.deleted}</span>
-            </>
-          )}
+          {expandedTotals &&
+            (expandedTotals.added > 0 || expandedTotals.deleted > 0) && (
+              <>
+                <span className="git-page-status-sep">·</span>
+                <span className="added">+{expandedTotals.added}</span>
+                <span className="deleted">−{expandedTotals.deleted}</span>
+              </>
+            )}
         </span>
       </div>
 
       {rowMenu && (
-        <div className="ctx-menu" ref={menuRef} style={{ left: rowMenu.x, top: rowMenu.y }}>
+        <div
+          className="ctx-menu"
+          ref={menuRef}
+          style={{ left: rowMenu.x, top: rowMenu.y }}
+        >
           {rowMenu.ref ? (
             <>
               <div className="ctx-title">{rowMenu.ref.name}</div>
               <div className="ctx-item" onClick={() => void menuSwitch()}>
-                {rowMenu.ref.kind === "tag" ? t("git.checkoutTag") : t("git.switchBranch")}
+                {rowMenu.ref.kind === "tag"
+                  ? t("git.checkoutTag")
+                  : t("git.switchBranch")}
               </div>
               <div className="ctx-item ctx-danger" onClick={() => menuDelete()}>
                 {rowMenu.ref.kind === "tag"
@@ -1435,8 +1531,8 @@ export default function GitPage({
               <div
                 className="ctx-item"
                 onClick={() => {
-                  setRowMenu(null);
-                  openCreateBranch(rowMenu.entry.oid);
+                  setRowMenu(null)
+                  openCreateBranch(rowMenu.entry.oid)
                 }}
               >
                 {t("git.createFromCommit")}
@@ -1444,8 +1540,8 @@ export default function GitPage({
               <div
                 className="ctx-item"
                 onClick={() => {
-                  setRowMenu(null);
-                  openCreateTag(rowMenu.entry.oid);
+                  setRowMenu(null)
+                  openCreateTag(rowMenu.entry.oid)
                 }}
               >
                 {t("git.tagHere")}
@@ -1457,15 +1553,18 @@ export default function GitPage({
               <div className="ctx-item" onClick={() => menuReset("mixed")}>
                 {t("git.resetMixed")}
               </div>
-              <div className="ctx-item ctx-danger" onClick={() => menuReset("hard")}>
+              <div
+                className="ctx-item ctx-danger"
+                onClick={() => menuReset("hard")}
+              >
                 {t("git.resetHard")}
               </div>
               <div className="ws-sep" />
               <div
                 className="ctx-item"
                 onClick={() => {
-                  setRowMenu(null);
-                  copySha(rowMenu.entry);
+                  setRowMenu(null)
+                  copySha(rowMenu.entry)
                 }}
               >
                 {t("git.pageCopySha")}
@@ -1479,7 +1578,7 @@ export default function GitPage({
         <div
           className="modal-overlay"
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setConfirm(null);
+            if (event.target === event.currentTarget) setConfirm(null)
           }}
         >
           <div className="modal git-confirm-modal">
@@ -1523,7 +1622,7 @@ export default function GitPage({
         <div
           className="modal-overlay"
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setCreate(null);
+            if (event.target === event.currentTarget) setCreate(null)
           }}
         >
           <div className="modal git-confirm-modal">
@@ -1532,17 +1631,24 @@ export default function GitPage({
             </h3>
             <label className="git-auth-field">
               <span>
-                {create.kind === "branch" ? t("git.newBranch") : t("git.newTagName")}
+                {create.kind === "branch"
+                  ? t("git.newBranch")
+                  : t("git.newTagName")}
               </span>
               <input
                 className="grp-input"
                 value={createName}
                 autoFocus
-                placeholder={create.kind === "branch" ? t("git.newBranch") : t("git.newTagName")}
+                placeholder={
+                  create.kind === "branch"
+                    ? t("git.newBranch")
+                    : t("git.newTagName")
+                }
                 onChange={(event) => setCreateName(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter" && createName.trim()) void runCreate();
-                  if (event.key === "Escape") setCreate(null);
+                  if (event.key === "Enter" && createName.trim())
+                    void runCreate()
+                  if (event.key === "Escape") setCreate(null)
                 }}
               />
             </label>
@@ -1584,5 +1690,5 @@ export default function GitPage({
         </div>
       )}
     </div>
-  );
+  )
 }

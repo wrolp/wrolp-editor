@@ -1,23 +1,23 @@
-import { useCallback, useMemo, useRef } from "react";
-import { t } from "../lib/i18n";
+import { useCallback, useMemo, useRef } from "react"
+import { t } from "../lib/i18n"
 import {
   api,
   errorMessage,
   type VersionBaseline,
   type VersionEntry,
   type VersionState,
-  type VersionSummary,
-} from "../lib/tauri";
+  type VersionSummary
+} from "../lib/tauri"
 
 interface Options {
-  toast: (message: string) => void;
+  toast: (message: string) => void
 }
 
 /** The text a file held before this save, and when it last changed on disk. */
 export interface BaselineInput {
-  content: string;
+  content: string
   /** Milliseconds, as the stat the tab was built from reports them. */
-  mtimeMs: number | null | undefined;
+  mtimeMs: number | null | undefined
 }
 
 /**
@@ -36,7 +36,7 @@ export interface VersionRecorder {
     baseline: BaselineInput | null,
     automatic: boolean,
     message?: string | null
-  ): Promise<void>;
+  ): Promise<void>
 }
 
 /**
@@ -53,12 +53,12 @@ export function useVersions({ toast }: Options) {
    * a baseline is worth writing, and this keeps a file's twentieth save from shipping the text it
    * had before its first.
    */
-  const versioned = useRef(new Set<string>());
+  const versioned = useRef(new Set<string>())
   /**
    * Files reported as too big, once each. A save that will never be versioned would otherwise
    * nag on every `Ctrl+S`, and a repeated notice is a notice nobody reads the third time.
    */
-  const warned = useRef(new Set<string>());
+  const warned = useRef(new Set<string>())
 
   /**
    * Versioning is an addition to a save, never part of it: the file is already written by the time
@@ -66,20 +66,21 @@ export function useVersions({ toast }: Options) {
    */
   const reportFailure = useCallback(
     (e: unknown, path: string) => {
-      const raw = typeof e === "string" ? e : e instanceof Error ? e.message : String(e);
+      const raw =
+        typeof e === "string" ? e : e instanceof Error ? e.message : String(e)
       if (raw.startsWith("version_too_large")) {
         // No size in the message: the backend counts bytes and the status bar counts characters,
         // and a number that means the wrong one of those is worse than no number.
         if (!warned.current.has(path)) {
-          warned.current.add(path);
-          toast(t("ver.tooLarge"));
+          warned.current.add(path)
+          toast(t("ver.tooLarge"))
         }
-        return;
+        return
       }
-      toast(errorMessage(e));
+      toast(errorMessage(e))
     },
     [toast]
-  );
+  )
 
   const recordSave = useCallback(
     async (
@@ -97,20 +98,29 @@ export function useVersions({ toast }: Options) {
               at:
                 baseline.mtimeMs !== null && baseline.mtimeMs !== undefined
                   ? Math.floor(baseline.mtimeMs / 1000)
-                  : null,
+                  : null
             }
-          : null;
+          : null
       try {
-        const outcome = await api.addVersion(path, content, message ?? null, first, automatic);
-        if (outcome.status === "created") versioned.current.add(path);
+        const outcome = await api.addVersion(
+          path,
+          content,
+          message ?? null,
+          first,
+          automatic
+        )
+        if (outcome.status === "created") versioned.current.add(path)
       } catch (e) {
-        reportFailure(e, path);
+        reportFailure(e, path)
       }
     },
     [reportFailure]
-  );
+  )
 
-  const recorder = useMemo<VersionRecorder>(() => ({ recordSave }), [recordSave]);
+  const recorder = useMemo<VersionRecorder>(
+    () => ({ recordSave }),
+    [recordSave]
+  )
 
   /**
    * Record a version on purpose. Works whatever the settings say, and takes the file into tracking
@@ -121,55 +131,66 @@ export function useVersions({ toast }: Options) {
    * one, a save whose text has not changed still gets its row: that is the marker being asked for.
    */
   const createVersion = useCallback(
-    async (path: string, content: string, message: string | null): Promise<boolean> => {
+    async (
+      path: string,
+      content: string,
+      message: string | null
+    ): Promise<boolean> => {
       try {
-        await api.setVersionOverride(path, "on");
-        const outcome = await api.addVersion(path, content, message, null, false);
+        await api.setVersionOverride(path, "on")
+        const outcome = await api.addVersion(
+          path,
+          content,
+          message,
+          null,
+          false
+        )
         if (outcome.status === "skipped") {
           // The file already ends at exactly this text, so there is nothing new to keep. Said out
           // loud rather than letting the menu look like it did nothing.
-          toast(t("ver.unchanged"));
-          return false;
+          toast(t("ver.unchanged"))
+          return false
         }
-        versioned.current.add(path);
-        toast(message ? t("ver.createdWithNote") : t("ver.created"));
-        return true;
+        versioned.current.add(path)
+        toast(message ? t("ver.createdWithNote") : t("ver.created"))
+        return true
       } catch (e) {
-        reportFailure(e, path);
-        return false;
+        reportFailure(e, path)
+        return false
       }
     },
     [reportFailure, toast]
-  );
+  )
 
   const versionsOf = useCallback(
     (path: string): Promise<VersionEntry[]> => api.getVersions(path),
     []
-  );
+  )
   const listAll = useCallback(
     (): Promise<VersionSummary[]> => api.listVersions(),
     []
-  );
+  )
   const contentOf = useCallback(
-    (path: string, oid: string): Promise<string> => api.getVersionContent(path, oid),
+    (path: string, oid: string): Promise<string> =>
+      api.getVersionContent(path, oid),
     []
-  );
+  )
   const stateOf = useCallback(
     (path: string): Promise<VersionState> => api.versioningState(path),
     []
-  );
+  )
   const setOverride = useCallback(
     (path: string, mode: string | null): Promise<VersionState> =>
       api.setVersionOverride(path, mode),
     []
-  );
+  )
   const clearAll = useCallback(async (): Promise<void> => {
     // Everything remembered about which files carry history goes with the history itself.
-    versioned.current.clear();
-    warned.current.clear();
-    await api.clearVersions();
-    toast(t("ver.cleared"));
-  }, [toast]);
+    versioned.current.clear()
+    warned.current.clear()
+    await api.clearVersions()
+    toast(t("ver.cleared"))
+  }, [toast])
 
   /**
    * Memoized, and this one matters more than it looks.
@@ -189,7 +210,7 @@ export function useVersions({ toast }: Options) {
       contentOf,
       stateOf,
       setOverride,
-      clearAll,
+      clearAll
     }),
     [
       recorder,
@@ -199,7 +220,7 @@ export function useVersions({ toast }: Options) {
       contentOf,
       stateOf,
       setOverride,
-      clearAll,
+      clearAll
     ]
-  );
+  )
 }
