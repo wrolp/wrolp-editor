@@ -469,6 +469,14 @@ export interface Settings {
   /** The configured services, at least one; `aiActive` names the one the commit generator uses. */
   aiEndpoints: AiEndpoint[];
   aiActive: string;
+  /** Endpoint id inline completion uses; empty follows `aiActive`. */
+  aiCompletionEndpoint: string;
+  /**
+   * How much one inline completion may cover: `line` finishes the text at the caret (usually
+   * the rest of the line), `block` lets the model finish the whole construct. The backend
+   * reads anything else as `line`.
+   */
+  aiCompletionLength: "line" | "block";
   /** How long one AI request may run, in milliseconds. */
   aiTimeoutMs: number;
   /** What the chat attaches to a message by default. */

@@ -421,7 +421,14 @@ export default function SettingsPanel({
   const removeAiEndpoint = () => {
     if (!endpoint || settings.aiEndpoints.length <= 1) return;
     const remaining = settings.aiEndpoints.filter((candidate) => candidate.id !== endpoint.id);
-    onSaveSettings({ aiEndpoints: remaining, aiActive: remaining[0].id });
+    onSaveSettings({
+      aiEndpoints: remaining,
+      aiActive: remaining[0].id,
+      // A completion choice pointing at the endpoint that just went away follows the active
+      // one again; the backend clears the same id when a file is read.
+      aiCompletionEndpoint:
+        settings.aiCompletionEndpoint === endpoint.id ? "" : settings.aiCompletionEndpoint,
+    });
   };
 
   const saveAiKey = () => {
@@ -1566,6 +1573,38 @@ export default function SettingsPanel({
                 </button>
               </SettingField>
               <p className="muted">{t("settings.aiEndpointDesc")}</p>
+              <SettingField label={t("settings.aiCompletionEndpoint")}>
+                <select
+                  className="select"
+                  value={settings.aiCompletionEndpoint}
+                  onChange={(e) =>
+                    onSaveSettings({ aiCompletionEndpoint: e.target.value })
+                  }
+                >
+                  <option value="">{t("settings.aiCompletionSame")}</option>
+                  {settings.aiEndpoints.map((candidate) => (
+                    <option key={candidate.id} value={candidate.id}>
+                      {endpointLabel(candidate)}
+                    </option>
+                  ))}
+                </select>
+              </SettingField>
+              <p className="muted">{t("settings.aiCompletionEndpointDesc")}</p>
+              <SettingField label={t("settings.aiCompletionLength")}>
+                <select
+                  className="select"
+                  value={settings.aiCompletionLength}
+                  onChange={(e) =>
+                    onSaveSettings({
+                      aiCompletionLength: e.target.value as Settings["aiCompletionLength"],
+                    })
+                  }
+                >
+                  <option value="line">{t("settings.aiCompletionLengthLine")}</option>
+                  <option value="block">{t("settings.aiCompletionLengthBlock")}</option>
+                </select>
+              </SettingField>
+              <p className="muted">{t("settings.aiCompletionLengthDesc")}</p>
               <SettingField label={t("settings.aiEndpointName")}>
                 <input
                   className="settings-text"

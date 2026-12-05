@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { t } from "../lib/i18n";
 import { drawnLabel, isBitmapImage, isDrawnDoc } from "../lib/path";
 import { IconBranch, IconLock } from "./icons";
@@ -34,6 +35,10 @@ interface Props {
   ai: { on: boolean; busy: boolean } | null;
   /** Turns this file's inline completion on or off. */
   onToggleAi?: () => void;
+  /** How much one completion may cover, for the menu the status item opens. */
+  aiLength?: "line" | "block";
+  /** Picks the completion length; stored globally, unlike the per-file switch. */
+  onAiLength?: (length: "line" | "block") => void;
   /** Where the PDF reader stands; null when the file on screen is not a PDF. */
   pdf: { page: number; total: number } | null;
   /** Take the PDF reader to a page the user typed. */
@@ -129,9 +134,44 @@ export default function StatusBar({
   onGitClick,
   ai,
   onToggleAi,
+  aiLength = "line",
+  onAiLength,
   pdf,
   onPdfGo,
 }: Props) {
+  // The bar is one row tall and clipped, so the AI menu lives in a portal above it. It sits
+  // at the item's right edge, which keeps it on screen wherever the bar has pushed that item.
+  const aiButtonRef = useRef<HTMLButtonElement>(null);
+  const [aiMenu, setAiMenu] = useState<{ left: number; top: number } | null>(null);
+
+  useEffect(() => {
+    if (!aiMenu) return;
+    const dismiss = (event: PointerEvent) => {
+      const target = event.target as Element | null;
+      if (target?.closest?.(".sb-ai-menu")) return;
+      if (aiButtonRef.current?.contains(target as Node)) return;
+      setAiMenu(null);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setAiMenu(null);
+    };
+    document.addEventListener("pointerdown", dismiss, true);
+    document.addEventListener("keydown", onKey, true);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss, true);
+      document.removeEventListener("keydown", onKey, true);
+    };
+  }, [aiMenu]);
+
+  const openAiMenu = () => {
+    if (aiMenu) {
+      setAiMenu(null);
+      return;
+    }
+    const rect = aiButtonRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    setAiMenu({ left: Math.max(8, rect.right - 200), top: rect.top - 6 });
+  };
   // A comparison tab shows two files, so the file counters (selection, size, dirty) and
   // the single caret readout do not apply to it; it gets the diff totals instead.
   const file = tab && isFileTab(tab);
@@ -242,16 +282,66 @@ export default function StatusBar({
           text file has none to show. */}
       {ai && (
         <button
+          ref={aiButtonRef}
           type="button"
           className={`sb-ai${ai.busy ? " is-busy" : ""}${ai.on ? "" : " is-off"}`}
           title={t(ai.on ? "status.aiHint" : "status.aiOffHint")}
           aria-pressed={ai.on}
-          onClick={onToggleAi}
+          aria-haspopup="menu"
+          aria-expanded={!!aiMenu}
+          onClick={openAiMenu}
         >
           <span className="sb-ai-dot" />
           AI: {t(ai.busy ? "status.aiBusy" : ai.on ? "status.aiReady" : "status.aiOff")}
         </button>
       )}
+      {ai &&
+        aiMenu &&
+        createPortal(
+          <div
+            className="ctx-menu sb-ai-menu"
+            style={{
+              left: aiMenu.left,
+              top: aiMenu.top,
+              transform: "translateY(-100%)",
+            }}
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            <div
+              className="ctx-item"
+              onClick={() => {
+                onToggleAi?.();
+                setAiMenu(null);
+              }}
+            >
+              {t("status.aiMenuToggle")}
+              <span className="ctx-check">{ai.on ? "✓" : ""}</span>
+            </div>
+            <div className="ws-sep" />
+            <div className="ctx-title">{t("settings.aiCompletionLength")}</div>
+            <div
+              className="ctx-item"
+              onClick={() => {
+                onAiLength?.("line");
+                setAiMenu(null);
+              }}
+            >
+              {t("status.aiLengthLine")}
+              <span className="ctx-check">{aiLength === "line" ? "✓" : ""}</span>
+            </div>
+            <div
+              className="ctx-item"
+              onClick={() => {
+                onAiLength?.("block");
+                setAiMenu(null);
+              }}
+            >
+              {t("status.aiLengthBlock")}
+              <span className="ctx-check">{aiLength === "block" ? "✓" : ""}</span>
+            </div>
+          </div>,
+          document.body
+        )}
       {eol && <span className="sb-eol">{eol}</span>}
       {/* A drawn document's type is the format's own letters: `tab.language` is the editor's
           language, and for an extension it cannot parse that says plaintext rather than what

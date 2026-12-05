@@ -7689,6 +7689,11 @@ select {
   background: var(--accent-soft);
   animation: ai-pulse 1s ease-in-out infinite;
 }
+/* The AI item's menu. 200px is the width the item's right edge is measured back by, so the
+   menu hangs off that edge instead of starting somewhere near it. */
+.sb-ai-menu {
+  width: 200px;
+}
 @keyframes ai-pulse {
   50% {
     opacity: 0.35;

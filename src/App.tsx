@@ -391,6 +391,11 @@ const DEFAULT_SETTINGS: Settings = {
     },
   ],
   aiActive: "default",
+  // Empty: completion follows the active endpoint until one is set aside for it.
+  aiCompletionEndpoint: "",
+  // Ghost text lands within a typing pause, so a completion finishes the line by default; a
+  // reader on a fast endpoint can let it finish the whole construct instead.
+  aiCompletionLength: "line",
   aiTimeoutMs: 90000,
   // The chat starts by sending what is selected and nothing else: selecting text is the most
   // deliberate way to say "this is what I mean", and an empty selection sends no file at all.
@@ -4803,6 +4808,8 @@ const defaultModeFor = useCallback(
               : null
           }
           onToggleAi={toggleInlineCompletion}
+          aiLength={settings.aiCompletionLength}
+          onAiLength={(length) => void saveSettings({ aiCompletionLength: length })}
           pdf={
             pdfPath && pdfPlace?.path === pdfPath
               ? { page: pdfPlace.page, total: pdfPlace.total }

@@ -54,16 +54,38 @@ const CHAT_TURN_COUNT: usize = 40;
 
 /// What an inline completion is asked for. The answer is inserted at the caret, so anything
 /// but the continuation itself — a fence, a preamble — would be typed into the document.
+/// The brevity is what keeps a slow local model usable: every extra line is generated at the
+/// same token rate the reader is waiting behind, and a completion that lands after the caret
+/// has moved on is a request paid for and thrown away.
 const COMPLETE_SYSTEM_PROMPT: &str = "You are an inline code completion engine inside a text \
 editor. Continue the text at the cursor. Reply with only the text to insert: no explanation, no \
-code fences, no quotes. Continue for as many lines as the text naturally needs and stop at a \
-natural point. If nothing useful can be continued, reply with an empty string.";
+code fences, no quotes. Keep the continuation short — usually the rest of the current line, at \
+most a few lines — and stop at a natural point. If nothing useful can be continued, reply with \
+an empty string.";
 
-/// What the caret can see: 2,000 characters behind it and 500 ahead.
-const COMPLETE_PREFIX_LIMIT: usize = 2_000;
-const COMPLETE_SUFFIX_LIMIT: usize = 500;
+/// The same engine when the reader asked for whole constructs: the model may run on until the
+/// statement, block or paragraph is finished, and the budget below gives it the room.
+const COMPLETE_BLOCK_SYSTEM_PROMPT: &str = "You are an inline code completion engine inside a \
+text editor. Continue the text at the cursor. Reply with only the text to insert: no \
+explanation, no code fences, no quotes. Continue for as many lines as the construct naturally \
+needs — finish the current statement, block or paragraph — and stop at a natural point. If \
+nothing useful can be continued, reply with an empty string.";
+
+/// What the caret can see: 1,200 characters behind it and 400 ahead. Deliberately smaller than
+/// the chat's context: prompt processing is part of the wait for a local model, and code a few
+/// dozen lines back says little about what belongs at the caret.
+const COMPLETE_PREFIX_LIMIT: usize = 1_200;
+const COMPLETE_SUFFIX_LIMIT: usize = 400;
 /// A completion longer than this is cut rather than inserted into the document.
 const COMPLETE_MAX_CHARS: usize = 2_000;
+/// The generation cap for one completion. The prompt already asks for a short continuation;
+/// this bounds a model that ignores it, so one request cannot occupy a local server for
+/// minutes after the reader has typed over the line.
+const COMPLETE_MAX_TOKENS: u32 = 192;
+/// The caps for a whole-construct completion: enough for a statement, a small block or a
+/// paragraph, and still small enough that a runaway answer cannot fill the document.
+const COMPLETE_BLOCK_MAX_TOKENS: u32 = 512;
+const COMPLETE_BLOCK_MAX_CHARS: usize = 6_000;
 
 /// What an inline edit is told it is. The answer replaces the selection on `Enter`, so a fence
 /// or a sentence about the change would be written into the document.
@@ -661,6 +683,10 @@ pub async fn ai_chat(
 /// The frontend sends the text around the caret in full; the cutting to the two windows the
 /// model sees happens here, next to the prompt that says what they are. The request is short
 /// by design — a completion is inserted into the buffer, so a long answer is a long edit.
+///
+/// This talks to the endpoint chosen for completions rather than the chat's: a local reader
+/// with one big model answers chat with it and completions with a small one, because inline
+/// ghost text has to arrive within a typing pause and a chat answer does not.
 #[tauri::command]
 pub async fn ai_complete(
   app: AppHandle,
@@ -677,10 +703,19 @@ pub async fn ai_complete(
   if !settings.ai_enabled {
     return Err("ai_disabled".into());
   }
+  // The endpoint set aside for completions, else the active one, else whatever is there. An
+  // id that no longer exists falls through instead of failing: the setting is a preference,
+  // not a requirement.
   let endpoint = settings
     .ai_endpoints
     .iter()
-    .find(|endpoint| endpoint.id == settings.ai_active)
+    .find(|endpoint| endpoint.id == settings.ai_completion_endpoint)
+    .or_else(|| {
+      settings
+        .ai_endpoints
+        .iter()
+        .find(|endpoint| endpoint.id == settings.ai_active)
+    })
     .or_else(|| settings.ai_endpoints.first())
     .ok_or_else(|| "ai_endpoint_missing".to_string())?;
   let endpoint_id = endpoint.id.clone();
@@ -702,6 +737,7 @@ pub async fn ai_complete(
     .expect("ai state lock poisoned")
     .insert(op_id.clone(), cancel.clone());
 
+  let block = settings.ai_completion_length == "block";
   let result = complete(
     &base_url,
     &model,
@@ -710,6 +746,7 @@ pub async fn ai_complete(
     &suffix,
     &language,
     timeout_ms,
+    block,
     &cancel,
   )
   .await;
@@ -1330,6 +1367,12 @@ fn finish_reason(event: &str) -> Option<String> {
 
 /// Ask for one completion and return the text to insert. The prefix keeps the part nearest
 /// the caret, the suffix the part just after it; both are cut here.
+///
+/// The timeout is the configured one rather than a shorter cap of its own: a local model may
+/// legitimately need longer than an in-memory one, and a completion killed at 30 s is a
+/// completion that silently never appears. What bounds the waiting instead is cancellation —
+/// the moment the caret moves on, the request future is dropped and the server sees its client
+/// go away, which is what stops the generation it was in the middle of.
 async fn complete(
   base_url: &str,
   model: &str,
@@ -1338,11 +1381,13 @@ async fn complete(
   suffix: &str,
   language: &str,
   timeout_ms: u32,
+  block: bool,
   cancel: &AtomicBool,
 ) -> Result<String, String> {
   if cancel.load(Ordering::SeqCst) {
     return Err("ai_canceled".into());
   }
+  let (system_prompt, max_tokens, max_chars) = completion_limits(block);
   let prompt = format!(
     "Language: {}\n\n<prefix>\n{}\n</prefix>\n<text_after_cursor>\n{}\n</text_after_cursor>\n\n\
      Continue the text. Reply with only the text to insert, or nothing.",
@@ -1350,21 +1395,28 @@ async fn complete(
     truncate_tail(prefix, COMPLETE_PREFIX_LIMIT),
     truncate(suffix, COMPLETE_SUFFIX_LIMIT)
   );
-  let body = json!({
+  let mut body = json!({
     "model": model,
     "messages": [
-      { "role": "system", "content": COMPLETE_SYSTEM_PROMPT },
+      { "role": "system", "content": system_prompt },
       { "role": "user", "content": prompt },
     ],
     "stream": false,
     "temperature": 0.2,
-    "max_tokens": 512,
+    "max_tokens": max_tokens,
   });
+  // A thinking model spends the whole budget in hidden reasoning and answers with an empty
+  // string: measured against LM Studio, `minicpm5-15b-a2.5b` burned all 192 tokens this way.
+  // `reasoning_effort: "none"` is what its OpenAI-compatible layer honours (a chat template
+  // flag is ignored), and it turns a 27 s empty answer into a 1.5 s line. Only local endpoints
+  // get the field: it is not universally accepted by remote compatible APIs.
+  if is_loopback_endpoint(base_url) {
+    body["reasoning_effort"] = json!("none");
+  }
 
   let client = reqwest::Client::builder()
     .connect_timeout(Duration::from_secs(15))
-    // A completion is short; waiting the chat timeout for it would leave the caret hanging.
-    .timeout(Duration::from_millis(u64::from(timeout_ms.min(30_000))))
+    .timeout(Duration::from_millis(u64::from(timeout_ms)))
     .build()
     .map_err(map_network)?;
   let mut request = client
@@ -1373,23 +1425,67 @@ async fn complete(
   if let Some(key) = key {
     request = request.bearer_auth(key);
   }
-  let response = request.send().await.map_err(map_network)?;
+  let response = tokio::select! {
+    result = request.send() => result.map_err(map_network)?,
+    _ = cancellation(cancel) => return Err("ai_canceled".into()),
+  };
   if !response.status().is_success() {
     return Err(map_status(response.status()));
   }
-  if cancel.load(Ordering::SeqCst) {
-    return Err("ai_canceled".into());
-  }
-  let value: Value = response
-    .json()
-    .await
-    .map_err(|e| format!("ai_complete:{}", e.without_url()))?;
+  let value: Value = tokio::select! {
+    result = response.json() => {
+      result.map_err(|e| format!("ai_complete:{}", e.without_url()))?
+    }
+    _ = cancellation(cancel) => return Err("ai_canceled".into()),
+  };
   let text = value["choices"]
     .as_array()
     .and_then(|choices| choices.first())
     .and_then(|choice| choice["message"]["content"].as_str())
     .unwrap_or("");
-  Ok(dedupe_completion(prefix, suffix, clean_completion(text)))
+  Ok(dedupe_completion(
+    prefix,
+    suffix,
+    clean_completion(text, max_chars),
+  ))
+}
+
+/// The prompt and caps for one completion mode. Split out so the two modes are chosen in one
+/// place and can be tested without reaching the network.
+fn completion_limits(block: bool) -> (&'static str, u32, usize) {
+  if block {
+    (
+      COMPLETE_BLOCK_SYSTEM_PROMPT,
+      COMPLETE_BLOCK_MAX_TOKENS,
+      COMPLETE_BLOCK_MAX_CHARS,
+    )
+  } else {
+    (
+      COMPLETE_SYSTEM_PROMPT,
+      COMPLETE_MAX_TOKENS,
+      COMPLETE_MAX_CHARS,
+    )
+  }
+}
+
+/// Whether the endpoint runs on this machine — the only case that gets the completion's
+/// `reasoning_effort: "none"`. Remote gateways have their own idea of what fields they accept,
+/// and a rejected field would turn every completion into a silent failure.
+fn is_loopback_endpoint(base_url: &str) -> bool {
+  reqwest::Url::parse(base_url)
+    .ok()
+    .and_then(|url| url.host_str().map(str::to_owned))
+    .is_some_and(|host| matches!(host.as_str(), "localhost" | "127.0.0.1" | "::1" | "[::1]"))
+}
+
+/// Resolve once the cancellation flag is raised. Polled rather than awaited on a primitive:
+/// the flag is already the mechanism the streamed commands check between chunks, and this
+/// gives the non-streaming completion something to race it against. The interval is a
+/// finger-snap next to the generation it is interrupting.
+async fn cancellation(flag: &AtomicBool) {
+  while !flag.load(Ordering::SeqCst) {
+    tokio::time::sleep(Duration::from_millis(25)).await;
+  }
 }
 
 /// The last `limit` characters, which is the part of the prefix the caret can see. The marker
@@ -1404,9 +1500,9 @@ fn truncate_tail(text: &str, limit: usize) -> String {
   out
 }
 
-/// A completion cleaned to the inline-completion limit.
-fn clean_completion(text: &str) -> String {
-  clean_streamed(text, COMPLETE_MAX_CHARS)
+/// A completion cleaned to the limit its mode allows.
+fn clean_completion(text: &str, limit: usize) -> String {
+  clean_streamed(text, limit)
 }
 
 /// Drop the parts of a completion that are already in the document: a model often begins by
@@ -1692,6 +1788,16 @@ mod tests {
   }
 
   #[test]
+  fn only_a_loopback_endpoint_gets_the_no_thinking_flag() {
+    assert!(is_loopback_endpoint("http://127.0.0.1:1234/v1"));
+    assert!(is_loopback_endpoint("http://localhost:1234/v1/"));
+    assert!(is_loopback_endpoint("http://[::1]:1234/v1"));
+    assert!(!is_loopback_endpoint("https://apihub.agnes-ai.cn/v1"));
+    assert!(!is_loopback_endpoint("http://192.168.1.10:1234/v1"));
+    assert!(!is_loopback_endpoint("not a url"));
+  }
+
+  #[test]
   fn model_ids_take_the_openai_list_shape() {
     let value = serde_json::json!({
       "data": [
@@ -1722,20 +1828,41 @@ mod tests {
   }
 
   #[test]
-  fn clean_completion_keeps_indentation_and_strips_fences() {
-    assert_eq!(clean_completion("    return 1;\n"), "    return 1;");
+  fn the_completion_length_picks_its_prompt_and_budget() {
+    let (prompt, tokens, chars) = completion_limits(false);
+    assert!(prompt.contains("Keep the continuation short"));
+    assert_eq!((tokens, chars), (COMPLETE_MAX_TOKENS, COMPLETE_MAX_CHARS));
+
+    let (prompt, tokens, chars) = completion_limits(true);
+    assert!(prompt.contains("as many lines as the construct naturally needs"));
     assert_eq!(
-      clean_completion("```ts\n  const x = 1;\n```"),
+      (tokens, chars),
+      (COMPLETE_BLOCK_MAX_TOKENS, COMPLETE_BLOCK_MAX_CHARS)
+    );
+    assert!(tokens > COMPLETE_MAX_TOKENS && chars > COMPLETE_MAX_CHARS);
+  }
+
+  #[test]
+  fn clean_completion_keeps_indentation_and_strips_fences() {
+    assert_eq!(
+      clean_completion("    return 1;\n", COMPLETE_MAX_CHARS),
+      "    return 1;"
+    );
+    assert_eq!(
+      clean_completion("```ts\n  const x = 1;\n```", COMPLETE_MAX_CHARS),
       "  const x = 1;"
     );
     assert_eq!(
-      clean_completion(&format!("{}\n", "y".repeat(COMPLETE_MAX_CHARS + 10)))
-        .chars()
-        .count(),
+      clean_completion(
+        &format!("{}\n", "y".repeat(COMPLETE_MAX_CHARS + 10)),
+        COMPLETE_MAX_CHARS
+      )
+      .chars()
+      .count(),
       COMPLETE_MAX_CHARS
     );
     assert_eq!(
-      clean_completion("if (ready) {\n  run();\n}\n"),
+      clean_completion("if (ready) {\n  run();\n}\n", COMPLETE_MAX_CHARS),
       "if (ready) {\n  run();\n}"
     );
   }

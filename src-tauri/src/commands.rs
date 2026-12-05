@@ -403,6 +403,15 @@ pub struct Settings {
   pub ai_endpoints: Vec<AiEndpoint>,
   /// The endpoint the AI features use, by id.
   pub ai_active: String,
+  /// The endpoint inline completion uses, by id; empty follows `ai_active`. Kept apart
+  /// because ghost text has to land within a typing pause while a chat answer does not: the
+  /// same reader may want a small fast model here and a big one for everything else.
+  pub ai_completion_endpoint: String,
+  /// How much one inline completion may cover: `line` finishes the text in front of the caret
+  /// (usually the rest of the line), `block` lets the model finish the whole construct — a
+  /// statement, a block, a paragraph. Line is the default because ghost text lands within a
+  /// typing pause, and a slow local model writes a block far too late to be useful.
+  pub ai_completion_length: String,
   /// Legacy single-endpoint fields from before the list existed. Read once, in [`Settings::filled`],
   /// to move an existing URL, model and key into `ai_endpoints`; cleared when that happens and
   /// never written afterwards.
@@ -547,6 +556,9 @@ impl Default for Settings {
       ai_width: AI_DOCK_DEFAULT_WIDTH,
       ai_endpoints: vec![AiEndpoint::default()],
       ai_active: "default".into(),
+      // Empty means completions follow whatever endpoint is active.
+      ai_completion_endpoint: String::new(),
+      ai_completion_length: "line".into(),
       // Legacy fields stay empty in a fresh install; `filled` folds them in when it finds them.
       ai_base_url: String::new(),
       ai_model: String::new(),
@@ -714,6 +726,17 @@ impl Settings {
       self.ai_active.clone()
     } else {
       endpoints[0].id.clone()
+    };
+    // Empty means "follow the active endpoint". A stale id is cleared rather than pinned to
+    // whatever is active now: the reader asked for one endpoint, and silently choosing a
+    // different one on their behalf is the kind of quiet substitution this file avoids.
+    let completion_endpoint = if endpoints
+      .iter()
+      .any(|endpoint| endpoint.id == self.ai_completion_endpoint)
+    {
+      self.ai_completion_endpoint.clone()
+    } else {
+      String::new()
     };
     Self {
       font_size: if self.font_size > 0.0 {
@@ -977,6 +1000,12 @@ impl Settings {
       },
       ai_endpoints: endpoints,
       ai_active: active,
+      ai_completion_endpoint: completion_endpoint,
+      ai_completion_length: if self.ai_completion_length == "block" {
+        "block".into()
+      } else {
+        "line".into()
+      },
       // The legacy copies were folded into the list above. Leaving them would append the old
       // endpoint a second time on the next load.
       ai_base_url: String::new(),
@@ -2776,6 +2805,53 @@ mod tests {
     }
     .filled();
     assert_eq!(missing.ai_active, "default");
+  }
+
+  /// Completion may be pointed at an endpoint of its own; a stale id means "follow the active
+  /// one" again rather than an endpoint that does not exist.
+  #[test]
+  fn the_completion_endpoint_must_name_a_known_endpoint() {
+    let kept = Settings {
+      ai_endpoints: vec![
+        AiEndpoint::default(),
+        AiEndpoint {
+          id: "fast".into(),
+          ..Default::default()
+        },
+      ],
+      ai_completion_endpoint: "fast".into(),
+      ..Default::default()
+    }
+    .filled();
+    assert_eq!(kept.ai_completion_endpoint, "fast");
+
+    let cleared = Settings {
+      ai_completion_endpoint: "gone".into(),
+      ..Default::default()
+    }
+    .filled();
+    assert!(cleared.ai_completion_endpoint.is_empty());
+  }
+
+  /// The completion length is a two-value choice; anything else reads as the short default
+  /// rather than reaching the prompt builder as an unknown mode.
+  #[test]
+  fn the_completion_length_is_line_or_block() {
+    let kept = Settings {
+      ai_completion_length: "block".into(),
+      ..Default::default()
+    }
+    .filled();
+    assert_eq!(kept.ai_completion_length, "block");
+
+    let fallback = Settings {
+      ai_completion_length: "paragraph".into(),
+      ..Default::default()
+    }
+    .filled();
+    assert_eq!(fallback.ai_completion_length, "line");
+
+    assert_eq!(Settings::default().ai_completion_length, "line");
   }
 
   /// A folder read as missing is greyed out rather than dropped, so the same folder reached
