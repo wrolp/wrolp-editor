@@ -1733,7 +1733,19 @@ async fn stream_message(
     if cancel.load(Ordering::SeqCst) {
       break;
     }
-    let chunk = chunk.map_err(map_network)?;
+    let chunk = match chunk {
+      Ok(chunk) => chunk,
+      // A failure after the first delta is reported as an event, the way the chat's stream
+      // does it: the text already sent stays on screen instead of being replaced by a toast
+      // the reader has to reconcile with a half-written message.
+      Err(error) => {
+        let _ = on_event.send(AiCommitEvent::Error {
+          code: "ai_network".into(),
+          detail: error.without_url().to_string(),
+        });
+        return Ok(());
+      }
+    };
     for event in decoder.push(&String::from_utf8_lossy(&chunk)) {
       if event.trim() == "[DONE]" {
         done = true;
