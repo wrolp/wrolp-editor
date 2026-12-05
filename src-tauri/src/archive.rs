@@ -2337,7 +2337,7 @@ mod tests {
   }
 
   fn sample_png(width: u32, height: u32) -> Vec<u8> {
-    use image::{GenericImage, Rgba, RgbaImage};
+    use image::{Rgba, RgbaImage};
     let mut picture = RgbaImage::new(width, height);
     for (x, y, pixel) in picture.enumerate_pixels_mut() {
       *pixel = Rgba([(x % 256) as u8, (y % 256) as u8, 40, 255]);

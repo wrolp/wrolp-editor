@@ -26,6 +26,9 @@
 use aes_gcm::aead::{Aead, KeyInit, Payload};
 use aes_gcm::{Aes256Gcm, Key, Nonce};
 use argon2::{Algorithm, Argon2, Params, Version};
+// Only the test-only whole-container helper wipes a key of its own; production code receives
+// the key from the caller and leaves wiping to it.
+#[cfg(test)]
 use zeroize::Zeroize;
 
 pub const MAGIC: &[u8; 8] = b"WROLPENC";
@@ -195,8 +198,13 @@ pub fn random_salt() -> Result<[u8; SALT_LEN], String> {
 
 /// Produces a complete container, header included, under the default parameters. The nonce
 /// is fresh per call, so two saves of the same content under the same password differ on
-/// disk. This is for making a document encrypted in the first place; re-saving one that
-/// already is goes through [`encrypt_under`] with the key and the parameters it carries.
+/// disk.
+///
+/// Tests only: a real first encryption has to keep the key it derived (the session caches it),
+/// so `write_new_container` draws the salt and derives the key itself and then calls
+/// [`encrypt_under`]. This whole-container form is what the tests use to build fixtures without
+/// repeating that dance.
+#[cfg(test)]
 pub fn encrypt(plaintext: &[u8], password: &str) -> Result<Vec<u8>, String> {
   let params = KdfParams::default();
   let salt = random_salt()?;

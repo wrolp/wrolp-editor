@@ -405,7 +405,7 @@ fn old_rel(old_path: Option<&str>) -> Option<PathBuf> {
 pub(crate) fn staged_patch(root: &str) -> Result<String, String> {
   let opened = discover(root)?;
   let tree = head_tree(&opened.repo);
-  let mut diff = opened
+  let diff = opened
     .repo
     .diff_tree_to_index(tree.as_ref(), None, None)
     .map_err(|e| fail("diff", e))?;

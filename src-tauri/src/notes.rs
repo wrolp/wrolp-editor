@@ -196,7 +196,7 @@ fn is_markdown(path: &Path) -> bool {
 fn read_note(path: &Path) -> Option<NoteMeta> {
   let metadata = fs::metadata(path).ok()?;
   let modified_at = commands::mtime_ms(&metadata);
-  let mut file = fs::File::open(path).ok()?;
+  let file = fs::File::open(path).ok()?;
   let mut head = Vec::new();
   file.take(HEAD_BYTES).read_to_end(&mut head).ok()?;
   let text = String::from_utf8_lossy(&head);
