@@ -960,6 +960,12 @@ export default function SettingsPanel({
                 onChange={(v) => onSaveSettings({ scrollBeyondLastLine: v })}
               />
               <p className="muted">{t('settings.scrollBeyondLastLineDesc')}</p>
+              <SettingCheck
+                label={t('settings.typeScriptChecks')}
+                checked={settings.typescriptChecks}
+                onChange={(v) => onSaveSettings({ typescriptChecks: v })}
+              />
+              <p className="muted">{t('settings.typeScriptChecksDesc')}</p>
             </div>
             <div className="setting-group">
               <h3>{t('settings.groupFiles')}</h3>

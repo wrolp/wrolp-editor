@@ -225,6 +225,11 @@ pub struct Settings {
   pub render_whitespace: String,
   pub word_wrap: bool,
   pub sticky_scroll: bool,
+  /// Whether the editor's own TypeScript worker validates a buffer. Off by default: the
+  /// worker sees one file and nothing it imports — no project, no packages, no tsconfig — so
+  /// every import is marked as unresolved. Syntax colouring never depends on it; only the
+  /// error underlines follow this switch.
+  pub typescript_checks: bool,
   /// Columns per indentation level, 1..=8.
   pub tab_size: u32,
   /// Insert spaces instead of a tab character.
@@ -503,6 +508,7 @@ impl Default for Settings {
       render_whitespace: "selection".into(),
       word_wrap: false,
       sticky_scroll: true,
+      typescript_checks: false,
       tab_size: 2,
       insert_spaces: true,
       detect_indentation: true,
@@ -831,6 +837,7 @@ impl Settings {
       },
       word_wrap: self.word_wrap,
       sticky_scroll: self.sticky_scroll,
+      typescript_checks: self.typescript_checks,
       // 0 would mean "collapse every level to nothing", so fall back rather than clamp.
       tab_size: if self.tab_size == 0 {
         2

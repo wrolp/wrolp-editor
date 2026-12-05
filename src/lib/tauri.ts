@@ -302,6 +302,12 @@ export interface Settings {
   renderWhitespace: string
   wordWrap: boolean
   stickyScroll: boolean
+  /**
+   * Whether Monaco's TypeScript worker validates the open buffer. Off by default: it sees no
+   * other files, packages or tsconfig, so imports are reported as unresolved. Colouring is not
+   * affected, only the error underlines.
+   */
+  typescriptChecks: boolean
   /** system | dark | light. `system` follows the OS preference at runtime. */
   theme: string
   /**

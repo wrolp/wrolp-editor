@@ -564,6 +564,9 @@ const EN: Table = {
   'settings.stickyScroll': 'Sticky scroll',
   'settings.stickyScrollDesc':
     'Pin the enclosing scope to the top while scrolling a long file',
+  'settings.typeScriptChecks': 'TypeScript / JavaScript checks',
+  'settings.typeScriptChecksDesc':
+    'Validate the open .ts/.tsx/.js/.jsx buffer with Monaco’s language service. It sees this file alone — no other files, packages or tsconfig — so imports and types from elsewhere are marked as errors. Off by default; syntax colouring does not depend on it.',
   'settings.tabSize': 'Indentation width',
   'settings.insertSpaces': 'Insert spaces',
   'settings.detectIndentation': 'Detect indentation from file',
@@ -2786,6 +2789,9 @@ const ZH: Table = {
   'settings.wordWrap': '自动换行',
   'settings.stickyScroll': '粘滞滚动',
   'settings.stickyScrollDesc': '滚动长文件时把所在作用域固定在顶部',
+  'settings.typeScriptChecks': 'TypeScript / JavaScript 检查',
+  'settings.typeScriptChecksDesc':
+    '用 Monaco 语言服务检查打开的 .ts/.tsx/.js/.jsx 文件。它只能看到这一个文件——没有其它文件、依赖包和 tsconfig——所以跨文件的导入和类型都会被标成错误。默认关闭；语法着色不受影响。',
   'settings.tabSize': '缩进宽度',
   'settings.insertSpaces': '插入空格',
   'settings.detectIndentation': '按文件内容检测缩进',

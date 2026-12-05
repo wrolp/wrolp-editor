@@ -4,6 +4,12 @@
 // the esm/vs prefix.
 import { loader } from '@monaco-editor/react'
 import * as monaco from 'monaco-editor'
+// The defaults live in the language contribution; the `languages.typescript` namespace on
+// the main entry is typed as deprecated and no longer carries them.
+import {
+  javascriptDefaults,
+  typescriptDefaults
+} from 'monaco-editor/languages/features/typescript/register'
 import { registerExtraLanguages } from './extraLanguages'
 import cssWorker from 'monaco-editor/language/css/css.worker?worker'
 import editorWorker from 'monaco-editor/editor/editor.worker?worker'
@@ -46,6 +52,24 @@ loader.config({ monaco })
 // The languages Monaco does not ship — the ones fences in a Markdown document keep asking
 // for. Registered before anything builds a language table; see `extraLanguages.ts`.
 registerExtraLanguages(monaco)
+
+/**
+ * Whether Monaco's TypeScript worker validates a buffer.
+ *
+ * The worker sees the one open file and nothing it imports: no project, no packages, no
+ * tsconfig — so with validation on, every `import` is reported as an unresolved module and
+ * the red marks are noise rather than a finding. Colouring is not part of validation and is
+ * unaffected. Off until the setting asks for it.
+ */
+export function applyTypeScriptChecks(enabled: boolean) {
+  const diagnostics = {
+    noSemanticValidation: !enabled,
+    noSyntaxValidation: !enabled
+  }
+  typescriptDefaults.setDiagnosticsOptions(diagnostics)
+  javascriptDefaults.setDiagnosticsOptions(diagnostics)
+}
+applyTypeScriptChecks(false)
 
 // JSON Lines is one JSON value per line, so it cannot borrow the `json` language id: that id is
 // wired to Monaco's JSON language service, which parses the whole file as a single document and

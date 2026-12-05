@@ -130,6 +130,7 @@ import {
   openableExtensions,
   rekeyPath
 } from './lib/path'
+import { applyTypeScriptChecks } from './lib/monaco'
 import { printMarkdown } from './lib/markdownExport'
 import { renderDocx, saveDocx } from './lib/docxExport'
 import {
@@ -287,6 +288,9 @@ const DEFAULT_SETTINGS: Settings = {
   renderWhitespace: 'selection',
   wordWrap: false,
   stickyScroll: true,
+  // Monaco's TypeScript worker sees one file and nothing it imports, so with checks on every
+  // import is underlined as unresolved. Off until somebody asks for the checks.
+  typescriptChecks: false,
   theme: 'system',
   // A drawing is read against the window it sits in, so it follows the app theme by default
   // instead of arriving as a white sheet on a dark pane.
@@ -663,6 +667,12 @@ export default function App() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme
   }, [theme])
+
+  // The TypeScript worker is global, so its validation follows the setting here rather than
+  // in each editor; the module turns it off at load, this turns it on when asked.
+  useEffect(() => {
+    applyTypeScriptChecks(settings.typescriptChecks)
+  }, [settings.typescriptChecks])
   const [sidebarVisible, setSidebarVisible] = useState(true)
   const [aiOpen, setAiOpen] = useState(DEFAULT_SETTINGS.aiOpen)
   // Bumped when the editor's menu sends a selection to the dock; the panel puts the text into
