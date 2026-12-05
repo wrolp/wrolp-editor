@@ -1,17 +1,17 @@
-import { Fragment, useCallback, useEffect, useState } from "react"
-import { getVersion } from "@tauri-apps/api/app"
-import { check, type Update } from "@tauri-apps/plugin-updater"
-import logoUrl from "../../branding/logo.svg"
-import { formatWhen, LANGUAGES, t } from "../lib/i18n"
-import ArchivePasswordSettings from "./ArchivePasswordSettings"
-import { parseExtensionList } from "../lib/path"
-import { DEFAULT_STICKY_COLORS, STICKY_COLORS_MAX } from "../lib/stickyColors"
-import { loadOcrLanguages } from "../lib/ocrSupport"
-import { IconClose, IconPlus } from "./icons"
-import { LINE_ENDINGS } from "../lib/types"
-import SettingCheck from "./SettingCheck"
-import SettingField from "./SettingField"
-import BackdropPicker from "./BackdropPicker"
+import { Fragment, useCallback, useEffect, useState } from 'react'
+import { getVersion } from '@tauri-apps/api/app'
+import { check, type Update } from '@tauri-apps/plugin-updater'
+import logoUrl from '../../branding/logo.svg'
+import { formatWhen, LANGUAGES, t } from '../lib/i18n'
+import ArchivePasswordSettings from './ArchivePasswordSettings'
+import { parseExtensionList } from '../lib/path'
+import { DEFAULT_STICKY_COLORS, STICKY_COLORS_MAX } from '../lib/stickyColors'
+import { loadOcrLanguages } from '../lib/ocrSupport'
+import { IconClose, IconPlus } from './icons'
+import { LINE_ENDINGS } from '../lib/types'
+import SettingCheck from './SettingCheck'
+import SettingField from './SettingField'
+import BackdropPicker from './BackdropPicker'
 import {
   api,
   errorMessage,
@@ -24,18 +24,18 @@ import {
   type MenuTarget,
   type Settings,
   type StoreDirs
-} from "../lib/tauri"
+} from '../lib/tauri'
 
 export type SettingsCategory =
-  | "context"
-  | "general"
-  | "notes"
-  | "versions"
-  | "git"
-  | "backups"
-  | "encryption"
-  | "ai"
-  | "about"
+  | 'context'
+  | 'general'
+  | 'notes'
+  | 'versions'
+  | 'git'
+  | 'backups'
+  | 'encryption'
+  | 'ai'
+  | 'about'
 
 type Category = SettingsCategory
 
@@ -61,22 +61,22 @@ interface Props {
 }
 
 const NAV: { cat: Category; key: string }[] = [
-  { cat: "general", key: "settings.catGeneral" },
-  { cat: "context", key: "settings.catContext" },
-  { cat: "notes", key: "settings.catNotes" },
-  { cat: "versions", key: "ver.category" },
-  { cat: "git", key: "settings.catGit" },
-  { cat: "backups", key: "settings.catBackups" },
-  { cat: "encryption", key: "enc.category" },
-  { cat: "ai", key: "settings.catAi" },
-  { cat: "about", key: "settings.catAbout" }
+  { cat: 'general', key: 'settings.catGeneral' },
+  { cat: 'context', key: 'settings.catContext' },
+  { cat: 'notes', key: 'settings.catNotes' },
+  { cat: 'versions', key: 'ver.category' },
+  { cat: 'git', key: 'settings.catGit' },
+  { cat: 'backups', key: 'settings.catBackups' },
+  { cat: 'encryption', key: 'enc.category' },
+  { cat: 'ai', key: 'settings.catAi' },
+  { cat: 'about', key: 'settings.catAbout' }
 ]
 
 /** The three kinds of snapshot, keyed by the kind the backend records. */
 const BACKUP_KIND: Record<string, string> = {
-  auto: "backup.kindAuto",
-  manual: "backup.kindManual",
-  "pre-restore": "backup.kindPreRestore"
+  auto: 'backup.kindAuto',
+  manual: 'backup.kindManual',
+  'pre-restore': 'backup.kindPreRestore'
 }
 
 /** Bytes as the About page and the status bar read them: 1024-based, at most one decimal. */
@@ -90,8 +90,8 @@ function sizeLabel(bytes: number): string {
 function endpointLabel(endpoint: AiEndpoint): string {
   if (endpoint.name.trim()) return endpoint.name.trim()
   const url = endpoint.baseUrl.trim()
-  const scheme = url.indexOf("://")
-  const host = scheme >= 0 ? url.slice(scheme + 3).split("/")[0] : url
+  const scheme = url.indexOf('://')
+  const host = scheme >= 0 ? url.slice(scheme + 3).split('/')[0] : url
   return host || endpoint.id
 }
 
@@ -104,39 +104,39 @@ function endpointLabel(endpoint: AiEndpoint): string {
 const IDLE_MINUTES = [5, 10, 30, 60, 240, 0]
 
 const WHITESPACE_MODES = [
-  "none",
-  "boundary",
-  "selection",
-  "all",
-  "trailing"
+  'none',
+  'boundary',
+  'selection',
+  'all',
+  'trailing'
 ] as const
 /** Where a name wider than its column or tab loses characters. Middle first: it is the default. */
-const NAME_ELLIPSIS = ["middle", "end"] as const
+const NAME_ELLIPSIS = ['middle', 'end'] as const
 /** `auto` last: it is the fallback that decides by file type, not a layout of its own. */
-const PREVIEW_LAYOUTS = ["text", "split", "preview", "auto"] as const
-const PREVIEW_WIDTHS = ["narrow", "wide", "full"] as const
+const PREVIEW_LAYOUTS = ['text', 'split', 'preview', 'auto'] as const
+const PREVIEW_WIDTHS = ['narrow', 'wide', 'full'] as const
 /** The palettes a Graphviz drawing can be drawn in. `auto` first: it is the default. */
-const DOT_THEMES = ["auto", "light", "dark"] as const
+const DOT_THEMES = ['auto', 'light', 'dark'] as const
 /** Sides a navigation column can take; the markdown outline and the PDF's bookmarks both pick
  * from this list. Right first: it is the default, and it keeps the column off the Explorer's
  * edge. */
-const TOC_SIDES = ["right", "left"] as const
+const TOC_SIDES = ['right', 'left'] as const
 /** Slideshow paces, in seconds. A select rather than a number field for the same reason as
  * the idle limits: these are the paces worth offering, and a typed 0 has no meaning. */
 const GALLERY_INTERVALS = [2, 3, 5, 8, 10, 15, 30] as const
-const THEMES = ["system", "dark", "light"] as const
+const THEMES = ['system', 'dark', 'light'] as const
 /** `auto` first: it is the default, and `ask` is the opt-in for anyone who wants to see each draft before it lands. */
-const DRAFT_MODES = ["auto", "ask"] as const
+const DRAFT_MODES = ['auto', 'ask'] as const
 const ENCODINGS = [
-  "auto",
-  "utf-8",
-  "gbk",
-  "gb18030",
-  "big5",
-  "shift-jis",
-  "euc-kr",
-  "utf-16le",
-  "utf-16be"
+  'auto',
+  'utf-8',
+  'gbk',
+  'gb18030',
+  'big5',
+  'shift-jis',
+  'euc-kr',
+  'utf-16le',
+  'utf-16be'
 ]
 
 /**
@@ -148,17 +148,17 @@ const ENCODINGS = [
  * a choice that cannot be used.
  */
 const SIZE_UNITS = [
-  { key: "B", factor: 1 },
-  { key: "KB", factor: 1024 },
-  { key: "MB", factor: 1024 * 1024 }
+  { key: 'B', factor: 1 },
+  { key: 'KB', factor: 1024 },
+  { key: 'MB', factor: 1024 * 1024 }
 ] as const
 
-type SizeUnitKey = (typeof SIZE_UNITS)[number]["key"]
+type SizeUnitKey = (typeof SIZE_UNITS)[number]['key']
 
 /** The unit a byte count reads in most naturally: the smallest one where it is at least 1. */
 function sizeUnitOf(bytes: number): SizeUnitKey {
-  if (bytes >= 1024 * 1024) return "MB"
-  return bytes >= 1024 ? "KB" : "B"
+  if (bytes >= 1024 * 1024) return 'MB'
+  return bytes >= 1024 ? 'KB' : 'B'
 }
 
 export default function SettingsPanel({
@@ -174,7 +174,7 @@ export default function SettingsPanel({
   onFocusConsumed
 }: Props) {
   // The first entry in NAV, so opening Settings lands on it rather than on the second one.
-  const [category, setCategory] = useState<Category>("general")
+  const [category, setCategory] = useState<Category>('general')
   useEffect(() => {
     if (!focusCategory) return
     setCategory(focusCategory.category)
@@ -195,15 +195,15 @@ export default function SettingsPanel({
       live = false
     }
   }, [])
-  const [version, setVersion] = useState("…")
+  const [version, setVersion] = useState('…')
   /**
    * Update check state. The `Update` handle is kept because installing needs the same object
    * the check returned; a second check while one is on screen would replace it, so the button
    * is disabled for the duration.
    */
   const [updatePhase, setUpdatePhase] = useState<
-    "idle" | "checking" | "available" | "latest" | "downloading" | "installing"
-  >("idle")
+    'idle' | 'checking' | 'available' | 'latest' | 'downloading' | 'installing'
+  >('idle')
   const [update, setUpdate] = useState<Update | null>(null)
   const [updateProgress, setUpdateProgress] = useState<{
     done: number
@@ -225,18 +225,18 @@ export default function SettingsPanel({
   const [backupError, setBackupError] = useState<string | null>(null)
   const [backupBusy, setBackupBusy] = useState(false)
   const [gitAuth, setGitAuth] = useState<GitAuthView | null>(null)
-  const [gitName, setGitName] = useState("")
+  const [gitName, setGitName] = useState('')
   /** The stored key, read back for display; "" when none is stored or it cannot be read. */
-  const [aiKey, setAiKey] = useState("")
+  const [aiKey, setAiKey] = useState('')
   /** The key in the box: the stored one on open, what the reader is typing after that. */
-  const [aiKeyDraft, setAiKeyDraft] = useState("")
+  const [aiKeyDraft, setAiKeyDraft] = useState('')
   const [aiKeyReveal, setAiKeyReveal] = useState(false)
   /** Model ids the endpoint answered with, for the field's list. */
   const [aiModels, setAiModels] = useState<string[]>([])
   const [aiModelsBusy, setAiModelsBusy] = useState(false)
   /** Whether the model field is showing the fetched list rather than a free-text box. */
   const [aiModelList, setAiModelList] = useState(false)
-  const [gitEmail, setGitEmail] = useState("")
+  const [gitEmail, setGitEmail] = useState('')
   const [gitBusy, setGitBusy] = useState(false)
   /** The snapshot a second, explicit click would restore. */
   const [restoreTarget, setRestoreTarget] = useState<BackupInfo | null>(null)
@@ -245,7 +245,7 @@ export default function SettingsPanel({
   // `.png` alike) and is only parsed on the way out. The stored value is written back into
   // the field whenever it changes elsewhere, which is also how a rejected entry gets
   // corrected instead of being left on screen looking saved.
-  const joined = settings.excludedExtensions.join(", ")
+  const joined = settings.excludedExtensions.join(', ')
   const [excludedText, setExcludedText] = useState(joined)
   useEffect(() => setExcludedText(joined), [joined])
 
@@ -263,7 +263,7 @@ export default function SettingsPanel({
     const list = parseExtensionList(text)
     // Compared as text: the order of a list the user cannot see is not a change worth a
     // registry rewrite.
-    if (list.join(",") === settings.excludedExtensions.join(",")) {
+    if (list.join(',') === settings.excludedExtensions.join(',')) {
       setExcludedText(joined)
       return
     }
@@ -276,7 +276,7 @@ export default function SettingsPanel({
   useEffect(() => {
     getVersion()
       .then(setVersion)
-      .catch(() => setVersion("unknown"))
+      .catch(() => setVersion('unknown'))
     api
       .getStoreDirs()
       .then((found) => {
@@ -294,7 +294,7 @@ export default function SettingsPanel({
    * is less alarming than one frozen on an error.
    */
   const checkForUpdate = async () => {
-    setUpdatePhase("checking")
+    setUpdatePhase('checking')
     setUpdate(null)
     setUpdateProgress(null)
     try {
@@ -303,12 +303,12 @@ export default function SettingsPanel({
         // The handle is a Rust resource; a second check makes the first one unreachable.
         if (update) void update.close()
         setUpdate(found)
-        setUpdatePhase("available")
+        setUpdatePhase('available')
       } else {
-        setUpdatePhase("latest")
+        setUpdatePhase('latest')
       }
     } catch (e) {
-      setUpdatePhase("idle")
+      setUpdatePhase('idle')
       onToast(errorMessage(e))
     }
   }
@@ -321,25 +321,25 @@ export default function SettingsPanel({
    */
   const installUpdate = async () => {
     if (!update) return
-    setUpdatePhase("downloading")
+    setUpdatePhase('downloading')
     setUpdateProgress({ done: 0, total: 0 })
     try {
       await update.downloadAndInstall((event) => {
-        if (event.event === "Started") {
+        if (event.event === 'Started') {
           setUpdateProgress({ done: 0, total: event.data.contentLength ?? 0 })
-        } else if (event.event === "Progress") {
+        } else if (event.event === 'Progress') {
           setUpdateProgress((prev) =>
             prev
               ? { done: prev.done + event.data.chunkLength, total: prev.total }
               : prev
           )
         } else {
-          setUpdatePhase("installing")
+          setUpdatePhase('installing')
         }
       })
-      setUpdatePhase("available")
+      setUpdatePhase('available')
     } catch (e) {
-      setUpdatePhase("available")
+      setUpdatePhase('available')
       onToast(errorMessage(e))
     }
   }
@@ -389,8 +389,8 @@ export default function SettingsPanel({
   const activeEndpointId = settings.aiActive
   useEffect(() => {
     if (!activeEndpointId) return
-    setAiKey("")
-    setAiKeyDraft("")
+    setAiKey('')
+    setAiKeyDraft('')
     setAiKeyReveal(false)
     setAiModels([])
     setAiModelList(false)
@@ -402,7 +402,7 @@ export default function SettingsPanel({
       })
       // A key this account cannot decrypt reads the same as none: the box is empty and the
       // reader types one. Saying nothing here is better than a hint they cannot act on.
-      .catch(() => setAiKey(""))
+      .catch(() => setAiKey(''))
   }, [activeEndpointId])
 
   /** The endpoint the page is editing: the active one, or the first when the id is stale. */
@@ -431,9 +431,9 @@ export default function SettingsPanel({
         ...settings.aiEndpoints,
         {
           id,
-          name: "",
-          baseUrl: "https://api.openai.com/v1",
-          model: "gpt-4o-mini"
+          name: '',
+          baseUrl: 'https://api.openai.com/v1',
+          model: 'gpt-4o-mini'
         }
       ],
       aiActive: id
@@ -453,7 +453,7 @@ export default function SettingsPanel({
       // one again; the backend clears the same id when a file is read.
       aiCompletionEndpoint:
         settings.aiCompletionEndpoint === endpoint.id
-          ? ""
+          ? ''
           : settings.aiCompletionEndpoint
     })
   }
@@ -475,8 +475,8 @@ export default function SettingsPanel({
     api
       .aiClearKey(endpoint.id)
       .then(() => {
-        setAiKey("")
-        setAiKeyDraft("")
+        setAiKey('')
+        setAiKeyDraft('')
       })
       .catch((e) => onToast(errorMessage(e)))
   }
@@ -537,14 +537,14 @@ export default function SettingsPanel({
       .gitAuthView()
       .then((view) => {
         setGitAuth(view)
-        setGitName(view.identity?.name ?? "")
-        setGitEmail(view.identity?.email ?? "")
+        setGitName(view.identity?.name ?? '')
+        setGitEmail(view.identity?.email ?? '')
       })
       .catch((e) => onToast(errorMessage(e)))
   }, [onToast])
 
   useEffect(() => {
-    if (category === "git" && !gitAuth) loadGitAuth()
+    if (category === 'git' && !gitAuth) loadGitAuth()
   }, [category, gitAuth, loadGitAuth])
 
   const saveGitIdentity = async () => {
@@ -602,7 +602,7 @@ export default function SettingsPanel({
     api
       .createConfigBackup()
       .then((info) => {
-        onToast(t("backup.done", { file: info.file }))
+        onToast(t('backup.done', { file: info.file }))
         refreshBackups()
       })
       .catch((e) => onToast(errorMessage(e)))
@@ -628,7 +628,7 @@ export default function SettingsPanel({
       .then((n) => {
         setRemembered(0)
         setRememberedError(null)
-        onToast(t("enc.clearedRemembered", { n: String(n) }))
+        onToast(t('enc.clearedRemembered', { n: String(n) }))
       })
       .catch((e) => {
         setRemembered(null)
@@ -652,7 +652,7 @@ export default function SettingsPanel({
       .clearVersions()
       .then(() => {
         onVersionsChanged?.()
-        onToast(t("ver.cleared"))
+        onToast(t('ver.cleared'))
       })
       .catch((e) => onToast(errorMessage(e)))
   }
@@ -664,13 +664,13 @@ export default function SettingsPanel({
   }, [versionsArmed])
 
   return (
-    <div className="settings-panel" style={{ display: "flex" }}>
+    <div className="settings-panel" style={{ display: 'flex' }}>
       <aside className="settings-side">
-        <div className="settings-nav-title">{t("settings.nav")}</div>
+        <div className="settings-nav-title">{t('settings.nav')}</div>
         {NAV.map((item) => (
           <button
             key={item.cat}
-            className={`settings-nav-item${category === item.cat ? " active" : ""}`}
+            className={`settings-nav-item${category === item.cat ? ' active' : ''}`}
             onClick={() => setCategory(item.cat)}
           >
             {t(item.key)}
@@ -679,78 +679,78 @@ export default function SettingsPanel({
       </aside>
 
       <div className="settings-content">
-        {category === "context" && (
+        {category === 'context' && (
           <div className="settings-cat">
-            <h2>{t("settings.contextHeading")}</h2>
+            <h2>{t('settings.contextHeading')}</h2>
             <div className="setting-group">
               <SettingCheck
-                label={t("settings.contextAdd")}
+                label={t('settings.contextAdd')}
                 checked={menu?.installed ?? false}
                 disabled={menuBusy}
                 onChange={onSetMenu}
-                description={t("settings.contextDesc")}
+                description={t('settings.contextDesc')}
               />
               <p className="muted">
                 {menuBusy
-                  ? t("settings.contextBusy")
+                  ? t('settings.contextBusy')
                   : menu?.installed
-                    ? t("settings.contextRegistered", { n: menu.excludedCount })
-                    : t("settings.contextMissing")}
+                    ? t('settings.contextRegistered', { n: menu.excludedCount })
+                    : t('settings.contextMissing')}
               </p>
-              <SettingField label={t("settings.menuExclude")}>
+              <SettingField label={t('settings.menuExclude')}>
                 <input
                   className="settings-text"
                   type="text"
                   spellCheck={false}
                   value={excludedText}
-                  placeholder={t("settings.menuExcludePlaceholder")}
+                  placeholder={t('settings.menuExcludePlaceholder')}
                   onChange={(e) => setExcludedText(e.target.value)}
                   onBlur={() => commitExcluded(excludedText)}
                   onKeyDown={(e) => {
                     // Applied on blur too, so Enter is a shortcut rather than the only way
                     // to commit — a field that needs Enter would look broken otherwise.
-                    if (e.key === "Enter") {
+                    if (e.key === 'Enter') {
                       commitExcluded(excludedText)
                       e.currentTarget.blur()
                     }
-                    if (e.key === "Escape") {
+                    if (e.key === 'Escape') {
                       setExcludedText(joined)
                       e.currentTarget.blur()
                     }
                   }}
                 />
               </SettingField>
-              <p className="muted">{t("settings.menuExcludeDesc")}</p>
+              <p className="muted">{t('settings.menuExcludeDesc')}</p>
               {menu?.staleLayout && (
-                <p className="setting-warn">{t("settings.warnLayout")}</p>
+                <p className="setting-warn">{t('settings.warnLayout')}</p>
               )}
               {menu?.registered && (
                 <div className="setting-target">
                   <div className="setting-desc">
-                    {t("settings.currentlyLaunches")}
+                    {t('settings.currentlyLaunches')}
                   </div>
                   <code>{menu.registered}</code>
                 </div>
               )}
               {menu?.installed && !menu.matchesCurrent && (
-                <p className="setting-warn">{t("settings.warnStale")}</p>
+                <p className="setting-warn">{t('settings.warnStale')}</p>
               )}
               {menu?.debugBuild && (
-                <p className="setting-warn">{t("settings.warnDebug")}</p>
+                <p className="setting-warn">{t('settings.warnDebug')}</p>
               )}
             </div>
           </div>
         )}
 
-        {category === "general" && (
+        {category === 'general' && (
           <div className="settings-cat">
-            <h2>{t("settings.generalHeading")}</h2>
+            <h2>{t('settings.generalHeading')}</h2>
             {/* One card per area of the app rather than one long list: the items below read as
                 unrelated switches only while they share a box. The headings are the ones the
                 Git page uses, so the two pages are read the same way. */}
             <div className="setting-group">
-              <h3>{t("settings.groupInterface")}</h3>
-              <SettingField label={t("settings.language")}>
+              <h3>{t('settings.groupInterface')}</h3>
+              <SettingField label={t('settings.language')}>
                 <select
                   className="select"
                   value={settings.language}
@@ -758,15 +758,15 @@ export default function SettingsPanel({
                 >
                   {LANGUAGES.map((option) => (
                     <option key={option.value} value={option.value}>
-                      {option.value === "system"
-                        ? t("settings.language.system")
+                      {option.value === 'system'
+                        ? t('settings.language.system')
                         : option.label}
                     </option>
                   ))}
                 </select>
               </SettingField>
-              <p className="muted">{t("settings.languageDesc")}</p>
-              <SettingField label={t("settings.theme")}>
+              <p className="muted">{t('settings.languageDesc')}</p>
+              <SettingField label={t('settings.theme')}>
                 <select
                   className="select"
                   value={settings.theme}
@@ -780,18 +780,18 @@ export default function SettingsPanel({
                 </select>
               </SettingField>
               <SettingCheck
-                label={t("settings.compactMode")}
+                label={t('settings.compactMode')}
                 checked={settings.compactMode}
                 onChange={(v) => onSaveSettings({ compactMode: v })}
               />
-              <p className="muted">{t("settings.compactModeDesc")}</p>
+              <p className="muted">{t('settings.compactModeDesc')}</p>
               <SettingCheck
-                label={t("settings.showStatusBar")}
+                label={t('settings.showStatusBar')}
                 checked={settings.showStatusBar}
                 onChange={(v) => onSaveSettings({ showStatusBar: v })}
               />
-              <p className="muted">{t("settings.showStatusBarDesc")}</p>
-              <SettingField label={t("settings.explorerEllipsis")}>
+              <p className="muted">{t('settings.showStatusBarDesc')}</p>
+              <SettingField label={t('settings.explorerEllipsis')}>
                 <select
                   className="select"
                   value={settings.explorerNameEllipsis}
@@ -806,11 +806,11 @@ export default function SettingsPanel({
                   ))}
                 </select>
               </SettingField>
-              <p className="muted">{t("settings.explorerEllipsisDesc")}</p>
+              <p className="muted">{t('settings.explorerEllipsisDesc')}</p>
             </div>
             <div className="setting-group">
-              <h3>{t("settings.groupText")}</h3>
-              <SettingField label={t("settings.fontSize")}>
+              <h3>{t('settings.groupText')}</h3>
+              <SettingField label={t('settings.fontSize')}>
                 <input
                   type="number"
                   min={10}
@@ -825,7 +825,7 @@ export default function SettingsPanel({
               {/* The same shape as the editor's own size, but clamped before it is stored: the
                   range belongs to the app, and a browser's own limit message arrives in the
                   interface language of the engine rather than the one this app is showing. */}
-              <SettingField label={t("settings.sidebarFont")}>
+              <SettingField label={t('settings.sidebarFont')}>
                 <input
                   type="number"
                   value={settings.sidebarFont}
@@ -841,23 +841,23 @@ export default function SettingsPanel({
                   }}
                 />
               </SettingField>
-              <p className="muted">{t("settings.sidebarFontDesc")}</p>
+              <p className="muted">{t('settings.sidebarFontDesc')}</p>
             </div>
             <div className="setting-group">
-              <h3>{t("settings.groupSession")}</h3>
+              <h3>{t('settings.groupSession')}</h3>
               <SettingCheck
-                label={t("settings.restoreSession")}
+                label={t('settings.restoreSession')}
                 checked={settings.restoreSession}
                 onChange={(v) => onSaveSettings({ restoreSession: v })}
               />
-              <p className="muted">{t("settings.restoreSessionDesc")}</p>
+              <p className="muted">{t('settings.restoreSessionDesc')}</p>
               <SettingCheck
-                label={t("settings.compareReuseTab")}
+                label={t('settings.compareReuseTab')}
                 checked={settings.compareReuseTab}
                 onChange={(v) => onSaveSettings({ compareReuseTab: v })}
               />
-              <p className="muted">{t("settings.compareReuseTabDesc")}</p>
-              <SettingField label={t("settings.draftRestore")}>
+              <p className="muted">{t('settings.compareReuseTabDesc')}</p>
+              <SettingField label={t('settings.draftRestore')}>
                 <select
                   className="select"
                   value={settings.draftRestore}
@@ -872,16 +872,16 @@ export default function SettingsPanel({
                   ))}
                 </select>
               </SettingField>
-              <p className="muted">{t("settings.draftRestoreDesc")}</p>
+              <p className="muted">{t('settings.draftRestoreDesc')}</p>
             </div>
             <div className="setting-group">
-              <h3>{t("settings.groupExplorer")}</h3>
+              <h3>{t('settings.groupExplorer')}</h3>
               <SettingCheck
-                label={t("settings.expandFolders")}
+                label={t('settings.expandFolders')}
                 checked={settings.expandFolders}
                 onChange={(v) => onSaveSettings({ expandFolders: v })}
               />
-              <SettingField label={t("settings.expandDepth")}>
+              <SettingField label={t('settings.expandDepth')}>
                 <input
                   type="number"
                   min={1}
@@ -895,16 +895,16 @@ export default function SettingsPanel({
                   }}
                 />
               </SettingField>
-              <p className="muted">{t("settings.expandFoldersDesc")}</p>
+              <p className="muted">{t('settings.expandFoldersDesc')}</p>
             </div>
             <div className="setting-group">
-              <h3>{t("settings.groupEditor")}</h3>
+              <h3>{t('settings.groupEditor')}</h3>
               <SettingCheck
-                label={t("settings.minimap")}
+                label={t('settings.minimap')}
                 checked={settings.minimap}
                 onChange={(v) => onSaveSettings({ minimap: v })}
               />
-              <SettingField label={t("settings.renderWhitespace")}>
+              <SettingField label={t('settings.renderWhitespace')}>
                 <select
                   className="select"
                   value={settings.renderWhitespace}
@@ -920,17 +920,17 @@ export default function SettingsPanel({
                 </select>
               </SettingField>
               <SettingCheck
-                label={t("settings.wordWrap")}
+                label={t('settings.wordWrap')}
                 checked={settings.wordWrap}
                 onChange={(v) => onSaveSettings({ wordWrap: v })}
               />
               <SettingCheck
-                label={t("settings.stickyScroll")}
+                label={t('settings.stickyScroll')}
                 checked={settings.stickyScroll}
                 onChange={(v) => onSaveSettings({ stickyScroll: v })}
               />
-              <p className="muted">{t("settings.stickyScrollDesc")}</p>
-              <SettingField label={t("settings.tabSize")}>
+              <p className="muted">{t('settings.stickyScrollDesc')}</p>
+              <SettingField label={t('settings.tabSize')}>
                 <input
                   type="number"
                   min={1}
@@ -944,26 +944,26 @@ export default function SettingsPanel({
                 />
               </SettingField>
               <SettingCheck
-                label={t("settings.insertSpaces")}
+                label={t('settings.insertSpaces')}
                 checked={settings.insertSpaces}
                 onChange={(v) => onSaveSettings({ insertSpaces: v })}
               />
               <SettingCheck
-                label={t("settings.detectIndentation")}
+                label={t('settings.detectIndentation')}
                 checked={settings.detectIndentation}
                 onChange={(v) => onSaveSettings({ detectIndentation: v })}
               />
-              <p className="muted">{t("settings.detectIndentationDesc")}</p>
+              <p className="muted">{t('settings.detectIndentationDesc')}</p>
               <SettingCheck
-                label={t("settings.scrollBeyondLastLine")}
+                label={t('settings.scrollBeyondLastLine')}
                 checked={settings.scrollBeyondLastLine}
                 onChange={(v) => onSaveSettings({ scrollBeyondLastLine: v })}
               />
-              <p className="muted">{t("settings.scrollBeyondLastLineDesc")}</p>
+              <p className="muted">{t('settings.scrollBeyondLastLineDesc')}</p>
             </div>
             <div className="setting-group">
-              <h3>{t("settings.groupFiles")}</h3>
-              <SettingField label={t("settings.encoding")}>
+              <h3>{t('settings.groupFiles')}</h3>
+              <SettingField label={t('settings.encoding')}>
                 <select
                   className="select"
                   value={settings.encoding}
@@ -976,8 +976,8 @@ export default function SettingsPanel({
                   ))}
                 </select>
               </SettingField>
-              <p className="muted">{t("settings.encodingDesc")}</p>
-              <SettingField label={t("settings.lineEnding")}>
+              <p className="muted">{t('settings.encodingDesc')}</p>
+              <SettingField label={t('settings.lineEnding')}>
                 <select
                   className="select"
                   value={settings.lineEnding}
@@ -992,25 +992,25 @@ export default function SettingsPanel({
                   ))}
                 </select>
               </SettingField>
-              <p className="muted">{t("settings.lineEndingDesc")}</p>
+              <p className="muted">{t('settings.lineEndingDesc')}</p>
               <SettingCheck
-                label={t("settings.trimTrailing")}
+                label={t('settings.trimTrailing')}
                 checked={settings.trimTrailingWhitespace}
                 onChange={(v) => onSaveSettings({ trimTrailingWhitespace: v })}
               />
-              <p className="muted">{t("settings.trimTrailingDesc")}</p>
+              <p className="muted">{t('settings.trimTrailingDesc')}</p>
               <SettingCheck
-                label={t("settings.finalNewline")}
+                label={t('settings.finalNewline')}
                 checked={settings.insertFinalNewline}
                 onChange={(v) => onSaveSettings({ insertFinalNewline: v })}
               />
-              <p className="muted">{t("settings.finalNewlineDesc")}</p>
+              <p className="muted">{t('settings.finalNewlineDesc')}</p>
               <SettingCheck
-                label={t("settings.autoSave")}
+                label={t('settings.autoSave')}
                 checked={settings.autoSave}
                 onChange={(v) => onSaveSettings({ autoSave: v })}
               />
-              <SettingField label={t("settings.autoSaveInterval")}>
+              <SettingField label={t('settings.autoSaveInterval')}>
                 <input
                   type="number"
                   min={1}
@@ -1025,11 +1025,11 @@ export default function SettingsPanel({
                   }}
                 />
               </SettingField>
-              <p className="muted">{t("settings.autoSaveDesc")}</p>
+              <p className="muted">{t('settings.autoSaveDesc')}</p>
             </div>
             <div className="setting-group">
-              <h3>{t("settings.groupPreview")}</h3>
-              <SettingField label={t("settings.previewLayout")}>
+              <h3>{t('settings.groupPreview')}</h3>
+              <SettingField label={t('settings.previewLayout')}>
                 <select
                   className="select"
                   value={settings.previewLayout}
@@ -1044,8 +1044,8 @@ export default function SettingsPanel({
                   ))}
                 </select>
               </SettingField>
-              <p className="muted">{t("settings.previewLayoutDesc")}</p>
-              <SettingField label={t("settings.previewWidth")}>
+              <p className="muted">{t('settings.previewLayoutDesc')}</p>
+              <SettingField label={t('settings.previewWidth')}>
                 <select
                   className="select"
                   value={settings.previewWidth}
@@ -1060,8 +1060,8 @@ export default function SettingsPanel({
                   ))}
                 </select>
               </SettingField>
-              <p className="muted">{t("settings.previewWidthDesc")}</p>
-              <SettingField label={t("settings.dotTheme")}>
+              <p className="muted">{t('settings.previewWidthDesc')}</p>
+              <SettingField label={t('settings.dotTheme')}>
                 <select
                   className="select"
                   value={settings.dotTheme}
@@ -1074,8 +1074,8 @@ export default function SettingsPanel({
                   ))}
                 </select>
               </SettingField>
-              <p className="muted">{t("settings.dotThemeDesc")}</p>
-              <SettingField label={t("settings.tocSide")}>
+              <p className="muted">{t('settings.dotThemeDesc')}</p>
+              <SettingField label={t('settings.tocSide')}>
                 <select
                   className="select"
                   value={settings.tocSide}
@@ -1088,14 +1088,14 @@ export default function SettingsPanel({
                   ))}
                 </select>
               </SettingField>
-              <p className="muted">{t("settings.tocSideDesc")}</p>
+              <p className="muted">{t('settings.tocSideDesc')}</p>
               <SettingCheck
-                label={t("settings.tocOpen")}
+                label={t('settings.tocOpen')}
                 checked={settings.tocOpen}
                 onChange={(v) => onSaveSettings({ tocOpen: v })}
-                description={t("settings.tocOpenDesc")}
+                description={t('settings.tocOpenDesc')}
               />
-              <SettingField label={t("settings.pdfOutlineSide")}>
+              <SettingField label={t('settings.pdfOutlineSide')}>
                 <select
                   className="select"
                   value={settings.pdfOutlineSide}
@@ -1110,14 +1110,14 @@ export default function SettingsPanel({
                   ))}
                 </select>
               </SettingField>
-              <p className="muted">{t("settings.pdfOutlineSideDesc")}</p>
+              <p className="muted">{t('settings.pdfOutlineSideDesc')}</p>
               <SettingCheck
-                label={t("settings.pdfOutlineOpen")}
+                label={t('settings.pdfOutlineOpen')}
                 checked={settings.pdfOutlineOpen}
                 onChange={(v) => onSaveSettings({ pdfOutlineOpen: v })}
-                description={t("settings.pdfOutlineOpenDesc")}
+                description={t('settings.pdfOutlineOpenDesc')}
               />
-              <SettingField label={t("settings.galleryInterval")}>
+              <SettingField label={t('settings.galleryInterval')}>
                 <select
                   className="select"
                   value={settings.galleryInterval}
@@ -1129,68 +1129,68 @@ export default function SettingsPanel({
                 >
                   {GALLERY_INTERVALS.map((sec) => (
                     <option key={sec} value={sec}>
-                      {t("settings.gallerySeconds", { n: sec })}
+                      {t('settings.gallerySeconds', { n: sec })}
                     </option>
                   ))}
                 </select>
               </SettingField>
-              <p className="muted">{t("settings.galleryIntervalDesc")}</p>
+              <p className="muted">{t('settings.galleryIntervalDesc')}</p>
               <SettingCheck
-                label={t("settings.galleryLoop")}
+                label={t('settings.galleryLoop')}
                 checked={settings.galleryLoop}
                 onChange={(v) => onSaveSettings({ galleryLoop: v })}
-                description={t("settings.galleryLoopDesc")}
+                description={t('settings.galleryLoopDesc')}
               />
-              <SettingField label={t("settings.imageBackdrop")}>
+              <SettingField label={t('settings.imageBackdrop')}>
                 <BackdropPicker
                   value={settings.imageBackdrop}
                   onChange={(v) => onSaveSettings({ imageBackdrop: v })}
                 />
               </SettingField>
-              <p className="muted">{t("settings.imageBackdropDesc")}</p>
+              <p className="muted">{t('settings.imageBackdropDesc')}</p>
               {/* A switch that cannot work is not shown: the platform may lack the engine, or
                   Windows may have no recognizer language installed. */}
               {ocrAvailable && (
                 <SettingCheck
-                  label={t("settings.ocrAuto")}
+                  label={t('settings.ocrAuto')}
                   checked={settings.ocrAuto}
                   onChange={(v) => onSaveSettings({ ocrAuto: v })}
-                  description={t("settings.ocrAutoDesc")}
+                  description={t('settings.ocrAutoDesc')}
                 />
               )}
-              <SettingField label={t("settings.archiveCache")}>
+              <SettingField label={t('settings.archiveCache')}>
                 <select
                   className="select"
-                  value={settings.archiveKeepDays > 0 ? "days" : "exit"}
+                  value={settings.archiveKeepDays > 0 ? 'days' : 'exit'}
                   onChange={(e) =>
                     onSaveSettings({
-                      archiveKeepDays: e.target.value === "days" ? 7 : 0
+                      archiveKeepDays: e.target.value === 'days' ? 7 : 0
                     })
                   }
                 >
-                  <option value="exit">{t("settings.archiveCacheExit")}</option>
+                  <option value="exit">{t('settings.archiveCacheExit')}</option>
                   <option value="days">
-                    {t("settings.archiveCacheDays", { n: 7 })}
+                    {t('settings.archiveCacheDays', { n: 7 })}
                   </option>
                 </select>
               </SettingField>
-              <p className="muted">{t("settings.archiveCacheDesc")}</p>
+              <p className="muted">{t('settings.archiveCacheDesc')}</p>
             </div>
-            <p className="muted">{t("settings.persisted")}</p>
+            <p className="muted">{t('settings.persisted')}</p>
           </div>
         )}
 
-        {category === "notes" && (
+        {category === 'notes' && (
           <div className="settings-cat">
-            <h2>{t("settings.catNotes")}</h2>
+            <h2>{t('settings.catNotes')}</h2>
             <div className="setting-group">
-              <SettingField label={t("settings.notesDir")}>
+              <SettingField label={t('settings.notesDir')}>
                 <input
                   className="settings-text wide"
                   type="text"
                   readOnly
                   value={settings.notesDir}
-                  placeholder={t("settings.notesDefault")}
+                  placeholder={t('settings.notesDefault')}
                 />
                 <button
                   className="btn small"
@@ -1202,20 +1202,20 @@ export default function SettingsPanel({
                       .catch((error) => onToast(errorMessage(error)))
                   }}
                 >
-                  {t("settings.notesChoose")}
+                  {t('settings.notesChoose')}
                 </button>
                 <button
                   className="btn small"
                   disabled={!settings.notesDir}
-                  onClick={() => void onSaveSettings({ notesDir: "" })}
+                  onClick={() => void onSaveSettings({ notesDir: '' })}
                 >
-                  {t("settings.notesDefault")}
+                  {t('settings.notesDefault')}
                 </button>
               </SettingField>
-              <p className="muted">{t("settings.notesDirDesc")}</p>
+              <p className="muted">{t('settings.notesDirDesc')}</p>
             </div>
             <div className="setting-group">
-              <SettingField label={t("settings.stickyIdleOpacity")}>
+              <SettingField label={t('settings.stickyIdleOpacity')}>
                 <input
                   type="number"
                   step={5}
@@ -1232,14 +1232,14 @@ export default function SettingsPanel({
                 />
                 <span className="muted">%</span>
               </SettingField>
-              <p className="muted">{t("settings.stickyIdleOpacityDesc")}</p>
+              <p className="muted">{t('settings.stickyIdleOpacityDesc')}</p>
               <SettingCheck
-                label={t("settings.stickyTextOpaque")}
+                label={t('settings.stickyTextOpaque')}
                 checked={settings.stickyTextOpaque}
                 onChange={(v) => onSaveSettings({ stickyTextOpaque: v })}
               />
-              <p className="muted">{t("settings.stickyTextOpaqueDesc")}</p>
-              <SettingField label={t("settings.stickyFadeDelay")}>
+              <p className="muted">{t('settings.stickyTextOpaqueDesc')}</p>
+              <SettingField label={t('settings.stickyFadeDelay')}>
                 <input
                   type="number"
                   step={1}
@@ -1255,20 +1255,20 @@ export default function SettingsPanel({
                   }}
                 />
                 <span className="muted">
-                  {t("settings.stickyFadeDelayUnit")}
+                  {t('settings.stickyFadeDelayUnit')}
                 </span>
               </SettingField>
-              <p className="muted">{t("settings.stickyFadeDelayDesc")}</p>
+              <p className="muted">{t('settings.stickyFadeDelayDesc')}</p>
             </div>
             <div className="setting-group">
-              <SettingField label={t("settings.stickyColors")}>
+              <SettingField label={t('settings.stickyColors')}>
                 <div className="sticky-colors">
                   {settings.stickyColors.map((color, index) => (
                     <span className="sticky-swatch" key={index}>
                       <input
                         type="color"
                         value={color}
-                        aria-label={`${t("settings.stickyColor")} ${index + 1}`}
+                        aria-label={`${t('settings.stickyColor')} ${index + 1}`}
                         onChange={(event) => {
                           const next = [...settings.stickyColors]
                           next[index] = event.target.value
@@ -1278,7 +1278,7 @@ export default function SettingsPanel({
                       {settings.stickyColors.length > 1 && (
                         <button
                           className="sticky-swatch-remove"
-                          aria-label={t("settings.stickyColorRemove")}
+                          aria-label={t('settings.stickyColorRemove')}
                           onClick={() =>
                             void onSaveSettings({
                               stickyColors: settings.stickyColors.filter(
@@ -1295,7 +1295,7 @@ export default function SettingsPanel({
                   {settings.stickyColors.length < STICKY_COLORS_MAX && (
                     <button
                       className="sticky-swatch-add"
-                      aria-label={t("settings.stickyColorAdd")}
+                      aria-label={t('settings.stickyColorAdd')}
                       onClick={() => {
                         const unused = DEFAULT_STICKY_COLORS.find(
                           (c) => !settings.stickyColors.includes(c)
@@ -1303,7 +1303,7 @@ export default function SettingsPanel({
                         void onSaveSettings({
                           stickyColors: [
                             ...settings.stickyColors,
-                            unused ?? "#ffffff"
+                            unused ?? '#ffffff'
                           ]
                         })
                       }}
@@ -1319,23 +1319,23 @@ export default function SettingsPanel({
                       })
                     }
                   >
-                    {t("settings.stickyColorsReset")}
+                    {t('settings.stickyColorsReset')}
                   </button>
                 </div>
               </SettingField>
-              <p className="muted">{t("settings.stickyColorsDesc")}</p>
+              <p className="muted">{t('settings.stickyColorsDesc')}</p>
             </div>
           </div>
         )}
 
-        {category === "git" && (
+        {category === 'git' && (
           <div className="settings-cat git-settings">
-            <h2>{t("git.settingsHeading")}</h2>
-            <p className="muted">{t("git.settingsHint")}</p>
+            <h2>{t('git.settingsHeading')}</h2>
+            <p className="muted">{t('git.settingsHint')}</p>
             <div className="setting-group">
-              <h3>{t("git.settingsScan")}</h3>
-              <p className="muted">{t("git.settingsScanDesc")}</p>
-              <SettingField label={t("git.settingsScanDepth")}>
+              <h3>{t('git.settingsScan')}</h3>
+              <p className="muted">{t('git.settingsScanDesc')}</p>
+              <SettingField label={t('git.settingsScanDepth')}>
                 <input
                   type="number"
                   min={0}
@@ -1352,16 +1352,16 @@ export default function SettingsPanel({
               </SettingField>
             </div>
             <div className="setting-group">
-              <h3>{t("git.settingsIdentity")}</h3>
-              <p className="muted">{t("git.settingsIdentityDesc")}</p>
-              <SettingField label={t("git.identityName")}>
+              <h3>{t('git.settingsIdentity')}</h3>
+              <p className="muted">{t('git.settingsIdentityDesc')}</p>
+              <SettingField label={t('git.identityName')}>
                 <input
                   className="settings-text"
                   value={gitName}
                   onChange={(e) => setGitName(e.target.value)}
                 />
               </SettingField>
-              <SettingField label={t("git.identityEmail")}>
+              <SettingField label={t('git.identityEmail')}>
                 <input
                   className="settings-text"
                   value={gitEmail}
@@ -1374,7 +1374,7 @@ export default function SettingsPanel({
                   disabled={gitBusy || !gitName.trim() || !gitEmail.trim()}
                   onClick={() => void saveGitIdentity()}
                 >
-                  {t("git.identitySave")}
+                  {t('git.identitySave')}
                 </button>
                 {gitAuth?.identity && (
                   <button
@@ -1382,15 +1382,15 @@ export default function SettingsPanel({
                     disabled={gitBusy}
                     onClick={() => void clearGitIdentity()}
                   >
-                    {t("git.identityClear")}
+                    {t('git.identityClear')}
                   </button>
                 )}
               </div>
             </div>
             <div className="setting-group">
-              <h3>{t("git.settingsCredentials")}</h3>
+              <h3>{t('git.settingsCredentials')}</h3>
               {(gitAuth?.credentials.length ?? 0) === 0 ? (
-                <p className="muted">{t("git.settingsNoCredentials")}</p>
+                <p className="muted">{t('git.settingsNoCredentials')}</p>
               ) : (
                 gitAuth!.credentials.map((credential) => (
                   <div
@@ -1399,23 +1399,23 @@ export default function SettingsPanel({
                   >
                     <span className="git-setting-name">
                       {credential.host} · {credential.kind}
-                      {credential.username ? ` · ${credential.username}` : ""}
-                      {credential.keyPath ? ` · ${credential.keyPath}` : ""}
+                      {credential.username ? ` · ${credential.username}` : ''}
+                      {credential.keyPath ? ` · ${credential.keyPath}` : ''}
                     </span>
                     <button
                       className="btn"
                       onClick={() => void forgetGitCredential(credential.host)}
                     >
-                      {t("git.settingsForget")}
+                      {t('git.settingsForget')}
                     </button>
                   </div>
                 ))
               )}
             </div>
             <div className="setting-group">
-              <h3>{t("git.settingsHosts")}</h3>
+              <h3>{t('git.settingsHosts')}</h3>
               {(gitAuth?.knownHosts.length ?? 0) === 0 ? (
-                <p className="muted">{t("git.settingsNoHosts")}</p>
+                <p className="muted">{t('git.settingsNoHosts')}</p>
               ) : (
                 gitAuth!.knownHosts.map((host) => (
                   <div key={host.host} className="git-setting-row">
@@ -1426,17 +1426,17 @@ export default function SettingsPanel({
                       className="btn"
                       onClick={() => void forgetGitHost(host.host)}
                     >
-                      {t("git.settingsForget")}
+                      {t('git.settingsForget')}
                     </button>
                   </div>
                 ))
               )}
             </div>
             <div className="setting-group">
-              <h3>{t("git.settingsCerts")}</h3>
-              <p className="muted">{t("git.settingsCertsDesc")}</p>
+              <h3>{t('git.settingsCerts')}</h3>
+              <p className="muted">{t('git.settingsCertsDesc')}</p>
               {(gitAuth?.certs?.length ?? 0) === 0 ? (
-                <p className="muted">{t("git.settingsNoCerts")}</p>
+                <p className="muted">{t('git.settingsNoCerts')}</p>
               ) : (
                 gitAuth!.certs?.map((cert) => (
                   <div key={cert.host} className="git-setting-row">
@@ -1447,7 +1447,7 @@ export default function SettingsPanel({
                       className="btn"
                       onClick={() => void forgetGitCert(cert.host)}
                     >
-                      {t("git.settingsForget")}
+                      {t('git.settingsForget')}
                     </button>
                   </div>
                 ))
@@ -1456,31 +1456,31 @@ export default function SettingsPanel({
           </div>
         )}
 
-        {category === "backups" && (
+        {category === 'backups' && (
           <div className="settings-cat">
-            <h2>{t("backup.heading")}</h2>
+            <h2>{t('backup.heading')}</h2>
             <div className="setting-group">
-              <p className="muted">{t("backup.desc")}</p>
-              <SettingField label={t("backup.dir")}>
+              <p className="muted">{t('backup.desc')}</p>
+              <SettingField label={t('backup.dir')}>
                 <button className="btn small" onClick={chooseBackupDir}>
-                  {t("backup.changeDir")}
+                  {t('backup.changeDir')}
                 </button>
               </SettingField>
               <p className="muted store-path">
-                {settings.backupDir || backups?.dir || ""}
+                {settings.backupDir || backups?.dir || ''}
               </p>
               {!settings.backupDir && (
-                <p className="muted">{t("backup.defaultHint")}</p>
+                <p className="muted">{t('backup.defaultHint')}</p>
               )}
               {settings.backupDir && (
                 <button
                   className="btn small backup-reset"
-                  onClick={() => saveBackupDir("")}
+                  onClick={() => saveBackupDir('')}
                 >
-                  {t("backup.useDefault")}
+                  {t('backup.useDefault')}
                 </button>
               )}
-              <SettingField label={t("backup.retain")}>
+              <SettingField label={t('backup.retain')}>
                 <input
                   type="number"
                   step={1}
@@ -1494,14 +1494,14 @@ export default function SettingsPanel({
                   }}
                 />
               </SettingField>
-              <p className="muted">{t("backup.retainDesc")}</p>
+              <p className="muted">{t('backup.retainDesc')}</p>
               <div className="backup-actions">
                 <button
                   className="btn small"
                   disabled={backupBusy}
                   onClick={backupNow}
                 >
-                  {t("backup.now")}
+                  {t('backup.now')}
                 </button>
                 <button
                   className="btn small"
@@ -1514,13 +1514,13 @@ export default function SettingsPanel({
                       .catch((e) => onToast(errorMessage(e)))
                   }}
                 >
-                  {t("backup.openFolder")}
+                  {t('backup.openFolder')}
                 </button>
               </div>
-              <p className="muted">{t("backup.autoHint")}</p>
+              <p className="muted">{t('backup.autoHint')}</p>
               {backupError && <p className="setting-warn">{backupError}</p>}
               {backups && backups.backups.length === 0 && (
-                <p className="muted">{t("backup.empty")}</p>
+                <p className="muted">{t('backup.empty')}</p>
               )}
               {backups && backups.backups.length > 0 && (
                 <div className="backup-list">
@@ -1528,7 +1528,7 @@ export default function SettingsPanel({
                     <Fragment key={snapshot.path}>
                       <div className="backup-row">
                         <span className="backup-kind">
-                          {t(BACKUP_KIND[snapshot.kind] ?? "backup.kindManual")}
+                          {t(BACKUP_KIND[snapshot.kind] ?? 'backup.kindManual')}
                         </span>
                         <span
                           className="backup-when"
@@ -1537,11 +1537,11 @@ export default function SettingsPanel({
                           {formatWhen(snapshot.createdAt)}
                         </span>
                         <span className="backup-summary">
-                          {t("backup.summary", {
+                          {t('backup.summary', {
                             groups: snapshot.groups,
                             tabs: snapshot.tabs
                           })}
-                          {" · "}
+                          {' · '}
                           {sizeLabel(snapshot.bytes)}
                         </span>
                         {/* Clicking the same row again folds the question away. */}
@@ -1554,7 +1554,7 @@ export default function SettingsPanel({
                             )
                           }
                         >
-                          {t("backup.restore")}
+                          {t('backup.restore')}
                         </button>
                       </div>
                       {/* Under the row it is about, not under the whole list: the snapshot that
@@ -1562,10 +1562,10 @@ export default function SettingsPanel({
                       {restoreTarget?.path === snapshot.path && (
                         <div className="backup-confirm">
                           <div className="backup-confirm-title">
-                            {t("backup.confirmTitle")}
+                            {t('backup.confirmTitle')}
                           </div>
                           <p className="muted">
-                            {t("backup.confirmBody", {
+                            {t('backup.confirmBody', {
                               when: formatWhen(restoreTarget.createdAt)
                             })}
                           </p>
@@ -1575,14 +1575,14 @@ export default function SettingsPanel({
                               disabled={backupBusy}
                               onClick={restoreNow}
                             >
-                              {t("backup.confirm")}
+                              {t('backup.confirm')}
                             </button>
                             <button
                               className="btn small"
                               disabled={backupBusy}
                               onClick={() => setRestoreTarget(null)}
                             >
-                              {t("backup.cancel")}
+                              {t('backup.cancel')}
                             </button>
                           </div>
                         </div>
@@ -1595,11 +1595,11 @@ export default function SettingsPanel({
           </div>
         )}
 
-        {category === "encryption" && (
+        {category === 'encryption' && (
           <div className="settings-cat">
-            <h2>{t("enc.category")}</h2>
+            <h2>{t('enc.category')}</h2>
             <div className="setting-group">
-              <SettingField label={t("enc.idleMinutes")}>
+              <SettingField label={t('enc.idleMinutes')}>
                 <select
                   className="select"
                   value={settings.encryptIdleMinutes}
@@ -1612,31 +1612,31 @@ export default function SettingsPanel({
                   {IDLE_MINUTES.map((minutes) => (
                     <option key={minutes} value={minutes}>
                       {minutes === 0
-                        ? t("enc.idleNever")
-                        : t("enc.idleMinutesValue", { n: String(minutes) })}
+                        ? t('enc.idleNever')
+                        : t('enc.idleMinutesValue', { n: String(minutes) })}
                     </option>
                   ))}
                 </select>
               </SettingField>
-              <p className="muted">{t("enc.idleHint")}</p>
+              <p className="muted">{t('enc.idleHint')}</p>
               {/* The store is asked how many it holds rather than counted here: the list of
                   remembered passwords lives in Rust and in Windows, and neither is something
                   this panel should keep a second copy of. */}
-              <SettingField label={t("enc.remembered")}>
+              <SettingField label={t('enc.remembered')}>
                 <button
                   className="btn small"
                   disabled={remembered === 0}
                   onClick={clearRemembered}
                 >
-                  {t("enc.clearRemembered")}
+                  {t('enc.clearRemembered')}
                 </button>
               </SettingField>
               <p className="muted">
                 {remembered === null
-                  ? t("enc.rememberedUnknown")
+                  ? t('enc.rememberedUnknown')
                   : remembered === 0
-                    ? t("enc.rememberedNone")
-                    : t("enc.rememberedCount", { n: String(remembered) })}
+                    ? t('enc.rememberedNone')
+                    : t('enc.rememberedCount', { n: String(remembered) })}
               </p>
               {rememberedError && (
                 <p className="setting-warn">{rememberedError}</p>
@@ -1646,26 +1646,26 @@ export default function SettingsPanel({
           </div>
         )}
 
-        {category === "ai" && (
+        {category === 'ai' && (
           <div className="settings-cat">
-            <h2>{t("settings.catAi")}</h2>
+            <h2>{t('settings.catAi')}</h2>
             <div className="setting-group">
               <SettingCheck
-                label={t("settings.aiEnabled")}
+                label={t('settings.aiEnabled')}
                 checked={settings.aiEnabled}
                 onChange={(v) => onSaveSettings({ aiEnabled: v })}
               />
-              <p className="muted">{t("settings.aiEnabledDesc")}</p>
+              <p className="muted">{t('settings.aiEnabledDesc')}</p>
               <SettingCheck
-                label={t("settings.aiFiles")}
+                label={t('settings.aiFiles')}
                 checked={settings.aiFilesEnabled}
                 onChange={(v) => onSaveSettings({ aiFilesEnabled: v })}
               />
-              <p className="muted">{t("settings.aiFilesDesc")}</p>
-              <SettingField label={t("settings.aiEndpoint")}>
+              <p className="muted">{t('settings.aiFilesDesc')}</p>
+              <SettingField label={t('settings.aiEndpoint')}>
                 <select
                   className="select"
-                  value={endpoint?.id ?? ""}
+                  value={endpoint?.id ?? ''}
                   onChange={(e) => onSaveSettings({ aiActive: e.target.value })}
                 >
                   {settings.aiEndpoints.map((candidate) => (
@@ -1675,18 +1675,18 @@ export default function SettingsPanel({
                   ))}
                 </select>
                 <button className="btn small" onClick={addAiEndpoint}>
-                  {t("settings.aiEndpointAdd")}
+                  {t('settings.aiEndpointAdd')}
                 </button>
                 <button
                   className="btn small"
                   onClick={removeAiEndpoint}
                   disabled={settings.aiEndpoints.length <= 1}
                 >
-                  {t("settings.aiEndpointRemove")}
+                  {t('settings.aiEndpointRemove')}
                 </button>
               </SettingField>
-              <p className="muted">{t("settings.aiEndpointDesc")}</p>
-              <SettingField label={t("settings.aiCompletionEndpoint")}>
+              <p className="muted">{t('settings.aiEndpointDesc')}</p>
+              <SettingField label={t('settings.aiCompletionEndpoint')}>
                 <select
                   className="select"
                   value={settings.aiCompletionEndpoint}
@@ -1694,7 +1694,7 @@ export default function SettingsPanel({
                     onSaveSettings({ aiCompletionEndpoint: e.target.value })
                   }
                 >
-                  <option value="">{t("settings.aiCompletionSame")}</option>
+                  <option value="">{t('settings.aiCompletionSame')}</option>
                   {settings.aiEndpoints.map((candidate) => (
                     <option key={candidate.id} value={candidate.id}>
                       {endpointLabel(candidate)}
@@ -1702,58 +1702,58 @@ export default function SettingsPanel({
                   ))}
                 </select>
               </SettingField>
-              <p className="muted">{t("settings.aiCompletionEndpointDesc")}</p>
-              <SettingField label={t("settings.aiCompletionLength")}>
+              <p className="muted">{t('settings.aiCompletionEndpointDesc')}</p>
+              <SettingField label={t('settings.aiCompletionLength')}>
                 <select
                   className="select"
                   value={settings.aiCompletionLength}
                   onChange={(e) =>
                     onSaveSettings({
                       aiCompletionLength: e.target
-                        .value as Settings["aiCompletionLength"]
+                        .value as Settings['aiCompletionLength']
                     })
                   }
                 >
                   <option value="line">
-                    {t("settings.aiCompletionLengthLine")}
+                    {t('settings.aiCompletionLengthLine')}
                   </option>
                   <option value="block">
-                    {t("settings.aiCompletionLengthBlock")}
+                    {t('settings.aiCompletionLengthBlock')}
                   </option>
                 </select>
               </SettingField>
-              <p className="muted">{t("settings.aiCompletionLengthDesc")}</p>
-              <SettingField label={t("settings.aiEndpointName")}>
+              <p className="muted">{t('settings.aiCompletionLengthDesc')}</p>
+              <SettingField label={t('settings.aiEndpointName')}>
                 <input
                   className="settings-text"
                   type="text"
-                  value={endpoint?.name ?? ""}
-                  placeholder={t("settings.aiEndpointNamePlaceholder")}
+                  value={endpoint?.name ?? ''}
+                  placeholder={t('settings.aiEndpointNamePlaceholder')}
                   onChange={(e) => updateEndpoint({ name: e.target.value })}
                 />
               </SettingField>
-              <SettingField label={t("settings.aiBaseUrl")}>
+              <SettingField label={t('settings.aiBaseUrl')}>
                 <input
                   className="settings-text wide"
                   type="text"
-                  value={endpoint?.baseUrl ?? ""}
+                  value={endpoint?.baseUrl ?? ''}
                   onChange={(e) => updateEndpoint({ baseUrl: e.target.value })}
                 />
               </SettingField>
-              <p className="muted">{t("settings.aiBaseUrlDesc")}</p>
-              <SettingField label={t("settings.aiModel")}>
+              <p className="muted">{t('settings.aiBaseUrlDesc')}</p>
+              <SettingField label={t('settings.aiModel')}>
                 {aiModelList && aiModels.length > 0 ? (
                   <select
                     className="select"
-                    value={endpoint?.model ?? ""}
+                    value={endpoint?.model ?? ''}
                     onChange={(e) => updateEndpoint({ model: e.target.value })}
                   >
                     {/* A model saved earlier may be missing from what the endpoint lists now.
                         Keeping it as an option is what stops the select from showing another
                         model's name over the stored value. */}
-                    {!aiModels.includes(endpoint?.model ?? "") && (
-                      <option value={endpoint?.model ?? ""}>
-                        {endpoint?.model ?? ""}
+                    {!aiModels.includes(endpoint?.model ?? '') && (
+                      <option value={endpoint?.model ?? ''}>
+                        {endpoint?.model ?? ''}
                       </option>
                     )}
                     {aiModels.map((id) => (
@@ -1766,7 +1766,7 @@ export default function SettingsPanel({
                   <input
                     className="settings-text"
                     type="text"
-                    value={endpoint?.model ?? ""}
+                    value={endpoint?.model ?? ''}
                     onChange={(e) => updateEndpoint({ model: e.target.value })}
                   />
                 )}
@@ -1776,8 +1776,8 @@ export default function SettingsPanel({
                     onClick={() => setAiModelList((on) => !on)}
                   >
                     {aiModelList
-                      ? t("settings.aiModelManual")
-                      : t("settings.aiModelPick")}
+                      ? t('settings.aiModelManual')
+                      : t('settings.aiModelPick')}
                   </button>
                 )}
                 <button
@@ -1786,16 +1786,16 @@ export default function SettingsPanel({
                   disabled={aiModelsBusy}
                 >
                   {aiModelsBusy
-                    ? t("settings.aiModelsBusy")
-                    : t("settings.aiModelsFetch")}
+                    ? t('settings.aiModelsBusy')
+                    : t('settings.aiModelsFetch')}
                 </button>
               </SettingField>
               <p className="muted">
                 {aiModels.length > 0
-                  ? t("settings.aiModelsLoaded", { n: aiModels.length })
-                  : t("settings.aiModelsDesc")}
+                  ? t('settings.aiModelsLoaded', { n: aiModels.length })
+                  : t('settings.aiModelsDesc')}
               </p>
-              <SettingField label={t("settings.aiTimeout")}>
+              <SettingField label={t('settings.aiTimeout')}>
                 <input
                   type="number"
                   min={10000}
@@ -1808,31 +1808,31 @@ export default function SettingsPanel({
                   }}
                 />
               </SettingField>
-              <SettingField label={t("settings.aiContext")}>
+              <SettingField label={t('settings.aiContext')}>
                 <select
                   className="select"
                   value={settings.aiContextScope}
                   onChange={(e) =>
                     onSaveSettings({
                       aiContextScope: e.target
-                        .value as Settings["aiContextScope"]
+                        .value as Settings['aiContextScope']
                     })
                   }
                 >
                   <option value="selection">
-                    {t("settings.aiContextSelection")}
+                    {t('settings.aiContextSelection')}
                   </option>
-                  <option value="file">{t("settings.aiContextFile")}</option>
-                  <option value="none">{t("settings.aiContextNone")}</option>
+                  <option value="file">{t('settings.aiContextFile')}</option>
+                  <option value="none">{t('settings.aiContextNone')}</option>
                 </select>
               </SettingField>
-              <p className="muted">{t("settings.aiContextDesc")}</p>
-              <SettingField label={t("settings.aiKey")}>
+              <p className="muted">{t('settings.aiContextDesc')}</p>
+              <SettingField label={t('settings.aiKey')}>
                 <input
                   className="settings-text wide"
-                  type={aiKeyReveal ? "text" : "password"}
+                  type={aiKeyReveal ? 'text' : 'password'}
                   value={aiKeyDraft}
-                  placeholder={t("settings.aiKeyPlaceholder")}
+                  placeholder={t('settings.aiKeyPlaceholder')}
                   onChange={(e) => setAiKeyDraft(e.target.value)}
                 />
                 <button
@@ -1840,58 +1840,58 @@ export default function SettingsPanel({
                   onClick={() => setAiKeyReveal((on) => !on)}
                 >
                   {aiKeyReveal
-                    ? t("settings.aiKeyHide")
-                    : t("settings.aiKeyShow")}
+                    ? t('settings.aiKeyHide')
+                    : t('settings.aiKeyShow')}
                 </button>
                 <button
                   className="btn small"
                   onClick={saveAiKey}
                   disabled={!aiKeyDraft.trim()}
                 >
-                  {t("settings.aiKeySave")}
+                  {t('settings.aiKeySave')}
                 </button>
                 <button
                   className="btn small"
                   onClick={clearAiKey}
                   disabled={!aiKey && !aiKeyDraft}
                 >
-                  {t("settings.aiKeyClear")}
+                  {t('settings.aiKeyClear')}
                 </button>
               </SettingField>
               <p className="muted">
-                {aiKey ? t("settings.aiKeySet") : t("settings.aiKeyNone")}
+                {aiKey ? t('settings.aiKeySet') : t('settings.aiKeyNone')}
               </p>
             </div>
           </div>
         )}
 
-        {category === "versions" && (
+        {category === 'versions' && (
           <div className="settings-cat">
-            <h2>{t("ver.category")}</h2>
+            <h2>{t('ver.category')}</h2>
             <div className="setting-group">
               <SettingCheck
-                label={t("ver.defaultEnabled")}
+                label={t('ver.defaultEnabled')}
                 checked={settings.versioningEnabled}
                 onChange={(v) => onSaveSettings({ versioningEnabled: v })}
               />
-              <p className="muted">{t("ver.defaultEnabledDesc")}</p>
+              <p className="muted">{t('ver.defaultEnabledDesc')}</p>
               <SettingCheck
-                label={t("ver.autoSaveVersions")}
+                label={t('ver.autoSaveVersions')}
                 checked={settings.autoSaveVersions}
                 onChange={(v) => onSaveSettings({ autoSaveVersions: v })}
               />
-              <p className="muted">{t("ver.autoSaveVersionsDesc")}</p>
+              <p className="muted">{t('ver.autoSaveVersionsDesc')}</p>
               <SettingCheck
-                label={t("ver.askNote")}
+                label={t('ver.askNote')}
                 checked={settings.askNoteOnSave}
                 onChange={(v) => onSaveSettings({ askNoteOnSave: v })}
               />
-              <p className="muted">{t("ver.askNoteDesc")}</p>
+              <p className="muted">{t('ver.askNoteDesc')}</p>
               {/* No `min`/`max` on either field: the browser answers an out-of-range keystroke
                   with its own message in its own language, and this app has already translated
                   everything else. The number is clamped here and always written back, so the
                   field shows what is stored rather than what was typed. */}
-              <SettingField label={t("ver.showLimit")}>
+              <SettingField label={t('ver.showLimit')}>
                 <input
                   type="number"
                   step={1}
@@ -1905,11 +1905,11 @@ export default function SettingsPanel({
                   }}
                 />
               </SettingField>
-              <p className="muted">{t("ver.showLimitDesc")}</p>
+              <p className="muted">{t('ver.showLimitDesc')}</p>
               {/* A number and a unit rather than a bare byte count: the default alone is an
                   eight-digit box to type into, and the ceiling is eight digits. Both controls
                   write bytes, so the unit only changes how the number reads. */}
-              <SettingField label={t("ver.maxFileSize")}>
+              <SettingField label={t('ver.maxFileSize')}>
                 <input
                   className="num-wide"
                   type="number"
@@ -1938,109 +1938,109 @@ export default function SettingsPanel({
                   ))}
                 </select>
               </SettingField>
-              <p className="muted">{t("ver.maxFileSizeDesc")}</p>
-              <SettingField label={t("ver.clear")}>
+              <p className="muted">{t('ver.maxFileSizeDesc')}</p>
+              <SettingField label={t('ver.clear')}>
                 <button className="btn small" onClick={clearVersions}>
-                  {t(versionsArmed ? "ver.clearAgain" : "ver.clearNow")}
+                  {t(versionsArmed ? 'ver.clearAgain' : 'ver.clearNow')}
                 </button>
               </SettingField>
-              <p className="muted">{t("ver.clearDesc")}</p>
+              <p className="muted">{t('ver.clearDesc')}</p>
             </div>
           </div>
         )}
 
-        {category === "about" && (
+        {category === 'about' && (
           <div className="settings-cat">
-            <h2>{t("settings.aboutHeading")}</h2>
+            <h2>{t('settings.aboutHeading')}</h2>
             <div className="setting-group">
-              <img className="about-logo" src={logoUrl} alt={t("app.name")} />
-              <p>{t("settings.version", { version })}</p>
+              <img className="about-logo" src={logoUrl} alt={t('app.name')} />
+              <p>{t('settings.version', { version })}</p>
               <SettingCheck
-                label={t("settings.autoCheckUpdates")}
+                label={t('settings.autoCheckUpdates')}
                 checked={settings.autoCheckUpdates}
                 onChange={(v) => onSaveSettings({ autoCheckUpdates: v })}
               />
-              <p className="muted">{t("settings.autoCheckUpdatesDesc")}</p>
+              <p className="muted">{t('settings.autoCheckUpdatesDesc')}</p>
               {/* The app also checks on its own, but a check started here is the one whose
                   handle can install; a background check only ever announces a version. */}
-              <SettingField label={t("settings.updates")}>
+              <SettingField label={t('settings.updates')}>
                 <button
                   className="btn small"
                   disabled={
-                    updatePhase === "checking" ||
-                    updatePhase === "downloading" ||
-                    updatePhase === "installing"
+                    updatePhase === 'checking' ||
+                    updatePhase === 'downloading' ||
+                    updatePhase === 'installing'
                   }
                   onClick={() => void checkForUpdate()}
                 >
                   {t(
-                    updatePhase === "checking"
-                      ? "settings.updateChecking"
-                      : "settings.updateCheck"
+                    updatePhase === 'checking'
+                      ? 'settings.updateChecking'
+                      : 'settings.updateCheck'
                   )}
                 </button>
               </SettingField>
               <p className="muted">
-                {updatePhase === "idle" && t("settings.updateIdle")}
-                {updatePhase === "checking" && t("settings.updateChecking")}
-                {updatePhase === "latest" &&
-                  t("settings.updateLatest", { version })}
-                {updatePhase === "available" &&
+                {updatePhase === 'idle' && t('settings.updateIdle')}
+                {updatePhase === 'checking' && t('settings.updateChecking')}
+                {updatePhase === 'latest' &&
+                  t('settings.updateLatest', { version })}
+                {updatePhase === 'available' &&
                   update &&
-                  t("settings.updateFound", { version: update.version })}
-                {updatePhase === "downloading" &&
-                  t("settings.updateDownloading", { percent: updatePercent })}
-                {updatePhase === "installing" && t("settings.updateInstalling")}
+                  t('settings.updateFound', { version: update.version })}
+                {updatePhase === 'downloading' &&
+                  t('settings.updateDownloading', { percent: updatePercent })}
+                {updatePhase === 'installing' && t('settings.updateInstalling')}
               </p>
-              {updatePhase === "available" && update && (
-                <SettingField label={t("settings.updateInstall")}>
+              {updatePhase === 'available' && update && (
+                <SettingField label={t('settings.updateInstall')}>
                   <button
                     className="btn small primary"
                     onClick={() => void installUpdate()}
                   >
-                    {t("settings.updateInstallAction")}
+                    {t('settings.updateInstallAction')}
                   </button>
                 </SettingField>
               )}
-              <p className="muted">{t("settings.aboutLine")}</p>
-              <p className="muted">{t("settings.draftLine")}</p>
+              <p className="muted">{t('settings.aboutLine')}</p>
+              <p className="muted">{t('settings.draftLine')}</p>
               {/* The folders are named by the backend and opened by the shell rather than
                   listed here: the layout is `wrolp_dir`'s to decide, and a copy of a path the
                   app can already resolve is a path that can go stale. */}
-              <SettingField label={t("settings.stateDir")}>
+              <SettingField label={t('settings.stateDir')}>
                 <button
                   className="btn small"
                   disabled={!dirs}
                   onClick={() => openFolder(dirs?.state)}
                 >
-                  {t("settings.openFolder")}
+                  {t('settings.openFolder')}
                 </button>
               </SettingField>
-              <p className="muted store-path">{dirs?.state ?? ""}</p>
-              <SettingField label={t("settings.draftsDir")}>
+              <p className="muted store-path">{dirs?.state ?? ''}</p>
+              <SettingField label={t('settings.draftsDir')}>
                 <button
                   className="btn small"
                   disabled={!dirs}
                   onClick={() => openFolder(dirs?.drafts)}
                 >
-                  {t("settings.openFolder")}
+                  {t('settings.openFolder')}
                 </button>
               </SettingField>
-              <p className="muted store-path">{dirs?.drafts ?? ""}</p>
+              <p className="muted store-path">{dirs?.drafts ?? ''}</p>
               {/* The version store is offered only once it exists. It is created by the first
                   recorded save rather than at startup, so an absent folder is the honest answer
                   to "where are my versions" — and a button that opens nothing would not be. */}
-              <SettingField label={t("ver.dir")}>
+              <SettingField label={t('ver.dir')}>
                 <button
                   className="btn small"
                   disabled={!dirs?.versionsPresent}
                   onClick={() => openFolder(dirs?.versions)}
                 >
-                  {t("settings.openFolder")}
+                  {t('settings.openFolder')}
                 </button>
               </SettingField>
               <p className="muted store-path">
-                {dirs?.versionsPresent ? dirs?.versions : t("ver.dirAbsent")}
+                {dirs?.versionsPresent ? dirs?.versions : t('ver.dirAbsent')}
               </p>
               {dirsError && <p className="setting-warn">{dirsError}</p>}
             </div>

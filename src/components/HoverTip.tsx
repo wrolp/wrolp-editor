@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react"
+import { useLayoutEffect, useRef } from 'react'
 
 /** Where a bubble is drawn, in viewport coordinates. */
 export interface TipSpot {
@@ -51,7 +51,7 @@ export default function HoverTip({
   return (
     <div
       ref={ref}
-      className={`hover-tip${spot.alignEnd ? " align-end" : ""}`}
+      className={`hover-tip${spot.alignEnd ? ' align-end' : ''}`}
       style={{ left: spot.x, top: spot.y }}
       role="tooltip"
     >

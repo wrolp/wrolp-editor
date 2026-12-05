@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react"
-import HoverTip, { type TipSpot } from "./HoverTip"
+import { useEffect, useRef, useState } from 'react'
+import HoverTip, { type TipSpot } from './HoverTip'
 
 /** How long the pointer has to rest before the bubble appears. */
 const TIP_DELAY_MS = 500
@@ -52,24 +52,24 @@ export default function GlobalTip() {
     const adopt = (root: Element) => {
       const nodes: Element[] = [
         root,
-        ...Array.from(root.querySelectorAll("[title]"))
+        ...Array.from(root.querySelectorAll('[title]'))
       ]
       for (const el of nodes) {
         // A frame's title is accessibility metadata, not a hover hint: an OS bubble never
         // draws one either, so it stays where it is.
         if (el instanceof HTMLIFrameElement) continue
-        const title = el.getAttribute("title")
+        const title = el.getAttribute('title')
         if (title === null) continue
-        el.removeAttribute("title")
+        el.removeAttribute('title')
         // Taken as the later word when a re-render hands over a new one: the `title` an
         // element is given is the hint its owner means, however often that changes.
-        el.setAttribute("data-tip", title)
+        el.setAttribute('data-tip', title)
       }
     }
     adopt(document.documentElement)
     const observer = new MutationObserver((records) => {
       for (const record of records) {
-        if (record.type === "attributes") {
+        if (record.type === 'attributes') {
           if (record.target instanceof Element) adopt(record.target)
           continue
         }
@@ -82,7 +82,7 @@ export default function GlobalTip() {
       subtree: true,
       childList: true,
       attributes: true,
-      attributeFilter: ["title"]
+      attributeFilter: ['title']
     })
 
     const drop = () => {
@@ -94,14 +94,14 @@ export default function GlobalTip() {
 
     /** The hint a hovered node asks for: the closest `data-tip`, and its text. */
     const hintAt = (target: Element) => {
-      if (target.closest("[data-tip-skip]")) return null
-      const el = target.closest<HTMLElement>("[data-tip]")
-      if (!el || el.closest("[data-tip-off]")) return null
+      if (target.closest('[data-tip-skip]')) return null
+      const el = target.closest<HTMLElement>('[data-tip]')
+      if (!el || el.closest('[data-tip-off]')) return null
       return {
         el,
-        name: el.dataset.tip ?? "",
-        detail: el.dataset.tipDetail ?? "",
-        below: el.dataset.tipAnchor === "below"
+        name: el.dataset.tip ?? '',
+        detail: el.dataset.tipDetail ?? '',
+        below: el.dataset.tipAnchor === 'below'
       }
     }
 
@@ -151,35 +151,35 @@ export default function GlobalTip() {
       drop()
     }
 
-    document.addEventListener("pointerover", arm)
-    document.addEventListener("pointerout", leave)
-    document.addEventListener("pointerdown", drop, true)
+    document.addEventListener('pointerover', arm)
+    document.addEventListener('pointerout', leave)
+    document.addEventListener('pointerdown', drop, true)
     // Any of these moves or changes what is under a fixed bubble, so it goes rather than
     // hanging over content it was never about.
-    document.addEventListener("keydown", drop, true)
-    document.addEventListener("dragstart", drop, true)
-    window.addEventListener("wheel", drop, true)
-    window.addEventListener("scroll", drop, true)
-    window.addEventListener("blur", drop)
+    document.addEventListener('keydown', drop, true)
+    document.addEventListener('dragstart', drop, true)
+    window.addEventListener('wheel', drop, true)
+    window.addEventListener('scroll', drop, true)
+    window.addEventListener('blur', drop)
     return () => {
       observer.disconnect()
       drop()
-      document.removeEventListener("pointerover", arm)
-      document.removeEventListener("pointerout", leave)
-      document.removeEventListener("pointerdown", drop, true)
-      document.removeEventListener("keydown", drop, true)
-      document.removeEventListener("dragstart", drop, true)
-      window.removeEventListener("wheel", drop, true)
-      window.removeEventListener("scroll", drop, true)
-      window.removeEventListener("blur", drop)
+      document.removeEventListener('pointerover', arm)
+      document.removeEventListener('pointerout', leave)
+      document.removeEventListener('pointerdown', drop, true)
+      document.removeEventListener('keydown', drop, true)
+      document.removeEventListener('dragstart', drop, true)
+      window.removeEventListener('wheel', drop, true)
+      window.removeEventListener('scroll', drop, true)
+      window.removeEventListener('blur', drop)
     }
   }, [])
 
   return (
     <HoverTip
       spot={tip?.spot ?? null}
-      name={tip?.name ?? ""}
-      detail={tip?.detail ?? ""}
+      name={tip?.name ?? ''}
+      detail={tip?.detail ?? ''}
     />
   )
 }

@@ -1,15 +1,15 @@
-import { useEffect, useRef, useState } from "react"
-import { t } from "../lib/i18n"
-import { LINE_ENDINGS } from "../lib/types"
-import { useModalDrag } from "../hooks/useModalDrag"
-import SettingCheck from "./SettingCheck"
+import { useEffect, useRef, useState } from 'react'
+import { t } from '../lib/i18n'
+import { LINE_ENDINGS } from '../lib/types'
+import { useModalDrag } from '../hooks/useModalDrag'
+import SettingCheck from './SettingCheck'
 import {
   api,
   errorMessage,
   EMPTY_FILE_SETTINGS,
   type FileSettings,
   type FileSettingsView
-} from "../lib/tauri"
+} from '../lib/tauri'
 
 interface Props {
   path: string
@@ -56,13 +56,13 @@ export default function FileSettingsDialog({
   // Escape closes, matching the editor's own habits.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === 'Escape') {
         e.preventDefault()
         closeRef.current()
       }
     }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   }, [])
 
   const set = (patch: Partial<FileSettings>) =>
@@ -95,18 +95,18 @@ export default function FileSettingsDialog({
         onClick={(e) => e.stopPropagation()}
       >
         <h3 className="modal-title" {...drag.handleProps}>
-          {t("fileSettings.title", { name })}
+          {t('fileSettings.title', { name })}
         </h3>
         {!view || !overrides ? (
-          <p className="muted">{t("app.loading")}</p>
+          <p className="muted">{t('app.loading')}</p>
         ) : (
           <>
             <p className="muted">
-              {t("fileSettings.detected", { encoding: detectedEncoding })}
+              {t('fileSettings.detected', { encoding: detectedEncoding })}
             </p>
             <div className="setting-group">
               <FollowSelect
-                label={t("settings.renderWhitespace")}
+                label={t('settings.renderWhitespace')}
                 value={overrides.renderWhitespace}
                 inherited={view.defaults.renderWhitespace}
                 options={view.whitespace.map((m) => [
@@ -116,12 +116,12 @@ export default function FileSettingsDialog({
                 onChange={(v) => set({ renderWhitespace: v })}
               />
               <SettingCheck
-                label={t("settings.wordWrap")}
+                label={t('settings.wordWrap')}
                 checked={overrides.wordWrap ?? view.defaults.wordWrap ?? false}
                 indeterminate={overrides.wordWrap === null}
                 hint={
                   overrides.wordWrap === null
-                    ? t("fileSettings.inherits", {
+                    ? t('fileSettings.inherits', {
                         value: String(view.defaults.wordWrap)
                       })
                     : undefined
@@ -129,14 +129,14 @@ export default function FileSettingsDialog({
                 onChange={(v) => set({ wordWrap: v })}
               />
               <SettingCheck
-                label={t("settings.stickyScroll")}
+                label={t('settings.stickyScroll')}
                 checked={
                   overrides.stickyScroll ?? view.defaults.stickyScroll ?? false
                 }
                 indeterminate={overrides.stickyScroll === null}
                 hint={
                   overrides.stickyScroll === null
-                    ? t("fileSettings.inherits", {
+                    ? t('fileSettings.inherits', {
                         value: String(view.defaults.stickyScroll)
                       })
                     : undefined
@@ -144,19 +144,19 @@ export default function FileSettingsDialog({
                 onChange={(v) => set({ stickyScroll: v })}
               />
               <label className="setting-row">
-                <span className="setting-title">{t("settings.tabSize")}</span>
+                <span className="setting-title">{t('settings.tabSize')}</span>
                 <select
                   className="select"
-                  value={overrides.tabSize ?? ""}
+                  value={overrides.tabSize ?? ''}
                   onChange={(e) =>
                     set({
                       tabSize:
-                        e.target.value === "" ? null : Number(e.target.value)
+                        e.target.value === '' ? null : Number(e.target.value)
                     })
                   }
                 >
                   <option value="">
-                    {t("fileSettings.follow", {
+                    {t('fileSettings.follow', {
                       value: String(view.defaults.tabSize)
                     })}
                   </option>
@@ -168,14 +168,14 @@ export default function FileSettingsDialog({
                 </select>
               </label>
               <SettingCheck
-                label={t("settings.insertSpaces")}
+                label={t('settings.insertSpaces')}
                 checked={
                   overrides.insertSpaces ?? view.defaults.insertSpaces ?? true
                 }
                 indeterminate={overrides.insertSpaces === null}
                 hint={
                   overrides.insertSpaces === null
-                    ? t("fileSettings.inherits", {
+                    ? t('fileSettings.inherits', {
                         value: String(view.defaults.insertSpaces)
                       })
                     : undefined
@@ -183,7 +183,7 @@ export default function FileSettingsDialog({
                 onChange={(v) => set({ insertSpaces: v })}
               />
               <SettingCheck
-                label={t("settings.detectIndentation")}
+                label={t('settings.detectIndentation')}
                 checked={
                   overrides.detectIndentation ??
                   view.defaults.detectIndentation ??
@@ -192,7 +192,7 @@ export default function FileSettingsDialog({
                 indeterminate={overrides.detectIndentation === null}
                 hint={
                   overrides.detectIndentation === null
-                    ? t("fileSettings.inherits", {
+                    ? t('fileSettings.inherits', {
                         value: String(view.defaults.detectIndentation)
                       })
                     : undefined
@@ -200,12 +200,12 @@ export default function FileSettingsDialog({
                 onChange={(v) => set({ detectIndentation: v })}
               />
               <SettingCheck
-                label={t("settings.minimap")}
+                label={t('settings.minimap')}
                 checked={overrides.minimap ?? view.defaults.minimap ?? false}
                 indeterminate={overrides.minimap === null}
                 hint={
                   overrides.minimap === null
-                    ? t("fileSettings.inherits", {
+                    ? t('fileSettings.inherits', {
                         value: String(view.defaults.minimap)
                       })
                     : undefined
@@ -213,12 +213,12 @@ export default function FileSettingsDialog({
                 onChange={(v) => set({ minimap: v })}
               />
               <SettingCheck
-                label={t("fileSettings.aiCompletion")}
+                label={t('fileSettings.aiCompletion')}
                 checked={overrides.aiCompletion === true}
                 onChange={(v) => set({ aiCompletion: v ? true : null })}
               />
               <FollowSelect
-                label={t("settings.encoding")}
+                label={t('settings.encoding')}
                 value={overrides.encoding}
                 inherited={view.defaults.encoding}
                 options={view.encodings.map(([v, k]) => [
@@ -231,10 +231,10 @@ export default function FileSettingsDialog({
                   document that has no line endings yet, and this file has. Leaving this on the
                   first entry is what keeps the file exactly as it is. */}
               <FollowSelect
-                label={t("settings.lineEnding")}
+                label={t('settings.lineEnding')}
                 value={overrides.lineEnding}
                 inherited={detectedEol}
-                followText={t("fileSettings.keepAsIs", { eol: detectedEol })}
+                followText={t('fileSettings.keepAsIs', { eol: detectedEol })}
                 options={LINE_ENDINGS.map((v) => [
                   v,
                   t(`settings.lineEnding.${v}`)
@@ -245,36 +245,36 @@ export default function FileSettingsDialog({
                   setting says whether this file's saves are recorded, and following it means doing
                   whatever Settings says. */}
               <FollowSelect
-                label={t("ver.defaultEnabled")}
+                label={t('ver.defaultEnabled')}
                 value={overrides.versioning}
                 inherited={view.defaults.versioning}
-                followText={t("ver.followDefault", {
+                followText={t('ver.followDefault', {
                   mode:
-                    view.defaults.versioning === "on"
-                      ? t("ver.on")
-                      : t("ver.off")
+                    view.defaults.versioning === 'on'
+                      ? t('ver.on')
+                      : t('ver.off')
                 })}
                 options={[
-                  ["on", t("ver.on")],
-                  ["off", t("ver.off")]
+                  ['on', t('ver.on')],
+                  ['off', t('ver.off')]
                 ]}
                 onChange={(v) => set({ versioning: v })}
               />
             </div>
-            <p className="muted">{t("fileSettings.scopeNote")}</p>
+            <p className="muted">{t('fileSettings.scopeNote')}</p>
             <div className="modal-actions">
               <button
                 className="btn"
                 onClick={() => void resetAll()}
                 disabled={!hasOverride}
               >
-                {t("fileSettings.resetAll")}
+                {t('fileSettings.resetAll')}
               </button>
               <button className="btn" onClick={onClose}>
-                {t("fileSettings.cancel")}
+                {t('fileSettings.cancel')}
               </button>
               <button className="btn primary" onClick={() => void save()}>
-                {t("fileSettings.save")}
+                {t('fileSettings.save')}
               </button>
             </div>
           </>
@@ -311,13 +311,13 @@ function FollowSelect({
       <span className="setting-title">{label}</span>
       <select
         className="select"
-        value={value ?? ""}
+        value={value ?? ''}
         onChange={(e) =>
-          onChange(e.target.value === "" ? null : e.target.value)
+          onChange(e.target.value === '' ? null : e.target.value)
         }
       >
         <option value="">
-          {followText ?? t("fileSettings.follow", { value: inherited ?? "" })}
+          {followText ?? t('fileSettings.follow', { value: inherited ?? '' })}
         </option>
         {options.map(([v, text]) => (
           <option key={v} value={v}>

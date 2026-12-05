@@ -6,19 +6,19 @@
  */
 export function badgeTone(letter: string): string {
   switch (letter) {
-    case "A":
-    case "?":
-      return "add"
-    case "D":
-      return "del"
-    case "R":
-    case "C":
-      return "ren"
-    case "U":
-      return "conflict"
-    case "T":
-      return "type"
+    case 'A':
+    case '?':
+      return 'add'
+    case 'D':
+      return 'del'
+    case 'R':
+    case 'C':
+      return 'ren'
+    case 'U':
+      return 'conflict'
+    case 'T':
+      return 'type'
     default:
-      return "mod"
+      return 'mod'
   }
 }

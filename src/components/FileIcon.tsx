@@ -1,12 +1,12 @@
-import { fileIcon } from "../lib/path"
+import { fileIcon } from '../lib/path'
 import {
   IconCommit,
   IconCompare,
   IconImage,
   IconMerge,
   IconSettings
-} from "./icons"
-import type { Tab } from "../lib/types"
+} from './icons'
+import type { Tab } from '../lib/types'
 
 /**
  * The file-type glyph shown next to a file name, in the tab strip, the tab

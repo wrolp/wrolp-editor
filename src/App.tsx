@@ -9,53 +9,53 @@ import {
   useState,
   type ComponentType,
   type CSSProperties
-} from "react"
-import { getCurrentWindow } from "@tauri-apps/api/window"
-import ImagePreview from "./components/ImagePreview"
-import ImageGallery from "./components/ImageGallery"
-import HtmlPreview from "./components/HtmlPreview"
-import Editor from "./components/Editor"
-import ComparePane from "./components/ComparePane"
-import ExportProgress from "./components/ExportProgress"
-import GitCloneDialog from "./components/GitCloneDialog"
-import MergeView from "./components/MergeView"
-import MarkdownPreview from "./components/MarkdownPreview"
-import DotPreview from "./components/DotPreview"
-import PaneErrorBoundary from "./components/PaneErrorBoundary"
-import DraftRestoreDialog from "./components/DraftRestoreDialog"
-import NewGroupDialog from "./components/NewGroupDialog"
-import NotesPanel from "./components/NotesPanel"
-import PasteImageDialog from "./components/PasteImageDialog"
+} from 'react'
+import { getCurrentWindow } from '@tauri-apps/api/window'
+import ImagePreview from './components/ImagePreview'
+import ImageGallery from './components/ImageGallery'
+import HtmlPreview from './components/HtmlPreview'
+import Editor from './components/Editor'
+import ComparePane from './components/ComparePane'
+import ExportProgress from './components/ExportProgress'
+import GitCloneDialog from './components/GitCloneDialog'
+import MergeView from './components/MergeView'
+import MarkdownPreview from './components/MarkdownPreview'
+import DotPreview from './components/DotPreview'
+import PaneErrorBoundary from './components/PaneErrorBoundary'
+import DraftRestoreDialog from './components/DraftRestoreDialog'
+import NewGroupDialog from './components/NewGroupDialog'
+import NotesPanel from './components/NotesPanel'
+import PasteImageDialog from './components/PasteImageDialog'
 import SettingsPanel, {
   type SettingsCategory
-} from "./components/SettingsPanel"
-import FileSettingsDialog from "./components/FileSettingsDialog"
-import Sidebar, { type EntryKind } from "./components/Sidebar"
-import SidebarResizer from "./components/SidebarResizer"
-import StatusBar from "./components/StatusBar"
-import type { PdfViewerHandle } from "./components/PdfViewer"
-import TitleBar, { type PreviewMode } from "./components/TitleBar"
-import Toast, { type ToastKind } from "./components/Toast"
-import GlobalTip from "./components/GlobalTip"
-import GroupChip from "./components/GroupChip"
-import GitPanel from "./components/GitPanel"
-import GitPage from "./components/GitPage"
-import GitLocalSettingsDialog from "./components/GitLocalSettingsDialog"
-import CommitTabView from "./components/CommitTabView"
-import DraftRestoreSummary from "./components/DraftRestoreSummary"
-import ComparePickerDialog from "./components/ComparePickerDialog"
-import ClearHistoryDialog from "./components/ClearHistoryDialog"
-import RunConfirmDialog from "./components/RunConfirmDialog"
-import UnopenablePane from "./components/UnopenablePane"
-import HexViewer from "./components/HexViewer"
-import CloseConfirmDialog from "./components/CloseConfirmDialog"
-import ReloadConfirmDialog from "./components/ReloadConfirmDialog"
-import DeletedFileDialog from "./components/DeletedFileDialog"
-import StaleChangeDialog from "./components/StaleChangeDialog"
-import ConflictCompareModal from "./components/ConflictCompareModal"
-import VersionDiffModal from "./components/VersionDiffModal"
-import VersionNoteDialog from "./components/VersionNoteDialog"
-import PasswordDialog from "./components/PasswordDialog"
+} from './components/SettingsPanel'
+import FileSettingsDialog from './components/FileSettingsDialog'
+import Sidebar, { type EntryKind } from './components/Sidebar'
+import SidebarResizer from './components/SidebarResizer'
+import StatusBar from './components/StatusBar'
+import type { PdfViewerHandle } from './components/PdfViewer'
+import TitleBar, { type PreviewMode } from './components/TitleBar'
+import Toast, { type ToastKind } from './components/Toast'
+import GlobalTip from './components/GlobalTip'
+import GroupChip from './components/GroupChip'
+import GitPanel from './components/GitPanel'
+import GitPage from './components/GitPage'
+import GitLocalSettingsDialog from './components/GitLocalSettingsDialog'
+import CommitTabView from './components/CommitTabView'
+import DraftRestoreSummary from './components/DraftRestoreSummary'
+import ComparePickerDialog from './components/ComparePickerDialog'
+import ClearHistoryDialog from './components/ClearHistoryDialog'
+import RunConfirmDialog from './components/RunConfirmDialog'
+import UnopenablePane from './components/UnopenablePane'
+import HexViewer from './components/HexViewer'
+import CloseConfirmDialog from './components/CloseConfirmDialog'
+import ReloadConfirmDialog from './components/ReloadConfirmDialog'
+import DeletedFileDialog from './components/DeletedFileDialog'
+import StaleChangeDialog from './components/StaleChangeDialog'
+import ConflictCompareModal from './components/ConflictCompareModal'
+import VersionDiffModal from './components/VersionDiffModal'
+import VersionNoteDialog from './components/VersionNoteDialog'
+import PasswordDialog from './components/PasswordDialog'
 import {
   IconClose,
   IconCompare,
@@ -87,30 +87,30 @@ import {
   IconVersions,
   IconWhitespace,
   IconWordWrap
-} from "./components/icons"
-import { createPortal } from "react-dom"
-import AiChatPanel from "./components/AiChatPanel"
-import AiInlineEditPanel from "./components/AiInlineEditPanel"
-import { useDraft } from "./hooks/useDraft"
+} from './components/icons'
+import { createPortal } from 'react-dom'
+import AiChatPanel from './components/AiChatPanel'
+import AiInlineEditPanel from './components/AiInlineEditPanel'
+import { useDraft } from './hooks/useDraft'
 import {
   useAiChat,
   type AiContextSnippet,
   type CurrentFileRef
-} from "./hooks/useAiChat"
-import { useEditorTabs } from "./hooks/useEditorTabs"
-import { useInlineCompletion } from "./hooks/useInlineCompletion"
-import { useInlineEdit } from "./hooks/useInlineEdit"
-import { useGit } from "./hooks/useGit"
-import { useGitRepos } from "./hooks/useGitRepos"
-import { useGroups } from "./hooks/useGroups"
-import { useUpdateCheck } from "./hooks/useUpdateCheck"
-import { useVersions } from "./hooks/useVersions"
-import { useWindowFrame } from "./hooks/useWindowFrame"
-import { useMenuPlacement } from "./hooks/useMenuPlacement"
-import { setLang, t, translateError } from "./lib/i18n"
-import { DEFAULT_STICKY_COLORS } from "./lib/stickyColors"
-import { parseExplorerSort } from "./lib/explorerSort"
-import { parseConflicts } from "./lib/mergeConflicts"
+} from './hooks/useAiChat'
+import { useEditorTabs } from './hooks/useEditorTabs'
+import { useInlineCompletion } from './hooks/useInlineCompletion'
+import { useInlineEdit } from './hooks/useInlineEdit'
+import { useGit } from './hooks/useGit'
+import { useGitRepos } from './hooks/useGitRepos'
+import { useGroups } from './hooks/useGroups'
+import { useUpdateCheck } from './hooks/useUpdateCheck'
+import { useVersions } from './hooks/useVersions'
+import { useWindowFrame } from './hooks/useWindowFrame'
+import { useMenuPlacement } from './hooks/useMenuPlacement'
+import { setLang, t, translateError } from './lib/i18n'
+import { DEFAULT_STICKY_COLORS } from './lib/stickyColors'
+import { parseExplorerSort } from './lib/explorerSort'
+import { parseConflicts } from './lib/mergeConflicts'
 import {
   basename,
   isBitmapImage,
@@ -129,9 +129,9 @@ import {
   officeKind,
   openableExtensions,
   rekeyPath
-} from "./lib/path"
-import { printMarkdown } from "./lib/markdownExport"
-import { renderDocx, saveDocx } from "./lib/docxExport"
+} from './lib/path'
+import { printMarkdown } from './lib/markdownExport'
+import { renderDocx, saveDocx } from './lib/docxExport'
 import {
   LINE_ENDINGS,
   isFileTab,
@@ -150,7 +150,7 @@ import {
   type EditorMenuCommand,
   type SidebarView,
   type Tab
-} from "./lib/types"
+} from './lib/types'
 import {
   api,
   copyText,
@@ -176,31 +176,31 @@ import {
   type VersionEntry,
   type VersionState,
   type VersionSummary
-} from "./lib/tauri"
-import type { GallerySource } from "./lib/gallerySource"
+} from './lib/tauri'
+import type { GallerySource } from './lib/gallerySource'
 
 /**
  * The reader pulls in pdf.js, which is larger than everything else the previews load put
  * together. Loading it only when a PDF is opened keeps it out of the startup bundle.
  */
-const PdfViewer = lazy(() => import("./components/PdfViewer"))
+const PdfViewer = lazy(() => import('./components/PdfViewer'))
 
 /**
  * The three Office renderers are loaded the same way, and for the same reason: together they
  * are several times the size of the editor, and a session that never opens a document pays
  * nothing for them.
  */
-const OfficeViewer = lazy(() => import("./components/OfficeViewer"))
+const OfficeViewer = lazy(() => import('./components/OfficeViewer'))
 
 /** The colour family of one `git status` letter, shared by the panel and the Explorer. */
 function gitTone(letter: string): GitMarkTone {
-  if (letter === "!") return "ignored"
-  if (letter === "A" || letter === "?") return "add"
-  if (letter === "D") return "del"
-  if (letter === "R" || letter === "C") return "ren"
-  if (letter === "U") return "conflict"
-  if (letter === "T") return "type"
-  return "mod"
+  if (letter === '!') return 'ignored'
+  if (letter === 'A' || letter === '?') return 'add'
+  if (letter === 'D') return 'del'
+  if (letter === 'R' || letter === 'C') return 'ren'
+  if (letter === 'U') return 'conflict'
+  if (letter === 'T') return 'type'
+  return 'mod'
 }
 
 /**
@@ -224,7 +224,7 @@ function gatheredGitFiles(
     for (const root of roots) {
       if (isUnder(path, root)) return root
     }
-    return ""
+    return ''
   }
   for (const { root, status } of repos) {
     for (const file of status.files) {
@@ -247,20 +247,20 @@ const DEFAULT_SETTINGS: Settings = {
   // The bar is where the cursor, selection counts and the file's encoding are read, so a fresh
   // install shows it; it costs one row of height and can be turned off once it is in the way.
   showStatusBar: true,
-  sidebarView: "explorer",
+  sidebarView: 'explorer',
   sidebarWidth: 240,
   // 12 px is what the file tree was pinned at before this was a setting, so the sidebar looks the
   // same on the first run of a new build and only changes when somebody asks for a different size.
   sidebarFont: 12,
   // A long name keeps both ends by default: the end of a file name is where the extension is,
   // and the old end-only cut put the extension off screen first.
-  explorerNameEllipsis: "middle",
+  explorerNameEllipsis: 'middle',
   // The order the listing arrived in before the menu existed, so a fresh install reads the
   // tree exactly as every build before this one did.
-  explorerSort: "name-asc",
+  explorerSort: 'name-asc',
   // Follow the OS on a fresh install, so a Chinese Windows opens in Chinese without a visit to
   // Settings; the stored value stays "system" rather than the language it resolved to.
-  language: "system",
+  language: 'system',
   restoreSession: true,
   // A new comparison takes over the comparison tab on screen instead of stacking another one;
   // the setting is there for reading two diffs side by side.
@@ -273,8 +273,8 @@ const DEFAULT_SETTINGS: Settings = {
   compareSplit: null,
   // A draft is the only copy of typing that never reached the disk, so startup puts it back
   // and stays out of the way; `ask` is for users who want to see each one first.
-  draftRestore: "auto",
-  sidebarRoot: "",
+  draftRestore: 'auto',
+  sidebarRoot: '',
   // The Explorer opens folded: showing the whole tree on open hides how deep the folder
   // goes, and costs one directory listing per level before anything is read.
   expandFolders: false,
@@ -283,20 +283,20 @@ const DEFAULT_SETTINGS: Settings = {
   // file the app cannot open has no menu to begin with.
   excludedExtensions: [],
   compactMode: false,
-  encoding: "auto",
-  renderWhitespace: "selection",
+  encoding: 'auto',
+  renderWhitespace: 'selection',
   wordWrap: false,
   stickyScroll: true,
-  theme: "system",
+  theme: 'system',
   // A drawing is read against the window it sits in, so it follows the app theme by default
   // instead of arriving as a white sheet on a dark pane.
-  dotTheme: "auto",
+  dotTheme: 'auto',
   tabSize: 2,
   insertSpaces: true,
   detectIndentation: true,
   // LF for a document that has no line endings of its own: what the editor already used before
   // this was a setting, so nothing changes for anybody who never opens the panel.
-  lineEnding: "lf",
+  lineEnding: 'lf',
   // Both off: a save that tidies on its own rewrites lines the user never touched, and in markdown
   // two trailing spaces are the line break. The file comes back byte for byte until asked.
   trimTrailingWhitespace: false,
@@ -308,15 +308,15 @@ const DEFAULT_SETTINGS: Settings = {
   scrollBeyondLastLine: true,
   // A document is opened to be read and written, so the editor is what a file opens to.
   // The preview is one keystroke away; a preview nobody asked for costs a pane.
-  previewLayout: "text",
+  previewLayout: 'text',
   // A capped line length is the readable default; the other two are for readers who want
   // the text to use the room they gave it.
-  previewWidth: "narrow",
+  previewWidth: 'narrow',
   // Empty until a file is put in a layout by hand: every file then follows the global choice.
   previewModes: {},
   // Right by default: the Explorer is on the left, and a contents column beside it would read
   // as a second sidebar.
-  tocSide: "right",
+  tocSide: 'right',
   // Folded to its tab until asked for: the column takes width from the page, and a document
   // opened to be read should not lose that width before the list is wanted.
   tocOpen: false,
@@ -324,7 +324,7 @@ const DEFAULT_SETTINGS: Settings = {
   tocWidth: 216,
   // The same reasoning for a PDF's bookmarks, on a setting of its own: the reader opens one
   // document at a time, and the column should be somewhere it has been put on purpose.
-  pdfOutlineSide: "right",
+  pdfOutlineSide: 'right',
   pdfOutlineOpen: false,
   pdfOutlineWidth: 220,
   // A slideshow's pace and whether it starts over: five seconds is long enough to look and
@@ -333,20 +333,20 @@ const DEFAULT_SETTINGS: Settings = {
   galleryLoop: true,
   // The stack until somebody picks another layout; from then on the toolbar's choice is what
   // the next gallery opens in.
-  galleryMode: "stack",
+  galleryMode: 'stack',
   // Unpacked archives and the thumbnails made from them are deleted when the app closes: an
   // archive that asked for a password must not leave readable copies on disk after the fact.
   // A positive number keeps them that many days instead, swept on the next unpack.
   archiveKeepDays: 0,
   // The checkerboard rather than a colour: it is the one backdrop that stays readable whatever
   // is in the picture, because it is drawn from the theme the picture is being judged against.
-  imageBackdrop: "checker",
+  imageBackdrop: 'checker',
   // White paper: a document is written for a white sheet, and the tint is something a reader
   // asks for rather than something an update turns on.
-  pdfPaper: "#ffffff",
+  pdfPaper: '#ffffff',
   // Word pages take a tint of their own: a document's colours are its author's, so the paper
   // behind them is the one thing this viewer can tone down without changing what was written.
-  wordPaper: "#ffffff",
+  wordPaper: '#ffffff',
   // An encrypted file is left unlocked for as long as it is being used, then locked: long
   // enough to read and edit without being asked again, short enough that walking away from
   // the machine does not leave the key sitting in memory indefinitely.
@@ -362,8 +362,8 @@ const DEFAULT_SETTINGS: Settings = {
   askNoteOnSave: false,
   // Empty is `wrolp/backups`, one folder away from the state it protects. Twenty snapshots is a
   // few weeks of daily ones.
-  backupDir: "",
-  notesDir: "",
+  backupDir: '',
+  notesDir: '',
   stickyIdleOpacity: 100,
   stickyTextOpaque: true,
   stickyFadeDelay: 2,
@@ -386,22 +386,22 @@ const DEFAULT_SETTINGS: Settings = {
   aiWidth: AI_DOCK_DEFAULT_WIDTH,
   aiEndpoints: [
     {
-      id: "default",
-      name: "",
-      baseUrl: "https://api.openai.com/v1",
-      model: "gpt-4o-mini"
+      id: 'default',
+      name: '',
+      baseUrl: 'https://api.openai.com/v1',
+      model: 'gpt-4o-mini'
     }
   ],
-  aiActive: "default",
+  aiActive: 'default',
   // Empty: completion follows the active endpoint until one is set aside for it.
-  aiCompletionEndpoint: "",
+  aiCompletionEndpoint: '',
   // Ghost text lands within a typing pause, so a completion finishes the line by default; a
   // reader on a fast endpoint can let it finish the whole construct instead.
-  aiCompletionLength: "line",
+  aiCompletionLength: 'line',
   aiTimeoutMs: 90000,
   // The chat starts by sending what is selected and nothing else: selecting text is the most
   // deliberate way to say "this is what I mean", and an empty selection sends no file at all.
-  aiContextScope: "selection"
+  aiContextScope: 'selection'
 }
 
 /**
@@ -409,13 +409,13 @@ const DEFAULT_SETTINGS: Settings = {
  * selection action that changes the document lives here, so it is checked the same way.
  */
 const AI_ENHANCE_PROMPT: Record<AiEnhanceAction, string> = {
-  optimize: "ai.enhanceOptimize",
-  polish: "ai.enhancePolish",
-  expand: "ai.enhanceExpand",
-  shorten: "ai.enhanceShorten",
-  translateEn: "ai.enhanceTranslateEn",
-  translateZh: "ai.enhanceTranslateZh",
-  comment: "ai.enhanceComment"
+  optimize: 'ai.enhanceOptimize',
+  polish: 'ai.enhancePolish',
+  expand: 'ai.enhanceExpand',
+  shorten: 'ai.enhanceShorten',
+  translateEn: 'ai.enhanceTranslateEn',
+  translateZh: 'ai.enhanceTranslateZh',
+  comment: 'ai.enhanceComment'
 }
 
 /**
@@ -426,8 +426,8 @@ const AI_ENHANCE_PROMPT: Record<AiEnhanceAction, string> = {
  * a pale picture from disappearing into its own backdrop.
  */
 function backdropTones(value: string): CSSProperties | undefined {
-  if (value === "checker") return undefined
-  return { "--img-tone-a": value, "--img-tone-b": value } as CSSProperties
+  if (value === 'checker') return undefined
+  return { '--img-tone-a': value, '--img-tone-b': value } as CSSProperties
 }
 
 /**
@@ -441,7 +441,7 @@ function storedPreviewModes(
 ): Record<string, PreviewMode> {
   const out: Record<string, PreviewMode> = {}
   for (const [path, mode] of Object.entries(map ?? {})) {
-    if (mode === "text" || mode === "split" || mode === "preview")
+    if (mode === 'text' || mode === 'split' || mode === 'preview')
       out[path] = mode
   }
   return out
@@ -453,13 +453,13 @@ function storedPreviewModes(
  * translated. Nothing to report comes out empty rather than as a guess.
  */
 function eolLabel(value: string | null): string {
-  return value ? value.trim().toUpperCase() : ""
+  return value ? value.trim().toUpperCase() : ''
 }
 
 /** The line ending a save of this tab writes. Empty for a tab that is not a text file: a
  * picture has no text to end, and Settings and comparison tabs are not files. */
 function eolShownFor(tab: Tab | null, defaultEol: string): string {
-  if (!tab || !isFileTab(tab) || tab.isBinary || tab.unopenable) return ""
+  if (!tab || !isFileTab(tab) || tab.isBinary || tab.unopenable) return ''
   return eolLabel(lineEndingFor(tab, defaultEol))
 }
 
@@ -478,18 +478,18 @@ const BACKUP_CHECK_MS = 60 * 60 * 1000
 
 /** The only values Monaco accepts for `renderWhitespace`. */
 const WHITESPACE_MODES = [
-  "none",
-  "boundary",
-  "selection",
-  "all",
-  "trailing"
+  'none',
+  'boundary',
+  'selection',
+  'all',
+  'trailing'
 ] as const
 
 /** Narrows the stored setting; the backend already rejects anything else. */
 function whitespaceMode(value: string): (typeof WHITESPACE_MODES)[number] {
   return (WHITESPACE_MODES as readonly string[]).includes(value)
     ? (value as (typeof WHITESPACE_MODES)[number])
-    : "selection"
+    : 'selection'
 }
 
 /** Never let a save-on-close turn into a window that cannot be closed. */
@@ -505,13 +505,13 @@ const CLOSE_BACKUP_TIMEOUT_MS = 1000
  */
 function usePrefersDark(): boolean {
   const [dark, setDark] = useState(
-    () => !window.matchMedia("(prefers-color-scheme: light)").matches
+    () => !window.matchMedia('(prefers-color-scheme: light)').matches
   )
   useEffect(() => {
-    const mq = window.matchMedia("(prefers-color-scheme: light)")
+    const mq = window.matchMedia('(prefers-color-scheme: light)')
     const onChange = () => setDark(!mq.matches)
-    mq.addEventListener("change", onChange)
-    return () => mq.removeEventListener("change", onChange)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
   }, [])
   return dark
 }
@@ -520,7 +520,7 @@ function usePrefersDark(): boolean {
  * What fills the preview pane: rendered markdown, a Graphviz drawing, a picture, or a live
  * HTML page.
  */
-type PreviewKind = "markdown" | "dot" | "image" | "html" | null
+type PreviewKind = 'markdown' | 'dot' | 'image' | 'html' | null
 
 /** A pasted picture held while the reader names the file it becomes. */
 interface ImageSaveAsk {
@@ -558,30 +558,30 @@ const FLYOUT_WIDTH = 270
  */
 const FILE_SETTING_ROWS = [
   {
-    key: "renderWhitespace",
-    label: "settings.renderWhitespace",
+    key: 'renderWhitespace',
+    label: 'settings.renderWhitespace',
     icon: IconWhitespace
   },
-  { key: "wordWrap", label: "settings.wordWrap", icon: IconWordWrap },
+  { key: 'wordWrap', label: 'settings.wordWrap', icon: IconWordWrap },
   {
-    key: "stickyScroll",
-    label: "settings.stickyScroll",
+    key: 'stickyScroll',
+    label: 'settings.stickyScroll',
     icon: IconStickyScroll
   },
-  { key: "tabSize", label: "settings.tabSize", icon: IconIndentWidth },
-  { key: "insertSpaces", label: "settings.insertSpaces", icon: IconTabStop },
+  { key: 'tabSize', label: 'settings.tabSize', icon: IconIndentWidth },
+  { key: 'insertSpaces', label: 'settings.insertSpaces', icon: IconTabStop },
   {
-    key: "detectIndentation",
-    label: "settings.detectIndentation",
+    key: 'detectIndentation',
+    label: 'settings.detectIndentation',
     icon: IconDetect
   },
-  { key: "minimap", label: "settings.minimap", icon: IconMinimap },
-  { key: "aiCompletion", label: "fileSettings.aiCompletion", icon: IconPencil },
-  { key: "encoding", label: "settings.encoding", icon: IconFile },
-  { key: "lineEnding", label: "settings.lineEnding", icon: IconLineEnding },
+  { key: 'minimap', label: 'settings.minimap', icon: IconMinimap },
+  { key: 'aiCompletion', label: 'fileSettings.aiCompletion', icon: IconPencil },
+  { key: 'encoding', label: 'settings.encoding', icon: IconFile },
+  { key: 'lineEnding', label: 'settings.lineEnding', icon: IconLineEnding },
   {
-    key: "versioning",
-    label: "fileSettingsMenu.versioning",
+    key: 'versioning',
+    label: 'fileSettingsMenu.versioning',
     icon: IconVersions
   }
   // `satisfies` rather than an annotation: the literal keys are what let the value table below
@@ -598,7 +598,7 @@ export default function App() {
     message: string
     kind: ToastKind
     visible: boolean
-  }>({ message: "", kind: "info", visible: false })
+  }>({ message: '', kind: 'info', visible: false })
   const toastTimer = useRef<number | undefined>(undefined)
   /** Whether a pointer is resting on the toast, which is what stops the countdown. */
   const toastHeld = useRef(false)
@@ -615,7 +615,7 @@ export default function App() {
     [hideToast]
   )
   const toast = useCallback(
-    (message: string, kind: ToastKind = "info") => {
+    (message: string, kind: ToastKind = 'info') => {
       setToastState({ message, kind, visible: true })
       window.clearTimeout(toastTimer.current)
       // A message that lands while the pointer is still on the previous one is shown held too,
@@ -642,19 +642,19 @@ export default function App() {
   // Asked on its own after startup and every six hours; a version it finds is announced, and
   // the install itself stays a click in Settings → About.
   useUpdateCheck(settings.autoCheckUpdates, (version) => {
-    toast(t("settings.updateAvailable", { version }))
+    toast(t('settings.updateAvailable', { version }))
   })
   // `system` is resolved here rather than in the backend: the OS preference can change while
   // the app is open, and only the frontend is listening to it.
   const systemDark = usePrefersDark()
   const theme =
-    settings.theme === "light"
-      ? "light"
-      : settings.theme === "dark"
-        ? "dark"
+    settings.theme === 'light'
+      ? 'light'
+      : settings.theme === 'dark'
+        ? 'dark'
         : systemDark
-          ? "dark"
-          : "light"
+          ? 'dark'
+          : 'light'
 
   // The palette is keyed on :root[data-theme] rather than on the app node, and that is not
   // cosmetic: body and html sit outside .app, and the alias variables (--titlebar and
@@ -672,13 +672,13 @@ export default function App() {
     text: string
   }>({
     token: 0,
-    text: ""
+    text: ''
   })
   const [aiWidth, setAiWidth] = useState(DEFAULT_SETTINGS.aiWidth)
   const [sidebarWidth, setSidebarWidth] = useState(
     DEFAULT_SETTINGS.sidebarWidth
   )
-  const [sidebarView, setSidebarView] = useState<SidebarView>("explorer")
+  const [sidebarView, setSidebarView] = useState<SidebarView>('explorer')
   const [rootDir, setRootDir] = useState<string | null>(null)
   /**
    * The archive the Explorer is showing through its unpacked copy, if any.
@@ -751,7 +751,7 @@ export default function App() {
     tabId: number
     x: number
     y: number
-    panel: "root" | "move" | "copy" | "moveAll"
+    panel: 'root' | 'move' | 'copy' | 'moveAll'
   } | null>(null)
   const tabMenuRef = useRef<HTMLDivElement>(null)
   const tabMenuAt = useMenuPlacement(tabMenu, tabMenuRef)
@@ -821,7 +821,7 @@ export default function App() {
    * click that does nothing visible for several seconds reads as a broken command.
    */
   const [exportJob, setExportJob] = useState<{
-    stage: "render" | "print"
+    stage: 'render' | 'print'
     done: number
     total: number
   } | null>(null)
@@ -866,7 +866,7 @@ export default function App() {
       isUnder(path, archiveView.dir)
         ? {
             archive: archiveView.source,
-            entry: path.slice(archiveView.dir.length).replace(/^[\\/]+/, "")
+            entry: path.slice(archiveView.dir.length).replace(/^[\\/]+/, '')
           }
         : null
   })
@@ -877,11 +877,11 @@ export default function App() {
    * message never carries edits the reader has not saved by accident.
    */
   const collectAiContext = useCallback((): AiContextSnippet | null => {
-    if (!settings.aiEnabled || settings.aiContextScope === "none") return null
+    if (!settings.aiEnabled || settings.aiContextScope === 'none') return null
     const tab = tabs.editorTab
     if (!tab || !isFileTab(tab) || tab.isBinary || tab.unopenable || tab.locked)
       return null
-    if (settings.aiContextScope === "selection") {
+    if (settings.aiContextScope === 'selection') {
       const editor = editorRef.current?.editor
       const model = editor?.getModel()
       const selection = editor?.getSelection()
@@ -890,11 +890,11 @@ export default function App() {
       if (!text.trim()) return null
       const label =
         selection.startLineNumber === selection.endLineNumber
-          ? t("ai.contextLine", {
+          ? t('ai.contextLine', {
               name: tab.name,
               line: String(selection.startLineNumber)
             })
-          : t("ai.contextLines", {
+          : t('ai.contextLines', {
               name: tab.name,
               from: String(selection.startLineNumber),
               to: String(selection.endLineNumber)
@@ -907,8 +907,8 @@ export default function App() {
     if (!text.trim()) return null
     return {
       label: tab.dirty
-        ? t("ai.contextSaved", { name: tab.name })
-        : t("ai.contextFile", { name: tab.name }),
+        ? t('ai.contextSaved', { name: tab.name })
+        : t('ai.contextFile', { name: tab.name }),
       text
     }
   }, [
@@ -948,7 +948,7 @@ export default function App() {
         tab.unopenable ||
         tab.locked
       ) {
-        return { error: t("ai.filesNotReadable") }
+        return { error: t('ai.filesNotReadable') }
       }
       const text = tabs.tabText(id) ?? tab.original
       const limit = 32_768
@@ -970,7 +970,7 @@ export default function App() {
     ): { ok: true } | { error: string } => {
       const tab = tabs.tabs.find((item) => item.id === id)
       if (!tab || tab.path !== path || !isFileTab(tab) || tab.locked) {
-        return { error: t("ai.filesNotEditable") }
+        return { error: t('ai.filesNotEditable') }
       }
       const handle = editorRef.current
       const editor = handle?.editor
@@ -979,19 +979,19 @@ export default function App() {
         ? handle.monaco.editor.getModel(handle.monaco.Uri.parse(modelUri(path)))
         : null
       if (!handle || !editor || !model || !expected || model !== expected) {
-        return { error: t("ai.filesSwitchBack") }
+        return { error: t('ai.filesSwitchBack') }
       }
       const text = model.getValue()
       const at = text.indexOf(oldText)
-      if (at < 0) return { error: t("ai.filesOldMissing") }
+      if (at < 0) return { error: t('ai.filesOldMissing') }
       if (text.indexOf(oldText, at + 1) >= 0) {
-        return { error: t("ai.filesOldMultiple") }
+        return { error: t('ai.filesOldMultiple') }
       }
       const start = model.getPositionAt(at)
       const end = model.getPositionAt(at + oldText.length)
       try {
         editor.pushUndoStop()
-        editor.executeEdits("ai-file-edit", [
+        editor.executeEdits('ai-file-edit', [
           {
             range: new handle.monaco.Range(
               start.lineNumber,
@@ -1005,7 +1005,7 @@ export default function App() {
         ])
         editor.pushUndoStop()
       } catch {
-        return { error: t("ai.filesNotEditable") }
+        return { error: t('ai.filesNotEditable') }
       }
       return { ok: true }
     },
@@ -1015,7 +1015,7 @@ export default function App() {
   const ai = useAiChat({
     enabled: settings.aiEnabled,
     collectContext: collectAiContext,
-    onError: (message: string) => toast(message, "error"),
+    onError: (message: string) => toast(message, 'error'),
     filesEnabled: settings.aiFilesEnabled,
     currentFile: aiCurrentFile,
     readFile: aiReadFile,
@@ -1051,7 +1051,7 @@ export default function App() {
 
   /** The same choice, worded for the bar above the composer; no text is read for it. */
   const aiContextLabel = useMemo(() => {
-    if (!settings.aiEnabled || settings.aiContextScope === "none") return null
+    if (!settings.aiEnabled || settings.aiContextScope === 'none') return null
     const tab = tabs.editorTab
     if (
       !tab ||
@@ -1060,27 +1060,27 @@ export default function App() {
       tab.unopenable ||
       tab.locked
     ) {
-      return t("ai.contextNoFile")
+      return t('ai.contextNoFile')
     }
-    if (settings.aiContextScope === "selection") {
+    if (settings.aiContextScope === 'selection') {
       const selection = editorRef.current?.editor.getSelection()
       if (stats.selectionChars === 0 || !selection || selection.isEmpty()) {
-        return t("ai.contextNoSelection")
+        return t('ai.contextNoSelection')
       }
       return selection.startLineNumber === selection.endLineNumber
-        ? t("ai.contextLine", {
+        ? t('ai.contextLine', {
             name: tab.name,
             line: String(selection.startLineNumber)
           })
-        : t("ai.contextLines", {
+        : t('ai.contextLines', {
             name: tab.name,
             from: String(selection.startLineNumber),
             to: String(selection.endLineNumber)
           })
     }
     return tab.dirty
-      ? t("ai.contextSaved", { name: tab.name })
-      : t("ai.contextFile", { name: tab.name })
+      ? t('ai.contextSaved', { name: tab.name })
+      : t('ai.contextFile', { name: tab.name })
   }, [
     settings.aiEnabled,
     settings.aiContextScope,
@@ -1096,11 +1096,11 @@ export default function App() {
       const editor = handle?.editor
       const selection = editor?.getSelection()
       if (!editor || !selection || !editor.getModel()) {
-        toast(t("ai.insertUnavailable"))
+        toast(t('ai.insertUnavailable'))
         return
       }
       editor.pushUndoStop()
-      editor.executeEdits("ai-insert", [
+      editor.executeEdits('ai-insert', [
         { range: selection, text, forceMoveMarkers: true }
       ])
       editor.pushUndoStop()
@@ -1110,7 +1110,7 @@ export default function App() {
   )
 
   const groups = useGroups({
-    onError: (message: string) => toast(message, "error")
+    onError: (message: string) => toast(message, 'error')
   })
   const activeGroup = useMemo(
     () =>
@@ -1122,13 +1122,13 @@ export default function App() {
   const repos = useGitRepos({
     rootDir,
     manualRoots,
-    savedSelected: activeGroup?.gitSelected ?? "",
+    savedSelected: activeGroup?.gitSelected ?? '',
     depth: settings.gitScanDepth,
     // Both views need the list: the Source panel shows it, the Explorer decorates from it.
     active:
-      sidebarVisible && (sidebarView === "git" || sidebarView === "explorer"),
-    decorating: sidebarVisible && sidebarView === "explorer",
-    onError: (message: string) => toast(message, "error"),
+      sidebarVisible && (sidebarView === 'git' || sidebarView === 'explorer'),
+    decorating: sidebarVisible && sidebarView === 'explorer',
+    onError: (message: string) => toast(message, 'error'),
     onSelect: (root) => groups.setGitSelected(groups.store.active, root)
   })
   const selectedRepo = repos.selectedRoot
@@ -1141,9 +1141,9 @@ export default function App() {
     // controller polling too; the other repositories are read by useGitRepos.
     active:
       (sidebarVisible &&
-        (sidebarView === "git" || sidebarView === "explorer")) ||
+        (sidebarView === 'git' || sidebarView === 'explorer')) ||
       gitPageOpen,
-    onError: (message: string) => toast(message, "error"),
+    onError: (message: string) => toast(message, 'error'),
     onFilesChanged: () => void tabs.checkDisk()
   })
   const dirtyPaths = useMemo(
@@ -1162,7 +1162,7 @@ export default function App() {
   useEffect(() => {
     if (
       dirtyWas.current > dirtyCount &&
-      (sidebarView === "git" || sidebarView === "explorer")
+      (sidebarView === 'git' || sidebarView === 'explorer')
     ) {
       void git.refresh()
     }
@@ -1195,11 +1195,11 @@ export default function App() {
       rootDir
     )) {
       const letter =
-        file.kind === "ignored"
-          ? "!"
-          : file.kind === "conflicted"
-            ? "U"
-            : (file.workdir ?? file.index ?? "?")
+        file.kind === 'ignored'
+          ? '!'
+          : file.kind === 'conflicted'
+            ? 'U'
+            : (file.workdir ?? file.index ?? '?')
       marks.set(pathKey(file.abs), {
         letter,
         tone: gitTone(letter),
@@ -1219,7 +1219,7 @@ export default function App() {
       rootDir
     )) {
       // An ignored path is not a change, so it does not count towards a folder's badge.
-      if (file.kind === "ignored") continue
+      if (file.kind === 'ignored') continue
       let dir = parentOf(file.abs)
       while (isUnder(dir, rootDir) && pathKey(dir) !== rootKey) {
         const key = pathKey(dir)
@@ -1259,13 +1259,13 @@ export default function App() {
         return
       }
       if (manualRoots.length >= 20) {
-        toast(t("git.repos.tooMany"), "warn")
+        toast(t('git.repos.tooMany'), 'warn')
         return
       }
       groups.setGitRoots(groups.store.active, [...manualRoots, info.root])
       repos.select(info.root)
     } catch (e) {
-      toast(errorMessage(e), "error")
+      toast(errorMessage(e), 'error')
     }
   }, [groups, manualRoots, repos, toast])
 
@@ -1285,7 +1285,7 @@ export default function App() {
       await api.gitInit(rootDir)
       await repos.rescan()
     } catch (e) {
-      toast(errorMessage(e), "error")
+      toast(errorMessage(e), 'error')
     }
   }, [repos, rootDir, toast])
 
@@ -1297,18 +1297,18 @@ export default function App() {
   const statusBarHead =
     git.status?.repo.head ?? selectedSummary?.repo.head ?? null
   const statusBarChanged = git.status
-    ? git.status.files.filter((file) => file.kind !== "ignored").length
+    ? git.status.files.filter((file) => file.kind !== 'ignored').length
     : (selectedSummary?.files ?? 0)
   const statusBarRepo =
     repos.rows.length > 1
       ? repos.rows.find(
-          (row) => pathKey(row.root) === pathKey(selectedRepo ?? "")
+          (row) => pathKey(row.root) === pathKey(selectedRepo ?? '')
         )?.name
       : undefined
 
   // The window goes back where it was before anything else measures it.
   const frame = useWindowFrame({
-    onError: (message: string) => toast(message, "error"),
+    onError: (message: string) => toast(message, 'error'),
     onNotice: toast
   })
   /** Startup must finish before the live state is mirrored into the store. */
@@ -1318,7 +1318,7 @@ export default function App() {
     api
       .getHistory()
       .then(setHistory)
-      .catch((e) => toast(errorMessage(e), "error"))
+      .catch((e) => toast(errorMessage(e), 'error'))
   }, [toast])
 
   /** Every file the store holds history for, re-read whenever a version is recorded or dropped. */
@@ -1369,13 +1369,13 @@ export default function App() {
       const target = await api.contextMenuTarget(openableExtensions())
       setMenuTarget(target)
       if (!target.installed) {
-        toast(t("app.tipMenu"))
+        toast(t('app.tipMenu'))
       } else if (!target.matchesCurrent) {
-        toast(t("app.tipStaleMenu"))
+        toast(t('app.tipStaleMenu'))
       }
       return target
     } catch (e) {
-      toast(errorMessage(e), "error")
+      toast(errorMessage(e), 'error')
       return null
     }
   }, [settings.excludedExtensions, toast])
@@ -1399,7 +1399,7 @@ export default function App() {
       try {
         loadedSettings = await api.getSettings()
       } catch (e) {
-        toast(errorMessage(e), "error")
+        toast(errorMessage(e), 'error')
       }
       setLang(loadedSettings.language)
       setSettings(loadedSettings)
@@ -1408,15 +1408,15 @@ export default function App() {
       setAiOpen(loadedSettings.aiOpen)
       setAiWidth(loadedSettings.aiWidth)
       setSidebarView(
-        loadedSettings.sidebarView === "history"
-          ? "history"
-          : loadedSettings.sidebarView === "notes"
-            ? "notes"
-            : loadedSettings.sidebarView === "versions"
-              ? "versions"
-              : loadedSettings.sidebarView === "git"
-                ? "git"
-                : "explorer"
+        loadedSettings.sidebarView === 'history'
+          ? 'history'
+          : loadedSettings.sidebarView === 'notes'
+            ? 'notes'
+            : loadedSettings.sidebarView === 'versions'
+              ? 'versions'
+              : loadedSettings.sidebarView === 'git'
+                ? 'git'
+                : 'explorer'
       )
       setSidebarWidth(loadedSettings.sidebarWidth)
 
@@ -1426,7 +1426,7 @@ export default function App() {
       await api.maybeAutoBackup(true).catch(() => undefined)
 
       const store = await groups.load().catch((e) => {
-        toast(errorMessage(e), "error")
+        toast(errorMessage(e), 'error')
         groupsUnreadable.current = true
         return null
       })
@@ -1437,13 +1437,13 @@ export default function App() {
       // that folder into the groups of an install from before that, once, so it opens where
       // it left off; from then on every group remembers its own.
       groupsRef.current.adoptRoot(loadedSettings.sidebarRoot)
-      const root = active?.root || loadedSettings.sidebarRoot || ""
+      const root = active?.root || loadedSettings.sidebarRoot || ''
       rootRef.current = root || null
       setRootDir(root || null)
       if (active && loadedSettings.restoreSession && active.tabs.length > 0) {
         const result = await tabs.restoreTabs(active.tabs, active.active)
         if (result.skipped > 0)
-          toast(t("grp.skipped", { n: result.skipped }), "warn")
+          toast(t('grp.skipped', { n: result.skipped }), 'warn')
       }
 
       try {
@@ -1451,7 +1451,7 @@ export default function App() {
         for (const path of await api.takeStartupFiles())
           await tabs.openPath(path)
       } catch (e) {
-        toast(errorMessage(e), "error")
+        toast(errorMessage(e), 'error')
       }
       setBooted(true)
     }
@@ -1474,13 +1474,13 @@ export default function App() {
   useEffect(() => {
     refreshHistory()
     const unlisten = listen<string>(
-      "open-file",
+      'open-file',
       (event) => void tabs.openPath(event.payload)
     )
     // The recent-files list has one writer on the backend, which announces every write: this
     // is how an entry appears in the History view as soon as the file is opened, instead of
     // only after a restart. A file handed over by a second instance arrives the same way.
-    const unlistenHistory = listen("history-changed", () => refreshHistory())
+    const unlistenHistory = listen('history-changed', () => refreshHistory())
     return () => {
       unlisten.then((f) => f())
       unlistenHistory.then((f) => f())
@@ -1561,7 +1561,7 @@ export default function App() {
     // A store that could not be read is not an empty store: creating a group here would
     // overwrite whatever is on disk with a single default one.
     if (groupsUnreadable.current) return
-    groupsRef.current.create(t("grp.default"), rootRef.current ?? "")
+    groupsRef.current.create(t('grp.default'), rootRef.current ?? '')
     commitLive(true)
   }, [booted, commitLive, groups.store.items.length])
 
@@ -1606,14 +1606,14 @@ export default function App() {
         if (target.tabs.length > 0) {
           const result = await tabs.restoreTabs(target.tabs, target.active)
           if (result.skipped > 0)
-            toast(t("grp.skipped", { n: result.skipped }), "warn")
+            toast(t('grp.skipped', { n: result.skipped }), 'warn')
         }
         // Files that could not be read must not stay in the store for next startup to retry.
         groupsRef.current.commit(snapshotOf.current(), true)
       } finally {
         pausedCommit.current = false
       }
-      toast(t("grp.switched", { name: target.name }), "success")
+      toast(t('grp.switched', { name: target.name }), 'success')
     },
     [draft, tabs, toast]
   )
@@ -1647,7 +1647,7 @@ export default function App() {
           if (next.tabs.length > 0) {
             const result = await tabs.restoreTabs(next.tabs, next.active)
             if (result.skipped > 0)
-              toast(t("grp.skipped", { n: result.skipped }), "warn")
+              toast(t('grp.skipped', { n: result.skipped }), 'warn')
           }
         } else {
           // Nothing is left to show; the startup effect makes a default group next time.
@@ -1674,15 +1674,15 @@ export default function App() {
         groupsRef.current.commit(snapshotOf.current(), true)
         const { group: created, problem } = groupsRef.current.create(
           name,
-          rootRef.current ?? ""
+          rootRef.current ?? ''
         )
         if (!created) {
           // The dialog validated the name already; a race here just leaves things as they were.
-          if (problem === "duplicate") toast(t("grp.nameDuplicate"), "warn")
+          if (problem === 'duplicate') toast(t('grp.nameDuplicate'), 'warn')
           return null
         }
         tabs.clearAllTabs()
-        groupsRef.current.commit({ tabs: [], active: "" }, true)
+        groupsRef.current.commit({ tabs: [], active: '' }, true)
         return created
       } finally {
         pausedCommit.current = false
@@ -1703,7 +1703,7 @@ export default function App() {
         await draft.flushAll()
         groupsRef.current.clearContents(id)
         tabs.clearAllTabs()
-        if (target) toast(t("grp.cleared", { name: target.name }), "success")
+        if (target) toast(t('grp.cleared', { name: target.name }), 'success')
       } finally {
         pausedCommit.current = false
       }
@@ -1758,11 +1758,11 @@ export default function App() {
   // Flush pending drafts when the window loses focus to shrink what a kill can lose.
   useEffect(() => {
     const onBlur = () => void flushEverything()
-    window.addEventListener("blur", onBlur)
-    document.addEventListener("visibilitychange", onBlur)
+    window.addEventListener('blur', onBlur)
+    document.addEventListener('visibilitychange', onBlur)
     return () => {
-      window.removeEventListener("blur", onBlur)
-      document.removeEventListener("visibilitychange", onBlur)
+      window.removeEventListener('blur', onBlur)
+      document.removeEventListener('visibilitychange', onBlur)
     }
   }, [flushEverything])
 
@@ -1798,8 +1798,8 @@ export default function App() {
     const activity = () => {
       last = Date.now()
     }
-    window.addEventListener("keydown", activity)
-    window.addEventListener("pointerdown", activity)
+    window.addEventListener('keydown', activity)
+    window.addEventListener('pointerdown', activity)
     const timer = setInterval(() => {
       if (Date.now() - last < limit) return
       // Restarted from the moment of locking, not from the last input, so a window left
@@ -1809,8 +1809,8 @@ export default function App() {
     }, IDLE_LOCK_CHECK_MS)
     return () => {
       clearInterval(timer)
-      window.removeEventListener("keydown", activity)
-      window.removeEventListener("pointerdown", activity)
+      window.removeEventListener('keydown', activity)
+      window.removeEventListener('pointerdown', activity)
     }
   }, [idleMinutes])
 
@@ -1878,7 +1878,7 @@ export default function App() {
         await api.installContextMenu(openableExtensions(), excluded)
         refreshMenu()
       } catch (e) {
-        toast(errorMessage(e), "error")
+        toast(errorMessage(e), 'error')
       }
     },
     [refreshMenu, toast]
@@ -1892,7 +1892,7 @@ export default function App() {
       // Returned so a screen that has to read the new value back — the backup folder, whose
       // listing is resolved by the backend — can wait for the write instead of racing it.
       const saved = api.saveSettings(next).catch((e) => {
-        toast(errorMessage(e), "error")
+        toast(errorMessage(e), 'error')
       })
       // The verb is registered per file type, so a new exclusion only takes effect once the
       // entries are rewritten — and only if the menu is on; otherwise the list is simply
@@ -1918,14 +1918,14 @@ export default function App() {
         (candidate) => candidate.id === settings.aiActive
       ) ?? settings.aiEndpoints[0]
     if (!endpoint || !endpoint.baseUrl.trim() || !endpoint.model.trim()) {
-      toast(translateError("ai_endpoint_missing"), "error")
+      toast(translateError('ai_endpoint_missing'), 'error')
       return false
     }
     // Loopback needs no key; anything else does, and only the credential store knows.
-    if (!endpoint.baseUrl.trim().startsWith("http://")) {
-      const key = await api.aiKey(endpoint.id).catch(() => "")
+    if (!endpoint.baseUrl.trim().startsWith('http://')) {
+      const key = await api.aiKey(endpoint.id).catch(() => '')
       if (!key.trim()) {
-        toast(translateError("ai_key_missing"), "error")
+        toast(translateError('ai_key_missing'), 'error')
         return false
       }
     }
@@ -1934,14 +1934,14 @@ export default function App() {
 
   /** The file and lines the reader pointed at, for the context the model is shown. */
   const selectionContextLabel = useCallback(() => {
-    const name = tabs.fileTab?.name ?? ""
+    const name = tabs.fileTab?.name ?? ''
     const selection = editorRef.current?.editor.getSelection()
     if (!selection) return name
     const from = selection.startLineNumber
     const to = selection.endLineNumber
     return from === to
-      ? t("ai.contextLine", { name, line: String(from) })
-      : t("ai.contextLines", { name, from: String(from), to: String(to) })
+      ? t('ai.contextLine', { name, line: String(from) })
+      : t('ai.contextLines', { name, from: String(from), to: String(to) })
   }, [tabs.fileTab])
 
   /**
@@ -1952,7 +1952,7 @@ export default function App() {
   const explainSelection = useCallback(() => {
     void (async () => {
       if (!(await aiUsable())) return
-      inlineEdit.ask(t("ai.askExplain"), selectionContextLabel())
+      inlineEdit.ask(t('ai.askExplain'), selectionContextLabel())
     })()
   }, [aiUsable, inlineEdit, selectionContextLabel])
 
@@ -2073,12 +2073,12 @@ export default function App() {
       } catch (first) {
         const code = String(first)
         if (
-          !code.includes("archive_password_required") &&
-          !code.includes("archive_bad_password")
+          !code.includes('archive_password_required') &&
+          !code.includes('archive_bad_password')
         ) {
           throw first
         }
-        let error = code.includes("archive_bad_password")
+        let error = code.includes('archive_bad_password')
           ? errorMessage(first)
           : null
         for (let attempt = 0; attempt < 5; attempt += 1) {
@@ -2087,7 +2087,7 @@ export default function App() {
           try {
             return await run(answer.password)
           } catch (next) {
-            if (!String(next).includes("archive_bad_password")) throw next
+            if (!String(next).includes('archive_bad_password')) throw next
             error = errorMessage(next)
           }
         }
@@ -2119,13 +2119,13 @@ export default function App() {
         })
         rootRef.current = out.dir
         setRootDir(out.dir)
-        setSidebarView("explorer")
+        setSidebarView('explorer')
         setSidebarVisible(true)
         if (out.skipped.length > 0) {
-          toast(t("side.archiveSkipped", { count: out.skipped.length }), "warn")
+          toast(t('side.archiveSkipped', { count: out.skipped.length }), 'warn')
         }
       } catch (e) {
-        toast(errorMessage(e), "error")
+        toast(errorMessage(e), 'error')
       }
     },
     [toast, withArchivePassword]
@@ -2145,16 +2145,16 @@ export default function App() {
         await withArchivePassword(path, async (password) => {
           let recursive = false
           try {
-            await api.archiveListImages(path, "", false, password)
+            await api.archiveListImages(path, '', false, password)
           } catch (e) {
-            if (!String(e).includes("archive_no_images")) throw e
-            await api.archiveListImages(path, "", true, password)
+            if (!String(e).includes('archive_no_images')) throw e
+            await api.archiveListImages(path, '', true, password)
             recursive = true
           }
-          await tabs.openGalleryArchive(path, "", undefined, recursive)
+          await tabs.openGalleryArchive(path, '', undefined, recursive)
         })
       } catch (e) {
-        toast(errorMessage(e), "error")
+        toast(errorMessage(e), 'error')
       }
     },
     [tabs, toast, withArchivePassword]
@@ -2171,16 +2171,16 @@ export default function App() {
     async (path: string) => {
       const start = archiveView ? parentOf(archiveView.source) : parentOf(path)
       const dir = await pickFolder(start || undefined).catch((e) => {
-        toast(errorMessage(e), "error")
+        toast(errorMessage(e), 'error')
         return null
       })
       if (!dir) return
       try {
         const out = await api.exportFromArchive(path, dir)
-        toast(t("side.exported", { name: out.name }), "success")
+        toast(t('side.exported', { name: out.name }), 'success')
         await tabs.openPath(out.path)
       } catch (e) {
-        toast(errorMessage(e), "error")
+        toast(errorMessage(e), 'error')
       }
     },
     [archiveView, tabs, toast]
@@ -2243,7 +2243,7 @@ export default function App() {
     async (path: string, name: string): Promise<boolean> => {
       await draft.flushAll()
       const out = await api.renamePath(path, name).catch((e) => {
-        toast(errorMessage(e), "error")
+        toast(errorMessage(e), 'error')
         return null
       })
       if (!out) return false
@@ -2256,7 +2256,7 @@ export default function App() {
         setSidebarRoot(rekeyPath(rootRef.current, out.oldPath, out.path))
       }
       refreshHistory()
-      toast(t("rename.done", { name: out.name }), "success")
+      toast(t('rename.done', { name: out.name }), 'success')
       return true
     },
     [draft, rehomePairs, refreshHistory, setSidebarRoot, toast]
@@ -2273,7 +2273,7 @@ export default function App() {
     async (items: RenameInput[]): Promise<boolean> => {
       await draft.flushAll()
       const out = await api.renameEntries(items).catch((e) => {
-        toast(errorMessage(e), "error")
+        toast(errorMessage(e), 'error')
         return null
       })
       if (!out) return false
@@ -2291,7 +2291,7 @@ export default function App() {
         : undefined
       if (root && hit) setSidebarRoot(rekeyPath(root, hit.oldPath, hit.path))
       refreshHistory()
-      toast(t("batch.done", { count: moved.length }), "success")
+      toast(t('batch.done', { count: moved.length }), 'success')
       return true
     },
     [draft, rehomePairs, refreshHistory, setSidebarRoot, toast]
@@ -2308,7 +2308,7 @@ export default function App() {
     async (source: string, target: string): Promise<boolean> => {
       await draft.flushAll()
       const out = await api.moveEntry(source, target).catch((e) => {
-        toast(errorMessage(e), "error")
+        toast(errorMessage(e), 'error')
         return null
       })
       if (!out) return false
@@ -2319,7 +2319,7 @@ export default function App() {
         setSidebarRoot(rekeyPath(rootRef.current, out.oldPath, out.path))
       }
       refreshHistory()
-      toast(t("side.moved", { name: basename(out.path) }), "success")
+      toast(t('side.moved', { name: basename(out.path) }), 'success')
       return true
     },
     [draft, rehomePairs, refreshHistory, setSidebarRoot, toast]
@@ -2340,19 +2340,19 @@ export default function App() {
    */
   const createEntry = useCallback(
     async (dir: string, name: string, kind: EntryKind): Promise<boolean> => {
-      if (kind === "encrypted") return tabs.createEncryptedIn(dir, name)
+      if (kind === 'encrypted') return tabs.createEncryptedIn(dir, name)
       const made = await (
-        kind === "dir" ? api.createDir(dir, name) : api.createFile(dir, name)
+        kind === 'dir' ? api.createDir(dir, name) : api.createFile(dir, name)
       ).catch((e) => {
-        toast(errorMessage(e), "error")
+        toast(errorMessage(e), 'error')
         return null
       })
       if (!made) return false
       toast(
-        t("side.created", { name: made.name.replace(/\/$/, "") }),
-        "success"
+        t('side.created', { name: made.name.replace(/\/$/, '') }),
+        'success'
       )
-      if (kind === "file") void tabs.openPath(made.path)
+      if (kind === 'file') void tabs.openPath(made.path)
       return true
     },
     [tabs, toast]
@@ -2369,11 +2369,11 @@ export default function App() {
   const pasteEntry = useCallback(
     async (source: string, target: string): Promise<boolean> => {
       const made = await api.copyEntry(source, target).catch((e) => {
-        toast(errorMessage(e), "error")
+        toast(errorMessage(e), 'error')
         return null
       })
       if (!made) return false
-      toast(t("side.pasted", { name: made.name.replace(/\/$/, "") }), "success")
+      toast(t('side.pasted', { name: made.name.replace(/\/$/, '') }), 'success')
       return true
     },
     [toast]
@@ -2432,32 +2432,32 @@ export default function App() {
   const pasteFiles = useCallback(
     async (dir: string): Promise<boolean> => {
       const kind = await api.clipboardPasteKind().catch((e) => {
-        toast(errorMessage(e), "error")
+        toast(errorMessage(e), 'error')
         return null
       })
       if (!kind) return false
-      if (kind === "image") {
+      if (kind === 'image') {
         const defaultName = await api.pastedImageName(dir).catch((e) => {
-          toast(errorMessage(e), "error")
+          toast(errorMessage(e), 'error')
           return null
         })
         if (!defaultName) return false
         return requestImageSave(dir, defaultName, async (name) => {
           const entry = await api.pasteClipboardImage(dir, name)
-          toast(t("side.pastedImage", { name: entry.name }), "success")
+          toast(t('side.pastedImage', { name: entry.name }), 'success')
         })
       }
-      if (kind === "empty") {
-        toast(t("err.clipboard_empty"))
+      if (kind === 'empty') {
+        toast(t('err.clipboard_empty'))
         return false
       }
       const report = await api.pasteClipboardFiles(dir).catch((e) => {
-        toast(errorMessage(e), "error")
+        toast(errorMessage(e), 'error')
         return null
       })
       if (!report) return false
       toast(
-        t(report.failed > 0 ? "side.pastedFilesSome" : "side.pastedFiles", {
+        t(report.failed > 0 ? 'side.pastedFilesSome' : 'side.pastedFiles', {
           count: report.copied.length,
           failed: report.failed
         })
@@ -2482,12 +2482,12 @@ export default function App() {
   const dropFiles = useCallback(
     async (paths: string[], dir: string): Promise<boolean> => {
       const report = await api.copyDroppedFiles(paths, dir).catch((e) => {
-        toast(errorMessage(e), "error")
+        toast(errorMessage(e), 'error')
         return null
       })
       if (!report) return false
       toast(
-        t(report.failed > 0 ? "side.droppedFilesSome" : "side.droppedFiles", {
+        t(report.failed > 0 ? 'side.droppedFilesSome' : 'side.droppedFiles', {
           count: report.copied.length,
           failed: report.failed
         })
@@ -2516,8 +2516,8 @@ export default function App() {
       try {
         await api.removeEntry(target.path)
         toast(
-          t("side.deleted", { name: target.name.replace(/\/$/, "") }),
-          "success"
+          t('side.deleted', { name: target.name.replace(/\/$/, '') }),
+          'success'
         )
         // The backend dropped the entry from the recent-files list, so the sidebar's own
         // copy of it is stale until it is read again.
@@ -2528,7 +2528,7 @@ export default function App() {
         void tabs.checkDisk()
         return true
       } catch (e) {
-        toast(errorMessage(e), "error")
+        toast(errorMessage(e), 'error')
         // Nothing moved, so the tree's listing is still correct. The prompt closes either
         // way: the toast is the answer, and a dialog left up over a menu that has already
         // gone would strand it with nothing to point at.
@@ -2551,7 +2551,7 @@ export default function App() {
 
   const openFiles = useCallback(async () => {
     const paths = await pickFiles().catch((e) => {
-      toast(errorMessage(e), "error")
+      toast(errorMessage(e), 'error')
       return []
     })
     for (const path of paths) await tabs.openPath(path)
@@ -2579,13 +2579,13 @@ export default function App() {
             !tab.unopenable &&
             !isLockedBlank(tab)
         )
-        .filter((tab) => !(left.kind === "buffer" && tab.id === left.tabId))
+        .filter((tab) => !(left.kind === 'buffer' && tab.id === left.tabId))
         .filter(
           (tab) =>
-            !(left.kind === "disk" && pathKey(tab.path) === pathKey(left.path))
+            !(left.kind === 'disk' && pathKey(tab.path) === pathKey(left.path))
         )
         .map((tab) => ({
-          key: sideKey("buffer", tab.path),
+          key: sideKey('buffer', tab.path),
           tabId: tab.id,
           path: tab.path,
           name: tab.name,
@@ -2599,17 +2599,17 @@ export default function App() {
   const browseCompareWith = useCallback(
     async (left: CompareRef) => {
       const right = await pickFile().catch((e) => {
-        toast(errorMessage(e), "error")
+        toast(errorMessage(e), 'error')
         return null
       })
       if (!right) return
       // The same file on both sides says nothing — unless one side is the tab's buffer,
       // which is the one way a file is compared against its own unsaved text.
-      if (sideKey(left.kind, left.path) === sideKey("disk", right)) {
-        toast(t("cmp.same"))
+      if (sideKey(left.kind, left.path) === sideKey('disk', right)) {
+        toast(t('cmp.same'))
         return
       }
-      await tabs.openCompare(left, { kind: "disk", path: right })
+      await tabs.openCompare(left, { kind: 'disk', path: right })
     },
     [tabs, toast]
   )
@@ -2643,8 +2643,8 @@ export default function App() {
       const tab = tabs.tabs.find((t) => t.id === tabId)
       if (!tab || isUntitled(tab.path)) return
       await tabs.openCompare(
-        { kind: "disk", path: tab.path },
-        { kind: "buffer", tabId: tab.id, path: tab.path }
+        { kind: 'disk', path: tab.path },
+        { kind: 'buffer', tabId: tab.id, path: tab.path }
       )
     },
     [tabs]
@@ -2652,7 +2652,7 @@ export default function App() {
 
   const pickRootFolder = useCallback(async () => {
     const dir = await pickFolder().catch((e) => {
-      toast(errorMessage(e), "error")
+      toast(errorMessage(e), 'error')
       return null
     })
     if (dir) setSidebarRoot(dir)
@@ -2670,14 +2670,14 @@ export default function App() {
             all,
             settings.excludedExtensions
           )
-          toast(t("menu.added", { value }), "success")
+          toast(t('menu.added', { value }), 'success')
         } else {
           await api.uninstallContextMenu(all)
-          toast(t("menu.removed"), "success")
+          toast(t('menu.removed'), 'success')
         }
         refreshMenu()
       } catch (e) {
-        toast(errorMessage(e), "error")
+        toast(errorMessage(e), 'error')
       } finally {
         setMenuBusy(false)
       }
@@ -2705,25 +2705,25 @@ export default function App() {
       // A right-click on a tab is TabBar's business: it opens or re-points the menu.
       // Closing here would race the pointerdown that just opened it, because the native
       // contextmenu event arrives after React has already committed the menu.
-      if ((target as HTMLElement | null)?.closest?.(".tab")) return
+      if ((target as HTMLElement | null)?.closest?.('.tab')) return
       setTabMenu(null)
     }
-    window.addEventListener("click", hide)
-    window.addEventListener("contextmenu", hide)
+    window.addEventListener('click', hide)
+    window.addEventListener('contextmenu', hide)
     // Capture phase, because a press that opens another menu never reaches a bubble-phase
     // listener here: the Explorer rows call `stopPropagation` on their own context menu, and
     // React dispatches from the root container, which sits below the window. Without this the
     // two menus can be on screen at once, one of them dead to the click that raised the other.
-    window.addEventListener("mousedown", hide, true)
+    window.addEventListener('mousedown', hide, true)
     const onBlur = () => setTabMenu(null)
-    window.addEventListener("blur", onBlur)
+    window.addEventListener('blur', onBlur)
     // The blur handler has to come back off too: as an inline arrow it was left
     // attached forever, so every open stacked another one on the window.
     return () => {
-      window.removeEventListener("click", hide)
-      window.removeEventListener("contextmenu", hide)
-      window.removeEventListener("mousedown", hide, true)
-      window.removeEventListener("blur", onBlur)
+      window.removeEventListener('click', hide)
+      window.removeEventListener('contextmenu', hide)
+      window.removeEventListener('mousedown', hide, true)
+      window.removeEventListener('blur', onBlur)
     }
   }, [tabMenu])
 
@@ -2810,7 +2810,7 @@ export default function App() {
         setRunConfirm({ path, name: basename(path) })
         return
       }
-      api.openInSystem(path).catch((e) => toast(errorMessage(e), "error"))
+      api.openInSystem(path).catch((e) => toast(errorMessage(e), 'error'))
     },
     [toast]
   )
@@ -2826,21 +2826,21 @@ export default function App() {
       const text = tabs.tabText(tab.id) ?? tab.original
       const controller = new AbortController()
       exportAbort.current = controller
-      setExportJob({ stage: "render", done: 0, total: 0 })
+      setExportJob({ stage: 'render', done: 0, total: 0 })
       try {
         const missing = await printMarkdown(text, tab.path, {
           signal: controller.signal,
           onProgress: (done, total) =>
-            setExportJob({ stage: "render", done, total }),
+            setExportJob({ stage: 'render', done, total }),
           onStage: (stage) =>
             setExportJob((job) => (job ? { ...job, stage } : job))
         })
         if (missing.length > 0)
-          toast(t("export.missingImages", { n: missing.length }), "warn")
+          toast(t('export.missingImages', { n: missing.length }), 'warn')
       } catch (e) {
         // Cancelling is the user's own answer; reporting it back would only be noise.
-        if (!(e instanceof DOMException && e.name === "AbortError")) {
-          toast(errorMessage(e), "error")
+        if (!(e instanceof DOMException && e.name === 'AbortError')) {
+          toast(errorMessage(e), 'error')
         }
       } finally {
         exportAbort.current = null
@@ -2862,41 +2862,41 @@ export default function App() {
       try {
         const { blob, missing } = await renderDocx(text, tab.path)
         if (blob.size > 10 * 1024 * 1024) {
-          toast(t("export.tooLarge"), "warn")
+          toast(t('export.tooLarge'), 'warn')
           return
         }
-        const suggested = tab.path.replace(/\.[^./\\]+$/, "") + ".docx"
+        const suggested = tab.path.replace(/\.[^./\\]+$/, '') + '.docx'
         const target = await pickSaveAs(basename(suggested))
         if (!target) return
         await saveDocx(blob, target)
         if (missing.length > 0)
-          toast(t("export.missingImages", { n: missing.length }), "warn")
-        toast(t("export.done", { name: basename(target) }), "success")
+          toast(t('export.missingImages', { n: missing.length }), 'warn')
+        toast(t('export.done', { name: basename(target) }), 'success')
       } catch (e) {
-        toast(errorMessage(e), "error")
+        toast(errorMessage(e), 'error')
       }
     },
     [tabs.tabText, toast]
   )
 
   const runTabAction = useCallback(
-    async (action: "reveal" | "copy" | "sidebar") => {
+    async (action: 'reveal' | 'copy' | 'sidebar') => {
       const path = menuTabPath
       if (!path) return
-      if (action === "reveal") {
+      if (action === 'reveal') {
         try {
           await revealItemInDir(path)
         } catch (e) {
-          toast(errorMessage(e), "error")
+          toast(errorMessage(e), 'error')
         }
-      } else if (action === "copy") {
+      } else if (action === 'copy') {
         toast(
           (await copyText(path))
-            ? t("title.copied", { path })
-            : t("title.copyFailed")
+            ? t('title.copied', { path })
+            : t('title.copyFailed')
         )
       } else {
-        setSidebarView("explorer")
+        setSidebarView('explorer')
         setSidebarVisible(true)
         // A view action only: the folder belongs to the sidebar, not to the group.
         setSidebarRoot(parentOf(path))
@@ -2910,7 +2910,7 @@ export default function App() {
    * and comes back whole, so one write covers both sides — never "gone from A, missing in B".
    */
   const runTransfer = useCallback(
-    async (panel: "move" | "copy" | "moveAll", toId: string) => {
+    async (panel: 'move' | 'copy' | 'moveAll', toId: string) => {
       const key = menuTabPath
       if (!key) return
       const fromId = groupsRef.current.store.active
@@ -2920,27 +2920,27 @@ export default function App() {
         commitLive(true)
         const out = await api
           .transferTabs(groupsRef.current.snapshotStore(), {
-            action: panel === "copy" ? "copy" : "move",
+            action: panel === 'copy' ? 'copy' : 'move',
             from: fromId,
             to: toId,
-            tab: panel === "moveAll" ? null : key
+            tab: panel === 'moveAll' ? null : key
           })
           .catch((e) => {
-            toast(errorMessage(e), "error")
+            toast(errorMessage(e), 'error')
             return null
           })
         if (!out) return
         groupsRef.current.replace(out)
         const target = out.items.find((w) => w.id === toId)
-        if (panel !== "copy") {
-          if (panel === "moveAll") tabs.clearAllTabs()
+        if (panel !== 'copy') {
+          if (panel === 'moveAll') tabs.clearAllTabs()
           else if (tabId !== null) void tabs.closeTab(tabId)
         }
-        const name = target?.name ?? ""
+        const name = target?.name ?? ''
         toast(
-          panel === "moveAll"
-            ? t("grp.movedCount", { n: target?.tabs.length ?? 0, grp: name })
-            : t(panel === "copy" ? "grp.copied" : "grp.moved", {
+          panel === 'moveAll'
+            ? t('grp.movedCount', { n: target?.tabs.length ?? 0, grp: name })
+            : t(panel === 'copy' ? 'grp.copied' : 'grp.moved', {
                 name: basename(key),
                 grp: name
               })
@@ -3003,7 +3003,7 @@ export default function App() {
         (tab) =>
           isFileTab(tab) &&
           isUntitled(tab.path) &&
-          (tabs.tabText(tab.id) ?? "").trim()
+          (tabs.tabText(tab.id) ?? '').trim()
       ),
     [tabs.tabs, tabs.tabText]
   )
@@ -3015,22 +3015,22 @@ export default function App() {
       if (!text?.trim()) continue
       const firstLine =
         text.split(/\r?\n/).find((line) => line.trim()) ?? tab.name
-      const title = firstLine.replace(/^#+\s*/, "").trim() || tab.name
+      const title = firstLine.replace(/^#+\s*/, '').trim() || tab.name
       const content = /^#\s+/m.test(text) ? text : `# ${title}\n\n${text}`
       try {
         const note = await api.createNote(title)
         // A note is written by this app, in this app's own encoding; `save_file` refuses a
         // write that does not name one, and "auto" only describes reading.
-        await api.saveFile(note.path, content, "UTF-8", false)
+        await api.saveFile(note.path, content, 'UTF-8', false)
         await tabs.closeTab(tab.id)
         saved += 1
       } catch (error) {
-        toast(errorMessage(error), "error")
+        toast(errorMessage(error), 'error')
         break
       }
     }
     if (saved > 0)
-      toast(t("note.savedFromScratch", { n: String(saved) }), "success")
+      toast(t('note.savedFromScratch', { n: String(saved) }), 'success')
   }, [scratchNotes, tabs, toast])
 
   /** A clean open note gets the header the Notes view just wrote. */
@@ -3050,7 +3050,7 @@ export default function App() {
   useEffect(() => {
     // A sticky board writes the note in its own window; a clean tab showing it has to pick
     // the new text up, the same as a change made here would.
-    const un = listen<string>("sticky-saved", (event) => {
+    const un = listen<string>('sticky-saved', (event) => {
       noteMetaChanged(event.payload)
     })
     return () => {
@@ -3074,7 +3074,7 @@ export default function App() {
   const showNotesFolder = useCallback(
     (dir: string) => {
       setSidebarRoot(dir)
-      changeView("explorer")
+      changeView('explorer')
     },
     [changeView, setSidebarRoot]
   )
@@ -3082,7 +3082,7 @@ export default function App() {
   const copyNotePath = useCallback(
     (path: string) => {
       void copyText(path).then((ok) => {
-        if (!ok) toast(t("side.copyFailed"))
+        if (!ok) toast(t('side.copyFailed'))
       })
     },
     [toast]
@@ -3091,7 +3091,7 @@ export default function App() {
   const revealNote = useCallback(
     (path: string) => {
       revealItemInDir(path).catch((error) =>
-        toast(errorMessage(error), "error")
+        toast(errorMessage(error), 'error')
       )
     },
     [toast]
@@ -3122,16 +3122,16 @@ export default function App() {
    * and cancelling one stops the rest.
    */
   const requestCloseMany = useCallback(
-    (scope: "all" | "others" | "left" | "right", anchorId: number) => {
+    (scope: 'all' | 'others' | 'left' | 'right', anchorId: number) => {
       const list = tabs.tabs
       const index = list.findIndex((tab) => tab.id === anchorId)
       if (index < 0) return
       const targets =
-        scope === "all"
+        scope === 'all'
           ? list
-          : scope === "others"
+          : scope === 'others'
             ? list.filter((tab) => tab.id !== anchorId)
-            : scope === "left"
+            : scope === 'left'
               ? list.slice(0, index)
               : list.slice(index + 1)
       if (targets.length === 0) return
@@ -3198,7 +3198,7 @@ export default function App() {
             }}
           >
             <span className="ctx-icon">⇤</span>
-            {t("tab.moveFirst")}
+            {t('tab.moveFirst')}
           </div>
         )}
         {index < tabs.tabs.length - 1 && (
@@ -3212,7 +3212,7 @@ export default function App() {
             }}
           >
             <span className="ctx-icon">⇥</span>
-            {t("tab.moveLast")}
+            {t('tab.moveLast')}
           </div>
         )}
       </>
@@ -3238,44 +3238,44 @@ export default function App() {
           <span className="ctx-icon">
             <IconClose size={14} />
           </span>
-          {t("tab.close")}
+          {t('tab.close')}
         </div>
         {tabs.tabs.length > 1 && (
           <div
             className="ctx-item"
             onClick={() => {
               setTabMenu(null)
-              requestCloseMany("others", tabId)
+              requestCloseMany('others', tabId)
             }}
           >
             <span className="ctx-icon">
               <IconClose size={14} />
             </span>
-            {t("tab.closeOthers")}
+            {t('tab.closeOthers')}
           </div>
         )}
         <div
           className="ctx-item"
           onClick={() => {
             setTabMenu(null)
-            requestCloseMany("all", tabId)
+            requestCloseMany('all', tabId)
           }}
         >
           <span className="ctx-icon">
             <IconClose size={14} />
           </span>
-          {t("tab.closeAll")}
+          {t('tab.closeAll')}
         </div>
         {index > 0 && (
           <div
             className="ctx-item"
             onClick={() => {
               setTabMenu(null)
-              requestCloseMany("left", tabId)
+              requestCloseMany('left', tabId)
             }}
           >
             <span className="ctx-icon">←</span>
-            {t("tab.closeLeft")}
+            {t('tab.closeLeft')}
           </div>
         )}
         {index >= 0 && index < tabs.tabs.length - 1 && (
@@ -3283,11 +3283,11 @@ export default function App() {
             className="ctx-item"
             onClick={() => {
               setTabMenu(null)
-              requestCloseMany("right", tabId)
+              requestCloseMany('right', tabId)
             }}
           >
             <span className="ctx-icon">→</span>
-            {t("tab.closeRight")}
+            {t('tab.closeRight')}
           </div>
         )}
       </>
@@ -3321,7 +3321,7 @@ export default function App() {
   const [versionNote, setVersionNote] = useState<{
     tabId: number
     path: string
-    intent: "save" | "create"
+    intent: 'save' | 'create'
   } | null>(null)
 
   /**
@@ -3356,7 +3356,7 @@ export default function App() {
         if (target !== null) void tabs.saveTab(target)
         return
       }
-      setVersionNote({ tabId: target, path: tab.path, intent: "save" })
+      setVersionNote({ tabId: target, path: tab.path, intent: 'save' })
     },
     [settings.askNoteOnSave, tabs.activeId, tabs.saveTab, tabs.tabs]
   )
@@ -3392,39 +3392,39 @@ export default function App() {
       // as before — only the editor's action is skipped.
       if (modalOpenRef.current) {
         if (
-          key === "s" ||
-          key === "o" ||
-          key === "n" ||
-          key === "b" ||
-          key === "w"
+          key === 's' ||
+          key === 'o' ||
+          key === 'n' ||
+          key === 'b' ||
+          key === 'w'
         ) {
           e.preventDefault()
         }
         return
       }
-      if (key === "s") {
+      if (key === 's') {
         e.preventDefault()
         handSave()
-      } else if (key === "o") {
+      } else if (key === 'o') {
         e.preventDefault()
         void openFiles()
-      } else if (key === "n") {
+      } else if (key === 'n') {
         e.preventDefault()
         void openUntitled()
-      } else if (key === "b") {
+      } else if (key === 'b') {
         e.preventDefault()
         toggleSidebar()
-      } else if (key === "g" && e.shiftKey) {
+      } else if (key === 'g' && e.shiftKey) {
         // The full-width page, beside Ctrl+B for the sidebar and Ctrl+S for the file.
         e.preventDefault()
         void tabs.openGitPage()
-      } else if (key === "w") {
+      } else if (key === 'w') {
         e.preventDefault()
         if (tabs.activeId !== null) requestClose(tabs.activeId)
       }
     }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   }, [
     openFiles,
     openUntitled,
@@ -3445,9 +3445,9 @@ export default function App() {
   const gallerySource: GallerySource = useMemo(() => {
     const gallery = tabs.activeTab?.gallery
     if (gallery?.archive !== undefined) {
-      return { kind: "archive", archive: gallery.archive, inner: gallery.dir }
+      return { kind: 'archive', archive: gallery.archive, inner: gallery.dir }
     }
-    return { kind: "dir", dir: gallery?.dir ?? "" }
+    return { kind: 'dir', dir: gallery?.dir ?? '' }
   }, [tabs.activeTab?.gallery])
   const sidebarShown = sidebarVisible && !showSettings
   const editorTab = tabs.editorTab
@@ -3471,8 +3471,8 @@ export default function App() {
   /** What the comparison picker shows as its left side: the tab's name, or the file's. */
   const compareLeftName =
     compareFrom === null
-      ? ""
-      : compareFrom.kind === "disk"
+      ? ''
+      : compareFrom.kind === 'disk'
         ? basename(compareFrom.path)
         : (tabs.tabs.find((tab) => tab.id === compareFrom.tabId)?.name ??
           basename(compareFrom.path))
@@ -3534,7 +3534,7 @@ export default function App() {
     const path =
       tabMenu && menuTabIsFile && menuTabPath && !isUntitled(menuTabPath)
         ? menuTabPath
-        : ""
+        : ''
     if (!path) {
       setMenuVersions(null)
       return
@@ -3644,7 +3644,7 @@ export default function App() {
       // this", and the text on screen is the answer's other half.
       const current = tabs.tabText(editorTab.id)
       if (current === null) {
-        toast(t("ver.noBuffer"))
+        toast(t('ver.noBuffer'))
         return
       }
       setVersionDiff({
@@ -3671,7 +3671,7 @@ export default function App() {
       try {
         await tabs.restoreVersion(path, await versions.contentOf(path, oid))
       } catch (e) {
-        toast(errorMessage(e), "error")
+        toast(errorMessage(e), 'error')
       }
     },
     [tabs, toast, versionDiff, versions]
@@ -3682,7 +3682,7 @@ export default function App() {
       try {
         await tabs.restoreVersion(path, await versions.contentOf(path, oid))
       } catch (e) {
-        toast(errorMessage(e), "error")
+        toast(errorMessage(e), 'error')
       }
     },
     [tabs, toast, versions]
@@ -3690,17 +3690,17 @@ export default function App() {
 
   /** Why a diff cannot be shown as text, or null when it can. */
   const diffBlocked = (diff: GitDiffText): string | null => {
-    if (diff.binary) return "git.diffBinary"
-    if (diff.tooLarge) return "git.diffTooLarge"
-    if (diff.submodule) return "git.diffSubmodule"
-    if (diff.encrypted) return "git.diffEncrypted"
+    if (diff.binary) return 'git.diffBinary'
+    if (diff.tooLarge) return 'git.diffTooLarge'
+    if (diff.submodule) return 'git.diffSubmodule'
+    if (diff.encrypted) return 'git.diffEncrypted'
     return null
   }
 
   const openGitDiff = useCallback(
     async (
       file: GitStatusEntry,
-      scope: "workdir" | "index",
+      scope: 'workdir' | 'index',
       repoRoot: string | null
     ) => {
       // The panel's selected repository, not the group folder: a repository in a subdirectory
@@ -3716,29 +3716,29 @@ export default function App() {
         const name = basename(file.abs)
         const language = langOf(file.abs, diff.right.text || diff.left.text)
         const [leftLabel, rightLabel] =
-          scope === "index"
-            ? [t("git.sideHead"), t("git.sideIndex")]
-            : [t("git.sideIndex"), t("git.sideWorktree")]
+          scope === 'index'
+            ? [t('git.sideHead'), t('git.sideIndex')]
+            : [t('git.sideIndex'), t('git.sideWorktree')]
         await tabs.openSnapshotCompare(
           {
             path: diff.left.path,
             name: `${name} · ${leftLabel}`,
             content: diff.left.text,
             language,
-            kind: "git",
-            oid: `${scope}:l:${diff.left.oid ?? "missing"}`
+            kind: 'git',
+            oid: `${scope}:l:${diff.left.oid ?? 'missing'}`
           },
           {
             path: diff.right.path,
             name: `${name} · ${rightLabel}`,
             content: diff.right.text,
             language,
-            kind: "git",
-            oid: `${scope}:r:${diff.right.oid ?? "worktree"}`
+            kind: 'git',
+            oid: `${scope}:r:${diff.right.oid ?? 'worktree'}`
           }
         )
       } catch (e) {
-        toast(errorMessage(e), "error")
+        toast(errorMessage(e), 'error')
       }
     },
     [tabs, toast]
@@ -3751,26 +3751,26 @@ export default function App() {
         const sides = await git.conflictSides(file.abs)
         if (!sides) return
         if (sides.binary) {
-          toast(t("merge.binary"))
+          toast(t('merge.binary'))
           return
         }
         if (sides.tooLarge) {
-          toast(t("merge.tooLarge"))
+          toast(t('merge.tooLarge'))
           return
         }
         // The regions the two sides changed differently are still marked; the ones they did
         // not disagree about are already applied, so the view opens on the real questions.
         const mergedText =
-          sides.autoMerged ?? sides.merged ?? sides.ours ?? sides.theirs ?? ""
+          sides.autoMerged ?? sides.merged ?? sides.ours ?? sides.theirs ?? ''
         const parsed = parseConflicts(mergedText)
         if (!parsed.ok) {
           toast(
             t(
-              parsed.problem === "diff3"
-                ? "merge.diff3"
-                : parsed.problem === "unterminated"
-                  ? "merge.unterminated"
-                  : "merge.unordered"
+              parsed.problem === 'diff3'
+                ? 'merge.diff3'
+                : parsed.problem === 'unterminated'
+                  ? 'merge.unterminated'
+                  : 'merge.unordered'
             )
           )
           return
@@ -3791,7 +3791,7 @@ export default function App() {
           autosolved: sides.autosolved
         })
       } catch (e) {
-        toast(errorMessage(e), "error")
+        toast(errorMessage(e), 'error')
       }
     },
     [git, selectedRepo, tabs, toast]
@@ -3809,7 +3809,7 @@ export default function App() {
         const diff = await api.gitDiff(
           repoRoot,
           file.abs,
-          "commit",
+          'commit',
           file.oldPath,
           commit.oid
         )
@@ -3823,23 +3823,23 @@ export default function App() {
         await tabs.openSnapshotCompare(
           {
             path: diff.left.path,
-            name: `${name} · ${t("git.sideParent")}`,
+            name: `${name} · ${t('git.sideParent')}`,
             content: diff.left.text,
             language,
-            kind: "git",
-            oid: `${commit.oid}:l:${diff.left.oid ?? "missing"}`
+            kind: 'git',
+            oid: `${commit.oid}:l:${diff.left.oid ?? 'missing'}`
           },
           {
             path: diff.right.path,
             name: `${name} · ${commit.short}`,
             content: diff.right.text,
             language,
-            kind: "git",
-            oid: `${commit.oid}:r:${diff.right.oid ?? "missing"}`
+            kind: 'git',
+            oid: `${commit.oid}:r:${diff.right.oid ?? 'missing'}`
           }
         )
       } catch (e) {
-        toast(errorMessage(e), "error")
+        toast(errorMessage(e), 'error')
       }
     },
     [tabs, toast]
@@ -3853,12 +3853,12 @@ export default function App() {
     if (!menuTab || isUntitled(menuTab.path)) return []
     const own = menuTab.fileSettings
     const onOff = (value: boolean) =>
-      t(value ? "fileSettingsMenu.on" : "fileSettingsMenu.off")
+      t(value ? 'fileSettingsMenu.on' : 'fileSettingsMenu.off')
     const encodingName = (value: string) => {
       const pair = settingsEncodings?.find(([option]) => option === value)
       return pair ? t(`settings.enc.${pair[1]}`) : value
     }
-    const values: Record<(typeof FILE_SETTING_ROWS)[number]["key"], string> = {
+    const values: Record<(typeof FILE_SETTING_ROWS)[number]['key'], string> = {
       renderWhitespace: t(
         `settings.whitespace.${own.renderWhitespace ?? settings.renderWhitespace}`
       ),
@@ -3876,13 +3876,13 @@ export default function App() {
       encoding: encodingName(own.encoding ?? menuTab.encoding),
       lineEnding: eolLabel(lineEndingFor(menuTab, settings.lineEnding)),
       versioning: t(
-        (own.versioning ?? (settings.versioningEnabled ? "on" : "off")) === "on"
-          ? "ver.on"
-          : "ver.off"
+        (own.versioning ?? (settings.versioningEnabled ? 'on' : 'off')) === 'on'
+          ? 'ver.on'
+          : 'ver.off'
       )
     }
     return FILE_SETTING_ROWS.filter(
-      (row) => row.key !== "aiCompletion" || settings.aiEnabled
+      (row) => row.key !== 'aiCompletion' || settings.aiEnabled
     ).map((row) => ({ ...row, value: values[row.key] }))
   })()
 
@@ -3894,9 +3894,9 @@ export default function App() {
   const fileSettingChoices = (
     key: keyof FileSettings
   ): { value: string | number | boolean | null; label: string }[] => {
-    const follow = { value: null, label: t("fileSettingsMenu.follow") }
+    const follow = { value: null, label: t('fileSettingsMenu.follow') }
     switch (key) {
-      case "renderWhitespace":
+      case 'renderWhitespace':
         return [
           follow,
           ...WHITESPACE_MODES.map((mode) => ({
@@ -3904,28 +3904,28 @@ export default function App() {
             label: t(`settings.whitespace.${mode}`)
           }))
         ]
-      case "wordWrap":
-      case "stickyScroll":
-      case "insertSpaces":
-      case "detectIndentation":
-      case "minimap":
+      case 'wordWrap':
+      case 'stickyScroll':
+      case 'insertSpaces':
+      case 'detectIndentation':
+      case 'minimap':
         return [
           follow,
-          { value: true, label: t("fileSettingsMenu.on") },
-          { value: false, label: t("fileSettingsMenu.off") }
+          { value: true, label: t('fileSettingsMenu.on') },
+          { value: false, label: t('fileSettingsMenu.off') }
         ]
-      case "aiCompletion":
+      case 'aiCompletion':
         // Off is the default, so choosing it drops the file's yes instead of storing a no.
         return [
-          { value: true, label: t("fileSettingsMenu.on") },
-          { value: null, label: t("fileSettingsMenu.off") }
+          { value: true, label: t('fileSettingsMenu.on') },
+          { value: null, label: t('fileSettingsMenu.off') }
         ]
-      case "tabSize":
+      case 'tabSize':
         return [
           follow,
           ...[2, 4, 8].map((size) => ({ value: size, label: String(size) }))
         ]
-      case "encoding":
+      case 'encoding':
         return [
           follow,
           ...(settingsEncodings ?? []).map(([value, name]) => ({
@@ -3933,13 +3933,13 @@ export default function App() {
             label: t(`settings.enc.${name}`)
           }))
         ]
-      case "lineEnding":
+      case 'lineEnding':
         return [
           {
             value: null,
-            label: t("fileSettings.keepAsIs", {
+            label: t('fileSettings.keepAsIs', {
               eol: eolLabel(
-                menuTab ? lineEndingFor(menuTab, settings.lineEnding) : ""
+                menuTab ? lineEndingFor(menuTab, settings.lineEnding) : ''
               )
             })
           },
@@ -3948,11 +3948,11 @@ export default function App() {
             label: t(`settings.lineEnding.${value}`)
           }))
         ]
-      case "versioning":
+      case 'versioning':
         return [
           follow,
-          { value: "on", label: t("ver.on") },
-          { value: "off", label: t("ver.off") }
+          { value: 'on', label: t('ver.on') },
+          { value: 'off', label: t('ver.off') }
         ]
       default:
         return [follow]
@@ -4001,7 +4001,7 @@ export default function App() {
   const [hexPrefs, setHexPrefs] = useState<Record<number, boolean>>({})
   const autoHex =
     !!tabs.fileTab?.unopenable &&
-    tabs.fileTab.unopenable.error.split(":", 1)[0] === "binary_content"
+    tabs.fileTab.unopenable.error.split(':', 1)[0] === 'binary_content'
   /**
    * The file whose bytes are on screen. A hex tab asks for them itself; a file the text
    * reader refused as binary opens that way by default, and any other refused file only after
@@ -4023,13 +4023,13 @@ export default function App() {
     ? editorTab.commit
       ? null
       : isMarkdown(editorTab.path)
-        ? "markdown"
+        ? 'markdown'
         : isDot(editorTab.path)
-          ? "dot"
+          ? 'dot'
           : isHtml(editorTab.path)
-            ? "html"
+            ? 'html'
             : isPreviewableImage(editorTab.path)
-              ? "image"
+              ? 'image'
               : null
     : null
   /**
@@ -4044,13 +4044,13 @@ export default function App() {
    */
   const defaultModeFor = useCallback(
     (path: string): PreviewMode => {
-      if (isBitmapImage(path)) return "preview"
+      if (isBitmapImage(path)) return 'preview'
       if (!isMarkdown(path) && !isDot(path) && !isSvg(path) && !isHtml(path))
-        return "text"
-      if (previewLayout === "split" || previewLayout === "preview")
+        return 'text'
+      if (previewLayout === 'split' || previewLayout === 'preview')
         return previewLayout
-      if (previewLayout === "text") return "text"
-      return "split"
+      if (previewLayout === 'text') return 'text'
+      return 'split'
     },
     [previewLayout]
   )
@@ -4063,19 +4063,19 @@ export default function App() {
   // not text, and "editor only" would put an editable-looking buffer in front of a photo.
   // A comparison is text and nothing else: it already has two panes of its own.
   const previewMode: PreviewMode = hexOpen
-    ? "text"
+    ? 'text'
     : lockedToPicture
-      ? "preview"
+      ? 'preview'
       : editorTab?.compare || editorTab?.merge || editorTab?.commit
-        ? "text"
+        ? 'text'
         : (editorTab && previewPref[editorTab.path]) ||
-          (editorTab ? defaultModeFor(editorTab.path) : "text")
-  const showEditor = previewMode !== "preview"
+          (editorTab ? defaultModeFor(editorTab.path) : 'text')
+  const showEditor = previewMode !== 'preview'
   const showMerge = !!editorTab?.merge
   /** A commit owns the pane like a comparison: read-only, with the editor behind it hidden. */
   const showCommit = !!editorTab?.commit
   const showPreview =
-    previewMode !== "text" && !!editorTab && !showMerge && !showCommit
+    previewMode !== 'text' && !!editorTab && !showMerge && !showCommit
   /** A comparison owns the pane; the text editor is only hidden behind it. */
   const showDiff = !!editorTab?.compare
   /**
@@ -4152,8 +4152,8 @@ export default function App() {
    * the way back, instead of leaving a file that looks broken.
    */
   const showPictureAsText =
-    previewKind === "image" &&
-    previewMode === "text" &&
+    previewKind === 'image' &&
+    previewMode === 'text' &&
     !lockedToPicture &&
     !(editorTab && hintClosed.has(editorTab.path))
   const setPreviewMode = useCallback(
@@ -4185,10 +4185,10 @@ export default function App() {
       // From text the way back is side by side, not the global default: with the default
       // set to "editor only" (the shipped value) writing that default back here changed
       // nothing, and the switch looked dead on every file that had a preview.
-      if (current === "text") commitPreviewModes({ ...prev, [path]: "split" })
-      else if (current === "preview")
-        commitPreviewModes({ ...prev, [path]: "split" })
-      else commitPreviewModes({ ...prev, [path]: "text" })
+      if (current === 'text') commitPreviewModes({ ...prev, [path]: 'split' })
+      else if (current === 'preview')
+        commitPreviewModes({ ...prev, [path]: 'split' })
+      else commitPreviewModes({ ...prev, [path]: 'text' })
     },
     [commitPreviewModes, defaultModeFor]
   )
@@ -4202,62 +4202,62 @@ export default function App() {
     const tab = tabs.tabs.find((t) => t.id === tabId)
     if (!tab) return
     switch (command) {
-      case "save":
+      case 'save':
         handSave(tabId)
         break
-      case "reload":
+      case 'reload':
         requestReload(tabId)
         break
-      case "compareSaved":
+      case 'compareSaved':
         void compareWithSaved(tabId)
         break
-      case "compare":
-        void startCompare({ kind: "buffer", tabId, path: tab.path })
+      case 'compare':
+        void startCompare({ kind: 'buffer', tabId, path: tab.path })
         break
-      case "createVersion":
+      case 'createVersion':
         if (!isUntitled(tab.path))
-          setVersionNote({ tabId, path: tab.path, intent: "create" })
+          setVersionNote({ tabId, path: tab.path, intent: 'create' })
         break
-      case "encryptSaveAs":
+      case 'encryptSaveAs':
         void tabs.saveAsEncrypted(tabId)
         break
-      case "changePassword":
+      case 'changePassword':
         tabs.changeEncryptedPassword(tabId)
         break
-      case "removeEncryption":
+      case 'removeEncryption':
         tabs.removeEncryptionFrom(tabId)
         break
-      case "reveal":
+      case 'reveal':
         void revealItemInDir(tab.path).catch((e) =>
-          toast(errorMessage(e), "error")
+          toast(errorMessage(e), 'error')
         )
         break
-      case "copyPath":
+      case 'copyPath':
         void copyText(tab.path).then((ok) =>
           toast(
-            ok ? t("title.copied", { path: tab.path }) : t("title.copyFailed")
+            ok ? t('title.copied', { path: tab.path }) : t('title.copyFailed')
           )
         )
         break
-      case "showInSidebar":
-        setSidebarView("explorer")
+      case 'showInSidebar':
+        setSidebarView('explorer')
         setSidebarVisible(true)
         // A view action only: the folder belongs to the sidebar, not to the group.
         setSidebarRoot(parentOf(tab.path))
         break
-      case "toggleMinimap":
+      case 'toggleMinimap':
         void tabs.setFileSettings(tab.path, {
           ...tab.fileSettings,
           minimap: !(tab.fileSettings.minimap ?? settings.minimap)
         })
         break
-      case "togglePreview":
+      case 'togglePreview':
         togglePreview(tab.path)
         break
-      case "fileSettings":
+      case 'fileSettings':
         setFileSettingsFor(tab.path)
         break
-      case "close":
+      case 'close':
         requestClose(tabId)
         break
     }
@@ -4319,23 +4319,23 @@ export default function App() {
     !showSettings &&
     !showGallery &&
     !!editorTab &&
-    (previewKind === "markdown" ||
-      previewKind === "dot" ||
-      previewKind === "html" ||
-      (previewKind === "image" && isSvg(editorTab.path)))
+    (previewKind === 'markdown' ||
+      previewKind === 'dot' ||
+      previewKind === 'html' ||
+      (previewKind === 'image' && isSvg(editorTab.path)))
   const previewText = useMemo(() => {
     const path = editorTab?.path
-    if (!needsPreviewText || !path) return ""
+    if (!needsPreviewText || !path) return ''
     const handle = editorRef.current
     if (!handle) {
       // The editor can be unmounted (settings tab is showing). Fall back to the tab's
       // baseline content rather than rendering nothing.
-      return editorTab?.original ?? ""
+      return editorTab?.original ?? ''
     }
     const model = handle.monaco.editor.getModel(
       handle.monaco.Uri.parse(modelUri(path))
     )
-    return model?.getValue() ?? editorTab?.original ?? ""
+    return model?.getValue() ?? editorTab?.original ?? ''
   }, [needsPreviewText, editorTab?.path, editorTab?.original, contentRev])
 
   /**
@@ -4343,13 +4343,13 @@ export default function App() {
    * saved. The editor is mounted behind the table, which is why this reads the model.
    */
   const csvText = useMemo(() => {
-    if (!csvTable) return ""
+    if (!csvTable) return ''
     const handle = editorRef.current
-    if (!handle) return tabs.fileTab?.original ?? ""
+    if (!handle) return tabs.fileTab?.original ?? ''
     const model = handle.monaco.editor.getModel(
       handle.monaco.Uri.parse(modelUri(csvTable))
     )
-    return model?.getValue() ?? tabs.fileTab?.original ?? ""
+    return model?.getValue() ?? tabs.fileTab?.original ?? ''
   }, [csvTable, tabs.fileTab?.original, contentRev])
 
   /**
@@ -4358,14 +4358,14 @@ export default function App() {
    * keystroke is what makes typing in a long document stutter. A different file is shown at
    * once: waiting to switch would look like a hang.
    */
-  const [docText, setDocText] = useState("")
+  const [docText, setDocText] = useState('')
   const previewPath = useRef<string | undefined>(undefined)
   useEffect(() => {
     const path = editorTab?.path
     if (!needsPreviewText || !path) {
       previewPath.current = undefined
       // Emptying it on a hidden pane keeps a multi-megabyte string from sitting in state.
-      setDocText("")
+      setDocText('')
       return
     }
     if (previewPath.current !== path) {
@@ -4389,7 +4389,7 @@ export default function App() {
   return (
     <div
       className="app"
-      data-density={settings.compactMode ? "compact" : "cozy"}
+      data-density={settings.compactMode ? 'compact' : 'cozy'}
       data-theme={theme}
       style={backdropTones(settings.imageBackdrop)}
     >
@@ -4399,7 +4399,7 @@ export default function App() {
         // The backend normalizes this value; anything else falls back here rather than
         // reaching the strip as a third, unhandled mode.
         nameEllipsis={
-          settings.explorerNameEllipsis === "end" ? "end" : "middle"
+          settings.explorerNameEllipsis === 'end' ? 'end' : 'middle'
         }
         sidebarVisible={sidebarShown}
         groupSlot={
@@ -4428,13 +4428,13 @@ export default function App() {
         }
         onPreviewMode={setPreviewMode}
         sheetMode={
-          !showSettings && csvPath ? (csvTable ? "sheet" : "text") : null
+          !showSettings && csvPath ? (csvTable ? 'sheet' : 'text') : null
         }
         onSheetMode={(mode) => {
           if (!csvPath) return
           setCsvAsText((previous) => {
             const next = { ...previous }
-            if (mode === "text") next[csvPath] = true
+            if (mode === 'text') next[csvPath] = true
             else delete next[csvPath]
             return next
           })
@@ -4447,7 +4447,7 @@ export default function App() {
           // A menu re-pointed at another tab starts at the root, with no flyout left over
           // from the previous one.
           setSettingsMenuAt(null)
-          setTabMenu({ tabId, x, y, panel: "root" })
+          setTabMenu({ tabId, x, y, panel: 'root' })
         }}
         renamingId={renamingTab}
         onRenameTab={renameTab}
@@ -4469,7 +4469,7 @@ export default function App() {
           // The stored value is normalized by the backend; anything else falls back to the
           // default here rather than reaching the tree as a third, unhandled mode.
           nameEllipsis={
-            settings.explorerNameEllipsis === "end" ? "end" : "middle"
+            settings.explorerNameEllipsis === 'end' ? 'end' : 'middle'
           }
           // Same rule as the ellipsis: the backend already normalized the stored order, and
           // anything this build does not know falls back rather than reaching the tree.
@@ -4490,10 +4490,10 @@ export default function App() {
             api
               .removeFolderHistory(groups.store.active, path)
               .then(setFolderHistory)
-              .catch((e) => toast(errorMessage(e), "error"))
+              .catch((e) => toast(errorMessage(e), 'error'))
           }
           onOpenPath={tabs.openPath}
-          onCompare={(path) => void startCompare({ kind: "disk", path })}
+          onCompare={(path) => void startCompare({ kind: 'disk', path })}
           onOpenSystem={askOpenInSystem}
           onOpenHex={(path) => void tabs.openHex(path)}
           onCompareVersion={(path, oid) => void openVersionDiff(path, oid)}
@@ -4523,7 +4523,7 @@ export default function App() {
               onInitWorkspace={initGitWorkspace}
               onCloneRepo={() => setCloneOpen(true)}
               git={git}
-              active={sidebarView === "git" && sidebarVisible}
+              active={sidebarView === 'git' && sidebarVisible}
               dirtyPaths={dirtyPaths}
               onOpenFile={(path) => void tabs.openPath(path)}
               onDiff={(file, scope, root) =>
@@ -4548,7 +4548,7 @@ export default function App() {
               // The same value the tree and the tab strip read; neither ever reaches a third
               // mode, so the panel falls back to the middle too.
               nameEllipsis={
-                settings.explorerNameEllipsis === "end" ? "end" : "middle"
+                settings.explorerNameEllipsis === 'end' ? 'end' : 'middle'
               }
             />
           }
@@ -4560,7 +4560,7 @@ export default function App() {
               onReveal={revealNote}
               onCopyPath={copyNotePath}
               onSetFolder={showNotesFolder}
-              onOpenSettings={() => requestSettings("notes")}
+              onOpenSettings={() => requestSettings('notes')}
               onSaveScratch={saveScratchNotes}
               onMetaChanged={noteMetaChanged}
               onNoteDeleted={noteDeleted}
@@ -4571,20 +4571,20 @@ export default function App() {
             api
               .removeHistory(path)
               .then(setHistory)
-              .catch((e) => toast(errorMessage(e), "error"))
+              .catch((e) => toast(errorMessage(e), 'error'))
           }
           onRemoveHistoryMany={(paths) =>
             api
               .removeHistoryMany(paths)
               .then(setHistory)
-              .catch((e) => toast(errorMessage(e), "error"))
+              .catch((e) => toast(errorMessage(e), 'error'))
           }
           onClearHistory={() => setConfirmingClear(true)}
           onReveal={(path) => {
-            revealItemInDir(path).catch((e) => toast(errorMessage(e), "error"))
+            revealItemInDir(path).catch((e) => toast(errorMessage(e), 'error'))
           }}
           onSetRoot={(dir) => {
-            setSidebarView("explorer")
+            setSidebarView('explorer')
             setSidebarVisible(true)
             setSidebarRoot(dir)
           }}
@@ -4597,7 +4597,7 @@ export default function App() {
           archive={archiveView}
           onCloseArchive={closeArchive}
           onShowArchive={(path) => {
-            revealItemInDir(path).catch((e) => toast(errorMessage(e), "error"))
+            revealItemInDir(path).catch((e) => toast(errorMessage(e), 'error'))
           }}
           onCreate={createEntry}
           onPaste={pasteEntry}
@@ -4619,11 +4619,11 @@ export default function App() {
 
         <div
           className={`editor-wrap${
-            previewMode === "split"
-              ? " split"
-              : previewMode === "preview"
-                ? " preview-only"
-                : ""
+            previewMode === 'split'
+              ? ' split'
+              : previewMode === 'preview'
+                ? ' preview-only'
+                : ''
           }`}
         >
           {/* The editor stays mounted in preview-only mode and is only hidden: unmounting
@@ -4647,8 +4647,8 @@ export default function App() {
                   isPdf ||
                   officeView ||
                   csvTable
-                    ? "none"
-                    : "block"
+                    ? 'none'
+                    : 'block'
               }}
             >
               <Editor
@@ -4692,7 +4692,7 @@ export default function App() {
                 previewOn={
                   tabs.fileTab
                     ? (previewPref[tabs.fileTab.path] ??
-                        defaultModeFor(tabs.fileTab.path)) !== "text"
+                        defaultModeFor(tabs.fileTab.path)) !== 'text'
                     : false
                 }
               />
@@ -4703,7 +4703,7 @@ export default function App() {
                   tabIndex={0}
                   onClick={() => tabs.unlockTab(lockedTab.id)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
+                    if (e.key === 'Enter' || e.key === ' ') {
                       e.preventDefault()
                       tabs.unlockTab(lockedTab.id)
                     }
@@ -4711,7 +4711,7 @@ export default function App() {
                 >
                   <span className="editor-locked-name">{lockedTab.name}</span>
                   <span className="editor-locked-hint">
-                    {t("enc.lockedHint")}
+                    {t('enc.lockedHint')}
                   </span>
                 </div>
               )}
@@ -4757,7 +4757,7 @@ export default function App() {
               onOpenSystem={() => askOpenInSystem(hexTab.path)}
               onReveal={() => {
                 revealItemInDir(hexTab.path).catch((e) =>
-                  toast(errorMessage(e), "error")
+                  toast(errorMessage(e), 'error')
                 )
               }}
             />
@@ -4768,7 +4768,7 @@ export default function App() {
           {isPdf && tabs.fileTab && !showSettings && !showGallery && (
             <PaneErrorBoundary key={tabs.fileTab.path}>
               <Suspense
-                fallback={<div className="pdf-loading">{t("app.loading")}</div>}
+                fallback={<div className="pdf-loading">{t('app.loading')}</div>}
               >
                 <PdfViewer
                   key={tabs.fileTab.path}
@@ -4779,7 +4779,7 @@ export default function App() {
                     void saveSettings({ pdfPaper: value })
                   }
                   outlineSide={
-                    settings.pdfOutlineSide === "left" ? "left" : "right"
+                    settings.pdfOutlineSide === 'left' ? 'left' : 'right'
                   }
                   outlineOpenByDefault={settings.pdfOutlineOpen}
                   outlineWidth={settings.pdfOutlineWidth}
@@ -4802,13 +4802,13 @@ export default function App() {
               <PaneErrorBoundary key={tabs.fileTab.path}>
                 <Suspense
                   fallback={
-                    <div className="office-status">{t("app.loading")}</div>
+                    <div className="office-status">{t('app.loading')}</div>
                   }
                 >
                   <OfficeViewer
                     key={tabs.fileTab.path}
                     path={tabs.fileTab.path}
-                    kind={officeView ?? "sheet"}
+                    kind={officeView ?? 'sheet'}
                     csvText={csvTable ? csvText : undefined}
                     paper={settings.wordPaper}
                     onSavePaper={(value) =>
@@ -4844,7 +4844,7 @@ export default function App() {
                 onOpenSide={(side) => {
                   const target = editorTab.compare?.[side]
                   if (!target) return
-                  if (target.kind === "disk" || target.kind === "buffer") {
+                  if (target.kind === 'disk' || target.kind === 'buffer') {
                     void tabs.openPath(target.path)
                   } else {
                     void tabs.openSnapshotView(
@@ -4869,7 +4869,7 @@ export default function App() {
                 repoRoot={selectedRepo}
                 repoName={
                   repos.rows.find((row) => row.root === selectedRepo)?.name ??
-                  (selectedRepo ? basename(selectedRepo) : "")
+                  (selectedRepo ? basename(selectedRepo) : '')
                 }
                 onOpenCommit={(entry) => {
                   if (selectedRepo)
@@ -4881,9 +4881,9 @@ export default function App() {
                 onOpenLocalSettings={setLocalSettingsRoot}
                 onOpenFile={(path) => void tabs.openPath(path)}
                 onNotice={toast}
-                onError={(message) => toast(message, "error")}
+                onError={(message) => toast(message, 'error')}
                 onOpenSourcePanel={() => {
-                  setSidebarView("git")
+                  setSidebarView('git')
                   setSidebarVisible(true)
                 }}
               />
@@ -4923,7 +4923,7 @@ export default function App() {
               <MergeView
                 key={editorTab.id}
                 data={editorTab.merge}
-                theme={theme === "light" ? "vs" : "vs-dark"}
+                theme={theme === 'light' ? 'vs' : 'vs-dark'}
                 language={editorTab.language}
                 fontSize={settings.fontSize}
                 renderWhitespace={renderWhitespaceMode}
@@ -4950,7 +4950,7 @@ export default function App() {
             !showSettings &&
             !showGallery &&
             editorTab &&
-            previewKind === "image" && (
+            previewKind === 'image' && (
               <ImagePreview
                 path={editorTab.path}
                 text={isSvg(editorTab.path) ? docText : null}
@@ -4964,7 +4964,7 @@ export default function App() {
                 ocrSource={
                   isSvg(editorTab.path)
                     ? null
-                    : { kind: "path", path: editorTab.path }
+                    : { kind: 'path', path: editorTab.path }
                 }
                 ocrAuto={settings.ocrAuto}
                 onNotice={toast}
@@ -4973,21 +4973,21 @@ export default function App() {
 
           {showPictureAsText && !showGallery && editorTab && (
             <div className="pane-hint">
-              <span>{t("preview.hintImage")}</span>
+              <span>{t('preview.hintImage')}</span>
               {/* The picture itself, not the layout's default: when the layout is text-only the
                   default for an SVG is text again, and the button would change nothing — the one
                   thing a hint's escape must never do. */}
               <button
                 className="btn small"
-                onClick={() => setPreviewMode("preview")}
+                onClick={() => setPreviewMode('preview')}
               >
-                {t("preview.hintShow")}
+                {t('preview.hintShow')}
               </button>
               <button
                 type="button"
                 className="pane-hint-close"
-                title={t("preview.hintDismiss")}
-                aria-label={t("preview.hintDismiss")}
+                title={t('preview.hintDismiss')}
+                aria-label={t('preview.hintDismiss')}
                 onClick={() =>
                   setHintClosed((closed) => {
                     const next = new Set(closed)
@@ -5005,7 +5005,7 @@ export default function App() {
             !showSettings &&
             !showGallery &&
             editorTab &&
-            previewKind === "markdown" && (
+            previewKind === 'markdown' && (
               <MarkdownPreview
                 text={docText}
                 path={editorTab.path}
@@ -5014,8 +5014,8 @@ export default function App() {
                 beyondEnd={settings.scrollBeyondLastLine}
                 width={settings.previewWidth}
                 theme={theme}
-                showToc={previewMode === "preview"}
-                tocSide={settings.tocSide === "left" ? "left" : "right"}
+                showToc={previewMode === 'preview'}
+                tocSide={settings.tocSide === 'left' ? 'left' : 'right'}
                 tocOpenByDefault={settings.tocOpen}
                 tocWidth={settings.tocWidth}
                 onSaveTocWidth={(width) =>
@@ -5030,7 +5030,7 @@ export default function App() {
             !showSettings &&
             !showGallery &&
             editorTab &&
-            previewKind === "dot" && (
+            previewKind === 'dot' && (
               // Keyed by path so a layout or tab switch starts the next drawing at fit rather
               // than carrying the previous one's zoom; edits to the same file keep it.
               <DotPreview
@@ -5046,7 +5046,7 @@ export default function App() {
             !showSettings &&
             !showGallery &&
             editorTab &&
-            previewKind === "html" && (
+            previewKind === 'html' && (
               <HtmlPreview
                 text={docText}
                 path={editorTab.path}
@@ -5057,12 +5057,12 @@ export default function App() {
             )}
 
           {!editorTab && !showDiff && !showGallery && (
-            <div className="editor-empty">{t("app.empty")}</div>
+            <div className="editor-empty">{t('app.empty')}</div>
           )}
 
           {showGallery && tabs.activeTab?.gallery && (
             <ImageGallery
-              key={`${tabs.activeTab.id}:${tabs.activeTab.gallery.startPath ?? ""}`}
+              key={`${tabs.activeTab.id}:${tabs.activeTab.gallery.startPath ?? ''}`}
               source={gallerySource}
               startPath={tabs.activeTab.gallery.startPath}
               initialRecursive={tabs.activeTab.gallery.recursive}
@@ -5116,7 +5116,7 @@ export default function App() {
                 void saveSettings({ aiContextScope: scope })
               }
               onInsert={insertAiText}
-              onOpenSettings={() => requestSettings("ai")}
+              onOpenSettings={() => requestSettings('ai')}
               filesEnabled={settings.aiFilesEnabled}
               onToggleFiles={() =>
                 void saveSettings({ aiFilesEnabled: !settings.aiFilesEnabled })
@@ -5142,14 +5142,14 @@ export default function App() {
                   branch:
                     statusBarHead.branch ??
                     statusBarHead.short ??
-                    t("git.unborn"),
+                    t('git.unborn'),
                   ahead: statusBarHead.ahead,
                   behind: statusBarHead.behind,
                   changed: statusBarChanged
                 }
               : null
           }
-          onGitClick={() => changeView("git")}
+          onGitClick={() => changeView('git')}
           ai={
             aiCompletionToggleAvailable
               ? { on: inlineCompletionOn, busy: inlineAi.busy }
@@ -5173,14 +5173,14 @@ export default function App() {
         <div
           className="ctx-menu"
           ref={tabMenuRef}
-          style={{ display: "block", left: tabMenuAt.left, top: tabMenuAt.top }}
+          style={{ display: 'block', left: tabMenuAt.left, top: tabMenuAt.top }}
           // A row that opens a panel or a choice list removes itself from the document while
           // React commits the click. The window's dismiss listener would then be handed a
           // detached target, `contains` would say "outside", and it would close the menu the
           // click had just navigated. Keeping the click inside the menu settles that first.
           onClick={(e) => e.stopPropagation()}
         >
-          {tabMenu.panel === "root" && !menuTabIsFile ? (
+          {tabMenu.panel === 'root' && !menuTabIsFile ? (
             /* A comparison or the Settings panel is not a file, so every path action in
                the full menu would be meaningless on it. What still applies: swapping the
                two sides, and closing. */
@@ -5196,13 +5196,13 @@ export default function App() {
                   <span className="ctx-icon">
                     <IconSwap size={14} />
                   </span>
-                  {t("cmp.swap")}
+                  {t('cmp.swap')}
                 </div>
               )}
               {menuTab && moveMenuItems(menuTab.id)}
               {menuTab && closeMenuItems(menuTab.id)}
             </>
-          ) : tabMenu.panel === "root" ? (
+          ) : tabMenu.panel === 'root' ? (
             <>
               {/* The menu acts on the tab that was right-clicked, which is not the one Ctrl+S
                   would write, so a tab with unsaved text needs a save of its own here. A clean
@@ -5218,20 +5218,20 @@ export default function App() {
                   <span className="ctx-icon">
                     <IconSave size={14} />
                   </span>
-                  {t("tab.save")}
+                  {t('tab.save')}
                 </div>
               )}
               <div
                 className="ctx-item"
                 onClick={() => {
-                  void runTabAction("reveal")
+                  void runTabAction('reveal')
                   setTabMenu(null)
                 }}
               >
                 <span className="ctx-icon">
                   <IconReveal size={14} />
                 </span>
-                {t("title.menuReveal")}
+                {t('title.menuReveal')}
               </div>
               {/* Any file on disk can be handed to the OS's default app, not just the ones the
                   editor cannot read. An unsaved buffer has no file to hand over. */}
@@ -5246,7 +5246,7 @@ export default function App() {
                   <span className="ctx-icon">
                     <IconExternal size={14} />
                   </span>
-                  {t("tab.menuOpenSystem")}
+                  {t('tab.menuOpenSystem')}
                 </div>
               )}
               {/* The bytes themselves. A tab already showing them is not offered its own view
@@ -5262,7 +5262,7 @@ export default function App() {
                   <span className="ctx-icon">
                     <IconHex size={14} />
                   </span>
-                  {t("tab.menuHex")}
+                  {t('tab.menuHex')}
                 </div>
               )}
               {/* Only a markdown document has a printable rendering; the other file types
@@ -5278,7 +5278,7 @@ export default function App() {
                   <span className="ctx-icon">
                     <IconPrint size={14} />
                   </span>
-                  {t("export.print")}
+                  {t('export.print')}
                 </div>
               )}
               {menuTabIsFile && isMarkdown(menuTabPath) && (
@@ -5292,32 +5292,32 @@ export default function App() {
                   <span className="ctx-icon">
                     <IconExport size={14} />
                   </span>
-                  {t("export.word")}
+                  {t('export.word')}
                 </div>
               )}
               <div
                 className="ctx-item"
                 onClick={() => {
-                  void runTabAction("copy")
+                  void runTabAction('copy')
                   setTabMenu(null)
                 }}
               >
                 <span className="ctx-icon">
                   <IconCopy size={14} />
                 </span>
-                {t("title.menuCopy")}
+                {t('title.menuCopy')}
               </div>
               <div
                 className="ctx-item"
                 onClick={() => {
-                  void runTabAction("sidebar")
+                  void runTabAction('sidebar')
                   setTabMenu(null)
                 }}
               >
                 <span className="ctx-icon">
                   <IconSidebar size={14} />
                 </span>
-                {t("title.menuSidebar")}
+                {t('title.menuSidebar')}
               </div>
               {/* These act on a file that is on disk: an unsaved buffer has no entry to
                   rename, and nothing to read the other file against. Reload is here for
@@ -5334,7 +5334,7 @@ export default function App() {
                     <span className="ctx-icon">
                       <IconReload size={14} />
                     </span>
-                    {t("title.menuReload")}
+                    {t('title.menuReload')}
                   </div>
                   <div
                     className="ctx-item"
@@ -5346,7 +5346,7 @@ export default function App() {
                     <span className="ctx-icon">
                       <IconPencil size={14} />
                     </span>
-                    {t("side.menuRename")}
+                    {t('side.menuRename')}
                   </div>
                   {/* The one comparison that needs the file on disk: the other side is this
                       tab's buffer, and the disk side is read fresh so it shows what the
@@ -5362,7 +5362,7 @@ export default function App() {
                       <span className="ctx-icon">
                         <IconCompare size={14} />
                       </span>
-                      {t("cmp.withSaved")}
+                      {t('cmp.withSaved')}
                     </div>
                   )}
                 </>
@@ -5374,7 +5374,7 @@ export default function App() {
                   className="ctx-item"
                   onClick={() => {
                     void startCompare({
-                      kind: "buffer",
+                      kind: 'buffer',
                       tabId: tabMenu.tabId,
                       path: menuTabPath
                     })
@@ -5384,7 +5384,7 @@ export default function App() {
                   <span className="ctx-icon">
                     <IconCompare size={14} />
                   </span>
-                  {t("cmp.menu")}
+                  {t('cmp.menu')}
                 </div>
               )}
               {/* Versioning is offered for the same files the encryption items cover: a picture
@@ -5405,7 +5405,7 @@ export default function App() {
                         setVersionNote({
                           tabId: tabMenu.tabId,
                           path: menuTabPath,
-                          intent: "create"
+                          intent: 'create'
                         })
                         setTabMenu(null)
                       }}
@@ -5413,7 +5413,7 @@ export default function App() {
                       <span className="ctx-icon">
                         <IconVersions size={14} />
                       </span>
-                      {t("ver.create")}
+                      {t('ver.create')}
                     </div>
                     <div
                       className="ctx-item"
@@ -5421,7 +5421,7 @@ export default function App() {
                         void versions
                           .setOverride(
                             menuTabPath,
-                            menuVersions?.tracking ? "off" : "on"
+                            menuVersions?.tracking ? 'off' : 'on'
                           )
                           .then((state) => {
                             setMenuVersions(state)
@@ -5429,12 +5429,12 @@ export default function App() {
                             toast(
                               t(
                                 state.tracking
-                                  ? "ver.trackingOn"
-                                  : "ver.trackingOff"
+                                  ? 'ver.trackingOn'
+                                  : 'ver.trackingOff'
                               )
                             )
                           })
-                          .catch((e) => toast(errorMessage(e), "error"))
+                          .catch((e) => toast(errorMessage(e), 'error'))
                         setTabMenu(null)
                       }}
                     >
@@ -5445,7 +5445,7 @@ export default function App() {
                           <IconRecord size={14} />
                         )}
                       </span>
-                      {t(menuVersions?.tracking ? "ver.disable" : "ver.enable")}
+                      {t(menuVersions?.tracking ? 'ver.disable' : 'ver.enable')}
                     </div>
                   </>
                 )}
@@ -5469,7 +5469,7 @@ export default function App() {
                       <span className="ctx-icon">
                         <IconLock size={14} />
                       </span>
-                      {t("enc.menuChange")}
+                      {t('enc.menuChange')}
                     </div>
                     <div
                       className="ctx-item"
@@ -5481,7 +5481,7 @@ export default function App() {
                       <span className="ctx-icon">
                         <IconLock size={14} locked={false} />
                       </span>
-                      {t("enc.menuRemove")}
+                      {t('enc.menuRemove')}
                     </div>
                   </>
                 ) : (
@@ -5495,7 +5495,7 @@ export default function App() {
                     <span className="ctx-icon">
                       <IconLock size={14} />
                     </span>
-                    {t("enc.menuSaveAs")}
+                    {t('enc.menuSaveAs')}
                   </div>
                 ))}
               {/* Everything the file-settings dialog holds opens beside the row, one level
@@ -5514,7 +5514,7 @@ export default function App() {
                   <span className="ctx-icon">
                     <IconSettings size={14} />
                   </span>
-                  {t("title.menuFileSettingsGroup")}
+                  {t('title.menuFileSettingsGroup')}
                   <span className="ctx-sub">›</span>
                 </div>
                 {settingsMenuAt && (
@@ -5542,13 +5542,13 @@ export default function App() {
                             <span className="ctx-icon">
                               <IconModePreview size={14} />
                             </span>
-                            {t("title.menuPreview")}
+                            {t('title.menuPreview')}
                             <span className="ctx-check">
                               {menuTabPath &&
                               (previewPref[menuTabPath] ??
-                                defaultModeFor(menuTabPath)) !== "text"
-                                ? "✓"
-                                : ""}
+                                defaultModeFor(menuTabPath)) !== 'text'
+                                ? '✓'
+                                : ''}
                             </span>
                           </div>
                         )}
@@ -5586,7 +5586,7 @@ export default function App() {
                           <span className="ctx-icon">
                             <IconSettings size={14} />
                           </span>
-                          {t("title.menuFileSettings")}
+                          {t('title.menuFileSettings')}
                         </div>
                       </>
                     ) : (
@@ -5603,7 +5603,7 @@ export default function App() {
                           }}
                         >
                           <span className="ctx-icon">←</span>
-                          {t("grp.back")}
+                          {t('grp.back')}
                         </div>
                         <div className="ws-sep" />
                         {fileSettingChoices(settingsPick).map((choice) => (
@@ -5619,8 +5619,8 @@ export default function App() {
                             <span className="ctx-check">
                               {(menuTab?.fileSettings[settingsPick] ?? null) ===
                               choice.value
-                                ? "✓"
-                                : ""}
+                                ? '✓'
+                                : ''}
                             </span>
                           </div>
                         ))}
@@ -5630,7 +5630,7 @@ export default function App() {
                 )}
               </div>
               <div className="ws-sep" />
-              {(["move", "copy", "moveAll"] as const).map((panel) => (
+              {(['move', 'copy', 'moveAll'] as const).map((panel) => (
                 <div
                   key={panel}
                   className="ctx-item"
@@ -5642,18 +5642,18 @@ export default function App() {
                   {/* A copy leaves the tab behind, a move does not — the only difference
                       between two rows that otherwise read the same. */}
                   <span className="ctx-icon">
-                    {panel === "copy" ? (
+                    {panel === 'copy' ? (
                       <IconCopy size={14} />
                     ) : (
                       <IconMoveTo size={14} />
                     )}
                   </span>
                   {t(
-                    panel === "move"
-                      ? "grp.moveTitle"
-                      : panel === "copy"
-                        ? "grp.copyTitle"
-                        : "grp.moveAllTitle"
+                    panel === 'move'
+                      ? 'grp.moveTitle'
+                      : panel === 'copy'
+                        ? 'grp.copyTitle'
+                        : 'grp.moveAllTitle'
                   )}
                 </div>
               ))}
@@ -5664,16 +5664,16 @@ export default function App() {
             <>
               <div
                 className="ctx-item"
-                onClick={() => setTabMenu({ ...tabMenu, panel: "root" })}
+                onClick={() => setTabMenu({ ...tabMenu, panel: 'root' })}
               >
                 {/* The arrow is the whole of what this row does, so it keeps the shape it
                     had and simply moves into the icon column. */}
                 <span className="ctx-icon">←</span>
-                {t("grp.back")}
+                {t('grp.back')}
               </div>
               <div className="ws-sep" />
               {transferTargets.length === 0 ? (
-                <div className="dd-empty">{t("grp.noOther")}</div>
+                <div className="dd-empty">{t('grp.noOther')}</div>
               ) : (
                 // A group is a place a tab goes to, so it carries the same shape the
                 // folders in the Explorer do.
@@ -5683,7 +5683,7 @@ export default function App() {
                     className="ctx-item"
                     onClick={() =>
                       void runTransfer(
-                        tabMenu.panel as "move" | "copy" | "moveAll",
+                        tabMenu.panel as 'move' | 'copy' | 'moveAll',
                         w.id
                       )
                     }
@@ -5723,7 +5723,7 @@ export default function App() {
             // The scan is what puts the new repository in the list; selecting it afterwards
             // opens the panel on it instead of leaving the user to find the row.
             void repos.rescan().then(() => repos.select(path))
-            toast(t("git.cloneDone", { name: basename(path) }), "success")
+            toast(t('git.cloneDone', { name: basename(path) }), 'success')
           }}
           onError={toast}
         />
@@ -5749,9 +5749,9 @@ export default function App() {
               .clearHistory()
               .then(() => {
                 setHistory([])
-                toast(t("side.historyCleared"), "success")
+                toast(t('side.historyCleared'), 'success')
               })
-              .catch((e) => toast(errorMessage(e), "error"))
+              .catch((e) => toast(errorMessage(e), 'error'))
           }}
           onCancel={() => setConfirmingClear(false)}
         />
@@ -5765,7 +5765,7 @@ export default function App() {
             setRunConfirm(null)
             api
               .openInSystem(target.path)
-              .catch((e) => toast(errorMessage(e), "error"))
+              .catch((e) => toast(errorMessage(e), 'error'))
           }}
           onCancel={() => setRunConfirm(null)}
         />
@@ -5784,7 +5784,7 @@ export default function App() {
             const left = compareFrom
             setCompareFrom(null)
             void tabs.openCompare(left, {
-              kind: "buffer",
+              kind: 'buffer',
               tabId: right.id,
               path: right.path
             })
@@ -5801,14 +5801,14 @@ export default function App() {
       {newGroupOpen && (
         <NewGroupDialog
           validate={(name) => {
-            if (!name.trim()) return "empty"
-            return groups.isNameTaken(name) ? "duplicate" : "ok"
+            if (!name.trim()) return 'empty'
+            return groups.isNameTaken(name) ? 'duplicate' : 'ok'
           }}
           onConfirm={async (name) => {
             const created = await createGroup(name)
             setNewGroupOpen(false)
             if (created)
-              toast(t("grp.created", { name: created.name }), "success")
+              toast(t('grp.created', { name: created.name }), 'success')
           }}
           onCancel={() => setNewGroupOpen(false)}
         />
@@ -5870,8 +5870,8 @@ export default function App() {
       {!staleAsk && goneAsk && goneTab && (
         <DeletedFileDialog
           tab={goneTab}
-          onKeep={() => void tabs.answerGone(goneTab.id, "keep")}
-          onClose={() => void tabs.answerGone(goneTab.id, "close")}
+          onKeep={() => void tabs.answerGone(goneTab.id, 'keep')}
+          onClose={() => void tabs.answerGone(goneTab.id, 'close')}
         />
       )}
 
@@ -5942,12 +5942,12 @@ export default function App() {
               // disk first, and the note rides on the version that write produces rather than adding
               // a second row for the same text. A save the "changed on disk" question stops takes the
               // note down with it: nothing was written, so there is nothing to mark.
-              if (dirty || intent === "save") {
+              if (dirty || intent === 'save') {
                 // *Create version* takes the file into history whatever the switches said. A save
                 // only says so when a word was actually typed: an empty answer is the ordinary
                 // `Ctrl+S`, and it must not start recording a file nobody opted in.
-                if (intent === "create" || message) {
-                  await versions.setOverride(path, "on").catch(() => null)
+                if (intent === 'create' || message) {
+                  await versions.setOverride(path, 'on').catch(() => null)
                 }
                 await tabs.saveTab(tabId, { note: message })
               } else {
@@ -6009,8 +6009,8 @@ export default function App() {
       {tabs.restoreQueue.length > 1 && !reviewEach ? (
         <DraftRestoreSummary
           requests={tabs.restoreQueue}
-          onRestoreAll={() => void tabs.resolveAllRestores("restore")}
-          onDiscardAll={() => void tabs.resolveAllRestores("discard")}
+          onRestoreAll={() => void tabs.resolveAllRestores('restore')}
+          onDiscardAll={() => void tabs.resolveAllRestores('discard')}
           onReviewEach={() => setReviewEach(true)}
         />
       ) : (
@@ -6019,11 +6019,11 @@ export default function App() {
             request={tabs.restoreQueue[0]}
             count={tabs.restoreQueue.length}
             onRestore={() => {
-              void tabs.resolveRestore("restore")
+              void tabs.resolveRestore('restore')
               setReviewEach(false)
             }}
             onDiscard={() => {
-              void tabs.resolveRestore("discard")
+              void tabs.resolveRestore('discard')
               setReviewEach(false)
             }}
           />
@@ -6037,18 +6037,18 @@ export default function App() {
       {exportJob && (
         <ExportProgress
           message={
-            exportJob.stage === "print"
-              ? t("export.openingPrint")
+            exportJob.stage === 'print'
+              ? t('export.openingPrint')
               : exportJob.total > 0
-                ? t("export.progress", {
+                ? t('export.progress', {
                     done: exportJob.done,
                     total: exportJob.total
                   })
-                : t("export.preparing")
+                : t('export.preparing')
           }
-          cancelLabel={t("close.cancel")}
+          cancelLabel={t('close.cancel')}
           onCancel={() => exportAbort.current?.abort()}
-          cancelDisabled={exportJob.stage === "print"}
+          cancelDisabled={exportJob.stage === 'print'}
         />
       )}
 

@@ -1,5 +1,5 @@
-import MonacoEditor from "@monaco-editor/react"
-import type { Monaco } from "@monaco-editor/loader"
+import MonacoEditor from '@monaco-editor/react'
+import type { Monaco } from '@monaco-editor/loader'
 import {
   useCallback,
   useEffect,
@@ -8,17 +8,17 @@ import {
   type ClipboardEvent as ReactClipboardEvent,
   type MouseEvent as ReactMouseEvent,
   type ReactNode
-} from "react"
-import type { editor } from "monaco-editor"
-import { writeText } from "@tauri-apps/plugin-clipboard-manager"
-import monaco from "../lib/monaco"
-import { t } from "../lib/i18n"
-import { api, errorMessage } from "../lib/tauri"
-import { useMenuPlacement } from "../hooks/useMenuPlacement"
-import { dirtyRanges } from "../lib/dirtyDiff"
-import { dirOf } from "../lib/markdownAsset"
-import { isBitmapImage, isMarkdown, isUntitled, modelUri } from "../lib/path"
-import { setImagePasteHandler } from "../lib/editorMenu"
+} from 'react'
+import type { editor } from 'monaco-editor'
+import { writeText } from '@tauri-apps/plugin-clipboard-manager'
+import monaco from '../lib/monaco'
+import { t } from '../lib/i18n'
+import { api, errorMessage } from '../lib/tauri'
+import { useMenuPlacement } from '../hooks/useMenuPlacement'
+import { dirtyRanges } from '../lib/dirtyDiff'
+import { dirOf } from '../lib/markdownAsset'
+import { isBitmapImage, isMarkdown, isUntitled, modelUri } from '../lib/path'
+import { setImagePasteHandler } from '../lib/editorMenu'
 import {
   IconAsk,
   IconClose,
@@ -45,7 +45,7 @@ import {
   IconTextShorten,
   IconVersions,
   IconWand
-} from "./icons"
+} from './icons'
 import {
   isFileTab,
   isLockedBlank,
@@ -56,13 +56,13 @@ import {
   type EditorHandle,
   type EditorMenuCommand,
   type Tab
-} from "../lib/types"
+} from '../lib/types'
 
 interface Props {
   tab: Tab
   fontSize: number
   minimap: boolean
-  renderWhitespace: "none" | "boundary" | "selection" | "all" | "trailing"
+  renderWhitespace: 'none' | 'boundary' | 'selection' | 'all' | 'trailing'
   wordWrap: boolean
   stickyScroll: boolean
   tabSize: number
@@ -151,11 +151,11 @@ function fileBase64(file: File): Promise<string | null> {
     const reader = new FileReader()
     reader.onload = () => {
       const result = reader.result
-      if (typeof result !== "string") {
+      if (typeof result !== 'string') {
         resolve(null)
         return
       }
-      const comma = result.indexOf(",")
+      const comma = result.indexOf(',')
       resolve(comma >= 0 ? result.slice(comma + 1) : null)
     }
     reader.onerror = () => resolve(null)
@@ -165,7 +165,7 @@ function fileBase64(file: File): Promise<string | null> {
 
 /** The URL-safe spelling of a file name inside a Markdown image destination. */
 function markdownImageRef(name: string): string {
-  return encodeURIComponent(name).replace(/\(/g, "%28").replace(/\)/g, "%29")
+  return encodeURIComponent(name).replace(/\(/g, '%28').replace(/\)/g, '%29')
 }
 
 /** One line of the editor's menu: a caption and the square actions it names. */
@@ -179,7 +179,7 @@ function MenuRow({
   children: ReactNode
 }) {
   return (
-    <div className={`ctx-row${end ? " ctx-row-end" : ""}`}>
+    <div className={`ctx-row${end ? ' ctx-row-end' : ''}`}>
       {label !== undefined && <span className="ctx-row-title">{label}</span>}
       <div className="ctx-row-icons">{children}</div>
     </div>
@@ -249,9 +249,9 @@ export default function Editor({
   /** The app's own right-click menu; Monaco's is turned off in the options below. */
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
   /** Which page the menu shows: the clipboard actions, or the language list. */
-  const [menuPage, setMenuPage] = useState<"main" | "language">("main")
+  const [menuPage, setMenuPage] = useState<'main' | 'language'>('main')
   /** What narrows the language list; cleared every time the menu opens. */
-  const [languageQuery, setLanguageQuery] = useState("")
+  const [languageQuery, setLanguageQuery] = useState('')
   /** What the AI group would ask about, captured when the menu opened. */
   const [menuSelection, setMenuSelection] = useState<AiSelection | null>(null)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -262,8 +262,8 @@ export default function Editor({
   /** The unsaved-change marks, owned by the editor rather than by any one model. */
   const dirtyMarks = useRef<editor.IEditorDecorationsCollection | null>(null)
   const dirtyTimer = useRef<number | undefined>(undefined)
-  const savedText = useRef("")
-  const savedLines = useRef<string[]>([""])
+  const savedText = useRef('')
+  const savedLines = useRef<string[]>([''])
 
   /** Read the counters straight off the model; both numbers are O(1) lookups. */
   const report = useCallback(() => {
@@ -334,12 +334,12 @@ export default function Editor({
         },
         options: {
           isWholeLine: true,
-          className: run.added ? "dirty-added" : "dirty-modified",
+          className: run.added ? 'dirty-added' : 'dirty-modified',
           // The accent bar lives in the line-decorations margin, not on the tinted line itself,
           // so it has room between it and the first character.
           linesDecorationsClassName: run.added
-            ? "dirty-gutter dirty-gutter-added"
-            : "dirty-gutter dirty-gutter-modified"
+            ? 'dirty-gutter dirty-gutter-added'
+            : 'dirty-gutter dirty-gutter-modified'
         }
       }))
     )
@@ -437,7 +437,7 @@ export default function Editor({
     if (filled.length > 0) {
       return filled
         .map((selection) => model.getValueInRange(selection))
-        .join("\n")
+        .join('\n')
     }
     const lines = new Set<string>()
     for (const selection of selections) {
@@ -445,7 +445,7 @@ export default function Editor({
       const text = model.getLineContent(line)
       lines.add(line < model.getLineCount() ? `${text}\n` : text)
     }
-    return [...lines].join("\n")
+    return [...lines].join('\n')
   }, [])
 
   /** The ranges Cut removes without a selection: whole lines, with their own line breaks. */
@@ -471,20 +471,20 @@ export default function Editor({
     })
   }
 
-  const runMenu = (action: "cut" | "copy" | "paste" | "selectAll") => {
+  const runMenu = (action: 'cut' | 'copy' | 'paste' | 'selectAll') => {
     const instance = instanceRef.current
     if (!instance) return
     setMenu(null)
     const editable = !tabRef.current.locked
-    if (action === "copy") {
+    if (action === 'copy') {
       const text = selectionText()
       if (text !== null) void writeText(text).catch(() => {})
       instance.focus()
       return
     }
-    if (action === "cut") {
+    if (action === 'cut') {
       if (!editable) return
-      const text = selectionText() ?? ""
+      const text = selectionText() ?? ''
       void (async () => {
         // A failed clipboard write must leave the text in the document: cutting is a move, and
         // moving something to nowhere loses it.
@@ -502,22 +502,22 @@ export default function Editor({
         const ranges =
           filled.length > 0 ? filled : lineRanges(model, selections)
         instance.executeEdits(
-          "cut",
-          ranges.map((range) => ({ range, text: "", forceMoveMarkers: true }))
+          'cut',
+          ranges.map((range) => ({ range, text: '', forceMoveMarkers: true }))
         )
         instance.focus()
       })()
       return
     }
-    if (action === "paste") {
+    if (action === 'paste') {
       if (!editable) return
       instance.focus()
       // The command is redirected to the Tauri clipboard in `lib/editorMenu.ts`.
-      instance.trigger("editorMenu", "editor.action.clipboardPasteAction", null)
+      instance.trigger('editorMenu', 'editor.action.clipboardPasteAction', null)
       return
     }
     instance.focus()
-    instance.trigger("editorMenu", "editor.action.selectAll", null)
+    instance.trigger('editorMenu', 'editor.action.selectAll', null)
   }
 
   /**
@@ -526,7 +526,7 @@ export default function Editor({
    */
   const runApp = (command: EditorMenuCommand) => {
     setMenu(null)
-    setMenuPage("main")
+    setMenuPage('main')
     onMenuCommand?.(command, tabRef.current.id)
     instanceRef.current?.focus()
   }
@@ -535,7 +535,7 @@ export default function Editor({
   const runExplain = () => {
     if (!menuSelection || !onAiExplain) return
     setMenu(null)
-    setMenuPage("main")
+    setMenuPage('main')
     onAiExplain()
     instanceRef.current?.focus()
   }
@@ -548,7 +548,7 @@ export default function Editor({
     const selected = menuSelection
     if (!selected || !onAiSendToChat) return
     setMenu(null)
-    setMenuPage("main")
+    setMenuPage('main')
     onAiSendToChat(selected)
   }
 
@@ -560,7 +560,7 @@ export default function Editor({
   const runEnhance = (action: AiEnhanceAction) => {
     if (!menuSelection || !onAiEnhance) return
     setMenu(null)
-    setMenuPage("main")
+    setMenuPage('main')
     onAiEnhance(action)
     instanceRef.current?.focus()
   }
@@ -589,23 +589,23 @@ export default function Editor({
       // The menu path has only text to go on, so ask the clipboard before opening a dialog.
       const clipboardIsPicture =
         imageData !== null ||
-        (await api.clipboardPasteKind().catch(() => "empty" as const)) ===
-          "image"
+        (await api.clipboardPasteKind().catch(() => 'empty' as const)) ===
+          'image'
       if (!clipboardIsPicture) return false
       if (!isFileTab(current) || isUntitled(current.path)) {
-        errorRef.current(t("editor.imagePasteSaveFirst"))
+        errorRef.current(t('editor.imagePasteSaveFirst'))
         return true
       }
       if (!isMarkdown(current.path)) {
-        errorRef.current(t("editor.imagePasteMarkdown"))
+        errorRef.current(t('editor.imagePasteMarkdown'))
         return true
       }
       if (current.locked) {
-        errorRef.current(t("editor.imagePasteLocked"))
+        errorRef.current(t('editor.imagePasteLocked'))
         return true
       }
       if (current.archiveSource) {
-        errorRef.current(t("err.archive_read_only"))
+        errorRef.current(t('err.archive_read_only'))
         return true
       }
       const model = instance.getModel()
@@ -626,7 +626,7 @@ export default function Editor({
         if (instanceRef.current !== instance || instance.getModel() !== model)
           return
         instance.executeEdits(
-          "paste-image",
+          'paste-image',
           selections.map((selection) => ({
             range: selection,
             text: `![](${markdownImageRef(entry.name)})`,
@@ -637,7 +637,7 @@ export default function Editor({
         // The picture is next to the document, so a gallery or Explorer already looking at
         // that folder is now one entry behind.
         window.dispatchEvent(
-          new CustomEvent("wrolp:folder-changed", { detail: dir })
+          new CustomEvent('wrolp:folder-changed', { detail: dir })
         )
       })
       return true
@@ -665,9 +665,9 @@ export default function Editor({
     let file: File | null = null
     let text = false
     for (const item of Array.from(data.items)) {
-      if (item.kind === "file" && item.type.startsWith("image/")) {
+      if (item.kind === 'file' && item.type.startsWith('image/')) {
         file ??= item.getAsFile()
-      } else if (item.kind === "string") {
+      } else if (item.kind === 'string') {
         text = true
       }
     }
@@ -675,16 +675,16 @@ export default function Editor({
     if (!file) {
       file =
         Array.from(data.files).find((candidate) =>
-          candidate.type.startsWith("image/")
+          candidate.type.startsWith('image/')
         ) ?? null
     }
     // A rich clipboard (HTML and an image together) keeps the text paste it would otherwise
     // have; only a picture on its own is taken here.
     const hasText =
       text ||
-      data.getData("text/plain") !== "" ||
-      data.getData("text/html") !== "" ||
-      data.getData("text/uri-list") !== ""
+      data.getData('text/plain') !== '' ||
+      data.getData('text/html') !== '' ||
+      data.getData('text/uri-list') !== ''
     if (!file || hasText) return
     const picked = file
     const instance = instanceRef.current
@@ -700,15 +700,15 @@ export default function Editor({
   /** Apply a language — null meaning "detect" — and hand the keyboard back to the buffer. */
   const pickLanguage = (language: string | null) => {
     setMenu(null)
-    setMenuPage("main")
-    setLanguageQuery("")
+    setMenuPage('main')
+    setLanguageQuery('')
     onLanguage(language)
     instanceRef.current?.focus()
   }
 
   const openMenu = (event: ReactMouseEvent<HTMLDivElement>) => {
     // A right-click on the open menu is its own business; reopening it there would move it.
-    if ((event.target as HTMLElement).closest(".editor-menu")) return
+    if ((event.target as HTMLElement).closest('.editor-menu')) return
     event.preventDefault()
     event.stopPropagation()
     const instance = instanceRef.current
@@ -732,8 +732,8 @@ export default function Editor({
       (selection) => !selection.isEmpty()
     )
     const selected = model
-      ? filled.map((selection) => model.getValueInRange(selection)).join("\n")
-      : ""
+      ? filled.map((selection) => model.getValueInRange(selection)).join('\n')
+      : ''
     if (selected.trim()) {
       setMenuSelection({
         text: selected,
@@ -745,8 +745,8 @@ export default function Editor({
     }
     // Every open starts on the actions: the language list is a page of its own, and coming
     // back to a menu already holding ninety rows would bury the four that were wanted.
-    setMenuPage("main")
-    setLanguageQuery("")
+    setMenuPage('main')
+    setLanguageQuery('')
     setMenu({ x: event.clientX, y: event.clientY })
   }
 
@@ -754,7 +754,7 @@ export default function Editor({
     if (!menu) return
     const close = () => setMenu(null)
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close()
+      if (event.key === 'Escape') close()
     }
     // A wheel over the menu belongs to the menu: the language list is long enough to scroll,
     // and closing it on the first notch would make the list unusable.
@@ -762,15 +762,15 @@ export default function Editor({
       if (menuRef.current?.contains(event.target as Node)) return
       close()
     }
-    window.addEventListener("mousedown", close)
-    window.addEventListener("wheel", onWheel, { passive: true })
-    window.addEventListener("blur", close)
-    window.addEventListener("keydown", onKey)
+    window.addEventListener('mousedown', close)
+    window.addEventListener('wheel', onWheel, { passive: true })
+    window.addEventListener('blur', close)
+    window.addEventListener('keydown', onKey)
     return () => {
-      window.removeEventListener("mousedown", close)
-      window.removeEventListener("wheel", onWheel)
-      window.removeEventListener("blur", close)
-      window.removeEventListener("keydown", onKey)
+      window.removeEventListener('mousedown', close)
+      window.removeEventListener('wheel', onWheel)
+      window.removeEventListener('blur', close)
+      window.removeEventListener('keydown', onKey)
     }
   }, [menu])
 
@@ -780,7 +780,7 @@ export default function Editor({
   const drawn = isBitmapImage(tab.path)
   const query = languageQuery.trim().toLowerCase()
   const languageRows =
-    menuPage === "language"
+    menuPage === 'language'
       ? languages().filter(
           ([id, label]) =>
             !query || label.toLowerCase().includes(query) || id.includes(query)
@@ -797,8 +797,8 @@ export default function Editor({
         path={modelUri(tab.path)}
         defaultValue={tab.initialValue ?? tab.original}
         language={tab.language}
-        theme={theme === "light" ? "vs" : "vs-dark"}
-        loading={<div className="editor-empty">{t("app.loading")}</div>}
+        theme={theme === 'light' ? 'vs' : 'vs-dark'}
+        loading={<div className="editor-empty">{t('app.loading')}</div>}
         onChange={(value) => value !== undefined && onChange(value)}
         onMount={handleMount}
         options={{
@@ -826,7 +826,7 @@ export default function Editor({
           scrollBeyondLastLine,
           fontFamily: 'Consolas, "Cascadia Mono", "Courier New", monospace',
           renderWhitespace,
-          wordWrap: wordWrap ? "on" : "off",
+          wordWrap: wordWrap ? 'on' : 'off',
           // Keeps the enclosing scope pinned while scrolling a long file.
           stickyScroll: { enabled: stickyScroll }
         }}
@@ -834,31 +834,31 @@ export default function Editor({
 
       {menu && (
         <div
-          className={`ctx-menu editor-menu${menuPage === "language" ? " ctx-language" : ""}`}
+          className={`ctx-menu editor-menu${menuPage === 'language' ? ' ctx-language' : ''}`}
           ref={menuRef}
-          style={{ display: "block", left: menuAt.left, top: menuAt.top }}
+          style={{ display: 'block', left: menuAt.left, top: menuAt.top }}
           onMouseDown={(event) => event.stopPropagation()}
           onContextMenu={(event) => event.stopPropagation()}
         >
-          {menuPage === "language" ? (
+          {menuPage === 'language' ? (
             <>
-              <div className="ctx-item" onClick={() => setMenuPage("main")}>
+              <div className="ctx-item" onClick={() => setMenuPage('main')}>
                 <span className="ctx-icon">←</span>
-                {t("grp.back")}
+                {t('grp.back')}
               </div>
               <div className="ws-sep" />
               <input
                 className="ctx-search"
                 value={languageQuery}
                 onChange={(event) => setLanguageQuery(event.target.value)}
-                placeholder={t("editor.languageSearch")}
+                placeholder={t('editor.languageSearch')}
                 autoFocus
                 spellCheck={false}
               />
               {/* Detection is an answer of its own, not the absence of one: choosing it is how
                   a hand-picked language is given back. */}
               <div className="ctx-item" onClick={() => pickLanguage(null)}>
-                {t("editor.languageAuto")}
+                {t('editor.languageAuto')}
               </div>
               <div className="ws-sep" />
               {languageRows.map(([id, label]) => (
@@ -869,7 +869,7 @@ export default function Editor({
                 >
                   {label}
                   <span className="ctx-check">
-                    {tab.language === id ? "✓" : ""}
+                    {tab.language === id ? '✓' : ''}
                   </span>
                 </div>
               ))}
@@ -880,19 +880,19 @@ export default function Editor({
                   and a right-click is the third way to ask for it after Ctrl+S and the tab.
                   Each group is one line of square icons; the label is the hover bubble. */}
               {onMenuCommand && !tab.locked && (
-                <MenuRow label={t("editor.menuFile")}>
+                <MenuRow label={t('editor.menuFile')}>
                   <MenuIcon
                     label={
-                      untitled ? t("editor.menuSaveAs") : t("editor.menuSave")
+                      untitled ? t('editor.menuSaveAs') : t('editor.menuSave')
                     }
-                    onClick={() => runApp("save")}
+                    onClick={() => runApp('save')}
                   >
                     <IconSave size={15} />
                   </MenuIcon>
                   {!untitled && (
                     <MenuIcon
-                      label={t("title.menuReload")}
-                      onClick={() => runApp("reload")}
+                      label={t('title.menuReload')}
+                      onClick={() => runApp('reload')}
                     >
                       <IconReload size={15} />
                     </MenuIcon>
@@ -900,20 +900,20 @@ export default function Editor({
                 </MenuRow>
               )}
               {onMenuCommand && !drawn && (
-                <MenuRow label={t("editor.menuCompare")}>
+                <MenuRow label={t('editor.menuCompare')}>
                   {/* The disk side is only there for a file that has one, and a locked tab's
                       buffer is not the document, so neither is offered. */}
                   {!untitled && !tab.locked && (
                     <MenuIcon
-                      label={t("cmp.withSaved")}
-                      onClick={() => runApp("compareSaved")}
+                      label={t('cmp.withSaved')}
+                      onClick={() => runApp('compareSaved')}
                     >
                       <IconCompareSaved size={15} />
                     </MenuIcon>
                   )}
                   <MenuIcon
-                    label={t("cmp.menu")}
-                    onClick={() => runApp("compare")}
+                    label={t('cmp.menu')}
+                    onClick={() => runApp('compare')}
                   >
                     <IconCompare size={15} />
                   </MenuIcon>
@@ -927,36 +927,36 @@ export default function Editor({
                 !untitled &&
                 !isLockedBlank(tab) &&
                 !tab.encrypted && (
-                  <MenuRow label={t("editor.menuHistory")}>
+                  <MenuRow label={t('editor.menuHistory')}>
                     <MenuIcon
-                      label={t("ver.create")}
-                      onClick={() => runApp("createVersion")}
+                      label={t('ver.create')}
+                      onClick={() => runApp('createVersion')}
                     >
                       <IconVersions size={15} />
                     </MenuIcon>
                   </MenuRow>
                 )}
               {onMenuCommand && !drawn && !isLockedBlank(tab) && (
-                <MenuRow label={t("editor.menuCrypto")}>
+                <MenuRow label={t('editor.menuCrypto')}>
                   {tab.encrypted ? (
                     <>
                       <MenuIcon
-                        label={t("enc.menuChange")}
-                        onClick={() => runApp("changePassword")}
+                        label={t('enc.menuChange')}
+                        onClick={() => runApp('changePassword')}
                       >
                         <IconLock size={15} />
                       </MenuIcon>
                       <MenuIcon
-                        label={t("enc.menuRemove")}
-                        onClick={() => runApp("removeEncryption")}
+                        label={t('enc.menuRemove')}
+                        onClick={() => runApp('removeEncryption')}
                       >
                         <IconLock size={15} locked={false} />
                       </MenuIcon>
                     </>
                   ) : (
                     <MenuIcon
-                      label={t("enc.menuSaveAs")}
-                      onClick={() => runApp("encryptSaveAs")}
+                      label={t('enc.menuSaveAs')}
+                      onClick={() => runApp('encryptSaveAs')}
                     >
                       <IconFileLock size={15} />
                     </MenuIcon>
@@ -964,22 +964,22 @@ export default function Editor({
                 </MenuRow>
               )}
               {onMenuCommand && !untitled && (
-                <MenuRow label={t("editor.menuPath")}>
+                <MenuRow label={t('editor.menuPath')}>
                   <MenuIcon
-                    label={t("title.menuReveal")}
-                    onClick={() => runApp("reveal")}
+                    label={t('title.menuReveal')}
+                    onClick={() => runApp('reveal')}
                   >
                     <IconReveal size={15} />
                   </MenuIcon>
                   <MenuIcon
-                    label={t("title.menuCopy")}
-                    onClick={() => runApp("copyPath")}
+                    label={t('title.menuCopy')}
+                    onClick={() => runApp('copyPath')}
                   >
                     <IconCopy size={15} />
                   </MenuIcon>
                   <MenuIcon
-                    label={t("title.menuSidebar")}
-                    onClick={() => runApp("showInSidebar")}
+                    label={t('title.menuSidebar')}
+                    onClick={() => runApp('showInSidebar')}
                   >
                     <IconSidebar size={15} />
                   </MenuIcon>
@@ -989,15 +989,15 @@ export default function Editor({
                   tick position of its own: the current state is not marked, the next one is
                   spelled out. */}
               {onMenuCommand && (
-                <MenuRow label={t("editor.menuView")}>
+                <MenuRow label={t('editor.menuView')}>
                   {!drawn && (
                     <MenuIcon
                       label={
                         minimap
-                          ? t("editor.menuMinimapHide")
-                          : t("editor.menuMinimapShow")
+                          ? t('editor.menuMinimapHide')
+                          : t('editor.menuMinimapShow')
                       }
-                      onClick={() => runApp("toggleMinimap")}
+                      onClick={() => runApp('toggleMinimap')}
                     >
                       <IconMinimap size={15} />
                     </MenuIcon>
@@ -1006,59 +1006,59 @@ export default function Editor({
                     <MenuIcon
                       label={
                         previewOn
-                          ? t("editor.menuPreviewHide")
-                          : t("editor.menuPreviewShow")
+                          ? t('editor.menuPreviewHide')
+                          : t('editor.menuPreviewShow')
                       }
-                      onClick={() => runApp("togglePreview")}
+                      onClick={() => runApp('togglePreview')}
                     >
                       <IconModePreview size={16} />
                     </MenuIcon>
                   )}
                   {!untitled && (
                     <MenuIcon
-                      label={t("title.menuFileSettings")}
-                      onClick={() => runApp("fileSettings")}
+                      label={t('title.menuFileSettings')}
+                      onClick={() => runApp('fileSettings')}
                     >
                       <IconSettings size={15} />
                     </MenuIcon>
                   )}
                 </MenuRow>
               )}
-              <MenuRow label={t("menu.group.clipboard")}>
+              <MenuRow label={t('menu.group.clipboard')}>
                 {!tab.locked && (
                   <MenuIcon
-                    label={t("editor.cut")}
-                    onClick={() => runMenu("cut")}
+                    label={t('editor.cut')}
+                    onClick={() => runMenu('cut')}
                   >
                     <IconCut size={15} />
                   </MenuIcon>
                 )}
                 <MenuIcon
-                  label={t("editor.copy")}
-                  onClick={() => runMenu("copy")}
+                  label={t('editor.copy')}
+                  onClick={() => runMenu('copy')}
                 >
                   <IconCopy size={15} />
                 </MenuIcon>
                 {!tab.locked && (
                   <MenuIcon
-                    label={t("editor.paste")}
-                    onClick={() => runMenu("paste")}
+                    label={t('editor.paste')}
+                    onClick={() => runMenu('paste')}
                   >
                     <IconPaste size={15} />
                   </MenuIcon>
                 )}
                 <MenuIcon
-                  label={t("editor.selectAll")}
-                  onClick={() => runMenu("selectAll")}
+                  label={t('editor.selectAll')}
+                  onClick={() => runMenu('selectAll')}
                 >
                   <IconSelectAll size={15} />
                 </MenuIcon>
               </MenuRow>
               {(onAiExplain || onAiSendToChat) && menuSelection && (
-                <MenuRow label={t("editor.menuAi")}>
+                <MenuRow label={t('editor.menuAi')}>
                   {onAiExplain && (
                     <MenuIcon
-                      label={t("editor.aiExplain")}
+                      label={t('editor.aiExplain')}
                       onClick={runExplain}
                     >
                       <IconAsk size={15} />
@@ -1066,7 +1066,7 @@ export default function Editor({
                   )}
                   {onAiSendToChat && (
                     <MenuIcon
-                      label={t("editor.aiSendChat")}
+                      label={t('editor.aiSendChat')}
                       onClick={runSendToChat}
                     >
                       <IconSend size={15} />
@@ -1075,55 +1075,55 @@ export default function Editor({
                 </MenuRow>
               )}
               {onAiEnhance && menuSelection && (
-                <MenuRow label={t("editor.menuAiEnhance")}>
+                <MenuRow label={t('editor.menuAiEnhance')}>
                   <MenuIcon
-                    label={t("editor.aiOptimize")}
-                    onClick={() => runEnhance("optimize")}
+                    label={t('editor.aiOptimize')}
+                    onClick={() => runEnhance('optimize')}
                   >
                     <IconWand size={15} />
                   </MenuIcon>
                   <MenuIcon
-                    label={t("editor.aiPolish")}
-                    onClick={() => runEnhance("polish")}
+                    label={t('editor.aiPolish')}
+                    onClick={() => runEnhance('polish')}
                   >
                     <IconSparkle size={15} />
                   </MenuIcon>
                   <MenuIcon
-                    label={t("editor.aiExpand")}
-                    onClick={() => runEnhance("expand")}
+                    label={t('editor.aiExpand')}
+                    onClick={() => runEnhance('expand')}
                   >
                     <IconTextExpand size={15} />
                   </MenuIcon>
                   <MenuIcon
-                    label={t("editor.aiShorten")}
-                    onClick={() => runEnhance("shorten")}
+                    label={t('editor.aiShorten')}
+                    onClick={() => runEnhance('shorten')}
                   >
                     <IconTextShorten size={15} />
                   </MenuIcon>
                   <MenuIcon
-                    label={t("editor.aiTranslate")}
-                    onClick={() => runEnhance("translateEn")}
+                    label={t('editor.aiTranslate')}
+                    onClick={() => runEnhance('translateEn')}
                   >
                     <span className="ctx-glyph">EN</span>
                   </MenuIcon>
                   <MenuIcon
-                    label={t("editor.aiTranslateZh")}
-                    onClick={() => runEnhance("translateZh")}
+                    label={t('editor.aiTranslateZh')}
+                    onClick={() => runEnhance('translateZh')}
                   >
                     <span className="ctx-glyph">中</span>
                   </MenuIcon>
                   <MenuIcon
-                    label={t("editor.aiComment")}
-                    onClick={() => runEnhance("comment")}
+                    label={t('editor.aiComment')}
+                    onClick={() => runEnhance('comment')}
                   >
                     <IconComment size={15} />
                   </MenuIcon>
                 </MenuRow>
               )}
-              <MenuRow label={t("editor.language")}>
+              <MenuRow label={t('editor.language')}>
                 <MenuIcon
-                  label={`${t("editor.language")} · ${languageName(tab.language)}`}
-                  onClick={() => setMenuPage("language")}
+                  label={`${t('editor.language')} · ${languageName(tab.language)}`}
+                  onClick={() => setMenuPage('language')}
                 >
                   <IconGlobe size={15} />
                 </MenuIcon>
@@ -1133,8 +1133,8 @@ export default function Editor({
                   <div className="ws-sep" />
                   <MenuRow end>
                     <MenuIcon
-                      label={t("editor.menuClose")}
-                      onClick={() => runApp("close")}
+                      label={t('editor.menuClose')}
+                      onClick={() => runApp('close')}
                     >
                       <IconClose size={15} />
                     </MenuIcon>

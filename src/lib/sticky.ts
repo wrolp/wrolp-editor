@@ -1,6 +1,6 @@
-import { WebviewWindow } from "@tauri-apps/api/webviewWindow"
-import { t } from "./i18n"
-import type { NoteMeta } from "./tauri"
+import { WebviewWindow } from '@tauri-apps/api/webviewWindow'
+import { t } from './i18n'
+import type { NoteMeta } from './tauri'
 
 /** What one card needs to start editing without asking the main window again. */
 export interface StickyPayload {
@@ -38,8 +38,8 @@ export function openStickyBoard(
   const height = columns === 1 ? 460 : 600
   try {
     const board = new WebviewWindow(`sticky-${id}`, {
-      url: "/",
-      title: t("sticky.windowTitle"),
+      url: '/',
+      title: t('sticky.windowTitle'),
       width,
       height,
       center: true,
@@ -50,9 +50,9 @@ export function openStickyBoard(
       shadow: false,
       alwaysOnTop: true
     })
-    board.once("tauri://error", (event) => {
+    board.once('tauri://error', (event) => {
       localStorage.removeItem(key)
-      onError(String(event.payload ?? "window_create"))
+      onError(String(event.payload ?? 'window_create'))
     })
   } catch (error) {
     localStorage.removeItem(key)

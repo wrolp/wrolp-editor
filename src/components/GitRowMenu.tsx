@@ -1,7 +1,7 @@
-import { useEffect, useRef } from "react"
-import { t } from "../lib/i18n"
-import { useMenuPlacement } from "../hooks/useMenuPlacement"
-import type { GitLocalPathState } from "../lib/tauri"
+import { useEffect, useRef } from 'react'
+import { t } from '../lib/i18n'
+import { useMenuPlacement } from '../hooks/useMenuPlacement'
+import type { GitLocalPathState } from '../lib/tauri'
 import {
   IconEyeOff,
   IconFile,
@@ -9,7 +9,7 @@ import {
   IconGitignore,
   IconLocal,
   IconThaw
-} from "./icons"
+} from './icons'
 
 interface Props {
   /** The path's local state, or null while the probe is still in flight. */
@@ -50,35 +50,35 @@ export default function GitRowMenu({
   useEffect(() => {
     const close = () => onClose()
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close()
+      if (event.key === 'Escape') close()
     }
-    window.addEventListener("mousedown", close)
-    window.addEventListener("wheel", close, { passive: true })
-    window.addEventListener("blur", close)
-    window.addEventListener("keydown", onKey)
+    window.addEventListener('mousedown', close)
+    window.addEventListener('wheel', close, { passive: true })
+    window.addEventListener('blur', close)
+    window.addEventListener('keydown', onKey)
     return () => {
-      window.removeEventListener("mousedown", close)
-      window.removeEventListener("wheel", close)
-      window.removeEventListener("blur", close)
-      window.removeEventListener("keydown", onKey)
+      window.removeEventListener('mousedown', close)
+      window.removeEventListener('wheel', close)
+      window.removeEventListener('blur', close)
+      window.removeEventListener('keydown', onKey)
     }
   }, [onClose])
 
   const action = state
     ? state.tracked
       ? state.assumed
-        ? "unassume"
-        : "assume"
+        ? 'unassume'
+        : 'assume'
       : state.ignored
         ? null
-        : "ignore"
+        : 'ignore'
     : null
 
   return (
     <div
       className="ctx-menu"
       ref={ref}
-      style={{ display: "block", left: at.left, top: at.top }}
+      style={{ display: 'block', left: at.left, top: at.top }}
       onMouseDown={(event) => event.stopPropagation()}
     >
       {/* First, because it is the one thing here that acts on the file rather than on git's
@@ -87,16 +87,16 @@ export default function GitRowMenu({
         <span className="ctx-icon">
           <IconFile size={14} />
         </span>
-        {t("git.open")}
+        {t('git.open')}
       </div>
       <div className="ws-sep" />
-      {action === "ignore" && (
+      {action === 'ignore' && (
         <>
           <div className="ctx-item" onClick={onIgnore}>
             <span className="ctx-icon">
               <IconEyeOff size={14} />
             </span>
-            {t("side.menuLocalIgnore")}
+            {t('side.menuLocalIgnore')}
           </div>
           {/* The same pattern, written to the file the repository commits instead of this
               machine's own exclude — the difference is who the rule reaches. */}
@@ -104,24 +104,24 @@ export default function GitRowMenu({
             <span className="ctx-icon">
               <IconGitignore size={14} />
             </span>
-            {t("side.menuGitignore")}
+            {t('side.menuGitignore')}
           </div>
         </>
       )}
-      {action === "assume" && (
+      {action === 'assume' && (
         <div className="ctx-item" onClick={() => onAssume(true)}>
           <span className="ctx-icon">
             <IconFreeze size={14} />
           </span>
-          {t("side.menuAssume")}
+          {t('side.menuAssume')}
         </div>
       )}
-      {action === "unassume" && (
+      {action === 'unassume' && (
         <div className="ctx-item" onClick={() => onAssume(false)}>
           <span className="ctx-icon">
             <IconThaw size={14} />
           </span>
-          {t("side.menuUnassume")}
+          {t('side.menuUnassume')}
         </div>
       )}
       {action && <div className="ws-sep" />}
@@ -129,7 +129,7 @@ export default function GitRowMenu({
         <span className="ctx-icon">
           <IconLocal size={14} />
         </span>
-        {t("side.menuLocalSettings")}
+        {t('side.menuLocalSettings')}
       </div>
     </div>
   )

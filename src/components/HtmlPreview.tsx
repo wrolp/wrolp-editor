@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { convertFileSrc } from "@tauri-apps/api/core"
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { convertFileSrc } from '@tauri-apps/api/core'
 
 interface Props {
   /** The buffer. The document is rendered from this, not read off disk, so unsaved edits show. */
@@ -22,13 +22,13 @@ interface Props {
  * never appears anywhere the page could read it out of its own DOM.
  */
 type FrameMessage =
-  | { t: "wrolp:ready" }
-  | { t: "wrolp:ratio"; ratio: number; token: string }
+  | { t: 'wrolp:ready' }
+  | { t: 'wrolp:ratio'; ratio: number; token: string }
 
 /** Parent to frame. Distinct names from the frame's own so neither can be confused. */
 type HostMessage =
-  | { t: "wrolp:scroll"; ratio: number }
-  | { t: "wrolp:tail"; px: number }
+  | { t: 'wrolp:scroll'; ratio: number }
+  | { t: 'wrolp:tail'; px: number }
 
 /**
  * The file's own URL, in the one form that makes relative URLs resolve.
@@ -48,14 +48,14 @@ type HostMessage =
  */
 function documentUrl(path: string): string {
   const encoded = path
-    .replace(/\\/g, "/")
-    .split("/")
+    .replace(/\\/g, '/')
+    .split('/')
     .map(encodeURIComponent)
-    .join("/")
+    .join('/')
   // Derived from the real helper rather than hardcoded, so the scheme stays right on every
   // platform and if Tauri ever changes it.
-  const probe = convertFileSrc("p")
-  return probe.slice(0, probe.lastIndexOf("/") + 1) + encoded
+  const probe = convertFileSrc('p')
+  return probe.slice(0, probe.lastIndexOf('/') + 1) + encoded
 }
 
 /**
@@ -248,12 +248,12 @@ export default function HtmlPreview({
       const data = e.data as FrameMessage | null
       if (
         !data ||
-        typeof data !== "object" ||
+        typeof data !== 'object' ||
         (data as FrameMessage & { token?: string }).token !== token
       ) {
         return
       }
-      if (data.t === "wrolp:ready") {
+      if (data.t === 'wrolp:ready') {
         // The page that is now listening belongs to the document just loaded. Its one
         // opening report is dropped; a ratio after that is a scroll someone made.
         readyRef.current = true
@@ -262,7 +262,7 @@ export default function HtmlPreview({
         setReady(true)
         return
       }
-      if (data.t !== "wrolp:ratio") return
+      if (data.t !== 'wrolp:ratio') return
       // A report from a document that has been replaced, or from one that never announced
       // itself, describes a page that is no longer on screen.
       if (!readyRef.current || readyFor.current !== generation.current) return
@@ -273,14 +273,14 @@ export default function HtmlPreview({
       lastReport.current = performance.now()
       onScrollRatio(data.ratio)
     }
-    window.addEventListener("message", onMessage)
-    return () => window.removeEventListener("message", onMessage)
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
   }, [token, onScrollRatio])
 
   /** Push the editor's position into the page; the caller decides when that is right. */
   const post = useCallback(
     (message: HostMessage) =>
-      frameRef.current?.contentWindow?.postMessage(message, "*"),
+      frameRef.current?.contentWindow?.postMessage(message, '*'),
     []
   )
 
@@ -295,7 +295,7 @@ export default function HtmlPreview({
     // makes the two panes chase each other. Only a move that came from somewhere else —
     // the editor — is worth pushing.
     if (performance.now() - lastReport.current < ECHO_MS) return
-    post({ t: "wrolp:scroll", ratio: scrollRatio })
+    post({ t: 'wrolp:scroll', ratio: scrollRatio })
   }, [ready, scrollRatio, post])
 
   /**
@@ -305,7 +305,7 @@ export default function HtmlPreview({
    */
   useEffect(() => {
     if (!ready || !beyondEnd) return
-    post({ t: "wrolp:tail", px: tailHeight })
+    post({ t: 'wrolp:tail', px: tailHeight })
   }, [ready, beyondEnd, post])
 
   return (

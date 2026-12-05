@@ -1,6 +1,6 @@
-import { t } from "../lib/i18n"
-import { useModalDrag } from "../hooks/useModalDrag"
-import type { Tab } from "../lib/types"
+import { t } from '../lib/i18n'
+import { useModalDrag } from '../hooks/useModalDrag'
+import type { Tab } from '../lib/types'
 
 interface Props {
   tab: Tab
@@ -28,16 +28,16 @@ export default function ReloadConfirmDialog({
     <div className="modal-overlay">
       <div className="modal" ref={drag.ref}>
         <h3 className="modal-title" {...drag.handleProps}>
-          {t("reload.title")}
+          {t('reload.title')}
         </h3>
-        <p>{t("reload.body", { name: tab.name })}</p>
-        <p className="muted">{t("reload.note")}</p>
+        <p>{t('reload.body', { name: tab.name })}</p>
+        <p className="muted">{t('reload.note')}</p>
         <div className="modal-actions">
           <button className="btn primary" onClick={onReload} autoFocus>
-            {t("reload.confirm")}
+            {t('reload.confirm')}
           </button>
           <button className="btn" onClick={onCancel}>
-            {t("close.cancel")}
+            {t('close.cancel')}
           </button>
         </div>
       </div>

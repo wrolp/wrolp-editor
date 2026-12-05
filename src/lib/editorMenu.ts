@@ -11,8 +11,8 @@
  * Copy and Cut are the app's own: they need "copy the current line" when there is no selection
  * and a Tauri clipboard write, so they do not go through Monaco's commands.
  */
-import { readText } from "@tauri-apps/plugin-clipboard-manager"
-import * as monaco from "monaco-editor"
+import { readText } from '@tauri-apps/plugin-clipboard-manager'
+import * as monaco from 'monaco-editor'
 
 /**
  * The app's own answer to "paste a screenshot": the editor module registers a handler for the
@@ -28,7 +28,7 @@ export function setImagePasteHandler(handler: ImagePasteHandler | null): void {
 }
 
 monaco.editor.registerCommand(
-  "editor.action.clipboardPasteAction",
+  'editor.action.clipboardPasteAction',
   async () => {
     const target = monaco.editor
       .getEditors()
@@ -38,13 +38,13 @@ monaco.editor.registerCommand(
     // `getSelections` answers null for a model that went away mid-click, which is the one case
     // the guard above cannot cover.
     const selections = target.getSelections()
-    if (text !== null && text !== "") {
+    if (text !== null && text !== '') {
       if (!selections) return
       // One edit per cursor, so a paste with several carets puts the text at each of them. A
       // read-only document — a locked encrypted file included — is refused by `executeEdits`
       // itself.
       target.executeEdits(
-        "paste",
+        'paste',
         selections.map((selection) => ({
           range: selection,
           text,

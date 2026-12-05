@@ -1,4 +1,4 @@
-import JSZip from "jszip"
+import JSZip from 'jszip'
 
 /**
  * Pictures embedded in a workbook, and where the sheet puts them.
@@ -70,7 +70,7 @@ export const EMU_PER_PX = 9525
 
 /** The relationships namespace, for `r:embed` and `r:id`. */
 const REL_NS =
-  "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+  'http://schemas.openxmlformats.org/officeDocument/2006/relationships'
 
 /**
  * Where an in-cell picture is kept.
@@ -79,33 +79,33 @@ const REL_NS =
  * cell that shows it. Excel 365 writes the newer rich-value parts and marks the cell with a
  * `vm` index instead. The two are unrelated, so both are read when present.
  */
-const CELL_IMAGES_PART = "xl/cellimages.xml"
-const METADATA_PART = "xl/metadata.xml"
-const RICH_VALUE_PART = "xl/richData/rdrichvalue.xml"
-const RICH_STRUCTURE_PART = "xl/richData/rdrichvaluestructure.xml"
-const RICH_RELS_PART = "xl/richData/richValueRel.xml"
+const CELL_IMAGES_PART = 'xl/cellimages.xml'
+const METADATA_PART = 'xl/metadata.xml'
+const RICH_VALUE_PART = 'xl/richData/rdrichvalue.xml'
+const RICH_STRUCTURE_PART = 'xl/richData/rdrichvaluestructure.xml'
+const RICH_RELS_PART = 'xl/richData/richValueRel.xml'
 
 /** Picture types this renderer can draw, by extension, when the bytes do not say. */
 const IMAGE_MIME: Record<string, string> = {
-  png: "image/png",
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  gif: "image/gif",
-  bmp: "image/bmp",
-  webp: "image/webp",
-  svg: "image/svg+xml",
-  ico: "image/x-icon"
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  gif: 'image/gif',
+  bmp: 'image/bmp',
+  webp: 'image/webp',
+  svg: 'image/svg+xml',
+  ico: 'image/x-icon'
 }
 
 function parseXml(text: string): Document | null {
-  const doc = new DOMParser().parseFromString(text, "application/xml")
+  const doc = new DOMParser().parseFromString(text, 'application/xml')
   // Chromium reports a malformed part as a document whose root is `parsererror`.
-  return doc.getElementsByTagName("parsererror").length > 0 ? null : doc
+  return doc.getElementsByTagName('parsererror').length > 0 ? null : doc
 }
 
 /** Every descendant with this local name, whatever prefix the part happens to use. */
 function elementsOf(root: Document | Element, name: string): Element[] {
-  return Array.from(root.getElementsByTagNameNS("*", name))
+  return Array.from(root.getElementsByTagNameNS('*', name))
 }
 
 function childElements(root: Element): Element[] {
@@ -123,18 +123,18 @@ function relAttr(element: Element, name: string): string | null {
 
 /** Resolve a relationship target against the part that declares it. */
 function resolvePart(from: string, target: string): string {
-  const base = target.startsWith("/") ? [] : from.split("/").slice(0, -1)
+  const base = target.startsWith('/') ? [] : from.split('/').slice(0, -1)
   const out: string[] = []
-  for (const segment of [...base, ...target.replace(/^\//, "").split("/")]) {
-    if (!segment || segment === ".") continue
-    if (segment === "..") out.pop()
+  for (const segment of [...base, ...target.replace(/^\//, '').split('/')]) {
+    if (!segment || segment === '.') continue
+    if (segment === '..') out.pop()
     else out.push(segment)
   }
-  return out.join("/")
+  return out.join('/')
 }
 
 function relsPath(part: string): string {
-  const slash = part.lastIndexOf("/")
+  const slash = part.lastIndexOf('/')
   return `${part.slice(0, slash)}/_rels/${part.slice(slash + 1)}.rels`
 }
 
@@ -146,14 +146,14 @@ async function readRels(
   const file = zip.file(relsPath(part))
   const map = new Map<string, string>()
   if (!file) return map
-  const doc = parseXml(await file.async("string"))
+  const doc = parseXml(await file.async('string'))
   if (!doc) return map
-  for (const rel of elementsOf(doc, "Relationship")) {
-    const id = rel.getAttribute("Id")
-    const target = rel.getAttribute("Target")
-    const mode = rel.getAttribute("TargetMode")
+  for (const rel of elementsOf(doc, 'Relationship')) {
+    const id = rel.getAttribute('Id')
+    const target = rel.getAttribute('Target')
+    const mode = rel.getAttribute('TargetMode')
     // An external target is a link, not a picture stored in the file.
-    if (id && target && mode !== "External")
+    if (id && target && mode !== 'External')
       map.set(id, resolvePart(part, target))
   }
   return map
@@ -162,11 +162,11 @@ async function readRels(
 /** The coordinates written inside an anchor's `<from>` or `<to>`. */
 function anchorPoint(element: Element | undefined): ImageAnchor | null {
   if (!element) return null
-  const col = Number(elementsOf(element, "col")[0]?.textContent ?? NaN)
-  const row = Number(elementsOf(element, "row")[0]?.textContent ?? NaN)
+  const col = Number(elementsOf(element, 'col')[0]?.textContent ?? NaN)
+  const row = Number(elementsOf(element, 'row')[0]?.textContent ?? NaN)
   if (!Number.isFinite(col) || !Number.isFinite(row)) return null
-  const colOff = Number(elementsOf(element, "colOff")[0]?.textContent ?? 0) || 0
-  const rowOff = Number(elementsOf(element, "rowOff")[0]?.textContent ?? 0) || 0
+  const colOff = Number(elementsOf(element, 'colOff')[0]?.textContent ?? 0) || 0
+  const rowOff = Number(elementsOf(element, 'rowOff')[0]?.textContent ?? 0) || 0
   return { col, row, colOff, rowOff }
 }
 
@@ -181,17 +181,17 @@ function emuToPx(value: string | null): number | undefined {
  * `twoCellAnchor` stretches between two cells, `oneCellAnchor` starts at a cell and carries
  * its own size, and `absoluteAnchor` carries a position from the sheet's top-left corner.
  */
-function anchorGeometry(anchor: Element): Omit<SheetImage, "url"> | null {
-  const from = anchorPoint(elementsOf(anchor, "from")[0])
-  const to = anchorPoint(elementsOf(anchor, "to")[0])
+function anchorGeometry(anchor: Element): Omit<SheetImage, 'url'> | null {
+  const from = anchorPoint(elementsOf(anchor, 'from')[0])
+  const to = anchorPoint(elementsOf(anchor, 'to')[0])
   if (from && to) return { from, to }
-  const ext = elementsOf(anchor, "ext")[0]
-  const width = emuToPx(ext?.getAttribute("cx") ?? null)
-  const height = emuToPx(ext?.getAttribute("cy") ?? null)
+  const ext = elementsOf(anchor, 'ext')[0]
+  const width = emuToPx(ext?.getAttribute('cx') ?? null)
+  const height = emuToPx(ext?.getAttribute('cy') ?? null)
   if (from && width && height) return { from, width, height }
-  const pos = elementsOf(anchor, "pos")[0]
-  const x = emuToPx(pos?.getAttribute("x") ?? null)
-  const y = emuToPx(pos?.getAttribute("y") ?? null)
+  const pos = elementsOf(anchor, 'pos')[0]
+  const x = emuToPx(pos?.getAttribute('x') ?? null)
+  const y = emuToPx(pos?.getAttribute('y') ?? null)
   if (x !== undefined && y !== undefined && width && height) {
     // An absolute anchor is measured from A1: the same origin the grid starts at.
     return {
@@ -207,21 +207,21 @@ function anchorGeometry(anchor: Element): Omit<SheetImage, "url"> | null {
 function sniffMime(bytes: Uint8Array, name: string): string {
   const at = (i: number) => bytes[i] ?? 0
   if (at(0) === 0x89 && at(1) === 0x50 && at(2) === 0x4e && at(3) === 0x47)
-    return "image/png"
-  if (at(0) === 0xff && at(1) === 0xd8) return "image/jpeg"
-  if (at(0) === 0x47 && at(1) === 0x49 && at(2) === 0x46) return "image/gif"
-  if (at(0) === 0x42 && at(1) === 0x4d) return "image/bmp"
+    return 'image/png'
+  if (at(0) === 0xff && at(1) === 0xd8) return 'image/jpeg'
+  if (at(0) === 0x47 && at(1) === 0x49 && at(2) === 0x46) return 'image/gif'
+  if (at(0) === 0x42 && at(1) === 0x4d) return 'image/bmp'
   if (at(8) === 0x57 && at(9) === 0x45 && at(10) === 0x42 && at(11) === 0x50)
-    return "image/webp"
-  const ext = name.split(".").pop()?.toLowerCase() ?? ""
-  return IMAGE_MIME[ext] ?? "application/octet-stream"
+    return 'image/webp'
+  const ext = name.split('.').pop()?.toLowerCase() ?? ''
+  return IMAGE_MIME[ext] ?? 'application/octet-stream'
 }
 
 /** Pictures anchored directly to the sheet, in file order. */
 function anchorsOf(doc: Document): Element[] {
   const root = doc.documentElement
   return childElements(root).filter((element) =>
-    ["twoCellAnchor", "oneCellAnchor", "absoluteAnchor"].includes(
+    ['twoCellAnchor', 'oneCellAnchor', 'absoluteAnchor'].includes(
       element.localName
     )
   )
@@ -261,7 +261,7 @@ async function pictureFromMedia(
     cache.set(media, null)
     return null
   }
-  const bytes = await file.async("uint8array")
+  const bytes = await file.async('uint8array')
   if (bytes.byteLength > MAX_IMAGE_BYTES) {
     cache.set(media, null)
     return null
@@ -290,20 +290,20 @@ async function wpsCellPictures(zip: JSZip): Promise<Map<string, NamedPicture>> {
   const out = new Map<string, NamedPicture>()
   const file = zip.file(CELL_IMAGES_PART)
   if (!file) return out
-  const doc = parseXml(await file.async("string"))
+  const doc = parseXml(await file.async('string'))
   if (!doc) return out
   const rels = await readRels(zip, CELL_IMAGES_PART)
-  for (const pic of elementsOf(doc, "pic")) {
-    const name = elementsOf(pic, "cNvPr")[0]?.getAttribute("name")
-    const blip = elementsOf(pic, "blip")[0]
-    const embed = blip ? relAttr(blip, "embed") : null
+  for (const pic of elementsOf(doc, 'pic')) {
+    const name = elementsOf(pic, 'cNvPr')[0]?.getAttribute('name')
+    const blip = elementsOf(pic, 'blip')[0]
+    const embed = blip ? relAttr(blip, 'embed') : null
     const media = embed ? rels.get(embed) : undefined
     if (!name || !media) continue
-    const ext = elementsOf(pic, "ext")[0]
+    const ext = elementsOf(pic, 'ext')[0]
     out.set(name, {
       media,
-      width: ext ? positivePx(ext.getAttribute("cx")) : undefined,
-      height: ext ? positivePx(ext.getAttribute("cy")) : undefined
+      width: ext ? positivePx(ext.getAttribute('cx')) : undefined,
+      height: ext ? positivePx(ext.getAttribute('cy')) : undefined
     })
   }
   return out
@@ -314,35 +314,35 @@ async function richValueIndexes(zip: JSZip): Promise<number[]> {
   const out: number[] = []
   const file = zip.file(METADATA_PART)
   if (!file) return out
-  const doc = parseXml(await file.async("string"))
+  const doc = parseXml(await file.async('string'))
   if (!doc) return out
-  const types = elementsOf(doc, "metadataTypes")[0]
+  const types = elementsOf(doc, 'metadataTypes')[0]
   const names = types
-    ? childElements(types).map((element) => element.getAttribute("name"))
+    ? childElements(types).map((element) => element.getAttribute('name'))
     : []
-  const richType = names.indexOf("XLRICHVALUE") + 1
+  const richType = names.indexOf('XLRICHVALUE') + 1
   if (richType === 0) return out
-  const future = elementsOf(doc, "futureMetadata").find(
-    (element) => element.getAttribute("name") === "XLRICHVALUE"
+  const future = elementsOf(doc, 'futureMetadata').find(
+    (element) => element.getAttribute('name') === 'XLRICHVALUE'
   )
   const richIds = future
     ? childElements(future)
-        .filter((element) => element.localName === "bk")
+        .filter((element) => element.localName === 'bk')
         .map((bk) => {
           const index = Number(
-            elementsOf(bk, "rvb")[0]?.getAttribute("i") ?? NaN
+            elementsOf(bk, 'rvb')[0]?.getAttribute('i') ?? NaN
           )
           return Number.isFinite(index) ? index : -1
         })
     : []
-  const values = elementsOf(doc, "valueMetadata")[0]
+  const values = elementsOf(doc, 'valueMetadata')[0]
   if (!values) return out
   for (const bk of childElements(values).filter(
-    (element) => element.localName === "bk"
+    (element) => element.localName === 'bk'
   )) {
-    const rc = childElements(bk).find((element) => element.localName === "rc")
-    const type = Number(rc?.getAttribute("t") ?? NaN)
-    const value = Number(rc?.getAttribute("v") ?? NaN)
+    const rc = childElements(bk).find((element) => element.localName === 'rc')
+    const type = Number(rc?.getAttribute('t') ?? NaN)
+    const value = Number(rc?.getAttribute('v') ?? NaN)
     out.push(
       type === richType && Number.isFinite(value) && (richIds[value] ?? -1) >= 0
         ? richIds[value]
@@ -358,31 +358,31 @@ async function richValueMedia(zip: JSZip): Promise<string[]> {
   const valuesFile = zip.file(RICH_VALUE_PART)
   const relsFile = zip.file(RICH_RELS_PART)
   if (!structuresFile || !valuesFile || !relsFile) return []
-  const structures = parseXml(await structuresFile.async("string"))
-  const values = parseXml(await valuesFile.async("string"))
-  const relsDoc = parseXml(await relsFile.async("string"))
+  const structures = parseXml(await structuresFile.async('string'))
+  const values = parseXml(await valuesFile.async('string'))
+  const relsDoc = parseXml(await relsFile.async('string'))
   if (!structures || !values || !relsDoc) return []
   const keyIndexes = childElements(structures.documentElement).map(
     (structure) =>
       childElements(structure).findIndex(
-        (key) => key.getAttribute("n") === "_rvRel:LocalImageIdentifier"
+        (key) => key.getAttribute('n') === '_rvRel:LocalImageIdentifier'
       )
   )
   const relIds = childElements(relsDoc.documentElement).map(
-    (rel) => relAttr(rel, "id") ?? ""
+    (rel) => relAttr(rel, 'id') ?? ''
   )
   const relTargets = await readRels(zip, RICH_RELS_PART)
   const out: string[] = []
-  for (const rv of elementsOf(values, "rv")) {
+  for (const rv of elementsOf(values, 'rv')) {
     // The value's `s` picks the structure; the key's position picks which `<v>` holds the rel.
-    const structure = Number(rv.getAttribute("s") ?? 0) || 0
+    const structure = Number(rv.getAttribute('s') ?? 0) || 0
     const key = keyIndexes[structure] ?? -1
     const rel =
       key >= 0 ? Number(childElements(rv)[key]?.textContent ?? NaN) : NaN
     const media = Number.isFinite(rel)
-      ? relTargets.get(relIds[rel] ?? "")
+      ? relTargets.get(relIds[rel] ?? '')
       : undefined
-    out.push(media ?? "")
+    out.push(media ?? '')
   }
   return out
 }
@@ -401,16 +401,16 @@ async function cellPicturesOfSheet(
   let skipped = 0
   const file = zip.file(sheetPart)
   if (!file) return { cells, skipped }
-  const doc = parseXml(await file.async("string"))
-  const data = doc ? elementsOf(doc, "sheetData")[0] : undefined
+  const doc = parseXml(await file.async('string'))
+  const data = doc ? elementsOf(doc, 'sheetData')[0] : undefined
   if (!data) return { cells, skipped }
-  for (const cell of elementsOf(data, "c")) {
-    const at = cellCoords(cell.getAttribute("r") ?? "")
+  for (const cell of elementsOf(data, 'c')) {
+    const at = cellCoords(cell.getAttribute('r') ?? '')
     if (!at) continue
-    const formula = elementsOf(cell, "f")[0]?.textContent ?? ""
+    const formula = elementsOf(cell, 'f')[0]?.textContent ?? ''
     const id = /DISPIMG\(\s*"([^"]+)"/i.exec(formula)?.[1]
     const named = id ? wps.get(id) : undefined
-    const vm = Number(cell.getAttribute("vm") ?? NaN)
+    const vm = Number(cell.getAttribute('vm') ?? NaN)
     const richIndex = Number.isFinite(vm) && vm > 0 ? vmRich[vm - 1] : undefined
     const media =
       named?.media ??
@@ -447,10 +447,10 @@ async function imagesOfSheet(
 ): Promise<{ images: SheetImage[]; skipped: number }> {
   const file = zip.file(sheetPart)
   if (!file) return { images: [], skipped: 0 }
-  const doc = parseXml(await file.async("string"))
+  const doc = parseXml(await file.async('string'))
   if (!doc) return { images: [], skipped: 0 }
-  const drawingIds = elementsOf(doc, "drawing")
-    .map((element) => relAttr(element, "id"))
+  const drawingIds = elementsOf(doc, 'drawing')
+    .map((element) => relAttr(element, 'id'))
     .filter((id): id is string => !!id)
   if (drawingIds.length === 0) return { images: [], skipped: 0 }
 
@@ -461,12 +461,12 @@ async function imagesOfSheet(
     const drawingPart = sheetRels.get(id)
     const drawing = drawingPart ? zip.file(drawingPart) : null
     if (!drawingPart || !drawing) continue
-    const drawingDoc = parseXml(await drawing.async("string"))
+    const drawingDoc = parseXml(await drawing.async('string'))
     if (!drawingDoc) continue
     const drawingRels = await readRels(zip, drawingPart)
     for (const anchor of anchorsOf(drawingDoc)) {
-      const blip = elementsOf(anchor, "blip")[0]
-      const embed = blip ? relAttr(blip, "embed") : null
+      const blip = elementsOf(anchor, 'blip')[0]
+      const embed = blip ? relAttr(blip, 'embed') : null
       const media = embed ? drawingRels.get(embed) : undefined
       const mediaFile = media ? zip.file(media) : null
       if (!media || !mediaFile) continue
@@ -474,7 +474,7 @@ async function imagesOfSheet(
         skipped += 1
         continue
       }
-      const bytes = await mediaFile.async("uint8array")
+      const bytes = await mediaFile.async('uint8array')
       if (bytes.byteLength > MAX_IMAGE_BYTES) {
         skipped += 1
         continue
@@ -513,11 +513,11 @@ export async function readSheetImages(
   only?: string
 ): Promise<SheetImages> {
   const zip = await JSZip.loadAsync(raw)
-  const workbook = zip.file("xl/workbook.xml")
+  const workbook = zip.file('xl/workbook.xml')
   if (!workbook) return {}
-  const workbookDoc = parseXml(await workbook.async("string"))
+  const workbookDoc = parseXml(await workbook.async('string'))
   if (!workbookDoc) return {}
-  const workbookRels = await readRels(zip, "xl/workbook.xml")
+  const workbookRels = await readRels(zip, 'xl/workbook.xml')
   // One cache and one URL list for the whole workbook: a media part can serve several sheets,
   // and every sheet's set shares the list so releasing any of them revokes what it decoded.
   const cache = new Map<string, CellPicture | null>()
@@ -528,9 +528,9 @@ export async function readSheetImages(
     richValueMedia(zip)
   ])
   const out: SheetImages = {}
-  for (const sheet of elementsOf(workbookDoc, "sheet")) {
-    const name = sheet.getAttribute("name")
-    const id = relAttr(sheet, "id")
+  for (const sheet of elementsOf(workbookDoc, 'sheet')) {
+    const name = sheet.getAttribute('name')
+    const id = relAttr(sheet, 'id')
     const sheetPart = id ? workbookRels.get(id) : undefined
     if (!name || !sheetPart) continue
     if (only !== undefined && name !== only) continue

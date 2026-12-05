@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, type MouseEvent } from "react"
-import { cutMiddle, type NameEllipsis } from "../lib/nameEllipsis"
+import { useLayoutEffect, useRef, type MouseEvent } from 'react'
+import { cutMiddle, type NameEllipsis } from '../lib/nameEllipsis'
 
 interface Props {
   name: string
@@ -85,7 +85,7 @@ function flushFits() {
     // the box kept its width for the whole name, the cut copy silently got shorter.
     if (exact && width > 1 && box.scrollWidth <= Math.ceil(width) + 1) {
       if (target.textContent !== name) target.textContent = name
-      if (tooltip && box.title) box.title = ""
+      if (tooltip && box.title) box.title = ''
       continue
     }
     // A row keeps a pixel so its own cut never touches the edge; a pinned tab is already sized
@@ -95,7 +95,7 @@ function flushFits() {
     if (target.textContent !== next) target.textContent = next
     // The title goes on the box rather than the cut text, so a pinned label is covered as well.
     // It is only there while something is missing from the name on screen.
-    const hint = tooltip && next !== name ? name : ""
+    const hint = tooltip && next !== name ? name : ''
     if (box.title !== hint) box.title = hint
   }
 }
@@ -117,12 +117,12 @@ export default function NameText({
   const boxRef = useRef<HTMLSpanElement>(null)
   const cutRef = useRef<HTMLSpanElement>(null)
   // Only a middle cut needs the pinned layout: `end` is what `text-overflow` already does.
-  const ghost = pinned && mode === "middle"
+  const ghost = pinned && mode === 'middle'
 
   useLayoutEffect(() => {
     // `end` is the stylesheet's own `text-overflow`: the name is written out whole and the
     // browser draws the ellipsis. There is nothing to measure, and nothing to watch.
-    if (mode !== "middle") return
+    if (mode !== 'middle') return
     const box = boxRef.current
     if (!box) return
     // A row writes into the node it measures; a pinned tab measures the wrapper — sized by the
@@ -142,7 +142,7 @@ export default function NameText({
   // so `scrollWidth` against `clientWidth` is what says whether anything is hidden.
   const hintOnHover = (e: MouseEvent<HTMLSpanElement>) => {
     const el = e.currentTarget
-    const hint = el.scrollWidth > el.clientWidth ? name : ""
+    const hint = el.scrollWidth > el.clientWidth ? name : ''
     if (el.title !== hint) el.title = hint
   }
 
@@ -150,10 +150,10 @@ export default function NameText({
     <span
       ref={boxRef}
       className={
-        className ? `${className}${ghost ? " pinned" : ""}` : undefined
+        className ? `${className}${ghost ? ' pinned' : ''}` : undefined
       }
       // Only the end cut needs this: a middle cut already wrote its own title while fitting.
-      onMouseEnter={tooltip && mode === "end" ? hintOnHover : undefined}
+      onMouseEnter={tooltip && mode === 'end' ? hintOnHover : undefined}
     >
       {ghost ? (
         <>

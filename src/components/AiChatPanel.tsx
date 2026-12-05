@@ -4,20 +4,20 @@ import {
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent
-} from "react"
-import DOMPurify from "dompurify"
-import { marked } from "marked"
-import type { AiChatController, AiToolCard } from "../hooks/useAiChat"
-import { t, translateError } from "../lib/i18n"
+} from 'react'
+import DOMPurify from 'dompurify'
+import { marked } from 'marked'
+import type { AiChatController, AiToolCard } from '../hooks/useAiChat'
+import { t, translateError } from '../lib/i18n'
 import {
   copyText,
   openUrl,
   type AiContextScope,
   type AiSession,
   type AiStoredMessage
-} from "../lib/tauri"
-import { SANITIZE } from "../lib/markdownHtml"
-import { IconPencil, IconStop, IconTrash } from "./icons"
+} from '../lib/tauri'
+import { SANITIZE } from '../lib/markdownHtml'
+import { IconPencil, IconStop, IconTrash } from './icons'
 
 /**
  * The document policy minus everything that fetches a second resource. An answer is untrusted
@@ -25,13 +25,13 @@ import { IconPencil, IconStop, IconTrash } from "./icons"
  * icon under every answer. Links stay, and are intercepted by the panel.
  */
 const AI_BLOCKED_TAGS = new Set([
-  "img",
-  "picture",
-  "video",
-  "audio",
-  "source",
-  "iframe",
-  "input"
+  'img',
+  'picture',
+  'video',
+  'audio',
+  'source',
+  'iframe',
+  'input'
 ])
 const AI_SANITIZE = {
   ...SANITIZE,
@@ -72,12 +72,12 @@ function ToolCard({
   onAllow: () => void
   onDeny: () => void
 }) {
-  const editing = card.kind === "edit"
+  const editing = card.kind === 'edit'
   return (
     <div className="ai-tool-card">
       <div className="ai-tool-head">
         <span className="ai-tool-title">
-          {t(editing ? "ai.filesEditTitle" : "ai.filesReadTitle")}
+          {t(editing ? 'ai.filesEditTitle' : 'ai.filesReadTitle')}
         </span>
         <span className="ai-tool-file" title={card.fileName}>
           {card.fileName}
@@ -87,19 +87,19 @@ function ToolCard({
         <div className="ai-tool-diff">
           <pre className="ai-tool-old">{card.oldText}</pre>
           <pre className="ai-tool-new">
-            {card.newText || t("ai.filesEmptyReplacement")}
+            {card.newText || t('ai.filesEmptyReplacement')}
           </pre>
         </div>
       )}
       <p className="ai-tool-note">
-        {t(editing ? "ai.filesEditNote" : "ai.filesReadNote")}
+        {t(editing ? 'ai.filesEditNote' : 'ai.filesReadNote')}
       </p>
       <div className="ai-tool-actions">
         <button className="btn small" onClick={onDeny}>
-          {t("ai.filesDeny")}
+          {t('ai.filesDeny')}
         </button>
         <button className="btn primary small" onClick={onAllow}>
-          {t(editing ? "ai.filesApply" : "ai.filesAllow")}
+          {t(editing ? 'ai.filesApply' : 'ai.filesAllow')}
         </button>
       </div>
     </div>
@@ -108,14 +108,14 @@ function ToolCard({
 
 function escapeHtml(text: string): string {
   return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
 }
 
 function sessionTitle(session: AiSession): string {
-  return session.title.trim() || t("ai.newChat")
+  return session.title.trim() || t('ai.newChat')
 }
 
 /**
@@ -137,8 +137,8 @@ export function MarkdownAnswer({
   const html = useMemo(() => {
     const renderer = new marked.Renderer()
     renderer.code = ({ text: source, lang }) => {
-      const info = (lang ?? "").trim().split(/\s+/, 1)[0] ?? ""
-      const cls = info ? ` class="language-${escapeHtml(info)}"` : ""
+      const info = (lang ?? '').trim().split(/\s+/, 1)[0] ?? ''
+      const cls = info ? ` class="language-${escapeHtml(info)}"` : ''
       return `<pre><code${cls}>${escapeHtml(source)}</code></pre>\n`
     }
     const raw = marked.parse(text, {
@@ -154,40 +154,40 @@ export function MarkdownAnswer({
     const host = hostRef.current
     if (!host) return
     const cleanups: (() => void)[] = []
-    for (const pre of host.querySelectorAll("pre")) {
-      if (pre.querySelector(":scope > .ai-code-tools")) continue
-      const code = pre.querySelector("code")
+    for (const pre of host.querySelectorAll('pre')) {
+      if (pre.querySelector(':scope > .ai-code-tools')) continue
+      const code = pre.querySelector('code')
       if (!code) continue
-      const tools = document.createElement("div")
-      tools.className = "ai-code-tools"
-      const copy = document.createElement("button")
-      copy.type = "button"
-      copy.className = "ai-code-btn"
-      copy.textContent = t("ai.copy")
+      const tools = document.createElement('div')
+      tools.className = 'ai-code-tools'
+      const copy = document.createElement('button')
+      copy.type = 'button'
+      copy.className = 'ai-code-btn'
+      copy.textContent = t('ai.copy')
       const onCopy = () => {
-        void copyText(code.textContent ?? "").then((ok) => {
-          copy.textContent = ok ? t("ai.copied") : t("ai.copyFailed")
+        void copyText(code.textContent ?? '').then((ok) => {
+          copy.textContent = ok ? t('ai.copied') : t('ai.copyFailed')
           window.setTimeout(() => {
-            copy.textContent = t("ai.copy")
+            copy.textContent = t('ai.copy')
           }, 1_200)
         })
       }
-      copy.addEventListener("click", onCopy)
+      copy.addEventListener('click', onCopy)
       tools.append(copy)
       let insert: HTMLButtonElement | null = null
-      const onPut = onInsert ? () => onInsert(code.textContent ?? "") : null
+      const onPut = onInsert ? () => onInsert(code.textContent ?? '') : null
       if (onPut) {
-        insert = document.createElement("button")
-        insert.type = "button"
-        insert.className = "ai-code-btn"
-        insert.textContent = t("ai.insert")
-        insert.addEventListener("click", onPut)
+        insert = document.createElement('button')
+        insert.type = 'button'
+        insert.className = 'ai-code-btn'
+        insert.textContent = t('ai.insert')
+        insert.addEventListener('click', onPut)
         tools.append(insert)
       }
       pre.prepend(tools)
       cleanups.push(() => {
-        copy.removeEventListener("click", onCopy)
-        if (insert && onPut) insert.removeEventListener("click", onPut)
+        copy.removeEventListener('click', onCopy)
+        if (insert && onPut) insert.removeEventListener('click', onPut)
         tools.remove()
       })
     }
@@ -214,7 +214,7 @@ function Bubble({
   streaming: boolean
   onInsert: (text: string) => void
 }) {
-  if (message.role === "user") {
+  if (message.role === 'user') {
     return (
       <div className="ai-msg user">
         <div className="ai-bubble">{message.content}</div>
@@ -227,12 +227,12 @@ function Bubble({
         {message.content ? (
           <MarkdownAnswer text={message.content} onInsert={onInsert} />
         ) : (
-          <span className="ai-thinking">{t("ai.thinking")}</span>
+          <span className="ai-thinking">{t('ai.thinking')}</span>
         )}
         {streaming ? (
-          <span className="ai-answer-note">{t("ai.thinking")}</span>
+          <span className="ai-answer-note">{t('ai.thinking')}</span>
         ) : message.partial ? (
-          <span className="ai-answer-note">{t("ai.partial")}</span>
+          <span className="ai-answer-note">{t('ai.partial')}</span>
         ) : null}
       </div>
     </div>
@@ -250,7 +250,7 @@ export default function AiChatPanel({
   onToggleFiles,
   handoff
 }: Props) {
-  const [draft, setDraft] = useState("")
+  const [draft, setDraft] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [renaming, setRenaming] = useState<{
     id: string
@@ -280,7 +280,7 @@ export default function AiChatPanel({
    */
   const startComposerDrag = (e: ReactPointerEvent<HTMLDivElement>) => {
     const field = composerRef.current
-    const panel = e.currentTarget.closest(".ai-panel") as HTMLElement | null
+    const panel = e.currentTarget.closest('.ai-panel') as HTMLElement | null
     if (!field || !panel) return
     e.preventDefault()
     composerDrag.current = {
@@ -290,7 +290,7 @@ export default function AiChatPanel({
       max: Math.max(48, Math.min(panel.clientHeight - 96, 420))
     }
     setComposerDragging(true)
-    document.body.classList.add("resizing-v")
+    document.body.classList.add('resizing-v')
   }
 
   useEffect(() => {
@@ -309,15 +309,15 @@ export default function AiChatPanel({
     const finish = () => {
       composerDrag.current = null
       setComposerDragging(false)
-      document.body.classList.remove("resizing-v")
+      document.body.classList.remove('resizing-v')
     }
-    window.addEventListener("pointermove", move)
-    window.addEventListener("pointerup", finish)
-    window.addEventListener("pointercancel", finish)
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', finish)
+    window.addEventListener('pointercancel', finish)
     return () => {
-      window.removeEventListener("pointermove", move)
-      window.removeEventListener("pointerup", finish)
-      window.removeEventListener("pointercancel", finish)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', finish)
+      window.removeEventListener('pointercancel', finish)
     }
   }, [composerDragging])
 
@@ -330,7 +330,7 @@ export default function AiChatPanel({
     if (handoff.text) {
       setDraft((current) =>
         current.trim()
-          ? `${current.replace(/\s+$/, "")}\n\n${handoff.text}`
+          ? `${current.replace(/\s+$/, '')}\n\n${handoff.text}`
           : handoff.text
       )
     }
@@ -371,7 +371,7 @@ export default function AiChatPanel({
   useEffect(() => {
     const el = composerRef.current
     if (!el) return
-    el.style.height = "auto"
+    el.style.height = 'auto'
     el.style.height = `${Math.min(el.scrollHeight, 160)}px`
   }, [draft])
 
@@ -382,31 +382,31 @@ export default function AiChatPanel({
     if (!host) return
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0) return
-      const link = (e.target as Element).closest?.("a")
-      const href = link?.getAttribute("href")
+      const link = (e.target as Element).closest?.('a')
+      const href = link?.getAttribute('href')
       if (!href) return
       e.preventDefault()
       if (EXTERNAL_SCHEME.test(href)) {
         void openUrl(href).catch(() => undefined)
       }
     }
-    host.addEventListener("click", onClick)
-    return () => host.removeEventListener("click", onClick)
+    host.addEventListener('click', onClick)
+    return () => host.removeEventListener('click', onClick)
   }, [])
 
   const submit = () => {
     const text = draft.trim()
     if (!text || chat.busy) return
     chat.send(text)
-    setDraft("")
+    setDraft('')
   }
 
   const errorText = chat.error
     ? translateError(
-        `${chat.error.code}${chat.error.detail ? `:${chat.error.detail}` : ""}`
+        `${chat.error.code}${chat.error.detail ? `:${chat.error.detail}` : ''}`
       )
-    : ""
-  const canRetry = messages.some((message) => message.role === "user")
+    : ''
+  const canRetry = messages.some((message) => message.role === 'user')
 
   return (
     <div className="ai-panel">
@@ -429,13 +429,13 @@ export default function AiChatPanel({
               setRenaming(null)
             }}
             onKeyDown={(e) => {
-              if (e.key === "Enter") {
+              if (e.key === 'Enter') {
                 skipRenameBlur.current = true
                 if (renaming.value.trim())
                   chat.renameSession(renaming.id, renaming.value)
                 setRenaming(null)
               }
-              if (e.key === "Escape") {
+              if (e.key === 'Escape') {
                 skipRenameBlur.current = true
                 setRenaming(null)
               }
@@ -445,7 +445,7 @@ export default function AiChatPanel({
           <select
             className="select ai-session-select"
             value={chat.activeId}
-            title={t("ai.switch")}
+            title={t('ai.switch')}
             disabled={!chat.ready}
             onChange={(e) => chat.switchSession(e.target.value)}
           >
@@ -458,12 +458,12 @@ export default function AiChatPanel({
         )}
         <button
           className="ai-icon-btn"
-          title={t("ai.rename")}
+          title={t('ai.rename')}
           onClick={() => {
             skipRenameBlur.current = false
             setRenaming({
               id: chat.activeId,
-              value: session?.title.trim() ?? ""
+              value: session?.title.trim() ?? ''
             })
           }}
           disabled={!session}
@@ -472,7 +472,7 @@ export default function AiChatPanel({
         </button>
         <button
           className="ai-icon-btn"
-          title={t("ai.new")}
+          title={t('ai.new')}
           onClick={chat.newSession}
           disabled={!chat.ready}
         >
@@ -482,7 +482,7 @@ export default function AiChatPanel({
           <>
             <button
               className="ai-icon-btn ai-danger"
-              title={t("ai.delete")}
+              title={t('ai.delete')}
               onClick={() => {
                 chat.deleteSession(chat.activeId)
                 setConfirmDelete(false)
@@ -492,7 +492,7 @@ export default function AiChatPanel({
             </button>
             <button
               className="ai-icon-btn"
-              title={t("ai.cancel")}
+              title={t('ai.cancel')}
               onClick={() => setConfirmDelete(false)}
             >
               ×
@@ -501,7 +501,7 @@ export default function AiChatPanel({
         ) : (
           <button
             className="ai-icon-btn"
-            title={t("ai.delete")}
+            title={t('ai.delete')}
             onClick={() => setConfirmDelete(true)}
             disabled={!session}
           >
@@ -513,10 +513,10 @@ export default function AiChatPanel({
       <div className="ai-messages" ref={listRef}>
         {messages.length === 0 && !chat.turnText ? (
           <div className="ai-empty">
-            <div className="ai-empty-title">{t("ai.emptyTitle")}</div>
-            <p>{t("ai.emptyBody")}</p>
+            <div className="ai-empty-title">{t('ai.emptyTitle')}</div>
+            <p>{t('ai.emptyBody')}</p>
             <button className="btn small" onClick={onOpenSettings}>
-              {t("ai.openSettings")}
+              {t('ai.openSettings')}
             </button>
           </div>
         ) : (
@@ -528,7 +528,7 @@ export default function AiChatPanel({
                 !chat.fileTurn &&
                 chat.busy &&
                 index === messages.length - 1 &&
-                message.role === "assistant"
+                message.role === 'assistant'
               }
               onInsert={onInsert}
             />
@@ -536,7 +536,7 @@ export default function AiChatPanel({
         )}
         {chat.turnText && (
           <Bubble
-            message={{ role: "assistant", content: chat.turnText, at: "turn" }}
+            message={{ role: 'assistant', content: chat.turnText, at: 'turn' }}
             streaming={false}
             onInsert={onInsert}
           />
@@ -544,7 +544,7 @@ export default function AiChatPanel({
         {chat.fileTurn && chat.busy && !chat.turnText && !chat.toolCard && (
           <div className="ai-msg assistant">
             <div className="ai-bubble">
-              <span className="ai-thinking">{t("ai.filesThinking")}</span>
+              <span className="ai-thinking">{t('ai.filesThinking')}</span>
             </div>
           </div>
         )}
@@ -561,11 +561,11 @@ export default function AiChatPanel({
             <div className="ai-error-actions">
               {canRetry && !filesEnabled && (
                 <button className="btn small" onClick={chat.retry}>
-                  {t("ai.retry")}
+                  {t('ai.retry')}
                 </button>
               )}
               <button className="btn small" onClick={onOpenSettings}>
-                {t("ai.settings")}
+                {t('ai.settings')}
               </button>
             </div>
           </div>
@@ -574,42 +574,42 @@ export default function AiChatPanel({
 
       <div className="ai-context">
         {filesEnabled ? (
-          <span className="ai-context-label" title={t("ai.filesScope")}>
-            {t("ai.filesScope")}
+          <span className="ai-context-label" title={t('ai.filesScope')}>
+            {t('ai.filesScope')}
           </span>
         ) : (
           <>
             <select
               className="select ai-scope-select"
               value={contextScope}
-              title={t("ai.contextScope")}
+              title={t('ai.contextScope')}
               onChange={(e) => onContextScope(e.target.value as AiContextScope)}
             >
-              <option value="selection">{t("ai.scopeSelection")}</option>
-              <option value="file">{t("ai.scopeFile")}</option>
-              <option value="none">{t("ai.scopeNone")}</option>
+              <option value="selection">{t('ai.scopeSelection')}</option>
+              <option value="file">{t('ai.scopeFile')}</option>
+              <option value="none">{t('ai.scopeNone')}</option>
             </select>
             <span
               className="ai-context-label"
               title={contextLabel ?? undefined}
             >
-              {contextLabel ?? t("ai.contextNone")}
+              {contextLabel ?? t('ai.contextNone')}
             </span>
           </>
         )}
         <button
-          className={`ai-files-toggle${filesEnabled ? " active" : ""}`}
-          title={t("ai.filesToggle")}
+          className={`ai-files-toggle${filesEnabled ? ' active' : ''}`}
+          title={t('ai.filesToggle')}
           aria-pressed={filesEnabled}
           onClick={onToggleFiles}
         >
-          {t("ai.filesLabel")}
+          {t('ai.filesLabel')}
         </button>
       </div>
 
       <div className="ai-compose">
         <div
-          className={`ai-compose-resizer${composerDragging ? " active" : ""}`}
+          className={`ai-compose-resizer${composerDragging ? ' active' : ''}`}
           role="separator"
           aria-orientation="horizontal"
           onPointerDown={startComposerDrag}
@@ -623,11 +623,11 @@ export default function AiChatPanel({
             composerHeight === null ? undefined : { height: composerHeight }
           }
           placeholder={
-            filesEnabled ? t("ai.filesPlaceholder") : t("ai.placeholder")
+            filesEnabled ? t('ai.filesPlaceholder') : t('ai.placeholder')
           }
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key !== "Enter" || e.shiftKey) return
+            if (e.key !== 'Enter' || e.shiftKey) return
             // Chinese input uses Enter to pick a candidate; that key never sends.
             if (e.nativeEvent.isComposing) return
             e.preventDefault()
@@ -638,7 +638,7 @@ export default function AiChatPanel({
           {chat.busy ? (
             <button className="btn small ai-stop" onClick={chat.stop}>
               <IconStop size={13} />
-              {t("ai.stop")}
+              {t('ai.stop')}
             </button>
           ) : (
             <button
@@ -646,7 +646,7 @@ export default function AiChatPanel({
               onClick={submit}
               disabled={!draft.trim() || !chat.ready}
             >
-              {t("ai.send")}
+              {t('ai.send')}
             </button>
           )}
         </div>

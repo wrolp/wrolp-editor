@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from 'react'
 import type {
   CancellationToken,
   Position,
   editor as monacoEditor,
   languages as monacoLanguages
-} from "monaco-editor"
-import type { EditorHandle } from "../lib/types"
-import { api } from "../lib/tauri"
+} from 'monaco-editor'
+import type { EditorHandle } from '../lib/types'
+import { api } from '../lib/tauri'
 
 /** How long a pause Monaco waits for before asking, set on the provider. */
 const DEBOUNCE_MS = 300
@@ -52,8 +52,8 @@ export function useInlineCompletion({
             enabled: on,
             // The ordinary suggest list opens on most keystrokes; without this the ghost text
             // would be suppressed by it, which reads as "inline completion never works".
-            experimental: { showOnSuggestConflict: "always" }
-          } as unknown as monacoEditor.IEditorOptions["inlineSuggest"]
+            experimental: { showOnSuggestConflict: 'always' }
+          } as unknown as monacoEditor.IEditorOptions['inlineSuggest']
         })
       } catch {
         // The editor was disposed in the same commit that made the handle null.
@@ -69,7 +69,7 @@ export function useInlineCompletion({
     let disposed = false
     setInline(true)
 
-    const provider = monaco.languages.registerInlineCompletionsProvider("*", {
+    const provider = monaco.languages.registerInlineCompletionsProvider('*', {
       debounceDelayMs: DEBOUNCE_MS,
       async provideInlineCompletions(
         model: monacoEditor.ITextModel,
@@ -109,7 +109,7 @@ export function useInlineCompletion({
           if (token.isCancellationRequested) return { items: [] }
           // Trailing line breaks would put an empty line after the ghost text; leading
           // whitespace is indentation and has to stay.
-          const insertText = completion.replace(/[\r\n]+$/, "")
+          const insertText = completion.replace(/[\r\n]+$/, '')
           return insertText ? { items: [{ insertText }] } : { items: [] }
         } catch {
           return { items: [] }
@@ -125,11 +125,11 @@ export function useInlineCompletion({
     const triggerManual = () => {
       manual.current = true
       editor.focus()
-      editor.trigger("wrolp.ai", "editor.action.inlineSuggest.trigger", null)
+      editor.trigger('wrolp.ai', 'editor.action.inlineSuggest.trigger', null)
     }
     const action = editor.addAction({
-      id: "wrolp.ai.inlineCompletion",
-      label: "AI inline completion",
+      id: 'wrolp.ai.inlineCompletion',
+      label: 'AI inline completion',
       run: triggerManual
     })
     // Bind Alt+\ while a key belongs to this editor. A capture listener on the window is
@@ -139,18 +139,18 @@ export function useInlineCompletion({
     const onKeyDown = (event: KeyboardEvent) => {
       if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
         return
-      if (event.code !== "Backslash" && event.key !== "\\") return
+      if (event.code !== 'Backslash' && event.key !== '\\') return
       if (!editor.hasTextFocus() && !dom?.contains(document.activeElement))
         return
       event.preventDefault()
       event.stopPropagation()
       triggerManual()
     }
-    window.addEventListener("keydown", onKeyDown, true)
+    window.addEventListener('keydown', onKeyDown, true)
 
     return () => {
       disposed = true
-      window.removeEventListener("keydown", onKeyDown, true)
+      window.removeEventListener('keydown', onKeyDown, true)
       action.dispose()
       provider.dispose()
       setInline(false)

@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react"
-import { open } from "@tauri-apps/plugin-dialog"
-import type { GitAuthAsk } from "../hooks/useGit"
-import { t } from "../lib/i18n"
-import { api } from "../lib/tauri"
-import { useModalDrag } from "../hooks/useModalDrag"
+import { useEffect, useState } from 'react'
+import { open } from '@tauri-apps/plugin-dialog'
+import type { GitAuthAsk } from '../hooks/useGit'
+import { t } from '../lib/i18n'
+import { api } from '../lib/tauri'
+import { useModalDrag } from '../hooks/useModalDrag'
 
 interface Props {
   ask: GitAuthAsk
@@ -40,11 +40,11 @@ export default function GitAuthDialog({
   onTrustHost,
   onTrustCert
 }: Props) {
-  const [name, setName] = useState(username ?? "")
-  const [secret, setSecret] = useState("")
+  const [name, setName] = useState(username ?? '')
+  const [secret, setSecret] = useState('')
   const [reveal, setReveal] = useState(false)
-  const [keyPath, setKeyPath] = useState("")
-  const [passphrase, setPassphrase] = useState("")
+  const [keyPath, setKeyPath] = useState('')
+  const [passphrase, setPassphrase] = useState('')
   const [remember, setRemember] = useState(false)
   const [busy, setBusy] = useState(false)
   const drag = useModalDrag<HTMLDivElement>()
@@ -52,7 +52,7 @@ export default function GitAuthDialog({
   // The dialog is the fallback after `~/.ssh` has been tried, so the first key found there is
   // filled in: the usual answer is one click on "Save and retry", not a file picker.
   useEffect(() => {
-    if (ask.kind !== "ssh") return
+    if (ask.kind !== 'ssh') return
     let cancelled = false
     void api
       .gitDefaultSshKey()
@@ -69,18 +69,18 @@ export default function GitAuthDialog({
 
   const pickKey = async () => {
     const picked = await open({ multiple: false, directory: false })
-    if (typeof picked === "string") setKeyPath(picked)
+    if (typeof picked === 'string') setKeyPath(picked)
   }
 
   const submit = async () => {
     if (busy) return
     setBusy(true)
     try {
-      if (ask.kind === "host") {
+      if (ask.kind === 'host') {
         await onTrustHost(ask.host, ask.fingerprint)
-      } else if (ask.kind === "cert") {
+      } else if (ask.kind === 'cert') {
         await onTrustCert(ask.host, ask.fingerprint)
-      } else if (ask.kind === "ssh") {
+      } else if (ask.kind === 'ssh') {
         await onSaveSsh(ask.host, keyPath.trim(), passphrase || null, remember)
       } else {
         await onSaveHttps(ask.host, name.trim(), secret)
@@ -91,18 +91,18 @@ export default function GitAuthDialog({
   }
 
   const title =
-    ask.kind === "host"
-      ? t("git.authHostTitle")
-      : ask.kind === "cert"
-        ? t("git.authCertTitle", { host: ask.host })
-        : ask.kind === "ssh"
-          ? t("git.authSshTitle", { host: ask.host })
-          : t("git.authHttpsTitle", { host: ask.host })
+    ask.kind === 'host'
+      ? t('git.authHostTitle')
+      : ask.kind === 'cert'
+        ? t('git.authCertTitle', { host: ask.host })
+        : ask.kind === 'ssh'
+          ? t('git.authSshTitle', { host: ask.host })
+          : t('git.authHttpsTitle', { host: ask.host })
 
   const canSubmit =
-    ask.kind === "host" || ask.kind === "cert"
+    ask.kind === 'host' || ask.kind === 'cert'
       ? true
-      : ask.kind === "ssh"
+      : ask.kind === 'ssh'
         ? keyPath.trim().length > 0
         : name.trim().length > 0 && secret.length > 0
 
@@ -113,13 +113,13 @@ export default function GitAuthDialog({
           {title}
         </h3>
 
-        {ask.kind === "https" && (
+        {ask.kind === 'https' && (
           <>
             <p className="git-auth-hint">
-              {ask.failed ? t("git.authFailed") : t("git.authHttpsHint")}
+              {ask.failed ? t('git.authFailed') : t('git.authHttpsHint')}
             </p>
             <label className="git-auth-field">
-              <span>{t("git.authUsername")}</span>
+              <span>{t('git.authUsername')}</span>
               <input
                 className="grp-input"
                 value={name}
@@ -128,45 +128,45 @@ export default function GitAuthDialog({
               />
             </label>
             <label className="git-auth-field">
-              <span>{t("git.authToken")}</span>
+              <span>{t('git.authToken')}</span>
               <span className="git-auth-secret">
                 <input
                   className="grp-input"
-                  type={reveal ? "text" : "password"}
+                  type={reveal ? 'text' : 'password'}
                   value={secret}
                   onChange={(e) => setSecret(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" && canSubmit) void submit()
-                    if (e.key === "Escape") onClose()
+                    if (e.key === 'Enter' && canSubmit) void submit()
+                    if (e.key === 'Escape') onClose()
                   }}
                 />
                 <button
                   className="git-small-btn"
                   onClick={() => setReveal((on) => !on)}
                 >
-                  {reveal ? t("git.authHide") : t("git.authReveal")}
+                  {reveal ? t('git.authHide') : t('git.authReveal')}
                 </button>
               </span>
             </label>
-            <p className="git-auth-hint">{t("git.authStored")}</p>
+            <p className="git-auth-hint">{t('git.authStored')}</p>
           </>
         )}
 
-        {ask.kind === "ssh" && (
+        {ask.kind === 'ssh' && (
           <>
             <p className="git-auth-hint">
-              {ask.failed ? t("git.authFailed") : t("git.authSshHint")}
+              {ask.failed ? t('git.authFailed') : t('git.authSshHint')}
             </p>
             {ask.failed && (
-              <p className="git-auth-hint">{t("git.authSshTried")}</p>
+              <p className="git-auth-hint">{t('git.authSshTried')}</p>
             )}
             <label className="git-auth-field">
-              <span>{t("git.authKeyPath")}</span>
+              <span>{t('git.authKeyPath')}</span>
               <span className="git-auth-secret">
                 <input
                   className="grp-input"
                   value={keyPath}
-                  placeholder={t("git.authKeyPlaceholder")}
+                  placeholder={t('git.authKeyPlaceholder')}
                   autoFocus
                   onChange={(e) => setKeyPath(e.target.value)}
                 />
@@ -174,28 +174,28 @@ export default function GitAuthDialog({
                   className="git-small-btn"
                   onClick={() => void pickKey()}
                 >
-                  {t("git.authBrowse")}
+                  {t('git.authBrowse')}
                 </button>
               </span>
             </label>
             <label className="git-auth-field">
-              <span>{t("git.authPassphrase")}</span>
+              <span>{t('git.authPassphrase')}</span>
               <span className="git-auth-secret">
                 <input
                   className="grp-input"
-                  type={reveal ? "text" : "password"}
+                  type={reveal ? 'text' : 'password'}
                   value={passphrase}
                   onChange={(e) => setPassphrase(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" && canSubmit) void submit()
-                    if (e.key === "Escape") onClose()
+                    if (e.key === 'Enter' && canSubmit) void submit()
+                    if (e.key === 'Escape') onClose()
                   }}
                 />
                 <button
                   className="git-small-btn"
                   onClick={() => setReveal((on) => !on)}
                 >
-                  {reveal ? t("git.authHide") : t("git.authReveal")}
+                  {reveal ? t('git.authHide') : t('git.authReveal')}
                 </button>
               </span>
             </label>
@@ -205,45 +205,45 @@ export default function GitAuthDialog({
                 checked={remember}
                 onChange={(e) => setRemember(e.target.checked)}
               />
-              <span>{t("git.authRemember")}</span>
+              <span>{t('git.authRemember')}</span>
             </label>
           </>
         )}
 
-        {ask.kind === "host" && (
+        {ask.kind === 'host' && (
           <>
             <p className="git-auth-hint">
               {ask.changed
-                ? t("git.authHostChanged")
-                : t("git.authHostUnknown")}
+                ? t('git.authHostChanged')
+                : t('git.authHostUnknown')}
             </p>
             <div className="git-auth-field">
-              <span>{t("git.authHost")}</span>
+              <span>{t('git.authHost')}</span>
               <code className="git-fingerprint">{ask.host}</code>
             </div>
             <div className="git-auth-field">
-              <span>{t("git.authFingerprint")}</span>
+              <span>{t('git.authFingerprint')}</span>
               <code className="git-fingerprint">{ask.fingerprint}</code>
             </div>
           </>
         )}
 
-        {ask.kind === "cert" && (
+        {ask.kind === 'cert' && (
           <>
             <p className="git-auth-hint">
               {ask.changed
-                ? t("git.authCertChanged")
-                : t("git.authCertUnknown")}
+                ? t('git.authCertChanged')
+                : t('git.authCertUnknown')}
             </p>
             <div className="git-auth-field">
-              <span>{t("git.authHost")}</span>
+              <span>{t('git.authHost')}</span>
               <code className="git-fingerprint">{ask.host}</code>
             </div>
             <div className="git-auth-field">
-              <span>{t("git.authFingerprint")}</span>
+              <span>{t('git.authFingerprint')}</span>
               <code className="git-fingerprint">{ask.fingerprint}</code>
             </div>
-            <p className="git-auth-hint">{t("git.authCertWarning")}</p>
+            <p className="git-auth-hint">{t('git.authCertWarning')}</p>
           </>
         )}
 
@@ -253,14 +253,14 @@ export default function GitAuthDialog({
             disabled={!canSubmit || busy}
             onClick={() => void submit()}
           >
-            {ask.kind === "host"
-              ? t("git.authTrust")
-              : ask.kind === "cert"
-                ? t("git.authCertTrust")
-                : t("git.authSave")}
+            {ask.kind === 'host'
+              ? t('git.authTrust')
+              : ask.kind === 'cert'
+                ? t('git.authCertTrust')
+                : t('git.authSave')}
           </button>
           <button className="btn" onClick={onClose} disabled={busy}>
-            {t("git.cancel")}
+            {t('git.cancel')}
           </button>
         </div>
       </div>

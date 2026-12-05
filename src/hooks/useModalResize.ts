@@ -4,10 +4,10 @@ import {
   useRef,
   type PointerEvent as ReactPointerEvent,
   type RefObject
-} from "react"
+} from 'react'
 
 /** Which edge is being dragged: width, height, or both. */
-export type ResizeDir = "x" | "y" | "xy"
+export type ResizeDir = 'x' | 'y' | 'xy'
 
 /** Smaller than this and the comparison says nothing: two columns of text plus their gutters. */
 const MIN_WIDTH = 520
@@ -57,8 +57,8 @@ export function useModalResize<T extends HTMLElement>(
         node.style.width = `${next.width}px`
         node.style.height = `${next.height}px`
       } else {
-        node.style.width = ""
-        node.style.height = ""
+        node.style.width = ''
+        node.style.height = ''
       }
     },
     [ref]
@@ -79,14 +79,14 @@ export function useModalResize<T extends HTMLElement>(
       e.preventDefault()
       const move = (ev: PointerEvent) => {
         const width =
-          dir === "y"
+          dir === 'y'
             ? start.width
             : Math.min(
                 window.innerWidth - EDGE_GAP,
                 Math.max(minWidth, start.width + (ev.clientX - fromX))
               )
         const height =
-          dir === "x"
+          dir === 'x'
             ? start.height
             : Math.min(
                 window.innerHeight - EDGE_GAP,
@@ -95,17 +95,17 @@ export function useModalResize<T extends HTMLElement>(
         apply({ width, height })
       }
       const stopResize = () => {
-        window.removeEventListener("pointermove", move)
-        window.removeEventListener("pointerup", stopResize)
-        window.removeEventListener("pointercancel", stopResize)
-        window.removeEventListener("blur", stopResize)
+        window.removeEventListener('pointermove', move)
+        window.removeEventListener('pointerup', stopResize)
+        window.removeEventListener('pointercancel', stopResize)
+        window.removeEventListener('blur', stopResize)
         stop.current = null
       }
       stop.current = stopResize
-      window.addEventListener("pointermove", move)
-      window.addEventListener("pointerup", stopResize)
-      window.addEventListener("pointercancel", stopResize)
-      window.addEventListener("blur", stopResize)
+      window.addEventListener('pointermove', move)
+      window.addEventListener('pointerup', stopResize)
+      window.addEventListener('pointercancel', stopResize)
+      window.addEventListener('blur', stopResize)
     },
     [apply, ref, minWidth, minHeight]
   )

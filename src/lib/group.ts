@@ -1,5 +1,5 @@
-import { isUntitled } from "./path"
-import type { Group, GroupStore, GroupTab } from "./tauri"
+import { isUntitled } from './path'
+import type { Group, GroupStore, GroupTab } from './tauri'
 
 /** Tabs are identified by their path; untitled tabs already carry `untitled://<name>`. */
 export function tabKey(path: string): string {
@@ -61,7 +61,7 @@ export function toStoredTab(input: {
   value: string
 }): GroupTab {
   if (isUntitled(input.path)) {
-    return { path: "", cursor: 0, untitled: input.name, content: input.value }
+    return { path: '', cursor: 0, untitled: input.name, content: input.value }
   }
-  return { path: input.path, cursor: input.cursor, untitled: "", content: "" }
+  return { path: input.path, cursor: input.cursor, untitled: '', content: '' }
 }

@@ -1,6 +1,6 @@
-import { t } from "../lib/i18n"
-import { useModalDrag } from "../hooks/useModalDrag"
-import type { Tab } from "../lib/types"
+import { t } from '../lib/i18n'
+import { useModalDrag } from '../hooks/useModalDrag'
+import type { Tab } from '../lib/types'
 
 interface Props {
   tab: Tab
@@ -34,20 +34,20 @@ export default function StaleChangeDialog({
     <div className="modal-overlay">
       <div className="modal" ref={drag.ref}>
         <h3 className="modal-title" {...drag.handleProps}>
-          {t("stale.title")}
+          {t('stale.title')}
         </h3>
-        <p>{t("stale.body", { name: tab.name })}</p>
-        {tab.dirty && <p>{t("stale.bodyDirty")}</p>}
-        <p className="muted">{t("stale.note")}</p>
+        <p>{t('stale.body', { name: tab.name })}</p>
+        {tab.dirty && <p>{t('stale.bodyDirty')}</p>}
+        <p className="muted">{t('stale.note')}</p>
         <div className="modal-actions">
           <button className="btn primary" onClick={onCompare} autoFocus>
-            {t("stale.diff")}
+            {t('stale.diff')}
           </button>
           <button className="btn" onClick={onReload}>
-            {t("stale.reload")}
+            {t('stale.reload')}
           </button>
           <button className="btn" onClick={onKeep}>
-            {fromSave ? t("stale.keepSave") : t("stale.keep")}
+            {fromSave ? t('stale.keepSave') : t('stale.keep')}
           </button>
         </div>
       </div>

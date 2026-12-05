@@ -3,7 +3,7 @@ import {
   useEffect,
   useRef,
   type PointerEvent as ReactPointerEvent
-} from "react"
+} from 'react'
 
 /** Where the drag currently stands. A ref, not state: see `useModalDrag`. */
 interface DragState {
@@ -90,7 +90,7 @@ export function useModalDrag<T extends HTMLElement>() {
       minY: -top,
       maxY: window.innerHeight - (top + rect.height)
     }
-    el.dataset.dragging = ""
+    el.dataset.dragging = ''
     e.preventDefault()
     const move = (ev: PointerEvent) => {
       const state = drag.current
@@ -110,19 +110,19 @@ export function useModalDrag<T extends HTMLElement>() {
       node.style.transform = `translate(${x}px, ${y}px)`
     }
     const stopDrag = () => {
-      window.removeEventListener("pointermove", move)
-      window.removeEventListener("pointerup", stopDrag)
-      window.removeEventListener("pointercancel", stopDrag)
-      window.removeEventListener("blur", stopDrag)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', stopDrag)
+      window.removeEventListener('pointercancel', stopDrag)
+      window.removeEventListener('blur', stopDrag)
       if (ref.current) delete ref.current.dataset.dragging
       drag.current.active = false
       stop.current = null
     }
     stop.current = stopDrag
-    window.addEventListener("pointermove", move)
-    window.addEventListener("pointerup", stopDrag)
-    window.addEventListener("pointercancel", stopDrag)
-    window.addEventListener("blur", stopDrag)
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', stopDrag)
+    window.addEventListener('pointercancel', stopDrag)
+    window.addEventListener('blur', stopDrag)
   }, [])
 
   return {

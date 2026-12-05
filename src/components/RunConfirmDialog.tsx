@@ -1,5 +1,5 @@
-import { t } from "../lib/i18n"
-import { useModalDrag } from "../hooks/useModalDrag"
+import { t } from '../lib/i18n'
+import { useModalDrag } from '../hooks/useModalDrag'
 
 interface Props {
   /** The file name as the user knows it, so the answer is about something real. */
@@ -22,15 +22,15 @@ export default function RunConfirmDialog({ name, onRun, onCancel }: Props) {
     <div className="modal-overlay">
       <div className="modal" ref={drag.ref}>
         <h3 className="modal-title" {...drag.handleProps}>
-          {t("run.title")}
+          {t('run.title')}
         </h3>
-        <p>{t("run.body", { name })}</p>
+        <p>{t('run.body', { name })}</p>
         <div className="modal-actions">
           <button className="btn" onClick={onCancel} autoFocus>
-            {t("close.cancel")}
+            {t('close.cancel')}
           </button>
           <button className="btn" onClick={onRun}>
-            {t("run.confirm")}
+            {t('run.confirm')}
           </button>
         </div>
       </div>

@@ -1,18 +1,18 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { listen } from "@tauri-apps/api/event"
-import { useModalDrag } from "../hooks/useModalDrag"
-import { useMenuPlacement } from "../hooks/useMenuPlacement"
-import { t } from "../lib/i18n"
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { listen } from '@tauri-apps/api/event'
+import { useModalDrag } from '../hooks/useModalDrag'
+import { useMenuPlacement } from '../hooks/useMenuPlacement'
+import { t } from '../lib/i18n'
 import {
   api,
   errorMessage,
   parentOf,
   type NoteMeta,
   type NoteMetaUpdate
-} from "../lib/tauri"
-import { openStickyBoard } from "../lib/sticky"
-import { splitNote } from "../lib/noteText"
-import { pathKey } from "../lib/types"
+} from '../lib/tauri'
+import { openStickyBoard } from '../lib/sticky'
+import { splitNote } from '../lib/noteText'
+import { pathKey } from '../lib/types'
 import {
   IconBookmark,
   IconCapsule,
@@ -26,7 +26,7 @@ import {
   IconSearch,
   IconTable,
   IconTrash
-} from "./icons"
+} from './icons'
 
 interface Props {
   /** Paths of tabs with unsaved edits, keyed like the Explorer. */
@@ -51,7 +51,7 @@ const REFRESH_MS = 30_000
 type MetaDraft = { pinned: boolean; tags: string; due: string }
 
 function hasDoneTag(note: NoteMeta): boolean {
-  return note.tags.some((tag) => tag.toLowerCase() === "done")
+  return note.tags.some((tag) => tag.toLowerCase() === 'done')
 }
 
 function startOfLocalDay(date: Date): number {
@@ -59,12 +59,12 @@ function startOfLocalDay(date: Date): number {
 }
 
 function localDateKey(date: Date): string {
-  const two = (value: number) => String(value).padStart(2, "0")
+  const two = (value: number) => String(value).padStart(2, '0')
   return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`
 }
 
 function dateValue(key: string): number {
-  const [year, month, day] = key.split("-").map(Number)
+  const [year, month, day] = key.split('-').map(Number)
   return Date.UTC(year, month - 1, day)
 }
 
@@ -73,7 +73,7 @@ function daysBetween(from: string, to: string): number {
 }
 
 function clockOf(date: Date): string {
-  const two = (value: number) => String(value).padStart(2, "0")
+  const two = (value: number) => String(value).padStart(2, '0')
   return `${two(date.getHours())}:${two(date.getMinutes())}`
 }
 
@@ -82,10 +82,10 @@ function updatedLabel(modifiedAt: number, now: number): string {
   const days = Math.round(
     (startOfLocalDay(new Date(now)) - startOfLocalDay(date)) / DAY_MS
   )
-  if (days <= 0) return t("note.updatedToday", { time: clockOf(date) })
-  if (days === 1) return t("note.updatedYesterday", { time: clockOf(date) })
-  if (days < 7) return t("note.updatedDays", { n: String(days) })
-  return t("note.changed", { when: localDateKey(date) })
+  if (days <= 0) return t('note.updatedToday', { time: clockOf(date) })
+  if (days === 1) return t('note.updatedYesterday', { time: clockOf(date) })
+  if (days < 7) return t('note.updatedDays', { n: String(days) })
+  return t('note.changed', { when: localDateKey(date) })
 }
 
 function dueBadge(
@@ -95,16 +95,16 @@ function dueBadge(
   if (!note.due) return null
   if (note.due < today) {
     return {
-      text: t("note.overdueSince", {
+      text: t('note.overdueSince', {
         days: String(daysBetween(note.due, today))
       }),
-      tone: "overdue"
+      tone: 'overdue'
     }
   }
-  if (note.due === today) return { text: t("note.dueToday"), tone: "today" }
+  if (note.due === today) return { text: t('note.dueToday'), tone: 'today' }
   return {
-    text: t("note.dueIn", { n: String(daysBetween(today, note.due)) }),
-    tone: "soon"
+    text: t('note.dueIn', { n: String(daysBetween(today, note.due)) }),
+    tone: 'soon'
   }
 }
 
@@ -148,10 +148,10 @@ export default function NotesPanel({
   onError
 }: Props) {
   const [notes, setNotes] = useState<NoteMeta[] | null>(null)
-  const [dir, setDir] = useState("")
-  const [filter, setFilter] = useState("")
+  const [dir, setDir] = useState('')
+  const [filter, setFilter] = useState('')
   const [showDone, setShowDone] = useState(false)
-  const [newTitle, setNewTitle] = useState("")
+  const [newTitle, setNewTitle] = useState('')
   const [busy, setBusy] = useState(false)
   const [now, setNow] = useState(() => Date.now())
   const [menu, setMenu] = useState<{
@@ -200,7 +200,7 @@ export default function NotesPanel({
   useEffect(() => {
     // A sticky board edits the same files; the list has to follow without waiting for the
     // next poll.
-    const un = listen<string>("sticky-saved", () => {
+    const un = listen<string>('sticky-saved', () => {
       void refresh()
     })
     return () => {
@@ -211,10 +211,10 @@ export default function NotesPanel({
   useEffect(() => {
     if (!picking) return
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setPicking(false)
+      if (event.key === 'Escape') setPicking(false)
     }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   }, [picking])
 
   useEffect(() => {
@@ -225,7 +225,7 @@ export default function NotesPanel({
       setMetaBody(null)
     }
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close()
+      if (event.key === 'Escape') close()
     }
     // The editor floats rather than blocking: a press anywhere outside it still reaches the
     // app underneath, and doubles as the way to dismiss it.
@@ -235,11 +235,11 @@ export default function NotesPanel({
         return
       close()
     }
-    window.addEventListener("keydown", onKey)
-    window.addEventListener("mousedown", onDown)
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('mousedown', onDown)
     return () => {
-      window.removeEventListener("keydown", onKey)
-      window.removeEventListener("mousedown", onDown)
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('mousedown', onDown)
     }
   }, [metaFor, metaDrag.ref])
 
@@ -252,17 +252,17 @@ export default function NotesPanel({
     if (!menu) return
     const close = () => setMenu(null)
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close()
+      if (event.key === 'Escape') close()
     }
-    window.addEventListener("mousedown", close)
-    window.addEventListener("wheel", close, { passive: true })
-    window.addEventListener("blur", close)
-    window.addEventListener("keydown", onKey)
+    window.addEventListener('mousedown', close)
+    window.addEventListener('wheel', close, { passive: true })
+    window.addEventListener('blur', close)
+    window.addEventListener('keydown', onKey)
     return () => {
-      window.removeEventListener("mousedown", close)
-      window.removeEventListener("wheel", close)
-      window.removeEventListener("blur", close)
-      window.removeEventListener("keydown", onKey)
+      window.removeEventListener('mousedown', close)
+      window.removeEventListener('wheel', close)
+      window.removeEventListener('blur', close)
+      window.removeEventListener('keydown', onKey)
     }
   }, [menu])
 
@@ -291,14 +291,14 @@ export default function NotesPanel({
   const create = async () => {
     const title = newTitle.trim()
     if (!title) {
-      onError(t("err.note_unnamed"))
+      onError(t('err.note_unnamed'))
       return
     }
     if (busy) return
     setBusy(true)
     try {
       const note = await api.createNote(title)
-      setNewTitle("")
+      setNewTitle('')
       await refresh()
       onOpenPath(note.path)
     } catch (error) {
@@ -314,7 +314,7 @@ export default function NotesPanel({
       patch: Partial<NoteMetaUpdate>
     ): Promise<boolean> => {
       if (dirtyPaths.has(pathKey(note.path))) {
-        onError(t("err.note_dirty"))
+        onError(t('err.note_dirty'))
         return false
       }
       try {
@@ -351,8 +351,8 @@ export default function NotesPanel({
     setMetaFor(note)
     setMetaDraft({
       pinned: note.pinned,
-      tags: note.tags.join(", "),
-      due: note.due ?? ""
+      tags: note.tags.join(', '),
+      due: note.due ?? ''
     })
     setMenu(null)
     setMetaBody(null)
@@ -405,16 +405,16 @@ export default function NotesPanel({
       const path = metaFor.path
       try {
         const file = await api.openFile(path, false)
-        if (file.binary || file.locked) throw new Error("note_read:unreadable")
+        if (file.binary || file.locked) throw new Error('note_read:unreadable')
         const current = splitNote(file.content)
         if (current.body !== metaBodyAtOpen.current) {
-          onError(t("err.note_changed"))
+          onError(t('err.note_changed'))
           closeMeta()
           return
         }
-        const eol = current.head.includes("\r\n") ? "\r\n" : "\n"
-        const nextBody = eol === "\n" ? body : body.replace(/\r?\n/g, "\r\n")
-        await api.saveFile(path, current.head + nextBody, "UTF-8", false)
+        const eol = current.head.includes('\r\n') ? '\r\n' : '\n'
+        const nextBody = eol === '\n' ? body : body.replace(/\r?\n/g, '\r\n')
+        await api.saveFile(path, current.head + nextBody, 'UTF-8', false)
         await refresh()
         onMetaChanged(path)
       } catch (error) {
@@ -427,8 +427,8 @@ export default function NotesPanel({
 
   const toggleDone = (note: NoteMeta) => {
     const tags = hasDoneTag(note)
-      ? note.tags.filter((tag) => tag.toLowerCase() !== "done")
-      : [...note.tags, "done"]
+      ? note.tags.filter((tag) => tag.toLowerCase() !== 'done')
+      : [...note.tags, 'done']
     void updateMeta(note, { tags })
     setMenu(null)
   }
@@ -441,7 +441,7 @@ export default function NotesPanel({
       onNoteDeleted(deleteFor.path)
       setDeleteFor(null)
       await refresh()
-      onError(t("note.deleted", { name }))
+      onError(t('note.deleted', { name }))
     } catch (error) {
       onError(errorMessage(error))
     }
@@ -467,17 +467,17 @@ export default function NotesPanel({
           <input
             className="notes-input"
             value={newTitle}
-            placeholder={t("note.newTitle")}
+            placeholder={t('note.newTitle')}
             disabled={busy}
             onChange={(event) => setNewTitle(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter") void create()
+              if (event.key === 'Enter') void create()
             }}
           />
           <button
             className="notes-add"
-            title={t("note.new")}
-            aria-label={t("note.new")}
+            title={t('note.new')}
+            aria-label={t('note.new')}
             onClick={() => void create()}
             disabled={busy || !newTitle.trim()}
           >
@@ -489,18 +489,18 @@ export default function NotesPanel({
             <IconSearch size={14} />
             <input
               value={filter}
-              placeholder={t("note.filterPlaceholder")}
+              placeholder={t('note.filterPlaceholder')}
               onChange={(event) => setFilter(event.target.value)}
             />
           </label>
           <button
-            className={`notes-done${showDone ? " on" : ""}`}
-            title={t("note.showDone")}
+            className={`notes-done${showDone ? ' on' : ''}`}
+            title={t('note.showDone')}
             aria-pressed={showDone}
             onClick={() => setShowDone(!showDone)}
           >
             <IconCheck size={11} />
-            {t("note.showDoneShort")}
+            {t('note.showDoneShort')}
           </button>
         </div>
         {scratchCount > 0 && (
@@ -510,34 +510,34 @@ export default function NotesPanel({
             disabled={busy}
           >
             <IconFilePlus size={12} />
-            {t("note.saveScratch", { n: String(scratchCount) })}
+            {t('note.saveScratch', { n: String(scratchCount) })}
           </button>
         )}
         <div className="notes-foot">
           {overdue > 0 && (
             <span className="notes-overdue">
-              {t("note.overdue", { n: String(overdue) })}
+              {t('note.overdue', { n: String(overdue) })}
             </span>
           )}
           <button className="notes-folder" title={dir} onClick={onOpenSettings}>
-            {t("note.folder", { path: dir || "…" })}
+            {t('note.folder', { path: dir || '…' })}
           </button>
         </div>
       </div>
 
       <div className="notes-list">
         {notes === null ? (
-          <div className="empty">{t("side.loading")}</div>
+          <div className="empty">{t('side.loading')}</div>
         ) : notes.length === 0 ? (
           <div className="notes-empty">
-            <div>{t("note.noNotes")}</div>
-            <p className="muted">{t("note.emptyHint")}</p>
+            <div>{t('note.noNotes')}</div>
+            <p className="muted">{t('note.emptyHint')}</p>
             <button className="side-btn" onClick={onOpenSettings}>
-              {t("note.changeFolder")}
+              {t('note.changeFolder')}
             </button>
           </div>
         ) : visible.length === 0 ? (
-          <div className="empty">{t("note.noMatches")}</div>
+          <div className="empty">{t('note.noMatches')}</div>
         ) : (
           visible.map((note) => {
             const badge = dueBadge(note, today)
@@ -546,9 +546,9 @@ export default function NotesPanel({
             return (
               <div
                 key={note.path}
-                className={`note-row${note.pinned ? " pinned" : ""}${
-                  badge?.tone === "overdue" ? " overdue" : ""
-                }${done ? " done" : ""}`}
+                className={`note-row${note.pinned ? ' pinned' : ''}${
+                  badge?.tone === 'overdue' ? ' overdue' : ''
+                }${done ? ' done' : ''}`}
                 onClick={() => onOpenPath(note.path)}
                 onContextMenu={(event) => {
                   event.preventDefault()
@@ -558,10 +558,10 @@ export default function NotesPanel({
                 <div className="note-title-line">
                   {note.pinned && <IconBookmark size={12} />}
                   <span className="note-title" title={note.title}>
-                    {note.title || t("note.untitled")}
+                    {note.title || t('note.untitled')}
                   </span>
                   {dirty && (
-                    <span className="note-dirty" title={t("note.dirty")}>
+                    <span className="note-dirty" title={t('note.dirty')}>
                       ●
                     </span>
                   )}
@@ -607,19 +607,19 @@ export default function NotesPanel({
             <span className="ctx-icon">
               <IconBookmark size={14} />
             </span>
-            {t(menu.note.pinned ? "note.unpin" : "note.pin")}
+            {t(menu.note.pinned ? 'note.unpin' : 'note.pin')}
           </div>
           <div className="ctx-item" onClick={() => toggleDone(menu.note)}>
             <span className="ctx-icon">
               <IconCheck size={14} />
             </span>
-            {t(hasDoneTag(menu.note) ? "note.markUndone" : "note.markDone")}
+            {t(hasDoneTag(menu.note) ? 'note.markUndone' : 'note.markDone')}
           </div>
           <div className="ctx-item" onClick={() => openMeta(menu.note)}>
             <span className="ctx-icon">
               <IconPencil size={14} />
             </span>
-            {t("note.edit")}
+            {t('note.edit')}
           </div>
           <div
             className="ctx-item"
@@ -633,13 +633,13 @@ export default function NotesPanel({
             <span className="ctx-icon">
               <IconCapsule size={14} />
             </span>
-            {t("note.boardOpen")}
+            {t('note.boardOpen')}
           </div>
           <div className="ctx-item" onClick={() => openPicker(menu.note)}>
             <span className="ctx-icon">
               <IconTable size={14} />
             </span>
-            {t("note.boardPick")}
+            {t('note.boardPick')}
           </div>
           <div className="ws-sep" />
           <div
@@ -652,7 +652,7 @@ export default function NotesPanel({
             <span className="ctx-icon">
               <IconReveal size={14} />
             </span>
-            {t("side.menuReveal")}
+            {t('side.menuReveal')}
           </div>
           <div
             className="ctx-item"
@@ -664,7 +664,7 @@ export default function NotesPanel({
             <span className="ctx-icon">
               <IconCopy size={14} />
             </span>
-            {t("side.menuCopyPath")}
+            {t('side.menuCopyPath')}
           </div>
           <div
             className="ctx-item"
@@ -676,7 +676,7 @@ export default function NotesPanel({
             <span className="ctx-icon">
               <IconFolder size={14} />
             </span>
-            {t("side.menuSetRoot")}
+            {t('side.menuSetRoot')}
           </div>
           <div className="ws-sep" />
           <div
@@ -689,7 +689,7 @@ export default function NotesPanel({
             <span className="ctx-icon">
               <IconTrash size={14} />
             </span>
-            {t("side.menuDelete")}
+            {t('side.menuDelete')}
           </div>
         </div>
       )}
@@ -698,16 +698,16 @@ export default function NotesPanel({
         <div className="modal-float">
           <div className="modal note-edit-modal" ref={metaDrag.ref}>
             <h3 className="modal-title" {...metaDrag.handleProps}>
-              {t("note.edit")}
+              {t('note.edit')}
             </h3>
-            <p className="muted">{metaFor.title || t("note.untitled")}</p>
+            <p className="muted">{metaFor.title || t('note.untitled')}</p>
             <label className="note-field note-body-field">
-              {t("note.content")}
+              {t('note.content')}
               {metaBody === null ? (
                 <div className="note-body-missing">
                   {metaBodyFailed
-                    ? t("note.contentUnavailable")
-                    : t("side.loading")}
+                    ? t('note.contentUnavailable')
+                    : t('side.loading')}
                 </div>
               ) : (
                 <textarea
@@ -726,27 +726,27 @@ export default function NotesPanel({
                   setMetaDraft({ ...metaDraft, pinned: event.target.checked })
                 }
               />
-              {t("note.pinned")}
+              {t('note.pinned')}
             </label>
             <label className="note-field">
-              {t("note.tags")}
+              {t('note.tags')}
               <input
                 className="settings-text note-tags-input"
                 value={metaDraft.tags}
-                placeholder={t("note.tagsHint")}
+                placeholder={t('note.tagsHint')}
                 onChange={(event) =>
                   setMetaDraft({ ...metaDraft, tags: event.target.value })
                 }
               />
             </label>
             <label className="note-field">
-              {t("note.due")}
+              {t('note.due')}
               <span className="note-due-row">
                 <input
                   className="settings-text note-due-input"
                   type="text"
                   value={metaDraft.due}
-                  placeholder={t("note.dueHint")}
+                  placeholder={t('note.dueHint')}
                   spellCheck={false}
                   onChange={(event) =>
                     setMetaDraft({ ...metaDraft, due: event.target.value })
@@ -754,18 +754,18 @@ export default function NotesPanel({
                 />
                 <button
                   className="btn small"
-                  onClick={() => setMetaDraft({ ...metaDraft, due: "" })}
+                  onClick={() => setMetaDraft({ ...metaDraft, due: '' })}
                 >
-                  {t("note.clearDue")}
+                  {t('note.clearDue')}
                 </button>
               </span>
             </label>
             <div className="modal-actions">
               <button className="btn primary" onClick={() => void saveMeta()}>
-                {t("note.save")}
+                {t('note.save')}
               </button>
               <button className="btn" onClick={closeMeta}>
-                {t("note.cancel")}
+                {t('note.cancel')}
               </button>
             </div>
           </div>
@@ -776,19 +776,19 @@ export default function NotesPanel({
         <div className="modal-overlay">
           <div className="modal note-pick" ref={pickDrag.ref}>
             <h3 className="modal-title" {...pickDrag.handleProps}>
-              {t("sticky.pickTitle")}
+              {t('sticky.pickTitle')}
             </h3>
-            <p className="muted">{t("sticky.pickHint")}</p>
+            <p className="muted">{t('sticky.pickHint')}</p>
             <div className="note-pick-list">
               {notes === null ? (
-                <div className="empty">{t("side.loading")}</div>
+                <div className="empty">{t('side.loading')}</div>
               ) : (
                 notes.map((note) => {
                   const checked = picked.has(note.path)
                   return (
                     <label
                       key={note.path}
-                      className={`note-pick-row${checked ? " on" : ""}`}
+                      className={`note-pick-row${checked ? ' on' : ''}`}
                     >
                       <input
                         type="checkbox"
@@ -803,7 +803,7 @@ export default function NotesPanel({
                         }}
                       />
                       <span className="note-pick-title">
-                        {note.title || t("note.untitled")}
+                        {note.title || t('note.untitled')}
                       </span>
                       {note.tags.slice(0, 2).map((tag) => (
                         <span className="note-tag" key={tag}>
@@ -827,11 +827,11 @@ export default function NotesPanel({
                   openBoard(chosen)
                 }}
               >
-                {t("sticky.open")}
-                {picked.size > 0 ? ` (${picked.size})` : ""}
+                {t('sticky.open')}
+                {picked.size > 0 ? ` (${picked.size})` : ''}
               </button>
               <button className="btn" onClick={() => setPicking(false)}>
-                {t("note.cancel")}
+                {t('note.cancel')}
               </button>
             </div>
           </div>
@@ -842,10 +842,10 @@ export default function NotesPanel({
         <div className="modal-overlay">
           <div className="modal" ref={deleteDrag.ref}>
             <h3 className="modal-title" {...deleteDrag.handleProps}>
-              {t("note.deleteTitle")}
+              {t('note.deleteTitle')}
             </h3>
             <p>
-              {t("note.deleteBody", {
+              {t('note.deleteBody', {
                 name: deleteFor.title || deleteFor.path
               })}
             </p>
@@ -855,10 +855,10 @@ export default function NotesPanel({
                 onClick={() => void confirmDelete()}
                 autoFocus
               >
-                {t("note.deleteConfirm")}
+                {t('note.deleteConfirm')}
               </button>
               <button className="btn" onClick={() => setDeleteFor(null)}>
-                {t("note.cancel")}
+                {t('note.cancel')}
               </button>
             </div>
           </div>

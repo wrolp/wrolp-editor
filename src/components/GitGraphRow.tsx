@@ -1,4 +1,4 @@
-import type { GraphRow } from "../lib/gitGraph"
+import type { GraphRow } from '../lib/gitGraph'
 
 /**
  * One row of the commit graph: a dot for the commit, lines for the lanes crossing the row, and a

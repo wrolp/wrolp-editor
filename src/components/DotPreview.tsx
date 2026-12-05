@@ -5,12 +5,12 @@ import {
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent
-} from "react"
-import DOMPurify from "dompurify"
-import { SVG_SANITIZE } from "../lib/markdownHtml"
-import { t } from "../lib/i18n"
-import { api, errorMessage } from "../lib/tauri"
-import { stepFrom, zoomText } from "../lib/zoom"
+} from 'react'
+import DOMPurify from 'dompurify'
+import { SVG_SANITIZE } from '../lib/markdownHtml'
+import { t } from '../lib/i18n'
+import { api, errorMessage } from '../lib/tauri'
+import { stepFrom, zoomText } from '../lib/zoom'
 
 /** The rungs the two zoom buttons walk; a typed size between them keeps its place. */
 const STEPS = [25, 50, 75, 100, 125, 150, 200, 300, 400, 600, 800]
@@ -19,10 +19,10 @@ const MAX_ZOOM = 800
 /** What `.dot-stage` pads the drawing on every side; fit is measured inside it. */
 const STAGE_PAD = 16
 /** What the drawing's default black ink is turned into on the dark paper. */
-const DARK_TEXT = "#e6e6e6"
+const DARK_TEXT = '#e6e6e6'
 
 /** A sentinel no colour name resolves to, so an unreadable value can be told from black. */
-const UNREADABLE = "#010203"
+const UNREADABLE = '#010203'
 let colourCtx: CanvasRenderingContext2D | null | undefined
 
 /**
@@ -32,7 +32,7 @@ let colourCtx: CanvasRenderingContext2D | null | undefined
  */
 function cssRgb(value: string): [number, number, number] | null {
   if (colourCtx === undefined) {
-    colourCtx = document.createElement("canvas").getContext("2d")
+    colourCtx = document.createElement('canvas').getContext('2d')
   }
   const ctx = colourCtx
   if (!ctx) return null
@@ -78,7 +78,7 @@ function hslToHex(h: number, s: number, l: number): string {
     const v = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))
     return Math.round(v * 255)
       .toString(16)
-      .padStart(2, "0")
+      .padStart(2, '0')
   }
   return `#${channel(0)}${channel(8)}${channel(4)}`
 }
@@ -92,9 +92,9 @@ function darkInk(value: string): string | null {
   const text = value.trim().toLowerCase()
   if (
     !text ||
-    text === "none" ||
-    text === "transparent" ||
-    text.startsWith("url(")
+    text === 'none' ||
+    text === 'transparent' ||
+    text.startsWith('url(')
   )
     return null
   const rgb = cssRgb(text)
@@ -114,18 +114,18 @@ function darkInk(value: string): string | null {
  * no fill at all (SVG's initial black) is given the dark paper's ink.
  */
 function darkenSvg(markup: string): string {
-  const doc = new DOMParser().parseFromString(markup, "image/svg+xml")
+  const doc = new DOMParser().parseFromString(markup, 'image/svg+xml')
   const root = doc.documentElement
-  if (!root || root.nodeName.toLowerCase() === "parsererror") return markup
+  if (!root || root.nodeName.toLowerCase() === 'parsererror') return markup
   const visit = (el: Element) => {
-    for (const prop of ["fill", "stroke"]) {
+    for (const prop of ['fill', 'stroke']) {
       const value = el.getAttribute(prop)
       if (!value) continue
       const mapped = darkInk(value)
       if (mapped) el.setAttribute(prop, mapped)
     }
-    if (el.nodeName.toLowerCase() === "text" && !el.getAttribute("fill")) {
-      el.setAttribute("fill", DARK_TEXT)
+    if (el.nodeName.toLowerCase() === 'text' && !el.getAttribute('fill')) {
+      el.setAttribute('fill', DARK_TEXT)
     }
     for (const child of Array.from(el.children)) visit(child)
   }
@@ -143,7 +143,7 @@ function lengthPx(value: string | null): number {
   const match =
     /^\s*([+-]?(?:\d+\.?\d*|\.\d+))\s*(px|pt|pc|in|cm|mm)?\s*$/i.exec(value)
   if (!match) return 0
-  const unit = (match[2] ?? "px").toLowerCase()
+  const unit = (match[2] ?? 'px').toLowerCase()
   const per: Record<string, number> = {
     px: 1,
     pt: 4 / 3,
@@ -164,12 +164,12 @@ function lengthPx(value: string | null): number {
  */
 function naturalSize(markup: string): { w: number; h: number } {
   if (!markup) return { w: 0, h: 0 }
-  const doc = new DOMParser().parseFromString(markup, "image/svg+xml")
+  const doc = new DOMParser().parseFromString(markup, 'image/svg+xml')
   const root = doc.documentElement
-  const w = lengthPx(root.getAttribute("width"))
-  const h = lengthPx(root.getAttribute("height"))
+  const w = lengthPx(root.getAttribute('width'))
+  const h = lengthPx(root.getAttribute('height'))
   if (w > 0 && h > 0) return { w, h }
-  const box = (root.getAttribute("viewBox") ?? "")
+  const box = (root.getAttribute('viewBox') ?? '')
     .trim()
     .split(/[\s,]+/)
     .map(Number)
@@ -182,11 +182,11 @@ interface Props {
   /** The buffer's current text; the drawing follows it as the user types. */
   text: string
   /** The app's resolved scheme, which `auto` follows. */
-  appTheme: "dark" | "light"
+  appTheme: 'dark' | 'light'
   /** Settings.dotTheme: auto | dark | light. */
   palette: string
   /** Writes the reader's choice back to the settings. */
-  onPalette: (palette: "light" | "dark") => void
+  onPalette: (palette: 'light' | 'dark') => void
 }
 
 /**
@@ -212,13 +212,13 @@ export default function DotPreview({
    * drawing opens in never decides its colours against a window it is not in.
    */
   const drawTheme =
-    palette === "dark" || palette === "light" ? palette : appTheme
-  const [svg, setSvg] = useState("")
+    palette === 'dark' || palette === 'light' ? palette : appTheme
+  const [svg, setSvg] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   /** Both sides to the pane, width only, or a pinned percentage — the picture pane's model. */
-  const [zoom, setZoom] = useState<"fit" | "width" | number>("fit")
-  const [zoomDraft, setZoomDraft] = useState("")
+  const [zoom, setZoom] = useState<'fit' | 'width' | number>('fit')
+  const [zoomDraft, setZoomDraft] = useState('')
   const [room, setRoom] = useState({ w: 0, h: 0 })
   const [dragging, setDragging] = useState(false)
   const stageRef = useRef<HTMLDivElement>(null)
@@ -228,7 +228,7 @@ export default function DotPreview({
   useEffect(() => {
     const run = ++runRef.current
     if (!text.trim()) {
-      setSvg("")
+      setSvg('')
       setError(null)
       setBusy(false)
       return
@@ -238,7 +238,7 @@ export default function DotPreview({
     // a paste can produce without making typing wait on a second timer.
     const timer = window.setTimeout(() => {
       api
-        .renderDiagram("graphviz", text)
+        .renderDiagram('graphviz', text)
         .then((result) => {
           if (run !== runRef.current) return
           setSvg(DOMPurify.sanitize(result, SVG_SANITIZE))
@@ -262,7 +262,7 @@ export default function DotPreview({
    * zoom the reader set is not disturbed by one.
    */
   const shownSvg = useMemo(
-    () => (drawTheme === "dark" ? darkenSvg(svg) : svg),
+    () => (drawTheme === 'dark' ? darkenSvg(svg) : svg),
     [svg, drawTheme]
   )
 
@@ -301,32 +301,32 @@ export default function DotPreview({
   }, [avail, size])
   const fitPercent = Math.round(fitScale * 100)
   const fitWidthPercent = Math.round(fitWidthScale * 100)
-  const fittingPercent = zoom === "width" ? fitWidthPercent : fitPercent
-  const shownZoom = typeof zoom === "number" ? zoom : fittingPercent
+  const fittingPercent = zoom === 'width' ? fitWidthPercent : fitPercent
+  const shownZoom = typeof zoom === 'number' ? zoom : fittingPercent
   const scale =
-    typeof zoom === "number"
+    typeof zoom === 'number'
       ? zoom / 100
-      : zoom === "width"
+      : zoom === 'width'
         ? fitWidthScale
         : fitScale
 
   useEffect(() => {
     setZoomDraft(
-      zoomText(typeof zoom === "number" ? zoom : null, fittingPercent)
+      zoomText(typeof zoom === 'number' ? zoom : null, fittingPercent)
     )
   }, [zoom, fittingPercent])
 
   const applyZoomDraft = (raw: string) => {
-    const digits = raw.replace(/[^\d]/g, "")
+    const digits = raw.replace(/[^\d]/g, '')
     if (!digits) {
-      setZoom("fit")
+      setZoom('fit')
       return
     }
     const next = clampZoom(parseInt(digits, 10))
     // Typing the percentage a fitting mode already gives is that fit: the pane keeps
     // following a resize instead of pinning a number that no longer fits.
-    if (next === fitPercent) setZoom("fit")
-    else if (next === fitWidthPercent) setZoom("width")
+    if (next === fitPercent) setZoom('fit')
+    else if (next === fitWidthPercent) setZoom('width')
     else setZoom(next)
   }
 
@@ -351,16 +351,16 @@ export default function DotPreview({
       event.preventDefault()
       setZoom((current) => {
         const base =
-          typeof current === "number"
+          typeof current === 'number'
             ? current
-            : current === "width"
+            : current === 'width'
               ? fitWidthPercentRef.current
               : fitPercentRef.current
         return clampZoom(base * (event.deltaY < 0 ? 1.1 : 1 / 1.1))
       })
     }
-    stage.addEventListener("wheel", onWheel, { passive: false })
-    return () => stage.removeEventListener("wheel", onWheel)
+    stage.addEventListener('wheel', onWheel, { passive: false })
+    return () => stage.removeEventListener('wheel', onWheel)
   }, [svg])
 
   /**
@@ -410,16 +410,16 @@ export default function DotPreview({
       stage.releasePointerCapture(event.pointerId)
   }
 
-  const missing = error?.startsWith("diagram_missing") ?? false
-  const timeout = error === "diagram_timeout"
+  const missing = error?.startsWith('diagram_missing') ?? false
+  const timeout = error === 'diagram_timeout'
   const errorTitle = missing
-    ? t("dot.missing")
+    ? t('dot.missing')
     : timeout
-      ? t("dot.timeout")
-      : t("dot.error")
+      ? t('dot.timeout')
+      : t('dot.error')
   // The detail is Graphviz's stderr, which is written for a person to read; a missing program
   // has nothing useful to add past the sentence above it.
-  const errorDetail = missing || timeout ? "" : (error ?? "")
+  const errorDetail = missing || timeout ? '' : (error ?? '')
   /** The zoom controls act on a drawing; with none on screen there is nothing to act on. */
   const hasDrawing = size.w > 0 && size.h > 0
 
@@ -428,7 +428,7 @@ export default function DotPreview({
       <div className="dot-tools">
         <button
           className="img-tool"
-          title={t("dot.zoomOut")}
+          title={t('dot.zoomOut')}
           disabled={!hasDrawing || shownZoom <= MIN_ZOOM}
           onClick={() => stepBy(-1)}
         >
@@ -439,52 +439,52 @@ export default function DotPreview({
             className="zoom-input"
             type="text"
             inputMode="numeric"
-            title={t("dot.size")}
-            aria-label={t("dot.size")}
-            placeholder={t("dot.fit")}
+            title={t('dot.size')}
+            aria-label={t('dot.size')}
+            placeholder={t('dot.fit')}
             disabled={!hasDrawing}
             value={zoomDraft}
             onChange={(event) => setZoomDraft(event.target.value)}
             onBlur={(event) => applyZoomDraft(event.currentTarget.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter") event.currentTarget.blur()
+              if (event.key === 'Enter') event.currentTarget.blur()
             }}
           />
           <span className="zoom-unit">%</span>
         </span>
         <button
           className="img-tool"
-          title={t("dot.zoomIn")}
+          title={t('dot.zoomIn')}
           disabled={!hasDrawing || shownZoom >= MAX_ZOOM}
           onClick={() => stepBy(1)}
         >
           +
         </button>
         <button
-          className={`img-tool zoom-fit${zoom === "fit" ? " on" : ""}`}
-          title={t("dot.fit")}
-          aria-pressed={zoom === "fit"}
+          className={`img-tool zoom-fit${zoom === 'fit' ? ' on' : ''}`}
+          title={t('dot.fit')}
+          aria-pressed={zoom === 'fit'}
           disabled={!hasDrawing}
-          onClick={() => setZoom("fit")}
+          onClick={() => setZoom('fit')}
         >
-          {t("dot.fit")}
+          {t('dot.fit')}
         </button>
         <button
-          className={`img-tool zoom-fit${zoom === "width" ? " on" : ""}`}
-          title={t("dot.fitWidth")}
-          aria-pressed={zoom === "width"}
+          className={`img-tool zoom-fit${zoom === 'width' ? ' on' : ''}`}
+          title={t('dot.fitWidth')}
+          aria-pressed={zoom === 'width'}
           disabled={!hasDrawing}
-          onClick={() => setZoom("width")}
+          onClick={() => setZoom('width')}
         >
-          {t("dot.fitWidth")}
+          {t('dot.fitWidth')}
         </button>
         <button
           className="img-tool"
-          title={t("dot.actual")}
+          title={t('dot.actual')}
           disabled={!hasDrawing}
           onClick={() => setZoom(100)}
         >
-          {t("dot.actual")}
+          {t('dot.actual')}
         </button>
         {hasDrawing && (
           <span className="dot-dims">
@@ -495,17 +495,17 @@ export default function DotPreview({
             `auto` has no button state of its own, it is the Settings default. */}
         <button
           className="img-tool dot-theme"
-          title={drawTheme === "dark" ? t("dot.toLight") : t("dot.toDark")}
-          onClick={() => onPalette(drawTheme === "dark" ? "light" : "dark")}
+          title={drawTheme === 'dark' ? t('dot.toLight') : t('dot.toDark')}
+          onClick={() => onPalette(drawTheme === 'dark' ? 'light' : 'dark')}
         >
-          {drawTheme === "dark" ? t("dot.themeLight") : t("dot.themeDark")}
+          {drawTheme === 'dark' ? t('dot.themeLight') : t('dot.themeDark')}
         </button>
-        <span className="dot-note">{busy ? t("dot.rendering") : ""}</span>
+        <span className="dot-note">{busy ? t('dot.rendering') : ''}</span>
       </div>
 
       {!svg && !error && (
         <div className="dot-message">
-          {busy ? t("dot.rendering") : t("dot.empty")}
+          {busy ? t('dot.rendering') : t('dot.empty')}
         </div>
       )}
       {!svg && error && (
@@ -529,13 +529,13 @@ export default function DotPreview({
             </div>
           )}
           <div
-            className={`dot-stage${canPan ? " dot-can-pan" : ""}${dragging ? " dot-dragging" : ""}`}
+            className={`dot-stage${canPan ? ' dot-can-pan' : ''}${dragging ? ' dot-dragging' : ''}`}
             ref={stageRef}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={endPan}
             onPointerCancel={endPan}
-            onDoubleClick={() => setZoom("fit")}
+            onDoubleClick={() => setZoom('fit')}
           >
             <div
               className="dot-canvas"

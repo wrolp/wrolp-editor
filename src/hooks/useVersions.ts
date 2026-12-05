@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useRef } from "react"
-import { t } from "../lib/i18n"
+import { useCallback, useMemo, useRef } from 'react'
+import { t } from '../lib/i18n'
 import {
   api,
   errorMessage,
@@ -7,7 +7,7 @@ import {
   type VersionEntry,
   type VersionState,
   type VersionSummary
-} from "../lib/tauri"
+} from '../lib/tauri'
 
 interface Options {
   toast: (message: string) => void
@@ -67,13 +67,13 @@ export function useVersions({ toast }: Options) {
   const reportFailure = useCallback(
     (e: unknown, path: string) => {
       const raw =
-        typeof e === "string" ? e : e instanceof Error ? e.message : String(e)
-      if (raw.startsWith("version_too_large")) {
+        typeof e === 'string' ? e : e instanceof Error ? e.message : String(e)
+      if (raw.startsWith('version_too_large')) {
         // No size in the message: the backend counts bytes and the status bar counts characters,
         // and a number that means the wrong one of those is worse than no number.
         if (!warned.current.has(path)) {
           warned.current.add(path)
-          toast(t("ver.tooLarge"))
+          toast(t('ver.tooLarge'))
         }
         return
       }
@@ -94,7 +94,7 @@ export function useVersions({ toast }: Options) {
         baseline && !versioned.current.has(path)
           ? {
               content: baseline.content,
-              message: t("ver.baseline"),
+              message: t('ver.baseline'),
               at:
                 baseline.mtimeMs !== null && baseline.mtimeMs !== undefined
                   ? Math.floor(baseline.mtimeMs / 1000)
@@ -109,7 +109,7 @@ export function useVersions({ toast }: Options) {
           first,
           automatic
         )
-        if (outcome.status === "created") versioned.current.add(path)
+        if (outcome.status === 'created') versioned.current.add(path)
       } catch (e) {
         reportFailure(e, path)
       }
@@ -137,7 +137,7 @@ export function useVersions({ toast }: Options) {
       message: string | null
     ): Promise<boolean> => {
       try {
-        await api.setVersionOverride(path, "on")
+        await api.setVersionOverride(path, 'on')
         const outcome = await api.addVersion(
           path,
           content,
@@ -145,14 +145,14 @@ export function useVersions({ toast }: Options) {
           null,
           false
         )
-        if (outcome.status === "skipped") {
+        if (outcome.status === 'skipped') {
           // The file already ends at exactly this text, so there is nothing new to keep. Said out
           // loud rather than letting the menu look like it did nothing.
-          toast(t("ver.unchanged"))
+          toast(t('ver.unchanged'))
           return false
         }
         versioned.current.add(path)
-        toast(message ? t("ver.createdWithNote") : t("ver.created"))
+        toast(message ? t('ver.createdWithNote') : t('ver.created'))
         return true
       } catch (e) {
         reportFailure(e, path)
@@ -189,7 +189,7 @@ export function useVersions({ toast }: Options) {
     versioned.current.clear()
     warned.current.clear()
     await api.clearVersions()
-    toast(t("ver.cleared"))
+    toast(t('ver.cleared'))
   }, [toast])
 
   /**

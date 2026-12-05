@@ -1,14 +1,14 @@
-import DOMPurify from "dompurify"
-import { marked } from "marked"
-import { SANITIZE } from "./markdownHtml"
+import DOMPurify from 'dompurify'
+import { marked } from 'marked'
+import { SANITIZE } from './markdownHtml'
 import {
   IMAGE_EXT,
   LOCAL_ASSET_SELECTOR,
   dirOf,
   resolveLocalAsset
-} from "./markdownAsset"
-import { basename } from "./path"
-import { api } from "./tauri"
+} from './markdownAsset'
+import { basename } from './path'
+import { api } from './tauri'
 
 /** A rendered document plus the local files whose bytes could not be included. */
 export interface ExportResult {
@@ -24,12 +24,12 @@ export interface ExportOptions {
   /** Called once with the number of images to inline, then after each one. */
   onProgress?: (done: number, total: number) => void
   /** Called when the render is done and the print dialog is about to open. */
-  onStage?: (stage: "render" | "print") => void
+  onStage?: (stage: 'render' | 'print') => void
 }
 
 /** The error an aborted export throws, recognisable by name like any other `AbortError`. */
 function aborted(): DOMException {
-  return new DOMException("Export cancelled", "AbortError")
+  return new DOMException('Export cancelled', 'AbortError')
 }
 
 /**
@@ -49,7 +49,7 @@ const PRINT_WAIT_MS = 15000
 
 /** Base64 for a byte array, in chunks so a few megabytes do not blow the argument limit. */
 function toBase64(bytes: Uint8Array): string {
-  let binary = ""
+  let binary = ''
   const chunk = 0x8000
   for (let i = 0; i < bytes.length; i += chunk) {
     binary += String.fromCharCode(...bytes.subarray(i, i + chunk))
@@ -70,7 +70,7 @@ async function inlineImage(
   data64: string
 ): Promise<{ data: string; mime: string }> {
   const mime = mimeOf(abs)
-  if (abs.toLowerCase().endsWith(".svg")) return { data: data64, mime }
+  if (abs.toLowerCase().endsWith('.svg')) return { data: data64, mime }
   const raw = atob(data64)
   if (raw.length <= INLINE_MAX_BYTES) return { data: data64, mime }
   try {
@@ -84,7 +84,7 @@ async function inlineImage(
     const width = Math.max(1, Math.round(bitmap.width * scale))
     const height = Math.max(1, Math.round(bitmap.height * scale))
     const canvas = new OffscreenCanvas(width, height)
-    const context = canvas.getContext("2d")
+    const context = canvas.getContext('2d')
     if (!context) {
       bitmap.close?.()
       return { data: data64, mime }
@@ -94,12 +94,12 @@ async function inlineImage(
     const keepAlpha = /\.(?:png|webp|ico)$/i.test(abs)
     const blob = await canvas.convertToBlob(
       keepAlpha
-        ? { type: "image/png" }
-        : { type: "image/jpeg", quality: INLINE_QUALITY }
+        ? { type: 'image/png' }
+        : { type: 'image/jpeg', quality: INLINE_QUALITY }
     )
     return {
       data: toBase64(new Uint8Array(await blob.arrayBuffer())),
-      mime: keepAlpha ? "image/png" : "image/jpeg"
+      mime: keepAlpha ? 'image/png' : 'image/jpeg'
     }
   } catch {
     // A format this browser cannot decode keeps its original bytes: a big picture is still
@@ -110,32 +110,32 @@ async function inlineImage(
 
 /** MIME type for an inlined picture, from its extension. */
 function mimeOf(path: string): string {
-  const ext = path.slice(path.lastIndexOf(".") + 1).toLowerCase()
+  const ext = path.slice(path.lastIndexOf('.') + 1).toLowerCase()
   switch (ext) {
-    case "png":
-      return "image/png"
-    case "jpg":
-    case "jpeg":
-      return "image/jpeg"
-    case "gif":
-      return "image/gif"
-    case "webp":
-      return "image/webp"
-    case "avif":
-      return "image/avif"
-    case "bmp":
-      return "image/bmp"
-    case "ico":
-      return "image/x-icon"
-    case "svg":
-      return "image/svg+xml"
-    case "tif":
-    case "tiff":
-      return "image/tiff"
-    case "heic":
-      return "image/heic"
+    case 'png':
+      return 'image/png'
+    case 'jpg':
+    case 'jpeg':
+      return 'image/jpeg'
+    case 'gif':
+      return 'image/gif'
+    case 'webp':
+      return 'image/webp'
+    case 'avif':
+      return 'image/avif'
+    case 'bmp':
+      return 'image/bmp'
+    case 'ico':
+      return 'image/x-icon'
+    case 'svg':
+      return 'image/svg+xml'
+    case 'tif':
+    case 'tiff':
+      return 'image/tiff'
+    case 'heic':
+      return 'image/heic'
     default:
-      return "application/octet-stream"
+      return 'application/octet-stream'
   }
 }
 
@@ -163,11 +163,11 @@ export async function renderForExport(
   const clean = DOMPurify.sanitize(raw, SANITIZE)
   const doc = new DOMParser().parseFromString(
     `<body>${clean}</body>`,
-    "text/html"
+    'text/html'
   )
   const base = dirOf(docPath)
   const missing: string[] = []
-  opts?.onStage?.("render")
+  opts?.onStage?.('render')
 
   /**
    * Collected before anything is read, so the total is known up front. Every image is a
@@ -178,7 +178,7 @@ export async function renderForExport(
   for (const el of Array.from(
     doc.body.querySelectorAll(LOCAL_ASSET_SELECTOR)
   )) {
-    for (const attr of ["src", "poster"]) {
+    for (const attr of ['src', 'poster']) {
       const abs = resolveLocalAsset(el.getAttribute(attr), base)
       if (abs) jobs.push({ el, attr, abs })
     }
@@ -235,30 +235,30 @@ export async function printMarkdown(
   const { html, missing } = await renderForExport(markdown, docPath, opts)
   // A cancel that lands during the last image must not still open the dialog.
   if (opts?.signal?.aborted) throw aborted()
-  opts?.onStage?.("print")
+  opts?.onStage?.('print')
   // One frame for the progress line to paint: `window.print` blocks the thread, so without
   // this the "opening the dialog" state would be set and never seen.
   await new Promise((resolve) => requestAnimationFrame(() => resolve(null)))
   // Checked again after the frame: a caller that aborts for its own reasons must not be
   // answered with a dialog.
   if (opts?.signal?.aborted) throw aborted()
-  const root = document.createElement("div")
-  root.className = "print-root"
+  const root = document.createElement('div')
+  root.className = 'print-root'
   root.innerHTML = html
   document.body.appendChild(root)
-  document.body.classList.add("printing")
+  document.body.classList.add('printing')
   // The print dialog takes its default file name from the document title. Left as the app's
   // name, "Save as PDF" offers "WROLP Editor.pdf" no matter which document was printed.
   const previousTitle = document.title
   const fileName = basename(docPath)
-  document.title = fileName.replace(/\.[^./\\]+$/, "") || fileName
+  document.title = fileName.replace(/\.[^./\\]+$/, '') || fileName
   const done = () => {
     document.title = previousTitle
-    document.body.classList.remove("printing")
+    document.body.classList.remove('printing')
     root.remove()
-    window.removeEventListener("afterprint", done)
+    window.removeEventListener('afterprint', done)
   }
-  window.addEventListener("afterprint", done)
+  window.addEventListener('afterprint', done)
   try {
     // Some engines block here until the dialog closes; others return at once and open the
     // dialog a moment later. Waiting for `afterprint` covers both, so the progress line
@@ -270,11 +270,11 @@ export async function printMarkdown(
         if (settled) return
         settled = true
         window.clearTimeout(timer)
-        window.removeEventListener("afterprint", finish)
+        window.removeEventListener('afterprint', finish)
         resolve()
       }
       const timer = window.setTimeout(finish, PRINT_WAIT_MS)
-      window.addEventListener("afterprint", finish, { once: true })
+      window.addEventListener('afterprint', finish, { once: true })
       window.print()
     })
   } catch (error) {

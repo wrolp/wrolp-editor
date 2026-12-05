@@ -1,5 +1,5 @@
-import { t } from "../lib/i18n"
-import { useModalDrag } from "../hooks/useModalDrag"
+import { t } from '../lib/i18n'
+import { useModalDrag } from '../hooks/useModalDrag'
 
 interface Props {
   /** The name as the tree shows it, so the answer is about something the user can see. */
@@ -33,16 +33,16 @@ export default function DeleteEntryDialog({
     <div className="modal-overlay">
       <div className="modal" ref={drag.ref}>
         <h3 className="modal-title" {...drag.handleProps}>
-          {t("del.title")}
+          {t('del.title')}
         </h3>
-        <p>{t("del.body", { name })}</p>
-        <p className="muted">{t(isDir ? "del.folderNote" : "del.fileNote")}</p>
+        <p>{t('del.body', { name })}</p>
+        <p className="muted">{t(isDir ? 'del.folderNote' : 'del.fileNote')}</p>
         <div className="modal-actions">
           <button className="btn primary" onClick={onDelete} autoFocus>
-            {t("del.confirm")}
+            {t('del.confirm')}
           </button>
           <button className="btn" onClick={onCancel}>
-            {t("close.cancel")}
+            {t('close.cancel')}
           </button>
         </div>
       </div>

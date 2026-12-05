@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react"
-import { t } from "../lib/i18n"
-import { useModalDrag } from "../hooks/useModalDrag"
+import { useEffect, useRef, useState } from 'react'
+import { t } from '../lib/i18n'
+import { useModalDrag } from '../hooks/useModalDrag'
 
 /** What each half of a note is allowed to be. The backend caps the same two numbers. */
 const TITLE_MAX_CHARS = 200
@@ -14,7 +14,7 @@ interface Props {
    * so the box says "Save" and the note is what the version will be filed under; as *Create
    * version* the text is already on disk and the box records it.
    */
-  intent: "save" | "create"
+  intent: 'save' | 'create'
   /** The note, trimmed; `null` when the box was left empty, which still records. */
   onConfirm: (message: string | null) => void
   onCancel: () => void
@@ -39,8 +39,8 @@ export default function VersionNoteDialog({
   onConfirm,
   onCancel
 }: Props) {
-  const [title, setTitle] = useState("")
-  const [body, setBody] = useState("")
+  const [title, setTitle] = useState('')
+  const [body, setBody] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
   const drag = useModalDrag<HTMLDivElement>()
   const cancelRef = useRef(onCancel)
@@ -56,13 +56,13 @@ export default function VersionNoteDialog({
   // handlers go through refs so a keystroke cannot meet the closure from an older render.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === 'Escape') {
         e.preventDefault()
         cancelRef.current()
       }
     }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   }, [])
 
   const submit = () => {
@@ -79,7 +79,7 @@ export default function VersionNoteDialog({
     <div className="modal-overlay">
       <div className="modal" ref={drag.ref}>
         <h3 className="modal-title" {...drag.handleProps}>
-          {t(intent === "save" ? "ver.noteSaveTitle" : "ver.noteTitle", {
+          {t(intent === 'save' ? 'ver.noteSaveTitle' : 'ver.noteTitle', {
             name
           })}
         </h3>
@@ -88,10 +88,10 @@ export default function VersionNoteDialog({
           className="grp-input"
           value={title}
           maxLength={TITLE_MAX_CHARS}
-          placeholder={t("ver.notePlaceholder")}
+          placeholder={t('ver.notePlaceholder')}
           onChange={(e) => setTitle(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") submit()
+            if (e.key === 'Enter') submit()
           }}
         />
         <textarea
@@ -99,26 +99,26 @@ export default function VersionNoteDialog({
           value={body}
           maxLength={BODY_MAX_CHARS}
           rows={4}
-          placeholder={t("ver.noteBodyPlaceholder")}
+          placeholder={t('ver.noteBodyPlaceholder')}
           onChange={(e) => setBody(e.target.value)}
           onKeyDown={(e) => {
             // Enter writes a line here — this is the half meant for more than one — and the
             // combination is what hands the note over.
-            if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
               e.preventDefault()
               submit()
             }
           }}
         />
         <p className="muted">
-          {t(intent === "save" ? "ver.noteHintSave" : "ver.noteHint")}
+          {t(intent === 'save' ? 'ver.noteHintSave' : 'ver.noteHint')}
         </p>
         <div className="modal-actions">
           <button className="btn primary" onClick={submit}>
-            {t(intent === "save" ? "ver.noteSave" : "ver.noteRecord")}
+            {t(intent === 'save' ? 'ver.noteSave' : 'ver.noteRecord')}
           </button>
           <button className="btn" onClick={onCancel}>
-            {t("grp.cancel")}
+            {t('grp.cancel')}
           </button>
         </div>
       </div>

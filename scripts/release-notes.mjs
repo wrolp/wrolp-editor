@@ -13,16 +13,16 @@
 //   import { loadReleaseNotes } from './release-notes.mjs'
 //   const notes = loadReleaseNotes()   // null when neither file is there
 
-import { readFileSync } from "node:fs"
-import { join, dirname } from "node:path"
-import { fileURLToPath } from "node:url"
+import { readFileSync } from 'node:fs'
+import { join, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..")
+const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 
 /** The file, and the heading that names its language in the combined body. */
 const NOTES_FILES = [
-  ["RELEASE_NOTES.md", ""],
-  ["RELEASE_NOTES.zh.md", "## 简体中文"]
+  ['RELEASE_NOTES.md', ''],
+  ['RELEASE_NOTES.zh.md', '## 简体中文']
 ]
 
 /**
@@ -36,12 +36,12 @@ export function loadReleaseNotes() {
   for (const [name, heading] of NOTES_FILES) {
     let text
     try {
-      text = readFileSync(join(root, name), "utf8").trim()
+      text = readFileSync(join(root, name), 'utf8').trim()
     } catch {
       continue
     }
     if (!text) continue
     parts.push(heading ? `${heading}\n\n${text}` : text)
   }
-  return parts.length ? parts.join("\n\n---\n\n") : null
+  return parts.length ? parts.join('\n\n---\n\n') : null
 }

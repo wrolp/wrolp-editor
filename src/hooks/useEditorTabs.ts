@@ -5,8 +5,8 @@
   useRef,
   useState,
   type RefObject
-} from "react"
-import { t } from "../lib/i18n"
+} from 'react'
+import { t } from '../lib/i18n'
 import {
   api,
   errorMessage,
@@ -19,7 +19,7 @@ import {
   type OpenedFile,
   type SavedFile,
   type StatResult
-} from "../lib/tauri"
+} from '../lib/tauri'
 import {
   basename,
   isDrawnDoc,
@@ -27,10 +27,10 @@ import {
   langOf,
   modelUri,
   rekeyPath
-} from "../lib/path"
-import { cleanupEdits } from "../lib/saveText"
-import type { editor } from "monaco-editor"
-import { tabKey, toStoredTab } from "../lib/group"
+} from '../lib/path'
+import { cleanupEdits } from '../lib/saveText'
+import type { editor } from 'monaco-editor'
+import { tabKey, toStoredTab } from '../lib/group'
 import {
   compareReplaceTarget,
   eolSequence,
@@ -47,9 +47,9 @@ import {
   type MergeTabData,
   type PendingRestore,
   type Tab
-} from "../lib/types"
-import type { DraftWriter } from "./useDraft"
-import type { VersionRecorder } from "./useVersions"
+} from '../lib/types'
+import type { DraftWriter } from './useDraft'
+import type { VersionRecorder } from './useVersions'
 
 interface RestoreResult {
   restored: number
@@ -64,10 +64,10 @@ interface RestoreResult {
  * everything before the first colon.
  */
 const UNOPENABLE_CODES = new Set([
-  "file_too_large",
-  "file_undecodable",
-  "encrypted_foreign_format",
-  "binary_content"
+  'file_too_large',
+  'file_undecodable',
+  'encrypted_foreign_format',
+  'binary_content'
 ])
 
 /**
@@ -90,11 +90,11 @@ function drawnTab(
     path,
     name: basename(path),
     language: langOf(path),
-    original: "",
+    original: '',
     dirty: false,
     isBinary: true,
     archiveSource,
-    encoding: "",
+    encoding: '',
     bom: false,
     bytes: null,
     fileSettings: EMPTY_FILE_SETTINGS
@@ -151,13 +151,13 @@ interface GoneAsk {
  * depend on the tab still being there.
  */
 type PasswordThen =
-  | { kind: "open" }
-  | { kind: "save"; overwrite: boolean }
-  | { kind: "create"; target: string; content: string }
-  | { kind: "newFile"; parent: string; name: string }
-  | { kind: "change" }
-  | { kind: "remove" }
-  | { kind: "none" }
+  | { kind: 'open' }
+  | { kind: 'save'; overwrite: boolean }
+  | { kind: 'create'; target: string; content: string }
+  | { kind: 'newFile'; parent: string; name: string }
+  | { kind: 'change' }
+  | { kind: 'remove' }
+  | { kind: 'none' }
 
 /** A password this dialog is waiting for, and what happens to the file once it arrives. */
 interface PasswordAsk {
@@ -186,17 +186,17 @@ let nextAskId = 1
  */
 function passwordModeOf(
   then: PasswordThen | undefined
-): "unlock" | "create" | "change" | "remove" {
+): 'unlock' | 'create' | 'change' | 'remove' {
   switch (then?.kind) {
-    case "create":
-    case "newFile":
-      return "create"
-    case "change":
-      return "change"
-    case "remove":
-      return "remove"
+    case 'create':
+    case 'newFile':
+      return 'create'
+    case 'change':
+      return 'change'
+    case 'remove':
+      return 'remove'
     default:
-      return "unlock"
+      return 'unlock'
   }
 }
 
@@ -316,12 +316,12 @@ export function useEditorTabs({
   const cursors = useRef(new Map<string, number>())
   /** Restored offsets waiting for their tab to be mounted. */
   const pendingCursors = useRef(new Set<string>())
-  const encodingRef = useRef(encodingPref ?? "auto")
-  encodingRef.current = encodingPref ?? "auto"
-  const draftRestoreRef = useRef(draftRestorePref ?? "auto")
-  draftRestoreRef.current = draftRestorePref ?? "auto"
-  const lineEndingRef = useRef(lineEndingPref ?? "lf")
-  lineEndingRef.current = lineEndingPref ?? "lf"
+  const encodingRef = useRef(encodingPref ?? 'auto')
+  encodingRef.current = encodingPref ?? 'auto'
+  const draftRestoreRef = useRef(draftRestorePref ?? 'auto')
+  draftRestoreRef.current = draftRestorePref ?? 'auto'
+  const lineEndingRef = useRef(lineEndingPref ?? 'lf')
+  lineEndingRef.current = lineEndingPref ?? 'lf'
   const compareReuseRef = useRef(compareReuseTab ?? true)
   compareReuseRef.current = compareReuseTab ?? true
   const cleanupRef = useRef(
@@ -519,7 +519,7 @@ export function useEditorTabs({
         { original, fileSettings },
         lineEndingRef.current
       )
-      const mark = choice === "crlf" ? "\r\n" : "\n"
+      const mark = choice === 'crlf' ? '\r\n' : '\n'
       const got = await waitForModel(path)
       if (!got || got.model.getEOL() === mark) return
       mutating.current = true
@@ -546,15 +546,15 @@ export function useEditorTabs({
   const applyRestore = useCallback(
     async (
       req: PendingRestore,
-      mode: "restore" | "discard",
+      mode: 'restore' | 'discard',
       quiet = false
     ): Promise<boolean> => {
       const key = pathKey(req.path)
 
-      if (mode === "discard") {
+      if (mode === 'discard') {
         try {
           await api.clearDraft(req.path)
-          if (!quiet) toast(t("menu.draftDiscarded"))
+          if (!quiet) toast(t('menu.draftDiscarded'))
         } catch (e) {
           toast(errorMessage(e))
         }
@@ -599,7 +599,7 @@ export function useEditorTabs({
       } else {
         pendingCursors.current.add(key)
       }
-      if (!quiet) toast(t("menu.draftRestored"))
+      if (!quiet) toast(t('menu.draftRestored'))
       // Setting the whole buffer re-detects its line endings from the draft's text, so the
       // choice this file is written with has to be put back afterwards — otherwise the tab,
       // the file and the status bar would each describe a different break.
@@ -651,7 +651,7 @@ export function useEditorTabs({
       // As after a draft: replacing the whole buffer re-detects the line endings from the text
       // that arrived, and this file's own choice has to go back over it.
       void applyLineEnding(tab.path, tab.original, tab.fileSettings)
-      toast(t("ver.restored"))
+      toast(t('ver.restored'))
       return true
     },
     [applyLineEnding, toast, waitForModel]
@@ -714,7 +714,7 @@ export function useEditorTabs({
           name: disk.name,
           draft: draftInfo
         }
-        if (draftRestoreRef.current === "ask") {
+        if (draftRestoreRef.current === 'ask') {
           setRestoreQueue((q) =>
             q.some((item) => pathKey(item.path) === pathKey(disk.path))
               ? q
@@ -724,7 +724,7 @@ export function useEditorTabs({
           // The same answer the dialog gives, asked of the setting instead of the user. Not
           // awaited: a file opened cold gets its model a frame or two after this returns, and
           // `applyRestore` waits for it there.
-          void applyRestore(req, "restore")
+          void applyRestore(req, 'restore')
         }
       } else if (draftInfo) {
         // Draft matches what is on disk: redundant, so drop it.
@@ -746,7 +746,7 @@ export function useEditorTabs({
         // back up must not re-stage files that failed yesterday.
         if (!record) return false
         const err = String(e)
-        const code = err.split(":", 1)[0]
+        const code = err.split(':', 1)[0]
         // A PDF or an Office document the text reader refuses is still one its own renderer
         // draws, and a tab that is not a placeholder is one the group store keeps and the
         // next session restores.
@@ -783,11 +783,11 @@ export function useEditorTabs({
           path: raw,
           name: basename(raw),
           language: langOf(raw),
-          original: "",
+          original: '',
           dirty: false,
           unopenable: { error: err },
           archiveSource: archiveOf(raw),
-          encoding: "",
+          encoding: '',
           bom: false,
           bytes: null,
           fileSettings: EMPTY_FILE_SETTINGS
@@ -856,7 +856,7 @@ export function useEditorTabs({
       // nothing to show. The tab exists and says it is locked; the rest of the open runs
       // once a password has been accepted.
       if (disk.locked) {
-        askPassword(target.id, disk.path, { kind: "open" })
+        askPassword(target.id, disk.path, { kind: 'open' })
         return true
       }
       await finishOpen(disk, target.id)
@@ -893,7 +893,7 @@ export function useEditorTabs({
       }
       // Gone, or a folder: there are no bytes to show.
       if (!stat) {
-        toast(t("err.file_missing"))
+        toast(t('err.file_missing'))
         return false
       }
       const target: Tab = {
@@ -901,13 +901,13 @@ export function useEditorTabs({
         // The path as the caller spelled it, like a placeholder: this tab is never drafted or
         // saved, so it only has to name the bytes and locate the file.
         path: raw,
-        name: basename(raw) + t("hex.tabSuffix"),
+        name: basename(raw) + t('hex.tabSuffix'),
         language: langOf(raw),
-        original: "",
+        original: '',
         dirty: false,
         isBinary: true,
         hex: true,
-        encoding: "",
+        encoding: '',
         bom: false,
         bytes: stat.bytes,
         archiveSource: archiveOf(raw),
@@ -954,7 +954,7 @@ export function useEditorTabs({
         // tab would go on typing the break it started with until it is closed and opened again.
         void applyLineEnding(
           path,
-          tabsRef.current.find((t) => t.path === path)?.original ?? "",
+          tabsRef.current.find((t) => t.path === path)?.original ?? '',
           saved
         )
       } catch (e) {
@@ -1001,15 +1001,15 @@ export function useEditorTabs({
   )
 
   const openUntitled = useCallback(async () => {
-    const name = t("tab.untitled", { n: ++untitledSeq.current })
+    const name = t('tab.untitled', { n: ++untitledSeq.current })
     const tab: Tab = {
       id: nextId(),
       path: `untitled://${name}`,
       name,
-      language: "plaintext",
-      original: "",
+      language: 'plaintext',
+      original: '',
       dirty: false,
-      encoding: "UTF-8",
+      encoding: 'UTF-8',
       bom: false,
       bytes: null,
       fileSettings: EMPTY_FILE_SETTINGS
@@ -1047,10 +1047,10 @@ export function useEditorTabs({
         language,
         // The text is the buffer's whole content, not a file's baseline: nothing on disk
         // backs it, so the tab starts clean and turns dirty only when the reader types.
-        original: "",
+        original: '',
         dirty: false,
         initialValue: content,
-        encoding: "UTF-8",
+        encoding: 'UTF-8',
         bom: false,
         bytes: null,
         fileSettings: EMPTY_FILE_SETTINGS
@@ -1149,7 +1149,7 @@ export function useEditorTabs({
       const leftKey = sideKey(left.kind, left.path, left.oid)
       const rightKey = sideKey(right.kind, right.path, right.oid)
       if (leftKey === rightKey) {
-        toast(t("cmp.same"))
+        toast(t('cmp.same'))
         return
       }
       // The same path on both sides is the same-file comparison, and the kind is all
@@ -1158,8 +1158,8 @@ export function useEditorTabs({
       // marker when it holds edits, and a clean buffer needs no marker of its own.
       if (pathKey(left.path) === pathKey(right.path)) {
         const labelDisk = (side: CompareSide): CompareSide =>
-          side.kind === "disk"
-            ? { ...side, name: t("stale.diskSide", { name: side.name }) }
+          side.kind === 'disk'
+            ? { ...side, name: t('stale.diskSide', { name: side.name }) }
             : side
         left = labelDisk(left)
         right = labelDisk(right)
@@ -1188,7 +1188,7 @@ export function useEditorTabs({
             tab.id === existing.id
               ? {
                   ...tab,
-                  name: t("cmp.label", { left: left.name, right: right.name }),
+                  name: t('cmp.label', { left: left.name, right: right.name }),
                   compare: { left, right }
                 }
               : tab
@@ -1209,7 +1209,7 @@ export function useEditorTabs({
                 ? {
                     ...tab,
                     path: `compare://${leftKey}|${rightKey}`,
-                    name: t("cmp.label", {
+                    name: t('cmp.label', {
                       left: left.name,
                       right: right.name
                     }),
@@ -1228,12 +1228,12 @@ export function useEditorTabs({
         // Not a real path, and never treated as one: it is only a key for React and for
         // telling this tab apart from a file. `isFileTab` keeps it out of every path lookup.
         path: `compare://${leftKey}|${rightKey}`,
-        name: t("cmp.label", { left: left.name, right: right.name }),
+        name: t('cmp.label', { left: left.name, right: right.name }),
         language: right.language,
-        original: "",
+        original: '',
         dirty: false,
         compare: { left, right },
-        encoding: "UTF-8",
+        encoding: 'UTF-8',
         bom: false,
         bytes: null,
         fileSettings: EMPTY_FILE_SETTINGS
@@ -1250,7 +1250,7 @@ export function useEditorTabs({
         sideKey(leftRef.kind, leftRef.path) ===
         sideKey(rightRef.kind, rightRef.path)
       ) {
-        toast(t("cmp.same"))
+        toast(t('cmp.same'))
         return
       }
       /**
@@ -1258,7 +1258,7 @@ export function useEditorTabs({
        * was open — and the caller says so rather than snapshotning nothing.
        */
       const bufferSide = (
-        ref: CompareRef & { kind: "buffer" }
+        ref: CompareRef & { kind: 'buffer' }
       ): CompareSide | null => {
         const tab = tabsRef.current.find((item) => item.id === ref.tabId)
         if (!tab) return null
@@ -1267,44 +1267,44 @@ export function useEditorTabs({
         const unsaved = tab.dirty && !isUntitled(tab.path)
         return {
           path: tab.path,
-          name: unsaved ? t("stale.mineSide", { name: tab.name }) : tab.name,
+          name: unsaved ? t('stale.mineSide', { name: tab.name }) : tab.name,
           // A tab restored from the group store but never mounted has no model yet, so
           // its text is the value the model would be seeded with, and failing that the
           // baseline it was opened with. Skipping a rung snapshots an empty file.
           content: liveContent(tab) ?? tab.initialValue ?? tab.original,
           language: tab.language,
-          kind: "buffer"
+          kind: 'buffer'
         }
       }
       const diskSide = async (
-        ref: CompareRef & { kind: "disk" }
+        ref: CompareRef & { kind: 'disk' }
       ): Promise<CompareSide> => {
         const disk = await api.openFile(ref.path, false, encodingRef.current)
         // A locked file reads back empty, and an empty side would be shown as a real
         // difference against everything instead of as a file this session cannot open.
         // Thrown as the code the backend uses, so the catch below localizes it the same way.
-        if (disk.locked) throw "encrypted_locked"
+        if (disk.locked) throw 'encrypted_locked'
         return {
           path: disk.path,
           name: disk.name,
           content: disk.content,
           language: langOf(disk.path, disk.content),
-          kind: "disk"
+          kind: 'disk'
         }
       }
       let left: CompareSide
       let right: CompareSide
       try {
         const [maybeLeft, maybeRight] = await Promise.all([
-          leftRef.kind === "buffer"
+          leftRef.kind === 'buffer'
             ? Promise.resolve(bufferSide(leftRef))
             : diskSide(leftRef),
-          rightRef.kind === "buffer"
+          rightRef.kind === 'buffer'
             ? Promise.resolve(bufferSide(rightRef))
             : diskSide(rightRef)
         ])
         if (!maybeLeft || !maybeRight) {
-          toast(t("cmp.gone"))
+          toast(t('cmp.gone'))
           return
         }
         left = maybeLeft
@@ -1331,7 +1331,7 @@ export function useEditorTabs({
         return {
           ...tab,
           compare: { left: right, right: left },
-          name: t("cmp.label", { left: right.name, right: left.name }),
+          name: t('cmp.label', { left: right.name, right: left.name }),
           language: left.language
         }
       })
@@ -1427,7 +1427,7 @@ export function useEditorTabs({
         if (tab.hex) {
           const next = moved.get(pathKey(tab.path))
           return next
-            ? { ...tab, path: next, name: basename(next) + t("hex.tabSuffix") }
+            ? { ...tab, path: next, name: basename(next) + t('hex.tabSuffix') }
             : tab
         }
         if (!isFileTab(tab)) return tab
@@ -1502,7 +1502,7 @@ export function useEditorTabs({
       })
     })
     const activeTab = live.find((t) => t.id === activeRef.current)
-    return { tabs, active: activeTab ? tabKey(activeTab.path) : "" }
+    return { tabs, active: activeTab ? tabKey(activeTab.path) : '' }
   }, [editorRef])
 
   /**
@@ -1550,7 +1550,7 @@ export function useEditorTabs({
               // Same reasoning as opening: a PDF or an Office document the text reader
               // refuses is still one its renderer draws, so its tab comes back instead of
               // being counted as a skip.
-              const code = String(e).split(":", 1)[0]
+              const code = String(e).split(':', 1)[0]
               return UNOPENABLE_CODES.has(code) && isDrawnDoc(entry.path)
                 ? drawnTab(nextId(), entry.path)
                 : null
@@ -1567,11 +1567,11 @@ export function useEditorTabs({
               id: nextId(),
               path: `untitled://${entry.untitled}`,
               name: entry.untitled,
-              language: "plaintext",
-              original: "",
-              dirty: entry.content !== "",
+              language: 'plaintext',
+              original: '',
+              dirty: entry.content !== '',
               initialValue: entry.content,
-              encoding: "UTF-8",
+              encoding: 'UTF-8',
               bom: false,
               bytes: null,
               fileSettings: EMPTY_FILE_SETTINGS
@@ -1623,7 +1623,7 @@ export function useEditorTabs({
             tabId: tab.id,
             path: tab.path,
             name: tab.name,
-            then: { kind: "open" } as PasswordThen
+            then: { kind: 'open' } as PasswordThen
           }))
       ])
 
@@ -1678,7 +1678,7 @@ export function useEditorTabs({
         })
       )
       if (queued.length > 0) {
-        if (draftRestoreRef.current === "ask")
+        if (draftRestoreRef.current === 'ask')
           setRestoreQueue((q) => [...q, ...queued])
         else {
           // Not awaited: these models arrive as the editor mounts and as `prime` below builds
@@ -1686,8 +1686,8 @@ export function useEditorTabs({
           void (async () => {
             let loaded = 0
             for (const req of queued)
-              if (await applyRestore(req, "restore", true)) loaded++
-            if (loaded > 0) toast(t("draft.autoRestored", { n: loaded }))
+              if (await applyRestore(req, 'restore', true)) loaded++
+            if (loaded > 0) toast(t('draft.autoRestored', { n: loaded }))
           })()
         }
       }
@@ -1749,7 +1749,7 @@ export function useEditorTabs({
       const model = h?.editor.getModel()
       // Compare through Uri.parse: uri.toString() percent-encodes the drive colon, so a
       // raw string compare against modelUri() never matches and the caret is never placed.
-      const wanted = h ? h.monaco.Uri.parse(modelUri(tab.path)).toString() : ""
+      const wanted = h ? h.monaco.Uri.parse(modelUri(tab.path)).toString() : ''
       if (!h || !model || model.uri.toString() !== wanted) {
         // The first model of a cold start is created after the editor worker boots, so this
         // waits on the model rather than on a fixed number of frames.
@@ -1782,13 +1782,13 @@ export function useEditorTabs({
     const tab: Tab = {
       id: nextId(),
       // A key, never a path: `isFileTab` keeps the page out of every file lookup.
-      path: "git://page",
-      name: t("git.page"),
-      language: "plaintext",
-      original: "",
+      path: 'git://page',
+      name: t('git.page'),
+      language: 'plaintext',
+      original: '',
       dirty: false,
       gitPage: true,
-      encoding: "UTF-8",
+      encoding: 'UTF-8',
       bom: false,
       bytes: null,
       fileSettings: EMPTY_FILE_SETTINGS
@@ -1805,13 +1805,13 @@ export function useEditorTabs({
     }
     const tab: Tab = {
       id: nextId(),
-      path: "__settings__",
-      name: t("tab.settings"),
-      language: "plaintext",
-      original: "",
+      path: '__settings__',
+      name: t('tab.settings'),
+      language: 'plaintext',
+      original: '',
       dirty: false,
       isSettings: true,
-      encoding: "UTF-8",
+      encoding: 'UTF-8',
       bom: false,
       bytes: null,
       fileSettings: EMPTY_FILE_SETTINGS
@@ -1848,11 +1848,11 @@ export function useEditorTabs({
         id: nextId(),
         path: `gallery://${dir}`,
         name: basename(dir) || dir,
-        language: "plaintext",
-        original: "",
+        language: 'plaintext',
+        original: '',
         dirty: false,
         gallery: { dir, startPath },
-        encoding: "UTF-8",
+        encoding: 'UTF-8',
         bom: false,
         bytes: null,
         fileSettings: EMPTY_FILE_SETTINGS
@@ -1901,11 +1901,11 @@ export function useEditorTabs({
         id: nextId(),
         path: `gallery://${archive}!/${inner}`,
         name: inside || archive,
-        language: "plaintext",
-        original: "",
+        language: 'plaintext',
+        original: '',
         dirty: false,
         gallery: { dir: inner, startPath, archive, recursive },
-        encoding: "UTF-8",
+        encoding: 'UTF-8',
         bom: false,
         bytes: null,
         fileSettings: EMPTY_FILE_SETTINGS
@@ -1935,12 +1935,12 @@ export function useEditorTabs({
       const tab: Tab = {
         id: nextId(),
         path: `merge://${pathKey(data.path)}`,
-        name: `${basename(data.path)} · ${t("merge.tab")}`,
+        name: `${basename(data.path)} · ${t('merge.tab')}`,
         language: langOf(data.path, data.merged),
-        original: "",
+        original: '',
         dirty: false,
         merge: data,
-        encoding: "UTF-8",
+        encoding: 'UTF-8',
         bom: false,
         bytes: null,
         fileSettings: EMPTY_FILE_SETTINGS
@@ -1972,12 +1972,12 @@ export function useEditorTabs({
         id: nextId(),
         // A key, never a path; `isFileTab` keeps it out of every file lookup.
         path: `commit://${pathKey(data.root)}|${data.entry.oid}`,
-        name: `${data.entry.short} · ${data.entry.summary || t("git.noMessage")}`,
-        language: "plaintext",
-        original: "",
+        name: `${data.entry.short} · ${data.entry.summary || t('git.noMessage')}`,
+        language: 'plaintext',
+        original: '',
         dirty: false,
         commit: data,
-        encoding: "UTF-8",
+        encoding: 'UTF-8',
         bom: false,
         bytes: null,
         fileSettings: EMPTY_FILE_SETTINGS
@@ -2303,7 +2303,7 @@ export function useEditorTabs({
       // would be lost at the next clean-up, and would look like the archive had been edited.
       // "Export to…" is the way such a file is taken out and made savable.
       if (tab.archiveSource) {
-        toast(t("tab.archiveReadOnly"))
+        toast(t('tab.archiveReadOnly'))
         return false
       }
       // An encrypted file with no key behind it cannot be written: the backend refuses it, and
@@ -2311,7 +2311,7 @@ export function useEditorTabs({
       // nothing over a document. Ask for the password and run the save again once it is
       // accepted — the question is worth more than an error toast the user has to act on anyway.
       if (tab.locked) {
-        askForTab(tab.id, { kind: "save", overwrite: !!opts?.overwrite })
+        askForTab(tab.id, { kind: 'save', overwrite: !!opts?.overwrite })
         return false
       }
       // The editor only ever holds the active tab's text; another tab's live text is in its
@@ -2360,9 +2360,9 @@ export function useEditorTabs({
           // not a way of writing one: the preference decides only when it names a codec,
           // and UTF-8 is the contract for a file that was just created.
           const chosenEncoding =
-            encodingRef.current && encodingRef.current !== "auto"
+            encodingRef.current && encodingRef.current !== 'auto'
               ? encodingRef.current
-              : "UTF-8"
+              : 'UTF-8'
           const saved = await api.saveFile(
             target,
             content,
@@ -2421,7 +2421,7 @@ export function useEditorTabs({
               opts?.note
             )
           }
-          if (!opts?.quiet) toast(t("menu.saved", { name: saved.name }))
+          if (!opts?.quiet) toast(t('menu.saved', { name: saved.name }))
           return true
         }
 
@@ -2494,7 +2494,7 @@ export function useEditorTabs({
         // answering a question that stopped being true — and keeping it would then park a
         // second copy of text that already has a home.
         setGone((q) => q.filter((a) => a.tabId !== tab.id))
-        if (!opts?.quiet) toast(t("menu.saved", { name: tab.name }))
+        if (!opts?.quiet) toast(t('menu.saved', { name: tab.name }))
         return true
       } catch (e) {
         // A save that was superseded has no business reporting: the newer one owns the tab and
@@ -2658,7 +2658,7 @@ export function useEditorTabs({
       // reload is not performed, because deciding to throw a buffer away is a separate
       // question and has to be asked about the text, not about a lock.
       if (tab.locked) {
-        askForTab(tab.id, { kind: "none" })
+        askForTab(tab.id, { kind: 'none' })
         return
       }
       let disk
@@ -2674,7 +2674,7 @@ export function useEditorTabs({
       // elsewhere under a password this session does not have — and the answer is empty for
       // exactly the reason the check exists.
       if (disk.locked) {
-        askForTab(tab.id, { kind: "none" })
+        askForTab(tab.id, { kind: 'none' })
         return
       }
       const key = pathKey(tab.path)
@@ -2746,7 +2746,7 @@ export function useEditorTabs({
       // The reload just re-read the file, so any password question about it is answered by
       // definition — leaving one up would ask for a key that is already in the cache.
       setPasswordAsk((q) => q.filter((a) => a.tabId !== id))
-      toast(t("menu.reloaded", { name: tab.name }))
+      toast(t('menu.reloaded', { name: tab.name }))
     },
     [askForTab, currentOffset, draft, editorRef, toast]
   )
@@ -2892,7 +2892,7 @@ export function useEditorTabs({
       // of a document this tab no longer shows.
       setTimeout(() => oldModel?.dispose(), 0)
       onFileOpened?.(parentOf(saved.path))
-      toast(t("enc.encrypted", { name: saved.name }))
+      toast(t('enc.encrypted', { name: saved.name }))
     },
     [draft, editorRef, onFileOpened, toast]
   )
@@ -2915,7 +2915,7 @@ export function useEditorTabs({
       setPasswordBusy(true)
       setPasswordError(null)
       try {
-        if (ask.then.kind === "create") {
+        if (ask.then.kind === 'create') {
           const { target, content } = ask.then
           const saved = await api.saveFileAsEncrypted(target, content, password)
           if (remember) {
@@ -2930,7 +2930,7 @@ export function useEditorTabs({
             await finishCreated(ask.tabId, ask.path, saved, content)
           return
         }
-        if (ask.then.kind === "newFile") {
+        if (ask.then.kind === 'newFile') {
           const made = await api.createEncrypted(
             ask.then.parent,
             ask.then.name,
@@ -2945,29 +2945,29 @@ export function useEditorTabs({
               .catch((e) => toast(errorMessage(e)))
           }
           setPasswordAsk((q) => q.slice(1))
-          toast(t("side.created", { name: made.name }))
+          toast(t('side.created', { name: made.name }))
           // Opened through the normal path rather than built here: the key is cached by the
           // create, so this reads the container back as an ordinary unlocked encrypted file,
           // and every half of an open that is not about the text still happens.
           await openPath(made.path)
           return
         }
-        if (ask.then.kind === "change") {
+        if (ask.then.kind === 'change') {
           const saved = await api.changePassword(
             ask.path,
-            previous ?? "",
+            previous ?? '',
             password
           )
           setPasswordAsk((q) => q.slice(1))
           applyRewritten(ask.tabId, saved, true)
-          toast(t("enc.passwordChanged", { name: ask.name }))
+          toast(t('enc.passwordChanged', { name: ask.name }))
           return
         }
-        if (ask.then.kind === "remove") {
+        if (ask.then.kind === 'remove') {
           const saved = await api.removeEncryption(ask.path, password)
           setPasswordAsk((q) => q.slice(1))
           applyRewritten(ask.tabId, saved, false)
-          toast(t("enc.encryptionRemoved", { name: ask.name }))
+          toast(t('enc.encryptionRemoved', { name: ask.name }))
           return
         }
 
@@ -2984,11 +2984,11 @@ export function useEditorTabs({
         // opening the file is that caller's next step, not this one's.
         if (ask.tabId === null) return
         applyUnlocked(ask.tabId, opened)
-        if (ask.then.kind !== "save")
-          toast(t("enc.unlocked", { name: ask.name }))
-        if (ask.then.kind === "open") {
+        if (ask.then.kind !== 'save')
+          toast(t('enc.unlocked', { name: ask.name }))
+        if (ask.then.kind === 'open') {
           await finishOpen(opened, ask.tabId)
-        } else if (ask.then.kind === "save") {
+        } else if (ask.then.kind === 'save') {
           await saveTab(ask.tabId, { overwrite: ask.then.overwrite })
         }
       } catch (e) {
@@ -3018,7 +3018,7 @@ export function useEditorTabs({
 
   /** Ask again for a tab the user clicked on, which is how the lock overlay is answered. */
   const unlockTab = useCallback(
-    (id: number) => askForTab(id, { kind: "none" }),
+    (id: number) => askForTab(id, { kind: 'none' }),
     [askForTab]
   )
 
@@ -3040,14 +3040,14 @@ export function useEditorTabs({
       const content = liveContent(tab) ?? tab.initialValue ?? tab.original
       const target = await pickSaveAs(tab.name)
       if (!target) return
-      askPassword(id, target, { kind: "create", target, content })
+      askPassword(id, target, { kind: 'create', target, content })
     },
     [askPassword, liveContent]
   )
 
   /** Ask for a new password for a file that already has one. */
   const changeEncryptedPassword = useCallback(
-    (id: number) => askForTab(id, { kind: "change" }),
+    (id: number) => askForTab(id, { kind: 'change' }),
     [askForTab]
   )
 
@@ -3059,7 +3059,7 @@ export function useEditorTabs({
    * first unlocking it.
    */
   const removeEncryptionFrom = useCallback(
-    (id: number) => askForTab(id, { kind: "remove" }),
+    (id: number) => askForTab(id, { kind: 'remove' }),
     [askForTab]
   )
 
@@ -3077,8 +3077,8 @@ export function useEditorTabs({
    */
   const createEncryptedIn = useCallback(
     (parent: string, name: string): Promise<boolean> => {
-      const shown = `${parent.replace(/[\\/]+$/, "")}\\${name}`
-      const id = askPassword(null, shown, { kind: "newFile", parent, name })
+      const shown = `${parent.replace(/[\\/]+$/, '')}\\${name}`
+      const id = askPassword(null, shown, { kind: 'newFile', parent, name })
       if (id === null) return Promise.resolve(false)
       return new Promise<boolean>((resolve) => {
         askWaiters.current.set(id, resolve)
@@ -3289,7 +3289,7 @@ export function useEditorTabs({
       // now, and a draft left behind would offer the same edits back a second time.
       draft.forget(oldPath)
       await api.clearDraft(oldPath).catch(() => {})
-      toast(t("gone.kept", { name: saved.name }))
+      toast(t('gone.kept', { name: saved.name }))
       return true
     },
     [draft, liveContent, rekeyTabs, toast]
@@ -3303,8 +3303,8 @@ export function useEditorTabs({
    * that is the one answer here that cannot be taken back.
    */
   const answerGone = useCallback(
-    async (id: number, mode: "keep" | "close") => {
-      if (mode === "keep") {
+    async (id: number, mode: 'keep' | 'close') => {
+      if (mode === 'keep') {
         if (await keepDeletedFile(id)) {
           setGone((q) => q.filter((a) => a.tabId !== id))
         }
@@ -3340,7 +3340,7 @@ export function useEditorTabs({
       // The disk side of a conflict is read the same way, so a file the session lost the key
       // for has nothing to show against the buffer.
       if (disk.locked) {
-        toast(errorMessage("encrypted_locked"))
+        toast(errorMessage('encrypted_locked'))
         return
       }
       const name = basename(tab.path)
@@ -3350,17 +3350,17 @@ export function useEditorTabs({
         pair: {
           left: {
             path: disk.path,
-            name: t("stale.diskSide", { name }),
+            name: t('stale.diskSide', { name }),
             content: disk.content,
             language,
-            kind: "disk"
+            kind: 'disk'
           },
           right: {
             path: disk.path,
-            name: t("stale.mineSide", { name }),
+            name: t('stale.mineSide', { name }),
             content: liveContent(tab) ?? tab.original,
             language,
-            kind: "buffer"
+            kind: 'buffer'
           }
         }
       })
@@ -3371,7 +3371,7 @@ export function useEditorTabs({
   const hideConflict = useCallback(() => setConflict(null), [])
 
   const resolveRestore = useCallback(
-    async (mode: "restore" | "discard") => {
+    async (mode: 'restore' | 'discard') => {
       const req = queueRef.current[0]
       setRestoreQueue((q) => q.slice(1))
       if (!req) return
@@ -3382,7 +3382,7 @@ export function useEditorTabs({
 
   /** Batch answer for a restored session that brought back several drafts at once. */
   const resolveAllRestores = useCallback(
-    async (mode: "restore" | "discard") => {
+    async (mode: 'restore' | 'discard') => {
       const queue = queueRef.current
       setRestoreQueue([])
       for (const req of queue) await applyRestore(req, mode)

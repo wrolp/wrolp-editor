@@ -19,12 +19,12 @@ export interface LineRange {
 }
 
 export interface MergeTextSegment {
-  kind: "text"
+  kind: 'text'
   text: string
 }
 
 export interface MergeConflictSegment {
-  kind: "conflict"
+  kind: 'conflict'
   /** The two sides between the markers, with `\n` separators and no marker lines. */
   ours: string
   theirs: string
@@ -38,7 +38,7 @@ export interface MergeConflictSegment {
 
 export type MergeSegment = MergeTextSegment | MergeConflictSegment
 
-export type MergeParseProblem = "diff3" | "unterminated" | "unordered"
+export type MergeParseProblem = 'diff3' | 'unterminated' | 'unordered'
 
 export interface MergeParseResult {
   ok: boolean
@@ -52,10 +52,10 @@ export interface AlignedSides {
   theirs: LineRange | null
 }
 
-const START = "<<<<<<<"
-const SEPARATOR = "======="
-const END = ">>>>>>>"
-const BASE = "|||||||"
+const START = '<<<<<<<'
+const SEPARATOR = '======='
+const END = '>>>>>>>'
+const BASE = '|||||||'
 
 /**
  * Parse a file that may contain conflict markers.
@@ -64,8 +64,8 @@ const BASE = "|||||||"
  * the file's own breaks when the result is applied.
  */
 export function parseConflicts(text: string): MergeParseResult {
-  const normalized = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n")
-  const lines = normalized.split("\n")
+  const normalized = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
+  const lines = normalized.split('\n')
   const segments: MergeSegment[] = []
   const conflicts: MergeConflictSegment[] = []
   let textStart = 0
@@ -85,8 +85,8 @@ export function parseConflicts(text: string): MergeParseResult {
     }
     if (index > textStart) {
       segments.push({
-        kind: "text",
-        text: lines.slice(textStart, index).join("\n")
+        kind: 'text',
+        text: lines.slice(textStart, index).join('\n')
       })
     }
     const start = index
@@ -96,18 +96,18 @@ export function parseConflicts(text: string): MergeParseResult {
     let separator = -1
     while (index < lines.length) {
       const line = lines[index]
-      if (line.startsWith(BASE)) return problem("diff3")
+      if (line.startsWith(BASE)) return problem('diff3')
       if (line.startsWith(SEPARATOR)) {
         separator = index
         index += 1
         break
       }
       if (line.startsWith(END) || line.startsWith(START))
-        return problem("unordered")
+        return problem('unordered')
       ours.push(line)
       index += 1
     }
-    if (separator < 0) return problem("unterminated")
+    if (separator < 0) return problem('unterminated')
 
     const theirs: string[] = []
     let end = -1
@@ -119,16 +119,16 @@ export function parseConflicts(text: string): MergeParseResult {
         break
       }
       if (line.startsWith(START) || line.startsWith(BASE))
-        return problem("unordered")
+        return problem('unordered')
       theirs.push(line)
       index += 1
     }
-    if (end < 0) return problem("unterminated")
+    if (end < 0) return problem('unterminated')
 
     const conflict: MergeConflictSegment = {
-      kind: "conflict",
-      ours: ours.join("\n"),
-      theirs: theirs.join("\n"),
+      kind: 'conflict',
+      ours: ours.join('\n'),
+      theirs: theirs.join('\n'),
       from: start,
       to: end,
       startMarker,
@@ -140,7 +140,7 @@ export function parseConflicts(text: string): MergeParseResult {
   }
 
   if (textStart < lines.length) {
-    segments.push({ kind: "text", text: lines.slice(textStart).join("\n") })
+    segments.push({ kind: 'text', text: lines.slice(textStart).join('\n') })
   }
   return { ok: true, segments, conflicts }
 }
@@ -172,12 +172,12 @@ export function alignSides(
 }
 
 function normalizedLines(text: string): string[] {
-  return text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n")
+  return text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split('\n')
 }
 
 function findBlock(lines: string[], block: string): LineRange | null {
-  if (block === "") return null
-  const wanted = block.split("\n")
+  if (block === '') return null
+  const wanted = block.split('\n')
   const last = lines.length - wanted.length
   for (let start = 0; start <= last; start += 1) {
     let matches = true
@@ -195,10 +195,10 @@ function findBlock(lines: string[], block: string): LineRange | null {
 /** The replacement for a conflict block: one side, or both in order. */
 export function conflictChoice(
   conflict: MergeConflictSegment,
-  choice: "ours" | "theirs" | "both"
+  choice: 'ours' | 'theirs' | 'both'
 ): string {
-  if (choice === "ours") return conflict.ours
-  if (choice === "theirs") return conflict.theirs
+  if (choice === 'ours') return conflict.ours
+  if (choice === 'theirs') return conflict.theirs
   if (!conflict.ours) return conflict.theirs
   if (!conflict.theirs) return conflict.ours
   return `${conflict.ours}\n${conflict.theirs}`

@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react"
-import { t } from "../lib/i18n"
-import { useModalDrag } from "../hooks/useModalDrag"
-import type { NameProblem } from "../hooks/useGroups"
+import { useEffect, useRef, useState } from 'react'
+import { t } from '../lib/i18n'
+import { useModalDrag } from '../hooks/useModalDrag'
+import type { NameProblem } from '../hooks/useGroups'
 
 interface Props {
   validate: (name: string) => NameProblem
@@ -19,8 +19,8 @@ export default function NewGroupDialog({
   onConfirm,
   onCancel
 }: Props) {
-  const [value, setValue] = useState("")
-  const [problem, setProblem] = useState<NameProblem>("ok")
+  const [value, setValue] = useState('')
+  const [problem, setProblem] = useState<NameProblem>('ok')
   const inputRef = useRef<HTMLInputElement>(null)
   const drag = useModalDrag<HTMLDivElement>()
 
@@ -31,40 +31,40 @@ export default function NewGroupDialog({
   const submit = () => {
     const check = validate(value)
     setProblem(check)
-    if (check === "ok") onConfirm(value.trim())
+    if (check === 'ok') onConfirm(value.trim())
   }
 
   return (
     <div className="modal-overlay">
       <div className="modal" ref={drag.ref}>
         <h3 className="modal-title" {...drag.handleProps}>
-          {t("grp.newTitle")}
+          {t('grp.newTitle')}
         </h3>
         <input
           ref={inputRef}
           className="grp-input"
           value={value}
-          placeholder={t("grp.renameHint")}
+          placeholder={t('grp.renameHint')}
           onChange={(e) => {
             setValue(e.target.value)
-            if (problem !== "ok") setProblem("ok")
+            if (problem !== 'ok') setProblem('ok')
           }}
           onKeyDown={(e) => {
-            if (e.key === "Enter") submit()
-            if (e.key === "Escape") onCancel()
+            if (e.key === 'Enter') submit()
+            if (e.key === 'Escape') onCancel()
           }}
         />
-        {problem !== "ok" && (
+        {problem !== 'ok' && (
           <p className="modal-error">
-            {t(problem === "duplicate" ? "grp.nameDuplicate" : "grp.nameEmpty")}
+            {t(problem === 'duplicate' ? 'grp.nameDuplicate' : 'grp.nameEmpty')}
           </p>
         )}
         <div className="modal-actions">
           <button className="btn primary" onClick={submit}>
-            {t("grp.create")}
+            {t('grp.create')}
           </button>
           <button className="btn" onClick={onCancel}>
-            {t("grp.cancel")}
+            {t('grp.cancel')}
           </button>
         </div>
       </div>

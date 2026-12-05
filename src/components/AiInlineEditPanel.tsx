@@ -3,10 +3,10 @@ import {
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent
-} from "react"
-import type { AiInlineEditController } from "../hooks/useInlineEdit"
-import { t } from "../lib/i18n"
-import { MarkdownAnswer } from "./AiChatPanel"
+} from 'react'
+import type { AiInlineEditController } from '../hooks/useInlineEdit'
+import { t } from '../lib/i18n'
+import { MarkdownAnswer } from './AiChatPanel'
 
 /**
  * The panel inside the editor's content widget: the instruction box first, then the streamed
@@ -33,7 +33,7 @@ export default function AiInlineEditPanel({
 
   const scrollBody = () =>
     rootRef.current?.querySelector<HTMLElement>(
-      ".ai-edit-answer, .ai-edit-preview"
+      '.ai-edit-answer, .ai-edit-preview'
     ) ?? null
 
   /**
@@ -53,7 +53,7 @@ export default function AiInlineEditPanel({
       height: body?.offsetHeight ?? 0
     }
     setResizing(true)
-    document.body.classList.add("resizing-diag")
+    document.body.classList.add('resizing-diag')
   }
 
   useEffect(() => {
@@ -79,20 +79,20 @@ export default function AiInlineEditPanel({
     const finish = () => {
       resizeDrag.current = null
       setResizing(false)
-      document.body.classList.remove("resizing-diag")
+      document.body.classList.remove('resizing-diag')
     }
-    window.addEventListener("pointermove", move)
-    window.addEventListener("pointerup", finish)
-    window.addEventListener("pointercancel", finish)
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', finish)
+    window.addEventListener('pointercancel', finish)
     return () => {
-      window.removeEventListener("pointermove", move)
-      window.removeEventListener("pointerup", finish)
-      window.removeEventListener("pointercancel", finish)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', finish)
+      window.removeEventListener('pointercancel', finish)
     }
   }, [resizing])
 
   useEffect(() => {
-    if (edit.phase === "input") {
+    if (edit.phase === 'input') {
       // Monaco takes the keyboard back when the key that opened the widget finishes, so the
       // field asks again for a few frames rather than losing to it once.
       let cancelled = false
@@ -113,7 +113,7 @@ export default function AiInlineEditPanel({
         window.clearTimeout(timer)
       }
     }
-    if (edit.phase !== "idle") rootRef.current?.focus()
+    if (edit.phase !== 'idle') rootRef.current?.focus()
   }, [edit.phase])
 
   useEffect(() => {
@@ -129,20 +129,20 @@ export default function AiInlineEditPanel({
     // browser, which scrolls the nearest scroller inside the panel; it is deliberately not
     // prevented, or that inner scroll would be cancelled too.
     const keepWheel = (event: WheelEvent) => event.stopPropagation()
-    root.addEventListener("wheel", keepWheel)
-    return () => root.removeEventListener("wheel", keepWheel)
+    root.addEventListener('wheel', keepWheel)
+    return () => root.removeEventListener('wheel', keepWheel)
   }, [])
 
-  const isAnswer = edit.mode === "answer"
+  const isAnswer = edit.mode === 'answer'
 
   const hint =
-    edit.phase === "input"
-      ? t("ai.editSubmitHint")
-      : edit.phase === "generating"
-        ? t("ai.editStopHint")
-        : edit.phase === "preview"
-          ? t("ai.editApplyHint")
-          : ""
+    edit.phase === 'input'
+      ? t('ai.editSubmitHint')
+      : edit.phase === 'generating'
+        ? t('ai.editStopHint')
+        : edit.phase === 'preview'
+          ? t('ai.editApplyHint')
+          : ''
 
   return (
     <div
@@ -153,21 +153,21 @@ export default function AiInlineEditPanel({
     >
       <div className="ai-edit-head">
         <span className="ai-edit-title">
-          {t(isAnswer ? "ai.answerTitle" : "ai.editTitle")}
+          {t(isAnswer ? 'ai.answerTitle' : 'ai.editTitle')}
         </span>
         <span className="ai-edit-head-right">
           {hint && <span className="ai-edit-hint">{hint}</span>}
-          {isAnswer && edit.phase !== "input" && (
+          {isAnswer && edit.phase !== 'input' && (
             // The answer only needs a way out, so it sits in the title row instead of taking
             // a row of its own at the bottom; while it streams the same button stops it.
             <button
               type="button"
               className="ai-edit-close"
               title={t(
-                edit.phase === "generating" ? "ai.stop" : "ai.editClose"
+                edit.phase === 'generating' ? 'ai.stop' : 'ai.editClose'
               )}
               aria-label={t(
-                edit.phase === "generating" ? "ai.stop" : "ai.editClose"
+                edit.phase === 'generating' ? 'ai.stop' : 'ai.editClose'
               )}
               onClick={edit.cancel}
             >
@@ -177,19 +177,19 @@ export default function AiInlineEditPanel({
         </span>
       </div>
 
-      {edit.phase === "input" && (
+      {edit.phase === 'input' && (
         <>
           <textarea
             ref={inputRef}
             className="ai-edit-input"
             rows={2}
             value={edit.instruction}
-            placeholder={t("ai.editPlaceholder")}
+            placeholder={t('ai.editPlaceholder')}
             onChange={(event) => edit.setInstruction(event.target.value)}
             onKeyDown={(event) => {
               // Chinese input uses Enter to pick a candidate.
               if (event.nativeEvent.isComposing) return
-              if (event.key === "Enter" && !event.shiftKey) {
+              if (event.key === 'Enter' && !event.shiftKey) {
                 event.preventDefault()
                 edit.submit()
               }
@@ -197,69 +197,69 @@ export default function AiInlineEditPanel({
           />
           <div className="ai-edit-actions">
             <button className="btn small" onClick={edit.cancel}>
-              {t("ai.editCancel")}
+              {t('ai.editCancel')}
             </button>
             <button
               className="btn primary small"
               onClick={edit.submit}
               disabled={!edit.instruction.trim()}
             >
-              {t("ai.editGenerate")}
+              {t('ai.editGenerate')}
             </button>
           </div>
         </>
       )}
 
-      {(edit.phase === "generating" ||
-        edit.phase === "preview" ||
-        edit.phase === "answer") && (
+      {(edit.phase === 'generating' ||
+        edit.phase === 'preview' ||
+        edit.phase === 'answer') && (
         <>
           {isAnswer ? (
             <div
               className="ai-edit-answer"
               style={
-                size ? { height: size.height, maxHeight: "none" } : undefined
+                size ? { height: size.height, maxHeight: 'none' } : undefined
               }
             >
               {edit.preview ? (
                 <MarkdownAnswer text={edit.preview} />
               ) : (
                 t(
-                  edit.phase === "generating"
-                    ? "ai.editGenerating"
-                    : "ai.answerEmpty"
+                  edit.phase === 'generating'
+                    ? 'ai.editGenerating'
+                    : 'ai.answerEmpty'
                 )
               )}
             </div>
           ) : (
             <pre
-              className={`ai-edit-preview${edit.preview ? "" : " is-empty"}`}
+              className={`ai-edit-preview${edit.preview ? '' : ' is-empty'}`}
               style={
-                size ? { height: size.height, maxHeight: "none" } : undefined
+                size ? { height: size.height, maxHeight: 'none' } : undefined
               }
             >
               {edit.preview ||
                 t(
-                  edit.phase === "generating"
-                    ? "ai.editGenerating"
-                    : "ai.editEmpty"
+                  edit.phase === 'generating'
+                    ? 'ai.editGenerating'
+                    : 'ai.editEmpty'
                 )}
             </pre>
           )}
           {!isAnswer && (
             <div className="ai-edit-actions">
-              {edit.phase === "preview" ? (
+              {edit.phase === 'preview' ? (
                 <>
                   <button className="btn small" onClick={edit.cancel}>
-                    {t("ai.editDiscard")}
+                    {t('ai.editDiscard')}
                   </button>
                   <button className="btn primary small" onClick={edit.apply}>
-                    {t("ai.editApply")}
+                    {t('ai.editApply')}
                   </button>
                 </>
               ) : (
                 <button className="btn small" onClick={edit.cancel}>
-                  {t("ai.editCancel")}
+                  {t('ai.editCancel')}
                 </button>
               )}
             </div>
@@ -267,26 +267,26 @@ export default function AiInlineEditPanel({
         </>
       )}
 
-      {edit.phase === "error" && (
+      {edit.phase === 'error' && (
         <>
           <div className="ai-edit-error">{edit.error}</div>
           <div className="ai-edit-actions">
             {!isAnswer && (
               <button className="btn small" onClick={edit.cancel}>
-                {t("ai.editClose")}
+                {t('ai.editClose')}
               </button>
             )}
             <button className="btn primary small" onClick={edit.retry}>
-              {t("ai.editRetry")}
+              {t('ai.editRetry')}
             </button>
           </div>
         </>
       )}
 
-      {edit.phase !== "input" && (
+      {edit.phase !== 'input' && (
         // Sized from this corner: width for the whole panel, height for the scrolling body.
         <div
-          className={`ai-edit-resize${resizing ? " active" : ""}`}
+          className={`ai-edit-resize${resizing ? ' active' : ''}`}
           role="separator"
           onPointerDown={startResize}
         />

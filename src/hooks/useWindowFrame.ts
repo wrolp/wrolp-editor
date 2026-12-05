@@ -1,16 +1,16 @@
-import { useCallback, useEffect, useRef } from "react"
+import { useCallback, useEffect, useRef } from 'react'
 import {
   availableMonitors,
   getCurrentWindow,
   type Window
-} from "@tauri-apps/api/window"
-import { t } from "../lib/i18n"
+} from '@tauri-apps/api/window'
+import { t } from '../lib/i18n'
 import {
   api,
   errorMessage,
   type MonitorRect,
   type WindowState
-} from "../lib/tauri"
+} from '../lib/tauri'
 
 const DEBOUNCE_MS = 600
 
@@ -132,7 +132,7 @@ export function useWindowFrame({ onError, onNotice }: Options): WindowFrame {
         : await readGeometry(w)
       ready.current = true
       // A window that teleports between monitors without explanation reads as a bug.
-      if (plan.adjusted) onNotice(t("win.relocated"))
+      if (plan.adjusted) onNotice(t('win.relocated'))
     } catch (e) {
       ready.current = true
       onError(errorMessage(e))

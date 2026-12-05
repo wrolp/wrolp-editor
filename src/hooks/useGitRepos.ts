@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   api,
   errorMessage,
@@ -6,9 +6,9 @@ import {
   type GitRepoSummary,
   type GitScanView,
   type GitStatusView
-} from "../lib/tauri"
-import { basename, isUnder } from "../lib/path"
-import { pathKey } from "../lib/types"
+} from '../lib/tauri'
+import { basename, isUnder } from '../lib/path'
+import { pathKey } from '../lib/types'
 
 /** How often the Source view re-reads the counts of every repository listed. */
 const SUMMARY_POLL_MS = 5000
@@ -34,7 +34,7 @@ const SUMMARY_UNREAD_PER_TICK = 6
  * when it appears and refreshed row by row only where the user is looking; the rest keep the
  * counts from that first pass until the next scan or refresh button.
  */
-type SummaryScope = "all" | "live"
+type SummaryScope = 'all' | 'live'
 
 interface Options {
   /** The group's folder: what the scan starts from. */
@@ -100,7 +100,7 @@ export function useGitRepos({
   const [scanView, setScanView] = useState<GitScanView | null>(null)
   const [scanning, setScanning] = useState(false)
   const [scanError, setScanError] = useState<string | null>(null)
-  const [selected, setSelected] = useState("")
+  const [selected, setSelected] = useState('')
   const [summaries, setSummaries] = useState<Map<string, GitRepoSummary>>(
     new Map()
   )
@@ -145,10 +145,10 @@ export function useGitRepos({
       seen.add(key)
       list.push({
         root,
-        gitDir: "",
+        gitDir: '',
         name: basename(root) || root,
         relative: relativeLabel(root, rootDir),
-        source: "manual"
+        source: 'manual'
       })
     }
     return list
@@ -174,7 +174,7 @@ export function useGitRepos({
       }
     } catch (e) {
       if (rootRef.current === root) {
-        setScanError(typeof e === "string" ? e : errorMessage(e))
+        setScanError(typeof e === 'string' ? e : errorMessage(e))
       }
     } finally {
       scanningRef.current = false
@@ -187,20 +187,20 @@ export function useGitRepos({
     return scanNow()
   }, [scanNow])
 
-  const refreshSummaries = useCallback(async (scope: SummaryScope = "all") => {
+  const refreshSummaries = useCallback(async (scope: SummaryScope = 'all') => {
     // One pass at a time. Reading a work tree can take longer than the poll interval, and a
     // second pass queued behind it would make the backlog grow for as long as the view is open.
     if (summariesInFlight.current) return
     const list = entriesRef.current
     if (!list.length) return
-    const full = scope === "all" || list.length <= DECORATE_LIMIT
-    const selectedKey = selectedRef.current ? pathKey(selectedRef.current) : ""
+    const full = scope === 'all' || list.length <= DECORATE_LIMIT
+    const selectedKey = selectedRef.current ? pathKey(selectedRef.current) : ''
     // The rows the user is looking at, plus whichever repositories have no reading yet. Taking a
     // few of those per tick instead of all of them is what keeps a fifty-repository workspace
     // from starting fifty work-tree walks the moment the list appears.
     const inView = (entry: GitRepoEntry) =>
-      entry.source === "root" ||
-      entry.source === "parent" ||
+      entry.source === 'root' ||
+      entry.source === 'parent' ||
       pathKey(entry.root) === selectedKey
     const targets = full
       ? list
@@ -228,7 +228,7 @@ export function useGitRepos({
         try {
           next.set(key, await api.gitRepoSummary(entry.root))
         } catch (e) {
-          errors.set(key, typeof e === "string" ? e : errorMessage(e))
+          errors.set(key, typeof e === 'string' ? e : errorMessage(e))
         }
         // Another folder took over while this pass was reading; the answer would be the old one.
         if (generation !== summaryGen.current) return
@@ -269,7 +269,7 @@ export function useGitRepos({
   // A different folder is a different list. Keep the group's manual entries, but drop every
   // reading tied to the old tree until the new scan answers.
   useEffect(() => {
-    setSelected("")
+    setSelected('')
     pendingSelectRef.current = null
     setScanView(null)
     setScanError(null)
@@ -305,8 +305,8 @@ export function useGitRepos({
       return
     }
     const current = selectedRef.current
-    const currentKey = current ? pathKey(current) : ""
-    const savedKey = savedSelected ? pathKey(savedSelected) : ""
+    const currentKey = current ? pathKey(current) : ''
+    const savedKey = savedSelected ? pathKey(savedSelected) : ''
     // A saved choice that differs from what is showing wins: this is how a group restores the
     // repository it was left on after the list was rebuilt.
     if (savedKey && keys.has(savedKey)) {
@@ -315,10 +315,10 @@ export function useGitRepos({
     }
     if (current && keys.has(currentKey)) return
     const fallback =
-      entries.find((entry) => entry.source === "root") ??
-      entries.find((entry) => entry.source === "parent") ??
+      entries.find((entry) => entry.source === 'root') ??
+      entries.find((entry) => entry.source === 'parent') ??
       entries[0]
-    setSelected(fallback?.root ?? "")
+    setSelected(fallback?.root ?? '')
   }, [entries, savedSelected])
 
   // Counts for the list and the status bar. Only while a view that shows them is open.
@@ -329,7 +329,7 @@ export function useGitRepos({
     // yet, so a long list fills in over several ticks instead of all at once.
     const tick = () => {
       if (!alive) return
-      void refreshSummaries("live")
+      void refreshSummaries('live')
     }
     tick()
     const timer = window.setInterval(tick, SUMMARY_POLL_MS)
@@ -351,12 +351,12 @@ export function useGitRepos({
       // The folder the user just touched is under the selected repository or the folder's own
       // one; re-reading every repository on each create/rename would be the same freeze the
       // poll is careful about.
-      timer = window.setTimeout(() => void refreshSummaries("live"), 300)
+      timer = window.setTimeout(() => void refreshSummaries('live'), 300)
     }
-    window.addEventListener("wrolp:folder-changed", onChange)
+    window.addEventListener('wrolp:folder-changed', onChange)
     return () => {
       window.clearTimeout(timer)
-      window.removeEventListener("wrolp:folder-changed", onChange)
+      window.removeEventListener('wrolp:folder-changed', onChange)
     }
   }, [active, refreshSummaries])
 
@@ -386,7 +386,7 @@ export function useGitRepos({
       const list =
         all.length > DECORATE_LIMIT
           ? all.filter(
-              (entry) => entry.source === "root" || entry.source === "parent"
+              (entry) => entry.source === 'root' || entry.source === 'parent'
             )
           : all
       if (!alive || !list.length) return
@@ -451,13 +451,13 @@ export function useGitRepos({
         const head = summary?.repo.head
         return {
           ...entry,
-          manual: entry.source === "manual",
+          manual: entry.source === 'manual',
           unavailable: !!error,
           branch: head?.branch ?? head?.short ?? null,
           ahead: head?.ahead ?? 0,
           behind: head?.behind ?? 0,
           changed: summary?.files ?? 0,
-          state: summary?.repo.state ?? "clean"
+          state: summary?.repo.state ?? 'clean'
         }
       }),
     [entries, summaries, summaryErrors]
@@ -508,13 +508,13 @@ export function useGitRepos({
 
 function relativeLabel(root: string, rootDir: string | null): string {
   if (!rootDir) return root
-  if (pathKey(root) === pathKey(rootDir)) return "."
+  if (pathKey(root) === pathKey(rootDir)) return '.'
   if (isUnder(root, rootDir)) {
-    const prefix = rootDir.replace(/\\/g, "/").replace(/\/$/, "")
-    const text = root.replace(/\\/g, "/")
+    const prefix = rootDir.replace(/\\/g, '/').replace(/\/$/, '')
+    const text = root.replace(/\\/g, '/')
     return text.slice(prefix.length + 1)
   }
   // A repository outside the folder has no useful relative label; the name and the row's
   // tooltip carry the full path.
-  return ""
+  return ''
 }

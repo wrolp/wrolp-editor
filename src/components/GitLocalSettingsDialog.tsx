@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState } from "react"
-import { translateError, t } from "../lib/i18n"
-import { useModalDrag } from "../hooks/useModalDrag"
-import { api, errorMessage, type GitLocalView } from "../lib/tauri"
-import { IconClose } from "./icons"
+import { useCallback, useEffect, useState } from 'react'
+import { translateError, t } from '../lib/i18n'
+import { useModalDrag } from '../hooks/useModalDrag'
+import { api, errorMessage, type GitLocalView } from '../lib/tauri'
+import { IconClose } from './icons'
 
 interface Props {
   /** Repository work tree whose local state this dialog edits. */
@@ -58,13 +58,13 @@ export default function GitLocalSettingsDialog({
   // Escape leaves; a click on the overlay does not, the same as the other question-sized dialogs.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === 'Escape') {
         event.preventDefault()
         onClose()
       }
     }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
   const act = async (action: () => Promise<unknown>) => {
@@ -100,45 +100,45 @@ export default function GitLocalSettingsDialog({
       <div className="modal local-git" ref={drag.ref}>
         <h3 className="modal-title" {...drag.handleProps}>
           <span className="modal-title-text">
-            {t("git.local.settings")} — {name}
+            {t('git.local.settings')} — {name}
           </span>
           <span className="modal-title-actions">
             <button
               className="btn small icon-btn"
               onClick={onClose}
-              title={t("tab.close")}
-              aria-label={t("tab.close")}
+              title={t('tab.close')}
+              aria-label={t('tab.close')}
             >
               <IconClose size={14} />
             </button>
           </span>
         </h3>
-        <p className="muted local-git-intro">{t("git.local.intro")}</p>
+        <p className="muted local-git-intro">{t('git.local.intro')}</p>
 
         {loading ? (
-          <p className="muted">{t("git.loading")}</p>
+          <p className="muted">{t('git.loading')}</p>
         ) : error ? (
           <div className="local-git-error">
             <p className="modal-error">{translateError(error)}</p>
             <button className="btn small" onClick={() => void load()}>
-              {t("git.local.retry")}
+              {t('git.local.retry')}
             </button>
           </div>
         ) : view ? (
           <>
             <section className="local-git-section">
               <div className="local-git-head">
-                <h4>{t("git.local.ignoresTitle")}</h4>
+                <h4>{t('git.local.ignoresTitle')}</h4>
                 <button
                   className="btn small"
                   disabled={busy}
                   onClick={() => void openExclude()}
                 >
-                  {t("git.local.openExclude")}
+                  {t('git.local.openExclude')}
                 </button>
               </div>
               {view.ignores.length === 0 ? (
-                <p className="muted">{t("git.local.ignoresEmpty")}</p>
+                <p className="muted">{t('git.local.ignoresEmpty')}</p>
               ) : (
                 <ul className="local-git-list">
                   {view.ignores.map((pattern) => (
@@ -153,7 +153,7 @@ export default function GitLocalSettingsDialog({
                           void act(() => api.gitLocalUnignore(root, pattern))
                         }
                       >
-                        {t("git.local.remove")}
+                        {t('git.local.remove')}
                       </button>
                     </li>
                   ))}
@@ -161,14 +161,14 @@ export default function GitLocalSettingsDialog({
               )}
               {!view.excludeExists && (
                 <p className="muted local-git-note">
-                  {t("git.local.excludeMissing")}
+                  {t('git.local.excludeMissing')}
                 </p>
               )}
             </section>
 
             <section className="local-git-section">
               <div className="local-git-head">
-                <h4>{t("git.local.assumedTitle")}</h4>
+                <h4>{t('git.local.assumedTitle')}</h4>
                 {view.assumed.length > 0 && (
                   <button
                     className="btn small"
@@ -177,12 +177,12 @@ export default function GitLocalSettingsDialog({
                       void act(() => api.gitAssumeUnchanged(root, [], false))
                     }
                   >
-                    {t("git.local.unassumeAll")}
+                    {t('git.local.unassumeAll')}
                   </button>
                 )}
               </div>
               {view.assumed.length === 0 ? (
-                <p className="muted">{t("git.local.assumedEmpty")}</p>
+                <p className="muted">{t('git.local.assumedEmpty')}</p>
               ) : (
                 <ul className="local-git-list">
                   {view.assumed.map((file) => (
@@ -199,22 +199,22 @@ export default function GitLocalSettingsDialog({
                           )
                         }
                       >
-                        {t("git.local.unassume")}
+                        {t('git.local.unassume')}
                       </button>
                     </li>
                   ))}
                 </ul>
               )}
               <p className="local-git-warning">
-                {t("git.local.assumeWarning")}
+                {t('git.local.assumeWarning')}
               </p>
             </section>
 
             {view.truncated && (
-              <p className="muted local-git-note">{t("git.local.truncated")}</p>
+              <p className="muted local-git-note">{t('git.local.truncated')}</p>
             )}
             <p className="muted local-git-note">
-              {t("git.local.commentsNote")}
+              {t('git.local.commentsNote')}
             </p>
           </>
         ) : null}

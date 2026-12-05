@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import DiffView from "./DiffView"
-import { formatWhen, t } from "../lib/i18n"
-import { useModalDrag } from "../hooks/useModalDrag"
-import { useModalResize } from "../hooks/useModalResize"
-import { foldPair, type FoldChange } from "../lib/diffFold"
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import DiffView from './DiffView'
+import { formatWhen, t } from '../lib/i18n'
+import { useModalDrag } from '../hooks/useModalDrag'
+import { useModalResize } from '../hooks/useModalResize'
+import { foldPair, type FoldChange } from '../lib/diffFold'
 import {
   IconClose,
   IconFold,
@@ -11,13 +11,13 @@ import {
   IconRestore,
   IconRevert,
   IconSwap
-} from "./icons"
-import { errorMessage, type VersionEntry } from "../lib/tauri"
-import type { ComparePair, DiffStats } from "../lib/types"
+} from './icons'
+import { errorMessage, type VersionEntry } from '../lib/tauri'
+import type { ComparePair, DiffStats } from '../lib/types'
 
 interface View {
   fontSize: number
-  renderWhitespace: "none" | "boundary" | "selection" | "all" | "trailing"
+  renderWhitespace: 'none' | 'boundary' | 'selection' | 'all' | 'trailing'
   wordWrap: boolean
   tabSize: number
   insertSpaces: boolean
@@ -26,7 +26,7 @@ interface View {
 }
 
 /** The live buffer, spelled as an id so a side can be either a version or what is on screen. */
-const CURRENT = "current"
+const CURRENT = 'current'
 
 interface Props extends View {
   path: string
@@ -89,13 +89,13 @@ export default function VersionDiffModal(props: Props) {
   closeRef.current = onClose
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === 'Escape') {
         e.preventDefault()
         closeRef.current()
       }
     }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   }, [])
 
   /**
@@ -141,14 +141,14 @@ export default function VersionDiffModal(props: Props) {
   }, [left, right, texts, loadContent])
 
   const textOf = useCallback(
-    (side: string) => (side === CURRENT ? currentText : (texts[side] ?? "")),
+    (side: string) => (side === CURRENT ? currentText : (texts[side] ?? '')),
     [currentText, texts]
   )
 
   /** The name of a side wherever it comes from: the buffer, or a version by its moment and name. */
   const labelFor = useCallback(
     (side: string) => {
-      if (side === CURRENT) return t("ver.current")
+      if (side === CURRENT) return t('ver.current')
       const index = versions.findIndex((v) => v.oid === side)
       if (index < 0) return side.slice(0, 8)
       return versionLabel(versions[index], index, versions.length)
@@ -168,7 +168,7 @@ export default function VersionDiffModal(props: Props) {
       if (side === CURRENT) return null
       const entry = versions.find((v) => v.oid === side)
       if (!entry?.message && !entry?.body) return null
-      return [entry.message, entry.body].filter(Boolean).join("\n\n")
+      return [entry.message, entry.body].filter(Boolean).join('\n\n')
     },
     [versions]
   )
@@ -257,23 +257,23 @@ export default function VersionDiffModal(props: Props) {
   return (
     <div className="modal-overlay">
       <div
-        className={`modal diff-modal${maximized ? " maximized" : ""}`}
+        className={`modal diff-modal${maximized ? ' maximized' : ''}`}
         ref={drag.ref}
       >
         <h3 className="modal-title" {...drag.handleProps}>
           <span className="modal-title-text">
-            {t("ver.diffTitle", { name, version: labelFor(left) })}
+            {t('ver.diffTitle', { name, version: labelFor(left) })}
           </span>
           {/* The three window controls sit in the title, out of the way of the text they act on.
               They are buttons, so the drag handler leaves them alone rather than moving the
               dialog out from under the click. */}
           <span className="modal-title-actions">
             <button
-              className={`btn small icon-btn${fold ? " on" : ""}`}
+              className={`btn small icon-btn${fold ? ' on' : ''}`}
               onClick={() => setFold(!fold)}
               disabled={!changes || changes.length === 0}
-              title={t("ver.fold")}
-              aria-label={t("ver.fold")}
+              title={t('ver.fold')}
+              aria-label={t('ver.fold')}
               aria-pressed={fold}
             >
               <IconFold size={14} />
@@ -281,8 +281,8 @@ export default function VersionDiffModal(props: Props) {
             <button
               className="btn small icon-btn"
               onClick={toggleMaximize}
-              title={t(maximized ? "ver.restoreSize" : "ver.maximize")}
-              aria-label={t(maximized ? "ver.restoreSize" : "ver.maximize")}
+              title={t(maximized ? 'ver.restoreSize' : 'ver.maximize')}
+              aria-label={t(maximized ? 'ver.restoreSize' : 'ver.maximize')}
             >
               {maximized ? (
                 <IconRestore size={14} />
@@ -293,8 +293,8 @@ export default function VersionDiffModal(props: Props) {
             <button
               className="btn small icon-btn"
               onClick={onClose}
-              title={t("tab.close")}
-              aria-label={t("tab.close")}
+              title={t('tab.close')}
+              aria-label={t('tab.close')}
             >
               <IconClose size={14} />
             </button>
@@ -302,7 +302,7 @@ export default function VersionDiffModal(props: Props) {
         </h3>
         <div className="diff-tools">
           <label className="diff-side">
-            <span>{t("ver.leftSide")}</span>
+            <span>{t('ver.leftSide')}</span>
             <SideSelect
               value={left}
               versions={versions}
@@ -310,7 +310,7 @@ export default function VersionDiffModal(props: Props) {
             />
           </label>
           <label className="diff-side">
-            <span>{t("ver.rightSide")}</span>
+            <span>{t('ver.rightSide')}</span>
             <SideSelect
               value={right}
               versions={versions}
@@ -324,8 +324,8 @@ export default function VersionDiffModal(props: Props) {
             className="btn small icon-btn"
             onClick={swap}
             disabled={left === right}
-            title={t("cmp.swap")}
-            aria-label={t("cmp.swap")}
+            title={t('cmp.swap')}
+            aria-label={t('cmp.swap')}
           >
             <IconSwap size={14} />
           </button>
@@ -333,8 +333,8 @@ export default function VersionDiffModal(props: Props) {
             <button
               className="btn small icon-btn primary"
               onClick={() => onRestore(restoreOid)}
-              title={t("ver.restoreTitle", { version: labelFor(restoreOid) })}
-              aria-label={t("ver.restoreTitle", {
+              title={t('ver.restoreTitle', { version: labelFor(restoreOid) })}
+              aria-label={t('ver.restoreTitle', {
                 version: labelFor(restoreOid)
               })}
             >
@@ -394,26 +394,26 @@ export default function VersionDiffModal(props: Props) {
                 )}
               </>
             ) : (
-              t("cmp.identical")
+              t('cmp.identical')
             )}
             {folded?.folded && (
               <span className="ver-hidden">
-                {t("ver.hiddenLines", {
+                {t('ver.hiddenLines', {
                   left: folded.hiddenLeft,
                   right: folded.hiddenRight
                 })}
               </span>
             )}
             {fold && !folded?.folded && (
-              <span className="ver-hidden">{t("ver.nothingHidden")}</span>
+              <span className="ver-hidden">{t('ver.nothingHidden')}</span>
             )}
           </span>
         </div>
         {!maximized && (
           <>
-            <div className="resize-edge right" {...resize.handleProps("x")} />
-            <div className="resize-edge bottom" {...resize.handleProps("y")} />
-            <div className="resize-edge corner" {...resize.handleProps("xy")} />
+            <div className="resize-edge right" {...resize.handleProps('x')} />
+            <div className="resize-edge bottom" {...resize.handleProps('y')} />
+            <div className="resize-edge corner" {...resize.handleProps('xy')} />
           </>
         )}
       </div>
@@ -437,7 +437,7 @@ function SideSelect({
       value={value}
       onChange={(e) => onChange(e.target.value)}
     >
-      <option value={CURRENT}>{t("ver.current")}</option>
+      <option value={CURRENT}>{t('ver.current')}</option>
       {versions.map((v, i) => (
         <option key={v.oid} value={v.oid}>
           {versionLabel(v, i, versions.length)}
@@ -459,12 +459,12 @@ function versionLabel(
 ): string {
   const when = formatWhen(entry.ts)
   const rank =
-    index === 0 ? t("ver.newest") : index === total - 1 ? t("ver.oldest") : ""
-  const named = entry.message ? ` · ${entry.message}` : ""
+    index === 0 ? t('ver.newest') : index === total - 1 ? t('ver.oldest') : ''
+  const named = entry.message ? ` · ${entry.message}` : ''
   return rank ? `${when}${named} (${rank})` : `${when}${named}`
 }
 
 /** The diff model's side kind, which is only about how the text arrived. */
-function kindOf(side: string): "buffer" | "version" {
-  return side === CURRENT ? "buffer" : "version"
+function kindOf(side: string): 'buffer' | 'version' {
+  return side === CURRENT ? 'buffer' : 'version'
 }

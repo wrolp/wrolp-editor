@@ -7,26 +7,26 @@ import {
   type CSSProperties,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent
-} from "react"
-import { emit } from "@tauri-apps/api/event"
-import { invoke } from "@tauri-apps/api/core"
-import { currentMonitor, getCurrentWindow } from "@tauri-apps/api/window"
-import { LogicalSize } from "@tauri-apps/api/dpi"
-import DOMPurify from "dompurify"
-import { marked } from "marked"
+} from 'react'
+import { emit } from '@tauri-apps/api/event'
+import { invoke } from '@tauri-apps/api/core'
+import { currentMonitor, getCurrentWindow } from '@tauri-apps/api/window'
+import { LogicalSize } from '@tauri-apps/api/dpi'
+import DOMPurify from 'dompurify'
+import { marked } from 'marked'
 import {
   api,
   copyText,
   errorMessage,
   openUrl,
   revealItemInDir
-} from "../lib/tauri"
-import { splitNote } from "../lib/noteText"
-import { SANITIZE } from "../lib/markdownHtml"
-import { noteInk, rgbOf, type BackdropSample, type Rgb } from "../lib/stickyInk"
-import { stickyColorOf, stickyPalette } from "../lib/stickyColors"
-import { t } from "../lib/i18n"
-import { useMenuPlacement } from "../hooks/useMenuPlacement"
+} from '../lib/tauri'
+import { splitNote } from '../lib/noteText'
+import { SANITIZE } from '../lib/markdownHtml'
+import { noteInk, rgbOf, type BackdropSample, type Rgb } from '../lib/stickyInk'
+import { stickyColorOf, stickyPalette } from '../lib/stickyColors'
+import { t } from '../lib/i18n'
+import { useMenuPlacement } from '../hooks/useMenuPlacement'
 import {
   IconCapsule,
   IconClose,
@@ -35,8 +35,8 @@ import {
   IconPencil,
   IconPushpin,
   IconReveal
-} from "./icons"
-import type { StickyPayload } from "../lib/sticky"
+} from './icons'
+import type { StickyPayload } from '../lib/sticky'
 
 const GAP = 8
 const PAD = 4
@@ -60,14 +60,14 @@ const TIP_CHROME = 21
 const TIP_DELAY = 350
 
 const RESIZE_HANDLES = [
-  ["n", "North"],
-  ["s", "South"],
-  ["e", "East"],
-  ["w", "West"],
-  ["ne", "NorthEast"],
-  ["nw", "NorthWest"],
-  ["se", "SouthEast"],
-  ["sw", "SouthWest"]
+  ['n', 'North'],
+  ['s', 'South'],
+  ['e', 'East'],
+  ['w', 'West'],
+  ['ne', 'NorthEast'],
+  ['nw', 'NorthWest'],
+  ['se', 'SouthEast'],
+  ['sw', 'SouthWest']
 ] as const
 
 interface CardData extends StickyPayload {
@@ -98,18 +98,18 @@ function htmlOf(body: string): string {
 function titleOf(body: string): string {
   for (const line of body.split(/\r?\n/)) {
     const text = line.trimStart()
-    if (text.startsWith("# ")) return text.slice(2).trim()
+    if (text.startsWith('# ')) return text.slice(2).trim()
   }
-  return ""
+  return ''
 }
 
 /** The paper tones, averaged over the cards on the board. */
 function paperOf(board: HTMLElement): Rgb | null {
   const colors: Rgb[] = []
   for (const paper of board.querySelectorAll<HTMLElement>(
-    ".sticky-note, .sticky-capsule"
+    '.sticky-note, .sticky-capsule'
   )) {
-    const color = rgbOf(getComputedStyle(paper, "::before").backgroundColor)
+    const color = rgbOf(getComputedStyle(paper, '::before').backgroundColor)
     if (color) colors.push(color)
   }
   if (colors.length === 0) return null
@@ -140,9 +140,9 @@ function StickyCard({
 }) {
   const [body, setBody] = useState(note.body)
   const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState(note.body ?? "")
+  const [draft, setDraft] = useState(note.body ?? '')
   const [saving, setSaving] = useState(false)
-  const [error, setError] = useState("")
+  const [error, setError] = useState('')
   const editStart = useRef<string | null>(null)
   const areaRef = useRef<HTMLTextAreaElement>(null)
 
@@ -150,13 +150,13 @@ function StickyCard({
     setBody(note.body)
   }, [note.body])
 
-  const html = useMemo(() => (body === null ? "" : htmlOf(body)), [body])
+  const html = useMemo(() => (body === null ? '' : htmlOf(body)), [body])
 
   const startEdit = () => {
     if (body === null || saving) return
     editStart.current = body
     setDraft(body)
-    setError("")
+    setError('')
     setEditing(true)
   }
 
@@ -180,7 +180,7 @@ function StickyCard({
     setEditing(false)
     if (!save || draft === editStart.current) return
     setSaving(true)
-    setError("")
+    setError('')
     try {
       await api.setNoteMeta(note.path, {
         pinned: note.pinned,
@@ -190,19 +190,19 @@ function StickyCard({
       // Read the header back rather than rebuilding it: it can carry keys this window does
       // not know about.
       const file = await api.openFile(note.path, false)
-      if (file.binary || file.locked) throw new Error("note_read:unreadable")
+      if (file.binary || file.locked) throw new Error('note_read:unreadable')
       const current = splitNote(file.content)
       if (current.body !== editStart.current) {
-        setError(t("err.note_changed"))
+        setError(t('err.note_changed'))
         return
       }
-      const eol = current.head.includes("\r\n") ? "\r\n" : "\n"
-      const next = eol === "\n" ? draft : draft.replace(/\r?\n/g, "\r\n")
-      await api.saveFile(note.path, current.head + next, "UTF-8", false)
+      const eol = current.head.includes('\r\n') ? '\r\n' : '\n'
+      const next = eol === '\n' ? draft : draft.replace(/\r?\n/g, '\r\n')
+      await api.saveFile(note.path, current.head + next, 'UTF-8', false)
       editStart.current = draft
       setBody(draft)
       onSaved(note.path, draft)
-      void emit("sticky-saved", note.path).catch(() => {})
+      void emit('sticky-saved', note.path).catch(() => {})
     } catch (failure) {
       setError(errorMessage(failure))
     } finally {
@@ -212,10 +212,10 @@ function StickyCard({
 
   const onClick = (event: ReactMouseEvent) => {
     if (editing) return
-    const anchor = (event.target as HTMLElement).closest("a")
+    const anchor = (event.target as HTMLElement).closest('a')
     if (anchor) {
       event.preventDefault()
-      const href = anchor.getAttribute("href")
+      const href = anchor.getAttribute('href')
       if (href && /^(?:https?|mailto):/i.test(href)) void openUrl(href)
       return
     }
@@ -225,17 +225,17 @@ function StickyCard({
   return (
     <article
       className="sticky-note"
-      style={{ "--paper": paper } as CSSProperties}
+      style={{ '--paper': paper } as CSSProperties}
       onClick={onClick}
       onContextMenu={(event) => {
-        if ((event.target as HTMLElement).closest("textarea")) return
+        if ((event.target as HTMLElement).closest('textarea')) return
         event.preventDefault()
         onMenu(event.clientX, event.clientY)
       }}
     >
       {body === null ? (
         <div className="sticky-note-missing">
-          {note.failed ? t("note.contentUnavailable") : t("side.loading")}
+          {note.failed ? t('note.contentUnavailable') : t('side.loading')}
         </div>
       ) : editing ? (
         <textarea
@@ -246,7 +246,7 @@ function StickyCard({
           onChange={(event) => setDraft(event.target.value)}
           onBlur={() => void finish(true)}
           onKeyDown={(event) => {
-            if (event.key === "Escape") {
+            if (event.key === 'Escape') {
               event.preventDefault()
               void finish(true)
             }
@@ -410,7 +410,7 @@ export default function StickyBoard({ label }: { label: string }) {
   useEffect(() => {
     // The fade is a timer, not a :hover rule: the note stays readable for a few seconds
     // after the pointer leaves, then dims. Starting over the note counts as awake.
-    if (!boardRef.current?.matches(":hover")) scheduleIdle()
+    if (!boardRef.current?.matches(':hover')) scheduleIdle()
     return () => {
       if (idleTimer.current) window.clearTimeout(idleTimer.current)
     }
@@ -449,15 +449,15 @@ export default function StickyBoard({ label }: { label: string }) {
           fadeDelay.current = Number.isFinite(delay)
             ? Math.min(60, Math.max(0, delay))
             : 2
-          if (!boardRef.current?.matches(":hover")) scheduleIdle()
+          if (!boardRef.current?.matches(':hover')) scheduleIdle()
         })
         .catch(() => {})
     }
     load()
-    window.addEventListener("focus", load)
+    window.addEventListener('focus', load)
     return () => {
       live = false
-      window.removeEventListener("focus", load)
+      window.removeEventListener('focus', load)
     }
   }, [])
 
@@ -468,7 +468,7 @@ export default function StickyBoard({ label }: { label: string }) {
     if (!fadeText && idle && idleOpacity < 100) return
     const paper = boardRef.current ? paperOf(boardRef.current) : null
     if (!paper) return
-    setLightInk(noteInk(paper, paper, 1) === "light")
+    setLightInk(noteInk(paper, paper, 1) === 'light')
   }, [cards, palette, fadeText, idle, idleOpacity])
 
   useEffect(() => {
@@ -478,7 +478,7 @@ export default function StickyBoard({ label }: { label: string }) {
       return
     let live = true
     const decide = () => {
-      void invoke<BackdropSample | null>("sticky_backdrop", {
+      void invoke<BackdropSample | null>('sticky_backdrop', {
         band: BACKDROP_BAND
       })
         .then((backdrop) => {
@@ -486,7 +486,7 @@ export default function StickyBoard({ label }: { label: string }) {
           const paper = paperOf(boardRef.current)
           if (!paper) return
           const behind: Rgb = [backdrop.r, backdrop.g, backdrop.b]
-          setLightInk(noteInk(paper, behind, idleOpacity / 100) === "light")
+          setLightInk(noteInk(paper, behind, idleOpacity / 100) === 'light')
         })
         .catch(() => {})
     }
@@ -541,7 +541,7 @@ export default function StickyBoard({ label }: { label: string }) {
   useEffect(() => {
     // Windows 11 draws a hairline border around even an undecorated window; the note has no
     // frame of its own, so DWM is asked to drop it.
-    void invoke("remove_window_border").catch(() => {})
+    void invoke('remove_window_border').catch(() => {})
   }, [])
 
   useEffect(() => {
@@ -554,8 +554,8 @@ export default function StickyBoard({ label }: { label: string }) {
   useEffect(() => {
     // Kept after reading rather than removed: a reload of this window has to bring the same
     // notes back, and one small key per board window is cheaper than losing the board.
-    const id = label.startsWith("sticky-")
-      ? label.slice("sticky-".length)
+    const id = label.startsWith('sticky-')
+      ? label.slice('sticky-'.length)
       : label
     const raw = localStorage.getItem(`wrolp.sticky.${id}`)
     if (!raw) {
@@ -606,7 +606,7 @@ export default function StickyBoard({ label }: { label: string }) {
         const win = getCurrentWindow()
         const cols = cards.length === 1 ? 1 : cards.length <= 4 ? 2 : 3
         const cardWidth = Math.max(
-          ...cards.map((card) => estimateWidth(card.body ?? ""))
+          ...cards.map((card) => estimateWidth(card.body ?? ''))
         )
         const width = Math.min(
           screen.availWidth - 24,
@@ -620,11 +620,11 @@ export default function StickyBoard({ label }: { label: string }) {
         const grid = gridRef.current
         if (!grid) return
         // Measure the paper's natural height, not the window it currently fills.
-        grid.classList.add("measuring")
+        grid.classList.add('measuring')
         void grid.offsetHeight
-        const papers = [...grid.querySelectorAll<HTMLElement>(".sticky-note")]
+        const papers = [...grid.querySelectorAll<HTMLElement>('.sticky-note')]
         if (papers.length === 0) {
-          grid.classList.remove("measuring")
+          grid.classList.remove('measuring')
           return
         }
         const contentHeight =
@@ -633,7 +633,7 @@ export default function StickyBoard({ label }: { label: string }) {
             : Math.max(
                 ...papers.map((el) => el.getBoundingClientRect().bottom)
               ) - grid.getBoundingClientRect().top
-        grid.classList.remove("measuring")
+        grid.classList.remove('measuring')
         const height = Math.min(
           screen.availHeight - 24,
           Math.max(140, contentHeight + PAD * 2 + 2)
@@ -650,25 +650,25 @@ export default function StickyBoard({ label }: { label: string }) {
     if (!menu) return
     const close = () => setMenu(null)
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close()
+      if (event.key === 'Escape') close()
     }
-    window.addEventListener("mousedown", close)
-    window.addEventListener("wheel", close, { passive: true })
-    window.addEventListener("blur", close)
-    window.addEventListener("keydown", onKey)
+    window.addEventListener('mousedown', close)
+    window.addEventListener('wheel', close, { passive: true })
+    window.addEventListener('blur', close)
+    window.addEventListener('keydown', onKey)
     return () => {
-      window.removeEventListener("mousedown", close)
-      window.removeEventListener("wheel", close)
-      window.removeEventListener("blur", close)
-      window.removeEventListener("keydown", onKey)
+      window.removeEventListener('mousedown', close)
+      window.removeEventListener('wheel', close)
+      window.removeEventListener('blur', close)
+      window.removeEventListener('keydown', onKey)
     }
   }, [menu])
 
   const removeCard = (path: string) => {
     setCards((prev) => {
       const next = (prev ?? []).filter((card) => card.path !== path)
-      const id = label.startsWith("sticky-")
-        ? label.slice("sticky-".length)
+      const id = label.startsWith('sticky-')
+        ? label.slice('sticky-'.length)
         : label
       const key = `wrolp.sticky.${id}`
       if (next.length === 0) {
@@ -697,8 +697,8 @@ export default function StickyBoard({ label }: { label: string }) {
   const collapse = async () => {
     const first = cards?.[0]
     const title =
-      (first && (titleOf(first.body ?? "") || first.title)) ||
-      t("sticky.windowTitle")
+      (first && (titleOf(first.body ?? '') || first.title)) ||
+      t('sticky.windowTitle')
     let textWidth = 0
     for (const ch of title) textWidth += ch.charCodeAt(0) > 0x2e80 ? 13.5 : 7
     // Padding, the dot, the gaps and the expand button take a fixed share of the pill.
@@ -784,26 +784,26 @@ export default function StickyBoard({ label }: { label: string }) {
       )
     : 0
   /** The collapsed pill and its preview wear the first note's paper. */
-  const boardPaper = stickyColorOf(palette, cards?.[0]?.path ?? "")
+  const boardPaper = stickyColorOf(palette, cards?.[0]?.path ?? '')
   const tipPanel = tip && (
     <div
       ref={tipRef}
-      className={`sticky-tip${tipReady ? " ready" : ""}`}
+      className={`sticky-tip${tipReady ? ' ready' : ''}`}
       style={
         {
           width: tip.width,
-          "--paper": boardPaper,
-          "--tip-point": `${tipPoint}px`
+          '--paper': boardPaper,
+          '--tip-point': `${tipPoint}px`
         } as CSSProperties
       }
       role="tooltip"
       onClick={(event) => {
         // The preview is read-only, but its links are live: open them in the browser rather
         // than let the webview navigate away from the board.
-        const anchor = (event.target as HTMLElement).closest("a")
+        const anchor = (event.target as HTMLElement).closest('a')
         if (!anchor) return
         event.preventDefault()
-        const href = anchor.getAttribute("href")
+        const href = anchor.getAttribute('href')
         if (href && /^(?:https?|mailto):/i.test(href)) void openUrl(href)
       }}
     >
@@ -811,7 +811,7 @@ export default function StickyBoard({ label }: { label: string }) {
         {tipHtml.map((card) =>
           card.html === null ? (
             <div className="sticky-tip-missing" key={card.path}>
-              {card.failed ? t("note.contentUnavailable") : t("side.loading")}
+              {card.failed ? t('note.contentUnavailable') : t('side.loading')}
             </div>
           ) : (
             <div
@@ -828,9 +828,9 @@ export default function StickyBoard({ label }: { label: string }) {
   return (
     <div
       ref={boardRef}
-      className={`sticky-board ${fadeText ? "fade-text" : "fade-paper"}${
-        idle ? " idle" : ""
-      }${lightInk ? " ink-light" : ""}`}
+      className={`sticky-board ${fadeText ? 'fade-text' : 'fade-paper'}${
+        idle ? ' idle' : ''
+      }${lightInk ? ' ink-light' : ''}`}
       data-tauri-drag-region
       onPointerEnter={wake}
       onPointerMove={wake}
@@ -839,7 +839,7 @@ export default function StickyBoard({ label }: { label: string }) {
         scheduleIdle()
       }}
       style={
-        { "--sticky-idle-opacity": String(idleOpacity / 100) } as CSSProperties
+        { '--sticky-idle-opacity': String(idleOpacity / 100) } as CSSProperties
       }
     >
       {collapsed ? (
@@ -849,7 +849,7 @@ export default function StickyBoard({ label }: { label: string }) {
             style={
               {
                 ...(capsuleWidth ? { width: capsuleWidth } : {}),
-                "--paper": boardPaper
+                '--paper': boardPaper
               } as CSSProperties
             }
             onPointerEnter={scheduleTip}
@@ -870,17 +870,17 @@ export default function StickyBoard({ label }: { label: string }) {
             <span className="sticky-capsule-dot" />
             <span className="sticky-capsule-title">
               {(cards?.[0] &&
-                (titleOf(cards[0].body ?? "") ||
+                (titleOf(cards[0].body ?? '') ||
                   cards[0].title ||
-                  t("note.untitled"))) ||
-                t("sticky.windowTitle")}
+                  t('note.untitled'))) ||
+                t('sticky.windowTitle')}
             </span>
             {cards && cards.length > 1 && (
               <span className="sticky-capsule-more">+{cards.length - 1}</span>
             )}
             <button
               className="sticky-capsule-expand"
-              aria-label={t("sticky.expand")}
+              aria-label={t('sticky.expand')}
               onPointerDown={(event) => event.stopPropagation()}
               onClick={(event) => {
                 event.stopPropagation()
@@ -903,42 +903,42 @@ export default function StickyBoard({ label }: { label: string }) {
           </div>
           <div className="sticky-actions">
             <button
-              className={`sticky-top${onTop ? " on" : ""}`}
+              className={`sticky-top${onTop ? ' on' : ''}`}
               aria-pressed={onTop}
-              title={t("sticky.pinOnTop")}
-              aria-label={t("sticky.pinOnTop")}
+              title={t('sticky.pinOnTop')}
+              aria-label={t('sticky.pinOnTop')}
               onClick={() => void toggleOnTop()}
             >
               <IconPushpin size={14} />
             </button>
             <button
               className="sticky-collapse"
-              title={t("sticky.collapse")}
-              aria-label={t("sticky.collapse")}
+              title={t('sticky.collapse')}
+              aria-label={t('sticky.collapse')}
               onClick={() => void collapse()}
             >
               <IconCapsule size={13} />
             </button>
             <button
               className="sticky-close"
-              title={t("sticky.close")}
-              aria-label={t("sticky.close")}
+              title={t('sticky.close')}
+              aria-label={t('sticky.close')}
               onClick={() => void getCurrentWindow().close()}
             >
               <IconClose size={13} />
             </button>
           </div>
           <div
-            className={`sticky-grid${cards && cards.length === 1 ? " single" : ""}${
-              settled ? " settled" : ""
+            className={`sticky-grid${cards && cards.length === 1 ? ' single' : ''}${
+              settled ? ' settled' : ''
             }`}
             ref={gridRef}
             data-tauri-drag-region
           >
             {cards === null ? (
-              <div className="sticky-empty">{t("side.loading")}</div>
+              <div className="sticky-empty">{t('side.loading')}</div>
             ) : cards.length === 0 ? (
-              <div className="sticky-empty">{t("sticky.empty")}</div>
+              <div className="sticky-empty">{t('sticky.empty')}</div>
             ) : (
               cards.map((note) => (
                 <StickyCard
@@ -978,7 +978,7 @@ export default function StickyBoard({ label }: { label: string }) {
                 <span className="ctx-icon">
                   <IconPencil size={14} />
                 </span>
-                {t("note.edit")}
+                {t('note.edit')}
               </div>
               <div
                 className="ctx-item"
@@ -990,7 +990,7 @@ export default function StickyBoard({ label }: { label: string }) {
                 <span className="ctx-icon">
                   <IconReveal size={14} />
                 </span>
-                {t("side.menuReveal")}
+                {t('side.menuReveal')}
               </div>
               <div
                 className="ctx-item"
@@ -1002,7 +1002,7 @@ export default function StickyBoard({ label }: { label: string }) {
                 <span className="ctx-icon">
                   <IconCopy size={14} />
                 </span>
-                {t("side.menuCopyPath")}
+                {t('side.menuCopyPath')}
               </div>
               <div className="ws-sep" />
               <div
@@ -1015,7 +1015,7 @@ export default function StickyBoard({ label }: { label: string }) {
                 <span className="ctx-icon">
                   <IconClose size={14} />
                 </span>
-                {t("sticky.remove")}
+                {t('sticky.remove')}
               </div>
             </div>
           )}

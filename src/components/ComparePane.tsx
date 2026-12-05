@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react"
-import { foldPair, type FoldChange } from "../lib/diffFold"
-import { sideKey, type ComparePair, type DiffStats } from "../lib/types"
-import DiffView from "./DiffView"
+import { useEffect, useMemo, useState } from 'react'
+import { foldPair, type FoldChange } from '../lib/diffFold'
+import { sideKey, type ComparePair, type DiffStats } from '../lib/types'
+import DiffView from './DiffView'
 
 interface Props {
   /** The comparison's whole texts, as the tab holds them. The fold never writes into this. */
@@ -12,7 +12,7 @@ interface Props {
    */
   identity: string
   fontSize: number
-  renderWhitespace: "none" | "boundary" | "selection" | "all" | "trailing"
+  renderWhitespace: 'none' | 'boundary' | 'selection' | 'all' | 'trailing'
   /** The remembered fold state, so the next comparison opens the way the last was left. */
   foldDefault: boolean
   /** The wrap state to start from: the remembered choice, or the global setting if none. */
@@ -29,7 +29,7 @@ interface Props {
   onWrapChange: (value: boolean) => void
   onSplitChange: (value: boolean) => void
   /** A click on one side's name: the caller opens whatever that side stands for. */
-  onOpenSide?: (side: "left" | "right") => void
+  onOpenSide?: (side: 'left' | 'right') => void
 }
 
 /**

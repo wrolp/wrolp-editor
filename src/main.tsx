@@ -1,9 +1,9 @@
-import ReactDOM from "react-dom/client"
-import { getCurrentWindow } from "@tauri-apps/api/window"
-import App from "./App"
-import StickyBoard from "./components/StickyBoard"
-import { SelectOverlay } from "./components/SelectOverlay"
-import "./styles/app.css"
+import ReactDOM from 'react-dom/client'
+import { getCurrentWindow } from '@tauri-apps/api/window'
+import App from './App'
+import StickyBoard from './components/StickyBoard'
+import { SelectOverlay } from './components/SelectOverlay'
+import './styles/app.css'
 
 /**
  * Every menu this app opens is its own, and the browser's default one (Back, Reload, Save as…)
@@ -16,9 +16,9 @@ import "./styles/app.css"
  * sees it and the native menu slides out beside ours. Suppressing it here covers every menu
  * the app draws, and every menu added later, without each one having to remember.
  */
-window.addEventListener("contextmenu", (event) => {
+window.addEventListener('contextmenu', (event) => {
   const target = event.target as Element | null
-  if (target?.closest?.(".ctx-menu")) event.preventDefault()
+  if (target?.closest?.('.ctx-menu')) event.preventDefault()
 })
 
 // StrictMode is not used: Monaco and the window event listeners have imperative
@@ -27,17 +27,17 @@ const label = (() => {
   try {
     return getCurrentWindow().label
   } catch {
-    return "main"
+    return 'main'
   }
 })()
 
-if (label.startsWith("sticky-")) {
-  document.documentElement.classList.add("sticky-window")
-  document.body.classList.add("sticky-window")
+if (label.startsWith('sticky-')) {
+  document.documentElement.classList.add('sticky-window')
+  document.body.classList.add('sticky-window')
 }
 
-ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
-  label.startsWith("sticky-") ? (
+ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
+  label.startsWith('sticky-') ? (
     <StickyBoard label={label} />
   ) : (
     <>

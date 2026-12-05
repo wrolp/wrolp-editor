@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from "react"
-import { t } from "../lib/i18n"
-import { copyText } from "../lib/tauri"
+import { useEffect, useRef, useState } from 'react'
+import { t } from '../lib/i18n'
+import { copyText } from '../lib/tauri'
 
 /**
  * What a message is about, which is what decides its colour. `info` is the neutral default:
  * a hint, a count, a "nothing to do". The other three are claims about an outcome.
  */
-export type ToastKind = "info" | "success" | "warn" | "error"
+export type ToastKind = 'info' | 'success' | 'warn' | 'error'
 
 interface Props {
   message: string
@@ -28,7 +28,7 @@ export default function Toast({
   onRelease
 }: Props) {
   /** What the last double-click did, shown for a moment after the message. */
-  const [note, setNote] = useState<"copied" | "failed" | null>(null)
+  const [note, setNote] = useState<'copied' | 'failed' | null>(null)
   const noteTimer = useRef<number | undefined>(undefined)
 
   // A new message is a new sentence; the note belongs to the one that was copied.
@@ -40,7 +40,7 @@ export default function Toast({
 
   const copyOnDoubleClick = () => {
     void copyText(message).then((ok) => {
-      setNote(ok ? "copied" : "failed")
+      setNote(ok ? 'copied' : 'failed')
       window.clearTimeout(noteTimer.current)
       noteTimer.current = window.setTimeout(() => setNote(null), 1400)
     })
@@ -48,17 +48,17 @@ export default function Toast({
 
   return (
     <div
-      className={`toast ${kind}${visible ? " show" : ""}`}
+      className={`toast ${kind}${visible ? ' show' : ''}`}
       role="status"
-      title={t("toast.copyHint")}
+      title={t('toast.copyHint')}
       onMouseEnter={onHold}
       onMouseLeave={onRelease}
       onDoubleClick={copyOnDoubleClick}
     >
       {message}
       {note && (
-        <span className={`toast-note${note === "failed" ? " failed" : ""}`}>
-          {t(note === "copied" ? "toast.copied" : "side.copyFailed")}
+        <span className={`toast-note${note === 'failed' ? ' failed' : ''}`}>
+          {t(note === 'copied' ? 'toast.copied' : 'side.copyFailed')}
         </span>
       )}
     </div>

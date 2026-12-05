@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from "react"
-import { t } from "../lib/i18n"
-import { parentOf } from "../lib/tauri"
-import { useModalDrag } from "../hooks/useModalDrag"
-import { useModalResize } from "../hooks/useModalResize"
-import { FileIcon } from "./FileIcon"
-import NameText from "./NameText"
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { t } from '../lib/i18n'
+import { parentOf } from '../lib/tauri'
+import { useModalDrag } from '../hooks/useModalDrag'
+import { useModalResize } from '../hooks/useModalResize'
+import { FileIcon } from './FileIcon'
+import NameText from './NameText'
 
 /** One open tab that can be the other side of a comparison. */
 interface Candidate {
@@ -48,7 +48,7 @@ export default function ComparePickerDialog({
   onBrowse,
   onCancel
 }: Props) {
-  const [query, setQuery] = useState("")
+  const [query, setQuery] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
   const drag = useModalDrag<HTMLDivElement>()
   /** The list is the reason this dialog can be as tall as the window: the size is the user's. */
@@ -80,7 +80,7 @@ export default function ComparePickerDialog({
     <div className="modal-overlay">
       <div className="modal cmp-pick" ref={drag.ref}>
         <h3 className="modal-title" {...drag.handleProps}>
-          {t("cmp.pickTitle")}
+          {t('cmp.pickTitle')}
         </h3>
         <p className="cmp-pick-left">
           <FileIcon name={leftName} />
@@ -91,23 +91,23 @@ export default function ComparePickerDialog({
           ref={inputRef}
           className="grp-input"
           value={query}
-          placeholder={t("cmp.pickSearch")}
+          placeholder={t('cmp.pickSearch')}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Escape") onCancel()
+            if (e.key === 'Escape') onCancel()
             // Enter takes the first match, so the keyboard alone is enough once the list
             // is filtered down to one row.
-            if (e.key === "Enter" && shown.length > 0) onPick(shown[0].tabId)
+            if (e.key === 'Enter' && shown.length > 0) onPick(shown[0].tabId)
           }}
         />
 
         <div className="pick-list">
           {shown.length === 0 ? (
-            <div className="pick-empty">{t("cmp.pickNone")}</div>
+            <div className="pick-empty">{t('cmp.pickNone')}</div>
           ) : (
             shown.map((item) => {
               // `untitled://` is an identity, not a path, so it has no folder to show.
-              const dir = item.untitled ? "" : parentOf(item.path)
+              const dir = item.untitled ? '' : parentOf(item.path)
               return (
                 // The name on the first line, the folder holding it underneath: two files can
                 // share a name, and the folder is what tells them apart.
@@ -128,9 +128,9 @@ export default function ComparePickerDialog({
                       {/* An untitled buffer is unsaved by its name, so it carries only that
                           badge; a file with edits that were never saved says so instead. */}
                       {item.untitled ? (
-                        <span className="pick-badge">{t("cmp.untitled")}</span>
+                        <span className="pick-badge">{t('cmp.untitled')}</span>
                       ) : item.dirty ? (
-                        <span className="pick-badge">{t("cmp.unsaved")}</span>
+                        <span className="pick-badge">{t('cmp.unsaved')}</span>
                       ) : null}
                     </div>
                     {dir && (
@@ -150,17 +150,17 @@ export default function ComparePickerDialog({
 
         <div className="modal-actions">
           <button className="btn primary" onClick={onBrowse}>
-            {t("cmp.browse")}
+            {t('cmp.browse')}
           </button>
           <button className="btn" onClick={onCancel}>
-            {t("fileSettings.cancel")}
+            {t('fileSettings.cancel')}
           </button>
         </div>
         {/* The size is the user's: the list is what they came to read, and how much of it is
             useful depends on what is open and on the window behind. */}
-        <div className="resize-edge right" {...resize.handleProps("x")} />
-        <div className="resize-edge bottom" {...resize.handleProps("y")} />
-        <div className="resize-edge corner" {...resize.handleProps("xy")} />
+        <div className="resize-edge right" {...resize.handleProps('x')} />
+        <div className="resize-edge bottom" {...resize.handleProps('y')} />
+        <div className="resize-edge corner" {...resize.handleProps('xy')} />
       </div>
     </div>
   )

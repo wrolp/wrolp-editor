@@ -8,18 +8,18 @@ import {
   type CSSProperties,
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent
-} from "react"
-import DOMPurify from "dompurify"
-import { marked } from "marked"
-import { convertFileSrc } from "@tauri-apps/api/core"
-import { writeText } from "@tauri-apps/plugin-clipboard-manager"
-import monaco from "../lib/monaco"
-import { t } from "../lib/i18n"
+} from 'react'
+import DOMPurify from 'dompurify'
+import { marked } from 'marked'
+import { convertFileSrc } from '@tauri-apps/api/core'
+import { writeText } from '@tauri-apps/plugin-clipboard-manager'
+import monaco from '../lib/monaco'
+import { t } from '../lib/i18n'
 import {
   INLINE_SVG_SANITIZE,
   SANITIZE,
   SVG_SANITIZE
-} from "../lib/markdownHtml"
+} from '../lib/markdownHtml'
 import {
   LOCAL_ASSET_SELECTOR,
   NOT_A_LOCAL_PATH,
@@ -28,10 +28,10 @@ import {
   joinToLocal,
   resolveLocalAsset,
   splitFragment
-} from "../lib/markdownAsset"
-import { useMenuPlacement } from "../hooks/useMenuPlacement"
-import { api, errorMessage, openUrl } from "../lib/tauri"
-import { IconCollapse, IconOutline } from "./icons"
+} from '../lib/markdownAsset'
+import { useMenuPlacement } from '../hooks/useMenuPlacement'
+import { api, errorMessage, openUrl } from '../lib/tauri'
+import { IconCollapse, IconOutline } from './icons'
 
 /**
  * Directories this window has already been granted to the asset protocol. Kept outside the
@@ -63,7 +63,7 @@ interface Props {
    */
   showToc: boolean
   /** Which edge the outline column takes: `left` | `right`. */
-  tocSide: "left" | "right"
+  tocSide: 'left' | 'right'
   /**
    * Whether the outline starts unfolded, from `settings.tocOpen`. Only the initial state: a
    * column the reader put away stays put for as long as this preview lives.
@@ -184,7 +184,7 @@ export default function MarkdownPreview({
       diagram: DiagramKind | null
     }[] = []
     for (const token of marked.lexer(displayText)) {
-      if (token.type !== "code") continue
+      if (token.type !== 'code') continue
       const lang = fenceLang(token.lang)
       const source = token.text
       const kind =
@@ -222,7 +222,7 @@ export default function MarkdownPreview({
         if (fence.diagram) {
           try {
             const svg =
-              fence.diagram === "mermaid"
+              fence.diagram === 'mermaid'
                 ? await renderMermaid(fence.text, fence.key, themeRef.current)
                 : await api.renderDiagram(fence.diagram, fence.text)
             return [cacheKey(fence.key, themeRef.current), { svg }] as const
@@ -282,7 +282,7 @@ export default function MarkdownPreview({
       const hit = cacheRef.current.get(
         cachedFenceKey(key, kind !== null, theme)
       )
-      const cls = info ? ` class="language-${escapeHtml(info)}"` : ""
+      const cls = info ? ` class="language-${escapeHtml(info)}"` : ''
       if (hit?.html !== undefined)
         return `<pre><code${cls}>${hit.html}</code></pre>\n`
       if (hit && kind) {
@@ -327,14 +327,14 @@ export default function MarkdownPreview({
     if (!path) return [] as string[]
     const doc = new DOMParser().parseFromString(
       `<body>${sanitized}</body>`,
-      "text/html"
+      'text/html'
     )
     const base = dirOf(path)
     const dirs = new Set<string>()
     for (const el of Array.from(
       doc.body.querySelectorAll(LOCAL_ASSET_SELECTOR)
     )) {
-      for (const name of ["src", "poster"]) {
+      for (const name of ['src', 'poster']) {
         const abs = resolveLocalAsset(el.getAttribute(name), base)
         if (abs) dirs.add(dirOf(abs))
       }
@@ -431,10 +431,10 @@ export default function MarkdownPreview({
     // Same filter as `outline`: a heading with no text has no row to highlight, so it must
     // not win the position either. The raw index is kept because that is what a row stores.
     const headings = Array.from(
-      body.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6")
+      body.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6')
     )
       .map((element, index) => ({ element, index }))
-      .filter((heading) => (heading.element.textContent ?? "").trim())
+      .filter((heading) => (heading.element.textContent ?? '').trim())
     if (headings.length === 0) return
     const max = pane.scrollHeight - pane.clientHeight
     let index = headings[0].index
@@ -465,14 +465,14 @@ export default function MarkdownPreview({
     if (!showToc) return []
     const doc = new DOMParser().parseFromString(
       `<body>${html}</body>`,
-      "text/html"
+      'text/html'
     )
     const found = Array.from(
-      doc.body.querySelectorAll("h1, h2, h3, h4, h5, h6")
+      doc.body.querySelectorAll('h1, h2, h3, h4, h5, h6')
     )
       .map((heading, index) => ({
         index,
-        text: (heading.textContent ?? "").trim(),
+        text: (heading.textContent ?? '').trim(),
         level: Number(heading.tagName.charAt(1))
       }))
       .filter((heading) => heading.text)
@@ -490,7 +490,7 @@ export default function MarkdownPreview({
     const pane = scrollRef.current
     const body = bodyRef.current
     if (!pane || !body) return
-    const target = body.querySelectorAll<HTMLElement>("h1, h2, h3, h4, h5, h6")[
+    const target = body.querySelectorAll<HTMLElement>('h1, h2, h3, h4, h5, h6')[
       index
     ]
     if (!target) return
@@ -512,7 +512,7 @@ export default function MarkdownPreview({
       width: tocWidth
     }
     setTocDragging(true)
-    document.body.classList.add("resizing")
+    document.body.classList.add('resizing')
     // Capture keeps the gesture on the 5px handle; it can throw for an inactive pointer id, so
     // the listeners below live on window and work either way.
     try {
@@ -524,7 +524,7 @@ export default function MarkdownPreview({
 
   useEffect(() => {
     if (!tocDragging) return
-    const sign = tocSide === "left" ? 1 : -1
+    const sign = tocSide === 'left' ? 1 : -1
     const move = (event: PointerEvent) => {
       const state = tocDrag.current
       if (!state || !tocRef.current) return
@@ -542,7 +542,7 @@ export default function MarkdownPreview({
       const resizer = tocResizerRef.current
       if (resizer) {
         const offset = `${state.width - 3}px`
-        if (tocSide === "left") resizer.style.left = offset
+        if (tocSide === 'left') resizer.style.left = offset
         else resizer.style.right = offset
       }
     }
@@ -553,16 +553,16 @@ export default function MarkdownPreview({
         onSaveTocWidth(state.width)
       }
       tocDrag.current = null
-      document.body.classList.remove("resizing")
+      document.body.classList.remove('resizing')
       setTocDragging(false)
     }
-    window.addEventListener("pointermove", move)
-    window.addEventListener("pointerup", finish)
-    window.addEventListener("pointercancel", finish)
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', finish)
+    window.addEventListener('pointercancel', finish)
     return () => {
-      window.removeEventListener("pointermove", move)
-      window.removeEventListener("pointerup", finish)
-      window.removeEventListener("pointercancel", finish)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', finish)
+      window.removeEventListener('pointercancel', finish)
     }
   }, [tocDragging, tocSide, onSaveTocWidth])
 
@@ -614,20 +614,20 @@ export default function MarkdownPreview({
     const body = bodyRef.current
     if (!body) return
     for (const holder of Array.from(
-      body.querySelectorAll<HTMLElement>("div[data-diagram]")
+      body.querySelectorAll<HTMLElement>('div[data-diagram]')
     )) {
-      const key = holder.getAttribute("data-diagram") ?? ""
+      const key = holder.getAttribute('data-diagram') ?? ''
       const hit = cacheRef.current.get(key)
-      if (holder.dataset.injected === (hit?.svg ?? hit?.error ?? "")) continue
-      holder.dataset.injected = hit?.svg ?? hit?.error ?? ""
+      if (holder.dataset.injected === (hit?.svg ?? hit?.error ?? '')) continue
+      holder.dataset.injected = hit?.svg ?? hit?.error ?? ''
       if (hit?.svg) {
-        holder.removeAttribute("data-diagram-error")
+        holder.removeAttribute('data-diagram-error')
         const svg = DOMPurify.sanitize(hit.svg, SVG_SANITIZE)
         // The drawing is wrapped in a scrollable stage plus a hover toolbar. The SVG cannot
         // carry these as React children — it is injected HTML — so the toolbar buttons are
         // wired up by the delegated listener below.
         holder.insertAdjacentHTML(
-          "afterbegin",
+          'afterbegin',
           `<div class="md-diagram-zoom">` +
             `<button type="button" class="md-dz" data-zoom="out" title="缩小" aria-label="缩小">−</button>` +
             `<span class="md-dz-val">100%</span>` +
@@ -637,11 +637,11 @@ export default function MarkdownPreview({
             `<div class="md-diagram-stage">${svg}</div>`
         )
       } else if (hit?.error) {
-        holder.setAttribute("data-diagram-error", "")
-        const note = document.createElement("div")
-        note.className = "md-diagram-error"
+        holder.setAttribute('data-diagram-error', '')
+        const note = document.createElement('div')
+        note.className = 'md-diagram-error'
         note.textContent = hit.error
-        holder.insertAdjacentElement("afterbegin", note)
+        holder.insertAdjacentElement('afterbegin', note)
       }
     }
   }, [html, bodyGeneration])
@@ -659,9 +659,9 @@ export default function MarkdownPreview({
     const body = bodyRef.current
     if (!body) return
     for (const holder of Array.from(
-      body.querySelectorAll<HTMLElement>("div[data-inline-svg]")
+      body.querySelectorAll<HTMLElement>('div[data-inline-svg]')
     )) {
-      const svg = inlineSvgRef.current.get(holder.dataset.inlineSvg ?? "")
+      const svg = inlineSvgRef.current.get(holder.dataset.inlineSvg ?? '')
       if (!svg) continue
       holder.innerHTML = DOMPurify.sanitize(svg, INLINE_SVG_SANITIZE)
     }
@@ -689,7 +689,7 @@ export default function MarkdownPreview({
     const pane = scrollRef.current
     const body = bodyRef.current
     if (!pane || !body || !beyondEnd) return
-    const tail = pane.querySelector<HTMLElement>(".md-tail")
+    const tail = pane.querySelector<HTMLElement>('.md-tail')
     if (!tail) return
     const apply = () => {
       tail.style.height = `${Math.max(0, Math.round(measureTail(pane, body)))}px`
@@ -740,16 +740,16 @@ export default function MarkdownPreview({
     const selected =
       selection && pane.contains(selection.anchorNode)
         ? selection.toString()
-        : ""
-    const code = target.closest("pre")?.textContent ?? null
-    const link = target.closest("a[href]")?.getAttribute("href") ?? null
+        : ''
+    const code = target.closest('pre')?.textContent ?? null
+    const link = target.closest('a[href]')?.getAttribute('href') ?? null
     // The fallback is the block the pointer is in, so Copy works over a paragraph or a table
     // cell without asking the user to select it first.
     const block =
-      target.closest("p, li, blockquote, h1, h2, h3, h4, h5, h6, td, th")
+      target.closest('p, li, blockquote, h1, h2, h3, h4, h5, h6, td, th')
         ?.textContent ??
       bodyRef.current?.innerText ??
-      ""
+      ''
     setMenu({
       x: event.clientX,
       y: event.clientY,
@@ -760,11 +760,11 @@ export default function MarkdownPreview({
     })
   }
 
-  const runPreviewMenu = (action: "copy" | "code" | "link" | "selectAll") => {
+  const runPreviewMenu = (action: 'copy' | 'code' | 'link' | 'selectAll') => {
     const current = menu
     setMenu(null)
     if (!current) return
-    if (action === "selectAll") {
+    if (action === 'selectAll') {
       const body = bodyRef.current
       if (!body) return
       const range = document.createRange()
@@ -775,11 +775,11 @@ export default function MarkdownPreview({
       return
     }
     const text =
-      action === "copy"
+      action === 'copy'
         ? current.selection || current.block
-        : action === "code"
-          ? (current.code ?? "")
-          : (current.link ?? "")
+        : action === 'code'
+          ? (current.code ?? '')
+          : (current.link ?? '')
     if (text) void writeText(text).catch(() => {})
   }
 
@@ -787,17 +787,17 @@ export default function MarkdownPreview({
     if (!menu) return
     const close = () => setMenu(null)
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close()
+      if (event.key === 'Escape') close()
     }
-    window.addEventListener("mousedown", close)
-    window.addEventListener("wheel", close, { passive: true })
-    window.addEventListener("blur", close)
-    window.addEventListener("keydown", onKey)
+    window.addEventListener('mousedown', close)
+    window.addEventListener('wheel', close, { passive: true })
+    window.addEventListener('blur', close)
+    window.addEventListener('keydown', onKey)
     return () => {
-      window.removeEventListener("mousedown", close)
-      window.removeEventListener("wheel", close)
-      window.removeEventListener("blur", close)
-      window.removeEventListener("keydown", onKey)
+      window.removeEventListener('mousedown', close)
+      window.removeEventListener('wheel', close)
+      window.removeEventListener('blur', close)
+      window.removeEventListener('keydown', onKey)
     }
   }, [menu])
 
@@ -809,10 +809,10 @@ export default function MarkdownPreview({
     if (!el) return
     const markMissing = (e: Event) => {
       const img = e.target as HTMLElement
-      if (img.tagName === "IMG") img.setAttribute("data-missing", "")
+      if (img.tagName === 'IMG') img.setAttribute('data-missing', '')
     }
-    el.addEventListener("error", markMissing, true)
-    return () => el.removeEventListener("error", markMissing, true)
+    el.addEventListener('error', markMissing, true)
+    return () => el.removeEventListener('error', markMissing, true)
   }, [])
 
   /**
@@ -829,12 +829,12 @@ export default function MarkdownPreview({
     if (!pane) return
     const onClick = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0) return
-      const link = (e.target as Element).closest?.("a")
-      const href = link?.getAttribute("href")
+      const link = (e.target as Element).closest?.('a')
+      const href = link?.getAttribute('href')
       // An `<a>` with no href is a marker rather than a link; it has nothing to go to.
       if (!href) return
       e.preventDefault()
-      if (href.startsWith("#")) {
+      if (href.startsWith('#')) {
         const body = bodyRef.current
         if (!body) return
         const target = findHeadingBySlug(body, anchorOf(href))
@@ -849,8 +849,8 @@ export default function MarkdownPreview({
       const target = resolveLocalTarget(href, dirOf(path))
       if (target) onOpenPath(target)
     }
-    pane.addEventListener("click", onClick)
-    return () => pane.removeEventListener("click", onClick)
+    pane.addEventListener('click', onClick)
+    return () => pane.removeEventListener('click', onClick)
   }, [path, onOpenPath, onError])
 
   // Diagrams are injected as plain HTML, so the zoom controls get their handlers through
@@ -868,20 +868,20 @@ export default function MarkdownPreview({
      * retargeted to the stage by pointer capture, so every reset happened right after a pan.
      */
     const setZoom = (stage: HTMLElement, zoom: number) => {
-      const previous = Number(stage.dataset.zoomLevel ?? "1") || 1
+      const previous = Number(stage.dataset.zoomLevel ?? '1') || 1
       const clamped = Math.min(Math.max(Math.round(zoom * 100) / 100, 0.2), 5)
       stage.dataset.zoomLevel = String(clamped)
-      const svg = stage.querySelector("svg")
+      const svg = stage.querySelector('svg')
       const val = stage
-        .closest("div[data-diagram]")
-        ?.querySelector<HTMLElement>(".md-dz-val")
+        .closest('div[data-diagram]')
+        ?.querySelector<HTMLElement>('.md-dz-val')
       if (val) val.textContent = `${Math.round(clamped * 100)}%`
       if (svg) {
         if (clamped === 1) {
           // Hand the drawing back to the stylesheet: it fits its column again.
-          svg.style.width = ""
-          svg.style.height = ""
-          svg.style.maxWidth = ""
+          svg.style.width = ''
+          svg.style.height = ''
+          svg.style.maxWidth = ''
         } else {
           // Scale from the size the drawing actually occupies unscaled, not from its
           // viewBox: a drawing wider than the column is already shrunk to fit by
@@ -899,7 +899,7 @@ export default function MarkdownPreview({
                 return { w: box.width, h: box.height }
               })()
           if (base.w > 0 && base.h > 0) {
-            svg.style.maxWidth = "none"
+            svg.style.maxWidth = 'none'
             svg.style.width = `${Math.round(base.w * clamped)}px`
             svg.style.height = `${Math.round(base.h * clamped)}px`
           }
@@ -910,32 +910,32 @@ export default function MarkdownPreview({
       const overflow =
         stage.scrollWidth > stage.clientWidth ||
         stage.scrollHeight > stage.clientHeight
-      stage.classList.toggle("md-can-pan", overflow)
+      stage.classList.toggle('md-can-pan', overflow)
     }
     const onClick = (e: MouseEvent) => {
       // Matched on the tag too, so a future `data-zoom` on something that is not a control
       // can never be read as an action. `closest` starts at the target itself.
-      const btn = (e.target as Element).closest?.("button[data-zoom]")
+      const btn = (e.target as Element).closest?.('button[data-zoom]')
       if (!btn) return
       const stage = btn
-        .closest("div[data-diagram]")
-        ?.querySelector<HTMLElement>(".md-diagram-stage")
+        .closest('div[data-diagram]')
+        ?.querySelector<HTMLElement>('.md-diagram-stage')
       if (!stage) return
-      const action = btn.getAttribute("data-zoom")
-      const current = Number(stage.dataset.zoomLevel ?? "1")
+      const action = btn.getAttribute('data-zoom')
+      const current = Number(stage.dataset.zoomLevel ?? '1')
       setZoom(
         stage,
-        action === "in" ? current * 1.2 : action === "out" ? current / 1.2 : 1
+        action === 'in' ? current * 1.2 : action === 'out' ? current / 1.2 : 1
       )
     }
     const onWheel = (e: WheelEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return
       const stage = (e.target as Element).closest?.(
-        ".md-diagram-stage"
+        '.md-diagram-stage'
       ) as HTMLElement | null
       if (!stage) return
       e.preventDefault()
-      const current = Number(stage.dataset.zoomLevel ?? "1")
+      const current = Number(stage.dataset.zoomLevel ?? '1')
       setZoom(stage, e.deltaY < 0 ? current * 1.1 : current / 1.1)
     }
     // Press-and-drag pans a diagram that is larger than its column. Pointer events are
@@ -950,9 +950,9 @@ export default function MarkdownPreview({
     } | null = null
     const onPointerDown = (e: PointerEvent) => {
       const stage = (e.target as Element).closest?.(
-        ".md-diagram-stage"
+        '.md-diagram-stage'
       ) as HTMLElement | null
-      if (!stage || !stage.classList.contains("md-can-pan")) return
+      if (!stage || !stage.classList.contains('md-can-pan')) return
       pan = {
         stage,
         x: e.clientX,
@@ -960,7 +960,7 @@ export default function MarkdownPreview({
         sl: stage.scrollLeft,
         st: stage.scrollTop
       }
-      stage.classList.add("md-dragging")
+      stage.classList.add('md-dragging')
       stage.setPointerCapture?.(e.pointerId)
       e.preventDefault() // stop text selection / native image drag while panning
     }
@@ -971,21 +971,21 @@ export default function MarkdownPreview({
     }
     const onPointerUp = (e: PointerEvent) => {
       if (!pan) return
-      pan.stage.classList.remove("md-dragging")
+      pan.stage.classList.remove('md-dragging')
       pan.stage.releasePointerCapture?.(e.pointerId)
       pan = null
     }
-    el.addEventListener("click", onClick)
-    el.addEventListener("wheel", onWheel, { passive: false })
-    el.addEventListener("pointerdown", onPointerDown)
-    window.addEventListener("pointermove", onPointerMove)
-    window.addEventListener("pointerup", onPointerUp)
+    el.addEventListener('click', onClick)
+    el.addEventListener('wheel', onWheel, { passive: false })
+    el.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('pointermove', onPointerMove)
+    window.addEventListener('pointerup', onPointerUp)
     return () => {
-      el.removeEventListener("click", onClick)
-      el.removeEventListener("wheel", onWheel)
-      el.removeEventListener("pointerdown", onPointerDown)
-      window.removeEventListener("pointermove", onPointerMove)
-      window.removeEventListener("pointerup", onPointerUp)
+      el.removeEventListener('click', onClick)
+      el.removeEventListener('wheel', onWheel)
+      el.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('pointerup', onPointerUp)
     }
   }, [])
 
@@ -1009,26 +1009,26 @@ export default function MarkdownPreview({
         <div
           className="ctx-menu"
           ref={menuRef}
-          style={{ display: "block", left: menuAt.left, top: menuAt.top }}
+          style={{ display: 'block', left: menuAt.left, top: menuAt.top }}
           onMouseDown={(event) => event.stopPropagation()}
           onContextMenu={(event) => event.stopPropagation()}
         >
-          <div className="ctx-item" onClick={() => runPreviewMenu("copy")}>
-            {t("editor.copy")}
+          <div className="ctx-item" onClick={() => runPreviewMenu('copy')}>
+            {t('editor.copy')}
           </div>
           {menu.code !== null && (
-            <div className="ctx-item" onClick={() => runPreviewMenu("code")}>
-              {t("preview.copyCode")}
+            <div className="ctx-item" onClick={() => runPreviewMenu('code')}>
+              {t('preview.copyCode')}
             </div>
           )}
           {menu.link !== null && (
-            <div className="ctx-item" onClick={() => runPreviewMenu("link")}>
-              {t("preview.copyLink")}
+            <div className="ctx-item" onClick={() => runPreviewMenu('link')}>
+              {t('preview.copyLink')}
             </div>
           )}
           <div className="ws-sep" />
-          <div className="ctx-item" onClick={() => runPreviewMenu("selectAll")}>
-            {t("editor.selectAll")}
+          <div className="ctx-item" onClick={() => runPreviewMenu('selectAll')}>
+            {t('editor.selectAll')}
           </div>
         </div>
       )}
@@ -1043,24 +1043,24 @@ export default function MarkdownPreview({
     showOutline && tocOpen ? (
       <nav
         className="md-toc"
-        aria-label={t("preview.toc")}
+        aria-label={t('preview.toc')}
         ref={tocRef}
         style={{ flexBasis: tocWidth }}
       >
         <div className="md-toc-head">
-          <span className="md-toc-title">{t("preview.toc")}</span>
+          <span className="md-toc-title">{t('preview.toc')}</span>
         </div>
         <ul>
           {outline.map((heading) => (
             <li
               key={heading.index}
-              style={{ "--toc-indent": heading.indent } as CSSProperties}
+              style={{ '--toc-indent': heading.indent } as CSSProperties}
             >
               <button
                 type="button"
-                className={heading.index === activeIndex ? "active" : undefined}
+                className={heading.index === activeIndex ? 'active' : undefined}
                 aria-current={
-                  heading.index === activeIndex ? "location" : undefined
+                  heading.index === activeIndex ? 'location' : undefined
                 }
                 data-toc-index={heading.index}
                 title={heading.text}
@@ -1086,22 +1086,22 @@ export default function MarkdownPreview({
    * position, across every layout switch.
    */
   return (
-    <div className={`md-with-toc${tocSide === "right" ? " toc-right" : ""}`}>
-      {tocSide === "left" ? outlineColumn : null}
+    <div className={`md-with-toc${tocSide === 'right' ? ' toc-right' : ''}`}>
+      {tocSide === 'left' ? outlineColumn : null}
       {pane}
-      {tocSide === "right" ? outlineColumn : null}
+      {tocSide === 'right' ? outlineColumn : null}
       {/* The divider lives outside the scrolling column, against the wrapper: inside it, a long
           outline would scroll the handle out of reach with the entries. */}
       {showOutline && tocOpen && (
         <div
-          className={`md-toc-resizer ${tocSide}${tocDragging ? " active" : ""}`}
+          className={`md-toc-resizer ${tocSide}${tocDragging ? ' active' : ''}`}
           ref={tocResizerRef}
           style={
-            tocSide === "left"
+            tocSide === 'left'
               ? { left: tocWidth - 3 }
               : { right: tocWidth - 3 }
           }
-          title={t("preview.tocResizeHint")}
+          title={t('preview.tocResizeHint')}
           onPointerDown={startTocResize}
           onDoubleClick={() => {
             setTocWidth(TOC_DEFAULT)
@@ -1115,8 +1115,8 @@ export default function MarkdownPreview({
         <button
           type="button"
           className="md-toc-tab"
-          title={t(tocOpen ? "preview.tocCollapse" : "preview.tocExpand")}
-          aria-label={t(tocOpen ? "preview.tocCollapse" : "preview.tocExpand")}
+          title={t(tocOpen ? 'preview.tocCollapse' : 'preview.tocExpand')}
+          aria-label={t(tocOpen ? 'preview.tocCollapse' : 'preview.tocExpand')}
           aria-expanded={tocOpen}
           onClick={() => setTocOpen((open) => !open)}
         >
@@ -1204,9 +1204,9 @@ function lastRenderedLine(el: Node): DOMRect | null {
 
 /** Fence languages that are diagrams rather than source. */
 const DIAGRAM_KINDS = {
-  mermaid: "mermaid",
-  plantuml: "plantuml",
-  graphviz: "graphviz"
+  mermaid: 'mermaid',
+  plantuml: 'plantuml',
+  graphviz: 'graphviz'
 } as const
 type DiagramKind = (typeof DIAGRAM_KINDS)[keyof typeof DIAGRAM_KINDS]
 
@@ -1217,12 +1217,12 @@ type DiagramKind = (typeof DIAGRAM_KINDS)[keyof typeof DIAGRAM_KINDS]
  * `{.rust}` for their own reasons, so only the leading word is meaningful here.
  */
 function fenceLang(lang: string | undefined): string {
-  if (!lang) return ""
+  if (!lang) return ''
   return lang
     .trim()
     .split(/\s+/)[0]
-    .replace(/^\{+/, "")
-    .replace(/\}$/, "")
+    .replace(/^\{+/, '')
+    .replace(/\}$/, '')
     .toLowerCase()
 }
 
@@ -1235,10 +1235,10 @@ function fenceLang(lang: string | undefined): string {
  */
 function escapeHtml(text: string): string {
   return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
 }
 
 /**
@@ -1259,47 +1259,47 @@ function monacoLanguage(token: string): string | null {
       for (const alias of lang.aliases ?? [])
         langMap.set(alias.toLowerCase(), lang.id)
       for (const ext of lang.extensions ?? [])
-        langMap.set(ext.replace(/^\./, "").toLowerCase(), lang.id)
+        langMap.set(ext.replace(/^\./, '').toLowerCase(), lang.id)
     }
     for (const [alias, id] of Object.entries({
-      "c++": "cpp",
-      cxx: "cpp",
-      hpp: "cpp",
-      "c#": "csharp",
-      cs: "csharp",
-      py: "python",
-      rb: "ruby",
-      rs: "rust",
-      kt: "kotlin",
-      tsx: "typescript",
-      jsx: "javascript",
-      golang: "go",
-      sh: "shell",
-      bash: "shell",
-      zsh: "shell",
-      console: "shell",
-      yml: "yaml",
-      md: "markdown",
-      ps1: "powershell",
+      'c++': 'cpp',
+      cxx: 'cpp',
+      hpp: 'cpp',
+      'c#': 'csharp',
+      cs: 'csharp',
+      py: 'python',
+      rb: 'ruby',
+      rs: 'rust',
+      kt: 'kotlin',
+      tsx: 'typescript',
+      jsx: 'javascript',
+      golang: 'go',
+      sh: 'shell',
+      bash: 'shell',
+      zsh: 'shell',
+      console: 'shell',
+      yml: 'yaml',
+      md: 'markdown',
+      ps1: 'powershell',
       // Editor ids people write in fences that Monaco spells differently.
-      shellscript: "shell",
-      pwsh: "powershell",
-      objc: "objective-c",
-      vbnet: "vb",
-      docker: "dockerfile",
-      containerfile: "dockerfile",
-      jsonc: "json",
-      cfg: "ini",
-      conf: "ini",
+      shellscript: 'shell',
+      pwsh: 'powershell',
+      objc: 'objective-c',
+      vbnet: 'vb',
+      docker: 'dockerfile',
+      containerfile: 'dockerfile',
+      jsonc: 'json',
+      cfg: 'ini',
+      conf: 'ini',
       // Component frameworks are documents of HTML with embedded blocks; the HTML
       // tokenizer reads their markup, which is the part a fence exists to show.
-      vue: "html",
-      svelte: "html",
-      astro: "html",
+      vue: 'html',
+      svelte: 'html',
+      astro: 'html',
       // Monaco ships no TOML tokenizer; its INI one reads tables, keys, comments and
       // strings, which is the bulk of a Cargo.toml — and it is what the editor already
       // opens a .toml file with (`path.ts`).
-      toml: "ini"
+      toml: 'ini'
     })) {
       langMap.set(alias, id)
     }
@@ -1308,7 +1308,7 @@ function monacoLanguage(token: string): string | null {
 }
 
 /** Extensions worth spending an asset grant on. Anything else is left alone. */
-let mermaidModule: Promise<typeof import("mermaid")> | null = null
+let mermaidModule: Promise<typeof import('mermaid')> | null = null
 
 /**
  * Draws a mermaid diagram to SVG.
@@ -1338,14 +1338,14 @@ async function renderMermaid(
   key: string,
   theme: string
 ): Promise<string> {
-  mermaidModule ??= import("mermaid")
+  mermaidModule ??= import('mermaid')
   const mermaid = (await mermaidModule).default
   mermaid.initialize({
     startOnLoad: false,
-    securityLevel: "strict",
+    securityLevel: 'strict',
     // Mermaid ships a light and a dark theme; the app picks its own so a diagram cannot
     // arrive as a dark slab inside a light preview. "default" is mermaid light theme.
-    theme: theme === "light" ? "default" : "dark",
+    theme: theme === 'light' ? 'default' : 'dark',
     htmlLabels: false,
     flowchart: {
       htmlLabels: false,
@@ -1353,7 +1353,7 @@ async function renderMermaid(
       // ranks, and 50px of empty space per rank adds up. Measured on a cyclic nine-node graph,
       // 20/15 draws it 1262x226 where the defaults draw 1382x287 — the same drawing, 9% narrower
       // and 21% shorter. ELK was measured too and drew it 1880 wide, so dagre stays.
-      curve: "linear",
+      curve: 'linear',
       nodeSpacing: 15,
       rankSpacing: 20,
       padding: 8
@@ -1453,8 +1453,8 @@ function headingSlug(text: string): string {
   return text
     .trim()
     .toLowerCase()
-    .replace(/[^\p{L}\p{N} _-]/gu, "")
-    .replace(/\s+/g, "-")
+    .replace(/[^\p{L}\p{N} _-]/gu, '')
+    .replace(/\s+/g, '-')
 }
 
 /** The anchor an `href` asks for, in the same spelling headings are slugified into. */
@@ -1479,9 +1479,9 @@ function findHeadingBySlug(
   if (!want) return null
   const seen = new Map<string, number>()
   for (const heading of Array.from(
-    body.querySelectorAll("h1, h2, h3, h4, h5, h6")
+    body.querySelectorAll('h1, h2, h3, h4, h5, h6')
   )) {
-    const base = headingSlug(heading.textContent ?? "")
+    const base = headingSlug(heading.textContent ?? '')
     const repeats = seen.get(base) ?? 0
     seen.set(base, repeats + 1)
     if ((repeats === 0 ? base : `${base}-${repeats}`) === want)
@@ -1494,13 +1494,13 @@ function findHeadingBySlug(
 function rewriteAssetSources(html: string, markdownPath: string): string {
   const doc = new DOMParser().parseFromString(
     `<body>${html}</body>`,
-    "text/html"
+    'text/html'
   )
   const base = dirOf(markdownPath)
   for (const el of Array.from(
     doc.body.querySelectorAll(LOCAL_ASSET_SELECTOR)
   )) {
-    for (const name of ["src", "poster"]) {
+    for (const name of ['src', 'poster']) {
       const abs = resolveLocalAsset(el.getAttribute(name), base)
       if (abs) el.setAttribute(name, convertFileSrc(abs))
     }

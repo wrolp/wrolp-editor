@@ -12,7 +12,7 @@
   type ReactNode,
   type Ref,
   type RefObject
-} from "react"
+} from 'react'
 import {
   api,
   errorMessage,
@@ -20,28 +20,28 @@ import {
   revealItemInDir,
   type ImageEntry,
   type Settings
-} from "../lib/tauri"
-import { t } from "../lib/i18n"
+} from '../lib/tauri'
+import { t } from '../lib/i18n'
 import {
   listGallery,
   loadImage,
   sourceArchive,
   type GallerySource
-} from "../lib/gallerySource"
-import { extOf, isSvg } from "../lib/path"
-import { pathKey } from "../lib/types"
-import { useMenuPlacement } from "../hooks/useMenuPlacement"
-import { IconCollapse, IconReload, IconSliders } from "./icons"
-import ImagePreview from "./ImagePreview"
+} from '../lib/gallerySource'
+import { extOf, isSvg } from '../lib/path'
+import { pathKey } from '../lib/types'
+import { useMenuPlacement } from '../hooks/useMenuPlacement'
+import { IconCollapse, IconReload, IconSliders } from './icons'
+import ImagePreview from './ImagePreview'
 
-type GalleryMode = "stack" | "single" | "slideshow" | "grid"
+type GalleryMode = 'stack' | 'single' | 'slideshow' | 'grid'
 
 /** A stored or hand-edited mode name, or `null` when it is not one the toolbar offers. */
 function asMode(value: string | undefined): GalleryMode | null {
-  return value === "stack" ||
-    value === "single" ||
-    value === "slideshow" ||
-    value === "grid"
+  return value === 'stack' ||
+    value === 'single' ||
+    value === 'slideshow' ||
+    value === 'grid'
     ? value
     : null
 }
@@ -53,12 +53,12 @@ const SCROLL_SPEED_DEFAULT = 40
 /** What one press of − or + adds or takes away, since the number can also be typed. */
 const SCROLL_SPEED_STEP = 5
 
-const MODES: GalleryMode[] = ["stack", "single", "slideshow", "grid"]
+const MODES: GalleryMode[] = ['stack', 'single', 'slideshow', 'grid']
 const MODE_KEYS: Record<GalleryMode, string> = {
-  stack: "gal.stack",
-  single: "gal.single",
-  slideshow: "gal.slideshow",
-  grid: "gal.grid"
+  stack: 'gal.stack',
+  single: 'gal.single',
+  slideshow: 'gal.slideshow',
+  grid: 'gal.grid'
 }
 const INTERVALS = [2, 3, 5, 8, 10, 15, 30]
 /** How long the controls stay after the pointer leaves them, before they slide away. */
@@ -73,7 +73,7 @@ const STACK_SCROLL_STEP = 64
  * Marking them up front is the difference between "this format does not open here" and a
  * broken-image glyph with no explanation.
  */
-const UNDRAWABLE_EXT = new Set(["heic", "tif", "tiff"])
+const UNDRAWABLE_EXT = new Set(['heic', 'tif', 'tiff'])
 
 function isUndrawable(name: string): boolean {
   return UNDRAWABLE_EXT.has(extOf(name))
@@ -147,7 +147,7 @@ function LazyProvider({
           if (entry.isIntersecting) callbacks.current.get(entry.target)?.mount()
         }
       },
-      { root, rootMargin: "100% 0px" }
+      { root, rootMargin: '100% 0px' }
     )
     const far = new IntersectionObserver(
       (entries) => {
@@ -156,7 +156,7 @@ function LazyProvider({
             callbacks.current.get(entry.target)?.unmount()
         }
       },
-      { root, rootMargin: "200% 0px" }
+      { root, rootMargin: '200% 0px' }
     )
     observers.current = { near, far }
     for (const el of callbacks.current.keys()) {
@@ -235,13 +235,13 @@ function GalleryImage({
           an unmounted one keeps the measured space with a flat placeholder. */}
       {!failed && !(shown && loaded) && (
         <span
-          className={shown ? "gal-loading" : "gal-placeholder"}
+          className={shown ? 'gal-loading' : 'gal-placeholder'}
           aria-hidden="true"
         />
       )}
       {shown && !failed && (
         <img
-          className={loaded ? "loaded" : undefined}
+          className={loaded ? 'loaded' : undefined}
           src={src}
           alt={alt}
           loading="eager"
@@ -256,7 +256,7 @@ function GalleryImage({
         />
       )}
       {failed && (
-        <span className="gal-broken" title={t("img.failed")}>
+        <span className="gal-broken" title={t('img.failed')}>
           !
         </span>
       )}
@@ -279,7 +279,7 @@ function Undrawable({
 }) {
   return (
     <div className="gal-undrawable">
-      <div>{t("gal.unsupported")}</div>
+      <div>{t('gal.unsupported')}</div>
       <div className="gal-undrawable-actions">
         {onExport ? (
           <button
@@ -289,7 +289,7 @@ function Undrawable({
               onExport(item)
             }}
           >
-            {t("gal.exportImage")}
+            {t('gal.exportImage')}
           </button>
         ) : (
           <>
@@ -300,7 +300,7 @@ function Undrawable({
                 void api.openInSystem(item.path).catch(() => {})
               }}
             >
-              {t("side.menuOpenSystem")}
+              {t('side.menuOpenSystem')}
             </button>
             <button
               className="btn small"
@@ -309,7 +309,7 @@ function Undrawable({
                 void revealItemInDir(item.path).catch(() => {})
               }}
             >
-              {t("img.openSystem")}
+              {t('img.openSystem')}
             </button>
           </>
         )}
@@ -331,8 +331,8 @@ function itemUrl(
   item: ImageEntry | undefined,
   thumb?: number
 ): string | null {
-  const path = item?.path ?? ""
-  if (path === "") return null
+  const path = item?.path ?? ''
+  if (path === '') return null
   return loadImage(archive, item as ImageEntry, thumb)
 }
 
@@ -343,10 +343,10 @@ const STRIP_THUMB = 160
 
 /** The folder an entry sits in, relative to the gallery's own root (`""` at the root). */
 function folderOf(entry: string, inner: string): string {
-  const prefix = inner === "" ? "" : `${inner}/`
+  const prefix = inner === '' ? '' : `${inner}/`
   const rel = entry.startsWith(prefix) ? entry.slice(prefix.length) : entry
-  const cut = rel.lastIndexOf("/")
-  return cut < 0 ? "" : rel.slice(0, cut)
+  const cut = rel.lastIndexOf('/')
+  return cut < 0 ? '' : rel.slice(0, cut)
 }
 
 /* ---------- stacked view ---------- */
@@ -445,17 +445,17 @@ function StackView({
     if (!menu) return
     const close = () => setMenu(null)
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close()
+      if (event.key === 'Escape') close()
     }
-    window.addEventListener("mousedown", close)
-    window.addEventListener("wheel", close, { passive: true })
-    window.addEventListener("blur", close)
-    window.addEventListener("keydown", onKey)
+    window.addEventListener('mousedown', close)
+    window.addEventListener('wheel', close, { passive: true })
+    window.addEventListener('blur', close)
+    window.addEventListener('keydown', onKey)
     return () => {
-      window.removeEventListener("mousedown", close)
-      window.removeEventListener("wheel", close)
-      window.removeEventListener("blur", close)
-      window.removeEventListener("keydown", onKey)
+      window.removeEventListener('mousedown', close)
+      window.removeEventListener('wheel', close)
+      window.removeEventListener('blur', close)
+      window.removeEventListener('keydown', onKey)
     }
   }, [menu])
 
@@ -489,7 +489,7 @@ function StackView({
     ref,
     () => ({
       scrollToIndex(i: number) {
-        itemEls.current.get(i)?.scrollIntoView({ block: "start" })
+        itemEls.current.get(i)?.scrollIntoView({ block: 'start' })
       },
       scrollBy(delta: number) {
         scrollRef.current?.scrollBy({ top: delta })
@@ -565,7 +565,7 @@ function StackView({
         <div
           className="ctx-menu"
           ref={menuRef}
-          style={{ display: "block", left: menuAt.left, top: menuAt.top }}
+          style={{ display: 'block', left: menuAt.left, top: menuAt.top }}
           onMouseDown={(event) => event.stopPropagation()}
           onContextMenu={(event) => event.preventDefault()}
         >
@@ -577,7 +577,7 @@ function StackView({
               onOpen(at)
             }}
           >
-            {t("gal.openSingle")}
+            {t('gal.openSingle')}
           </div>
           <div className="ws-sep" />
           <div
@@ -587,8 +587,8 @@ function StackView({
               onToggleAutoScroll()
             }}
           >
-            {t("gal.autoScroll")}
-            <span className="ctx-check">{autoScroll ? "✓" : ""}</span>
+            {t('gal.autoScroll')}
+            <span className="ctx-check">{autoScroll ? '✓' : ''}</span>
           </div>
         </div>
       )}
@@ -617,14 +617,14 @@ function GridCell({
   return (
     <button
       type="button"
-      className={`gal-cell${active ? " active" : ""}`}
+      className={`gal-cell${active ? ' active' : ''}`}
       title={item.name}
       ref={refCallback}
       onClick={() => onOpen(index)}
     >
       {isUndrawable(item.name) ? (
         <span className="gal-cell-unsupported">
-          {t("gal.unsupportedShort")}
+          {t('gal.unsupportedShort')}
         </span>
       ) : src ? (
         <GalleryImage src={src} alt={item.name} />
@@ -660,7 +660,7 @@ function GridView({
     ref,
     () => ({
       scrollToIndex(i: number) {
-        cellEls.current.get(i)?.scrollIntoView({ block: "nearest" })
+        cellEls.current.get(i)?.scrollIntoView({ block: 'nearest' })
       }
     }),
     []
@@ -686,10 +686,10 @@ function GridView({
 
   return (
     <LazyProvider rootRef={scrollRef}>
-      <div className={`gal-grid${large ? " large" : ""}`} ref={scrollRef}>
+      <div className={`gal-grid${large ? ' large' : ''}`} ref={scrollRef}>
         {groups.map((group) => (
-          <Fragment key={group.folder || "\u0000root"}>
-            {sectioned && group.folder !== "" && (
+          <Fragment key={group.folder || '\u0000root'}>
+            {sectioned && group.folder !== '' && (
               <div className="gal-group-head">{group.folder}</div>
             )}
             {group.items.map(({ item, index: at }) => (
@@ -734,7 +734,7 @@ function Thumb({
   return (
     <button
       type="button"
-      className={`gal-thumb${active ? " active" : ""}`}
+      className={`gal-thumb${active ? ' active' : ''}`}
       title={item.name}
       ref={refCallback}
       onClick={() => onPick(index)}
@@ -767,7 +767,7 @@ function Filmstrip({
   useEffect(() => {
     thumbEls.current
       .get(index)
-      ?.scrollIntoView({ block: "nearest", inline: "center" })
+      ?.scrollIntoView({ block: 'nearest', inline: 'center' })
   }, [index])
 
   return (
@@ -821,24 +821,24 @@ function Crumbs({
   onNavigate: (inner: string) => void
 }) {
   const name = archive.split(/[\\/]/).pop() || archive
-  const parts = inner.split("/").filter((part) => part !== "")
+  const parts = inner.split('/').filter((part) => part !== '')
   return (
-    <nav className="gal-crumbs" aria-label={t("gal.location")}>
+    <nav className="gal-crumbs" aria-label={t('gal.location')}>
       <button
         type="button"
-        className={`gal-crumb${parts.length === 0 ? " current" : ""}`}
-        onClick={() => onNavigate("")}
+        className={`gal-crumb${parts.length === 0 ? ' current' : ''}`}
+        onClick={() => onNavigate('')}
       >
         {name}
       </button>
       {parts.map((part, at) => {
-        const target = parts.slice(0, at + 1).join("/")
+        const target = parts.slice(0, at + 1).join('/')
         return (
           <Fragment key={target}>
             <span className="gal-crumb-sep">/</span>
             <button
               type="button"
-              className={`gal-crumb${at === parts.length - 1 ? " current" : ""}`}
+              className={`gal-crumb${at === parts.length - 1 ? ' current' : ''}`}
               onClick={() => onNavigate(target)}
             >
               {part}
@@ -871,20 +871,20 @@ export default function ImageGallery({
    * breadcrumb moves within the archive from there, and going back to another tab starts over.
    */
   const [inner, setInner] = useState(
-    source.kind === "archive" ? source.inner : ""
+    source.kind === 'archive' ? source.inner : ''
   )
   useEffect(() => {
-    setInner(source.kind === "archive" ? source.inner : "")
+    setInner(source.kind === 'archive' ? source.inner : '')
   }, [source])
   const effectiveSource = useMemo<GallerySource>(
     () =>
-      source.kind === "archive"
-        ? { kind: "archive", archive: source.archive, inner }
+      source.kind === 'archive'
+        ? { kind: 'archive', archive: source.archive, inner }
         : source,
     [source, inner]
   )
   const openingMode: GalleryMode =
-    asMode(initialMode) ?? (startPath ? "single" : "stack")
+    asMode(initialMode) ?? (startPath ? 'single' : 'stack')
   const [mode, setMode] = useState<GalleryMode>(openingMode)
   const [items, setItems] = useState<ImageEntry[]>([])
   const [index, setIndex] = useState(0)
@@ -895,7 +895,7 @@ export default function ImageGallery({
   const [truncated, setTruncated] = useState(false)
   const [scanned, setScanned] = useState(0)
   // A remembered slideshow starts playing, because that is the mode that was left.
-  const [playing, setPlaying] = useState(openingMode === "slideshow")
+  const [playing, setPlaying] = useState(openingMode === 'slideshow')
   const [hover, setHover] = useState(false)
   const [focused, setFocused] = useState(() => document.hasFocus())
   const [documentVisible, setDocumentVisible] = useState(() => !document.hidden)
@@ -986,31 +986,31 @@ export default function ImageGallery({
   // folder, and a gallery showing that folder — or, when recursive, one of its ancestors —
   // re-reads its list. An archive has no live folder to watch.
   useEffect(() => {
-    if (source.kind !== "dir") return
+    if (source.kind !== 'dir') return
     const onChange = (e: Event) => {
       const changed = (e as CustomEvent<string>).detail
-      if (typeof changed !== "string") return
+      if (typeof changed !== 'string') return
       const key = pathKey(changed)
       const root = pathKey(source.dir)
       if (key === root || (recursive && key.startsWith(`${root}/`))) {
         setRefreshKey((k) => k + 1)
       }
     }
-    window.addEventListener("wrolp:folder-changed", onChange)
-    return () => window.removeEventListener("wrolp:folder-changed", onChange)
+    window.addEventListener('wrolp:folder-changed', onChange)
+    return () => window.removeEventListener('wrolp:folder-changed', onChange)
   }, [source, recursive])
 
   useEffect(() => {
     const onBlur = () => setFocused(false)
     const onFocus = () => setFocused(true)
     const onVisibility = () => setDocumentVisible(!document.hidden)
-    window.addEventListener("blur", onBlur)
-    window.addEventListener("focus", onFocus)
-    document.addEventListener("visibilitychange", onVisibility)
+    window.addEventListener('blur', onBlur)
+    window.addEventListener('focus', onFocus)
+    document.addEventListener('visibilitychange', onVisibility)
     return () => {
-      window.removeEventListener("blur", onBlur)
-      window.removeEventListener("focus", onFocus)
-      document.removeEventListener("visibilitychange", onVisibility)
+      window.removeEventListener('blur', onBlur)
+      window.removeEventListener('focus', onFocus)
+      document.removeEventListener('visibilitychange', onVisibility)
     }
   }, [])
 
@@ -1021,8 +1021,8 @@ export default function ImageGallery({
       if (items.length === 0) return
       const next = Math.max(0, Math.min(items.length - 1, target))
       setIndex(next)
-      if (mode === "stack") stackRef.current?.scrollToIndex(next)
-      if (mode === "grid") gridRef.current?.scrollToIndex(next)
+      if (mode === 'stack') stackRef.current?.scrollToIndex(next)
+      if (mode === 'grid') gridRef.current?.scrollToIndex(next)
     },
     [items.length, mode]
   )
@@ -1033,7 +1033,7 @@ export default function ImageGallery({
       let target = index + delta
       // A looping slideshow wraps both when the timer advances and when an arrow asks for the
       // picture after the last one. One-by-one and stacked stop at the ends.
-      if (mode === "slideshow" && loop) {
+      if (mode === 'slideshow' && loop) {
         if (target > last) target = 0
         else if (target < 0) target = last
       }
@@ -1049,7 +1049,7 @@ export default function ImageGallery({
   const changeMode = useCallback(
     (next: GalleryMode) => {
       setMode(next)
-      if (next === "slideshow") setPlaying(true)
+      if (next === 'slideshow') setPlaying(true)
       void onSaveSettings({ galleryMode: next })
     },
     [onSaveSettings]
@@ -1057,9 +1057,9 @@ export default function ImageGallery({
 
   useEffect(() => {
     const target = index
-    if (mode === "stack") {
+    if (mode === 'stack') {
       requestAnimationFrame(() => stackRef.current?.scrollToIndex(target))
-    } else if (mode === "grid") {
+    } else if (mode === 'grid') {
       requestAnimationFrame(() => gridRef.current?.scrollToIndex(target))
     }
     // Only when the view changes; scrolling in the stack already moves the index and must not
@@ -1071,7 +1071,7 @@ export default function ImageGallery({
   // could pull attention away from the window stops it where it is.
   useEffect(() => {
     if (
-      mode !== "slideshow" ||
+      mode !== 'slideshow' ||
       !playing ||
       hover ||
       !focused ||
@@ -1107,7 +1107,7 @@ export default function ImageGallery({
   // Without looping, the last picture is the end of the show rather than a picture that is
   // shown forever while the play button still says it is running.
   useEffect(() => {
-    if (mode === "slideshow" && playing && !loop && index >= last && last > 0) {
+    if (mode === 'slideshow' && playing && !loop && index >= last && last > 0) {
       setPlaying(false)
     }
   }, [mode, playing, loop, index, last])
@@ -1118,9 +1118,9 @@ export default function ImageGallery({
       const target = e.target as HTMLElement | null
       if (
         target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT")
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT')
       ) {
         return
       }
@@ -1129,83 +1129,83 @@ export default function ImageGallery({
         // Up/Down move the scrollbar, not the selection: the stacked view is a reading
         // column, and a key press should reveal the next strip of it rather than jump a
         // whole picture. Left/Right are the picture-by-picture keys.
-        case "ArrowDown":
-          if (mode === "stack") {
+        case 'ArrowDown':
+          if (mode === 'stack') {
             e.preventDefault()
             stackRef.current?.scrollBy(STACK_SCROLL_STEP)
           }
           break
-        case "ArrowUp":
-          if (mode === "stack") {
+        case 'ArrowUp':
+          if (mode === 'stack') {
             e.preventDefault()
             stackRef.current?.scrollBy(-STACK_SCROLL_STEP)
           }
           break
-        case "PageDown":
-          if (mode === "stack") {
+        case 'PageDown':
+          if (mode === 'stack') {
             e.preventDefault()
             stackRef.current?.page(1)
           }
           break
-        case "PageUp":
-          if (mode === "stack") {
+        case 'PageUp':
+          if (mode === 'stack') {
             e.preventDefault()
             stackRef.current?.page(-1)
           }
           break
-        case "ArrowLeft":
-          if (mode !== "grid") {
+        case 'ArrowLeft':
+          if (mode !== 'grid') {
             e.preventDefault()
             step(-1)
           }
           break
-        case "ArrowRight":
-          if (mode !== "grid") {
+        case 'ArrowRight':
+          if (mode !== 'grid') {
             e.preventDefault()
             step(1)
           }
           break
-        case "Home":
-          if (mode !== "grid") {
+        case 'Home':
+          if (mode !== 'grid') {
             e.preventDefault()
             jumpTo(0)
           }
           break
-        case "End":
-          if (mode !== "grid") {
+        case 'End':
+          if (mode !== 'grid') {
             e.preventDefault()
             jumpTo(last)
           }
           break
-        case " ":
-          if (mode === "slideshow") {
+        case ' ':
+          if (mode === 'slideshow') {
             e.preventDefault()
             setPlaying((p) => !p)
-          } else if (mode === "stack") {
+          } else if (mode === 'stack') {
             e.preventDefault()
             stackRef.current?.page(1)
           }
           break
-        case "Escape":
+        case 'Escape':
           // The stack is a reading column now, so leaving it is a menu row rather than a key
           // that can fire while a menu is open. A slideshow still stops on Escape.
-          if (mode === "slideshow") setMode("single")
+          if (mode === 'slideshow') setMode('single')
           break
       }
     }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   }, [items.length, mode, last, jumpTo, step])
 
   const openAt = useCallback((i: number) => {
     setIndex(i)
-    setMode("single")
+    setMode('single')
   }, [])
 
   // Automatic scrolling belongs to the stacked column; leaving it ends the run rather than
   // resuming it behind another mode.
   useEffect(() => {
-    if (mode !== "stack") setAutoScroll(false)
+    if (mode !== 'stack') setAutoScroll(false)
   }, [mode])
   const stopAutoScroll = useCallback(() => setAutoScroll(false), [])
   const toggleAutoScroll = useCallback(() => setAutoScroll((on) => !on), [])
@@ -1213,7 +1213,7 @@ export default function ImageGallery({
   /** The typed speed, held inside the range: an empty or wild draft keeps the last good one. */
   const typedSpeed = () => {
     const parsed = Number(speedDraft)
-    return speedDraft.trim() !== "" && Number.isFinite(parsed)
+    return speedDraft.trim() !== '' && Number.isFinite(parsed)
       ? Math.min(
           SCROLL_SPEED_MAX,
           Math.max(SCROLL_SPEED_MIN, Math.round(parsed))
@@ -1249,7 +1249,7 @@ export default function ImageGallery({
       if (!dir) return
       try {
         const out = await api.archiveExportImage(zip, item.path, dir)
-        onNotice?.(t("side.exported", { name: out.name }))
+        onNotice?.(t('side.exported', { name: out.name }))
       } catch (e) {
         onNotice?.(errorMessage(e))
       }
@@ -1262,7 +1262,7 @@ export default function ImageGallery({
   // not the whole folder — and only for the views that show one picture at a time, because
   // the grid and the stack fetch their own thumbnails as they scroll.
   const preload =
-    mode === "single" || mode === "slideshow"
+    mode === 'single' || mode === 'slideshow'
       ? items.filter(
           (item, i) =>
             Math.abs(i - index) <= 2 && i !== index && !isUndrawable(item.name)
@@ -1283,7 +1283,7 @@ export default function ImageGallery({
         // Reaching for a picture puts the controls away, so the pictures get the whole pane —
         // unless the click is on the row itself, which is the row being used.
         if (
-          !(event.target as Element).closest(".gal-toolbar, .gal-tools-toggle")
+          !(event.target as Element).closest('.gal-toolbar, .gal-tools-toggle')
         )
           closeNow()
       }}
@@ -1294,8 +1294,8 @@ export default function ImageGallery({
       <button
         type="button"
         className="gal-tools-toggle"
-        title={toolsOpen ? t("tools.hide") : t("tools.show")}
-        aria-label={toolsOpen ? t("tools.hide") : t("tools.show")}
+        title={toolsOpen ? t('tools.hide') : t('tools.show')}
+        aria-label={toolsOpen ? t('tools.hide') : t('tools.show')}
         aria-expanded={toolsOpen}
         onPointerEnter={stayOpen}
         onClick={() => setToolsOpen((open) => !open)}
@@ -1303,7 +1303,7 @@ export default function ImageGallery({
         {toolsOpen ? <IconCollapse edge="top" /> : <IconSliders />}
       </button>
       <div
-        className={`gal-toolbar${toolsOpen ? " open" : ""}`}
+        className={`gal-toolbar${toolsOpen ? ' open' : ''}`}
         onPointerEnter={stayOpen}
         onPointerLeave={(event) => {
           // A control dragged past the row is still the row being used, so a button held down
@@ -1311,12 +1311,12 @@ export default function ImageGallery({
           if (event.buttons === 0) closeSoon()
         }}
       >
-        <div className="gal-modes" role="group" aria-label={t("gal.modes")}>
+        <div className="gal-modes" role="group" aria-label={t('gal.modes')}>
           {MODES.map((m) => (
             <button
               key={m}
               type="button"
-              className={`gal-mode${mode === m ? " active" : ""}`}
+              className={`gal-mode${mode === m ? ' active' : ''}`}
               aria-pressed={mode === m}
               title={t(MODE_KEYS[m])}
               onClick={() => changeMode(m)}
@@ -1326,25 +1326,25 @@ export default function ImageGallery({
           ))}
         </div>
 
-        {mode !== "grid" && (
+        {mode !== 'grid' && (
           <div className="gal-nav">
             <button
               className="gal-tool"
               type="button"
-              title={t("gal.prev")}
-              disabled={!(mode === "slideshow" && loop) && index <= 0}
+              title={t('gal.prev')}
+              disabled={!(mode === 'slideshow' && loop) && index <= 0}
               onClick={() => step(-1)}
             >
               ‹
             </button>
             <span className="gal-position">
-              {items.length === 0 ? "0 / 0" : `${index + 1} / ${items.length}`}
+              {items.length === 0 ? '0 / 0' : `${index + 1} / ${items.length}`}
             </span>
             <button
               className="gal-tool"
               type="button"
-              title={t("gal.next")}
-              disabled={!(mode === "slideshow" && loop) && index >= last}
+              title={t('gal.next')}
+              disabled={!(mode === 'slideshow' && loop) && index >= last}
               onClick={() => step(1)}
             >
               ›
@@ -1352,25 +1352,25 @@ export default function ImageGallery({
           </div>
         )}
 
-        {mode === "stack" && (
+        {mode === 'stack' && (
           <div className="gal-slideshow-tools">
             <button
-              className={`gal-tool${autoScroll ? " active" : ""}`}
+              className={`gal-tool${autoScroll ? ' active' : ''}`}
               type="button"
-              title={t("gal.autoScroll")}
+              title={t('gal.autoScroll')}
               aria-pressed={autoScroll}
               onClick={() => setAutoScroll((on) => !on)}
             >
-              {autoScroll ? "❚❚" : "▶"}
+              {autoScroll ? '❚❚' : '▶'}
             </button>
             {/* A number to type and buttons for a nudge of one step, rather than a slider
                 alone: the pace of a long read is worth setting exactly. */}
             <span className="gal-speed">
-              {t("gal.scrollSpeed")}
+              {t('gal.scrollSpeed')}
               <button
                 className="gal-tool"
                 type="button"
-                title={t("gal.slower")}
+                title={t('gal.slower')}
                 disabled={typedSpeed() <= SCROLL_SPEED_MIN}
                 onClick={() => nudgeSpeed(-SCROLL_SPEED_STEP)}
               >
@@ -1383,11 +1383,11 @@ export default function ImageGallery({
                 min={SCROLL_SPEED_MIN}
                 max={SCROLL_SPEED_MAX}
                 value={speedDraft}
-                aria-label={t("gal.scrollSpeed")}
+                aria-label={t('gal.scrollSpeed')}
                 onChange={(e) => setSpeedDraft(e.target.value)}
                 onBlur={commitSpeed}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") {
+                  if (e.key === 'Enter') {
                     commitSpeed()
                     e.currentTarget.blur()
                   }
@@ -1397,7 +1397,7 @@ export default function ImageGallery({
               <button
                 className="gal-tool"
                 type="button"
-                title={t("gal.faster")}
+                title={t('gal.faster')}
                 disabled={typedSpeed() >= SCROLL_SPEED_MAX}
                 onClick={() => nudgeSpeed(SCROLL_SPEED_STEP)}
               >
@@ -1407,15 +1407,15 @@ export default function ImageGallery({
           </div>
         )}
 
-        {mode === "slideshow" && (
+        {mode === 'slideshow' && (
           <div className="gal-slideshow-tools">
             <button
               className="gal-tool"
               type="button"
-              title={playing ? t("gal.pause") : t("gal.play")}
+              title={playing ? t('gal.pause') : t('gal.play')}
               onClick={() => setPlaying((p) => !p)}
             >
-              {playing ? t("gal.pause") : t("gal.play")}
+              {playing ? t('gal.pause') : t('gal.play')}
             </button>
             <label className="gal-check">
               <input
@@ -1425,10 +1425,10 @@ export default function ImageGallery({
                   void onSaveSettings({ galleryLoop: e.target.checked })
                 }
               />
-              {t("gal.loop")}
+              {t('gal.loop')}
             </label>
             <label className="gal-check">
-              {t("gal.interval")}
+              {t('gal.interval')}
               <select
                 className="select gal-select"
                 value={interval}
@@ -1440,7 +1440,7 @@ export default function ImageGallery({
               >
                 {INTERVALS.map((sec) => (
                   <option key={sec} value={sec}>
-                    {t("gal.seconds", { n: sec })}
+                    {t('gal.seconds', { n: sec })}
                   </option>
                 ))}
               </select>
@@ -1448,31 +1448,31 @@ export default function ImageGallery({
           </div>
         )}
 
-        {mode === "grid" && (
+        {mode === 'grid' && (
           <div className="gal-nav">
             <button
-              className={`gal-tool${largeCells ? "" : " active"}`}
+              className={`gal-tool${largeCells ? '' : ' active'}`}
               type="button"
               onClick={() => setLargeCells(false)}
             >
-              {t("gal.sizeSmall")}
+              {t('gal.sizeSmall')}
             </button>
             <button
-              className={`gal-tool${largeCells ? " active" : ""}`}
+              className={`gal-tool${largeCells ? ' active' : ''}`}
               type="button"
               onClick={() => setLargeCells(true)}
             >
-              {t("gal.sizeLarge")}
+              {t('gal.sizeLarge')}
             </button>
           </div>
         )}
 
         <span className="gal-meta">
-          {t("gal.count", { n: items.length, size: sizeText })}
+          {t('gal.count', { n: items.length, size: sizeText })}
           {truncated && (
             <span className="gal-warn">
-              {" "}
-              {t("gal.truncated", { n: items.length, scanned })}
+              {' '}
+              {t('gal.truncated', { n: items.length, scanned })}
             </span>
           )}
         </span>
@@ -1483,13 +1483,13 @@ export default function ImageGallery({
             checked={recursive}
             onChange={(e) => setRecursive(e.target.checked)}
           />
-          {t("gal.recursive")}
+          {t('gal.recursive')}
         </label>
 
         <button
           className="gal-tool gal-refresh"
           type="button"
-          title={t("gal.refresh")}
+          title={t('gal.refresh')}
           onClick={() => setRefreshKey((k) => k + 1)}
         >
           <IconReload size={13} />
@@ -1503,17 +1503,17 @@ export default function ImageGallery({
             className="btn small"
             onClick={() => setRefreshKey((k) => k + 1)}
           >
-            {t("gal.retry")}
+            {t('gal.retry')}
           </button>
         </div>
       )}
 
-      {source.kind === "archive" && (
+      {source.kind === 'archive' && (
         <Crumbs archive={source.archive} inner={inner} onNavigate={setInner} />
       )}
 
       {loading && items.length === 0 ? (
-        <div className="gal-status">{t("gal.loading")}</div>
+        <div className="gal-status">{t('gal.loading')}</div>
       ) : error && items.length === 0 ? (
         <div className="gal-status">
           <div>{error}</div>
@@ -1521,12 +1521,12 @@ export default function ImageGallery({
             className="btn small"
             onClick={() => setRefreshKey((k) => k + 1)}
           >
-            {t("gal.retry")}
+            {t('gal.retry')}
           </button>
         </div>
       ) : items.length === 0 ? (
-        <div className="gal-empty">{t("gal.empty")}</div>
-      ) : mode === "stack" ? (
+        <div className="gal-empty">{t('gal.empty')}</div>
+      ) : mode === 'stack' ? (
         <StackView
           ref={stackRef}
           items={items}
@@ -1540,14 +1540,14 @@ export default function ImageGallery({
           onHandScroll={stopAutoScroll}
           onExport={archive === null ? undefined : exportPicture}
         />
-      ) : mode === "grid" ? (
+      ) : mode === 'grid' ? (
         <GridView
           ref={gridRef}
           items={items}
           index={index}
           large={largeCells}
           archive={archive}
-          inner={source.kind === "archive" ? inner : ""}
+          inner={source.kind === 'archive' ? inner : ''}
           onOpen={openAt}
         />
       ) : (
@@ -1576,8 +1576,8 @@ export default function ImageGallery({
                   isSvg(current.path)
                     ? null
                     : archive !== null
-                      ? { kind: "archive", archive, entry: current.path }
-                      : { kind: "path", path: current.path }
+                      ? { kind: 'archive', archive, entry: current.path }
+                      : { kind: 'path', path: current.path }
                 }
                 ocrAuto={ocrAuto}
                 onNotice={onNotice}

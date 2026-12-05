@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from "react"
-import DiffView from "./DiffView"
-import { t } from "../lib/i18n"
-import { useModalDrag } from "../hooks/useModalDrag"
-import { sideKey, type ComparePair, type DiffStats } from "../lib/types"
+import { useEffect, useRef, useState } from 'react'
+import DiffView from './DiffView'
+import { t } from '../lib/i18n'
+import { useModalDrag } from '../hooks/useModalDrag'
+import { sideKey, type ComparePair, type DiffStats } from '../lib/types'
 
 interface View {
   fontSize: number
-  renderWhitespace: "none" | "boundary" | "selection" | "all" | "trailing"
+  renderWhitespace: 'none' | 'boundary' | 'selection' | 'all' | 'trailing'
   wordWrap: boolean
   tabSize: number
   insertSpaces: boolean
@@ -45,20 +45,20 @@ export default function ConflictCompareModal(props: Props) {
   closeRef.current = onClose
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === 'Escape') {
         e.preventDefault()
         closeRef.current()
       }
     }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   }, [])
 
   return (
     <div className="modal-overlay">
       <div className="modal diff-modal" ref={drag.ref}>
         <h3 className="modal-title" {...drag.handleProps}>
-          {t("stale.diffName", { name })}
+          {t('stale.diffName', { name })}
         </h3>
         <div className="diff-modal-body">
           <DiffView
@@ -86,18 +86,18 @@ export default function ConflictCompareModal(props: Props) {
                 )}
               </>
             ) : (
-              t("cmp.identical")
+              t('cmp.identical')
             )}
           </span>
           <div className="modal-actions">
             <button className="btn" onClick={onTakeDisk}>
-              {t("stale.reload")}
+              {t('stale.reload')}
             </button>
             <button className="btn primary" onClick={onKeepSave}>
-              {t("stale.keepSave")}
+              {t('stale.keepSave')}
             </button>
             <button className="btn" onClick={onClose}>
-              {t("tab.close")}
+              {t('tab.close')}
             </button>
           </div>
         </div>

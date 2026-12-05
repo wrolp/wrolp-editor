@@ -9,9 +9,9 @@
  */
 
 /** A day on its own. */
-export const DATE_FORMAT = "yyyy-mm-dd"
+export const DATE_FORMAT = 'yyyy-mm-dd'
 /** A day with the time it was written with. */
-export const DATE_TIME_FORMAT = "yyyy-mm-dd hh:mm:ss"
+export const DATE_TIME_FORMAT = 'yyyy-mm-dd hh:mm:ss'
 
 /** Whether a serial (days since the workbook's epoch) carries a time of day. */
 export function hasTimeOfDay(serial: number): boolean {
@@ -37,5 +37,5 @@ export function looksLikeDate(
   if (code === undefined) return false
   const isDate = (ssf as { is_date?: (format: string | number) => boolean })
     .is_date
-  return typeof isDate === "function" && isDate(code)
+  return typeof isDate === 'function' && isDate(code)
 }

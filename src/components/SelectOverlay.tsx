@@ -5,8 +5,8 @@ import {
   useLayoutEffect,
   useRef,
   useState
-} from "react"
-import { createPortal } from "react-dom"
+} from 'react'
+import { createPortal } from 'react-dom'
 
 /**
  * A themed popup standing in for the native `<select>` list.
@@ -103,10 +103,10 @@ export function SelectOverlay() {
       // the native prototype setter instead.
       const setter = Object.getOwnPropertyDescriptor(
         HTMLSelectElement.prototype,
-        "value"
+        'value'
       )?.set
       setter?.call(select, item.value)
-      select.dispatchEvent(new Event("change", { bubbles: true }))
+      select.dispatchEvent(new Event('change', { bubbles: true }))
       select.focus()
       close()
     },
@@ -116,15 +116,15 @@ export function SelectOverlay() {
   useEffect(() => {
     const onMouseDown = (e: MouseEvent) => {
       const target = e.target as Element | null
-      if (target?.closest?.(".select-menu")) return
-      const select = target?.closest?.("select") as HTMLSelectElement | null
+      if (target?.closest?.('.select-menu')) return
+      const select = target?.closest?.('select') as HTMLSelectElement | null
       if (
         !select ||
         e.button !== 0 ||
         select.disabled ||
         select.multiple ||
         select.size > 1 ||
-        select.hasAttribute("data-native-select")
+        select.hasAttribute('data-native-select')
       ) {
         return
       }
@@ -143,22 +143,22 @@ export function SelectOverlay() {
     const onKeyDown = (e: KeyboardEvent) => {
       if (openRef.current) return
       const select = (e.target as Element | null)?.closest?.(
-        "select"
+        'select'
       ) as HTMLSelectElement | null
       if (
         !select ||
         select.disabled ||
         select.multiple ||
         select.size > 1 ||
-        select.hasAttribute("data-native-select")
+        select.hasAttribute('data-native-select')
       ) {
         return
       }
       const opens =
-        e.key === "Enter" ||
-        e.key === " " ||
-        e.key === "F4" ||
-        (e.altKey && (e.key === "ArrowDown" || e.key === "ArrowUp"))
+        e.key === 'Enter' ||
+        e.key === ' ' ||
+        e.key === 'F4' ||
+        (e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp'))
       if (!opens) return
       e.preventDefault()
       // This app's dialogs listen for Enter and Escape on `document`; a keystroke that only
@@ -169,7 +169,7 @@ export function SelectOverlay() {
 
     const onPointerDown = (e: PointerEvent) => {
       const target = e.target as Element | null
-      if (target?.closest?.(".select-menu") || target?.closest?.("select"))
+      if (target?.closest?.('.select-menu') || target?.closest?.('select'))
         return
       close()
     }
@@ -186,17 +186,17 @@ export function SelectOverlay() {
 
     const onResize = () => close()
 
-    document.addEventListener("mousedown", onMouseDown, true)
-    document.addEventListener("pointerdown", onPointerDown, true)
-    document.addEventListener("keydown", onKeyDown, true)
-    document.addEventListener("scroll", onScroll, true)
-    window.addEventListener("resize", onResize)
+    document.addEventListener('mousedown', onMouseDown, true)
+    document.addEventListener('pointerdown', onPointerDown, true)
+    document.addEventListener('keydown', onKeyDown, true)
+    document.addEventListener('scroll', onScroll, true)
+    window.addEventListener('resize', onResize)
     return () => {
-      document.removeEventListener("mousedown", onMouseDown, true)
-      document.removeEventListener("pointerdown", onPointerDown, true)
-      document.removeEventListener("keydown", onKeyDown, true)
-      document.removeEventListener("scroll", onScroll, true)
-      window.removeEventListener("resize", onResize)
+      document.removeEventListener('mousedown', onMouseDown, true)
+      document.removeEventListener('pointerdown', onPointerDown, true)
+      document.removeEventListener('keydown', onKeyDown, true)
+      document.removeEventListener('scroll', onScroll, true)
+      window.removeEventListener('resize', onResize)
     }
   }, [close, openMenu])
 
@@ -205,21 +205,21 @@ export function SelectOverlay() {
     const onKey = (e: KeyboardEvent) => {
       // Consumed here and stopped: a dialog behind the menu must not read the same keystroke
       // as its own confirm or dismiss.
-      if (e.key === "Escape") {
+      if (e.key === 'Escape') {
         e.preventDefault()
         e.stopPropagation()
         close()
         return
       }
-      if (e.key === "Tab") {
+      if (e.key === 'Tab') {
         close()
         return
       }
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault()
         e.stopPropagation()
         keyboardNav.current = true
-        const step = e.key === "ArrowDown" ? 1 : -1
+        const step = e.key === 'ArrowDown' ? 1 : -1
         setActive((cur) => {
           let next = cur
           for (let i = 0; i < open.items.length; i++) {
@@ -228,15 +228,15 @@ export function SelectOverlay() {
           }
           return next
         })
-      } else if (e.key === "Enter" || e.key === " ") {
+      } else if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault()
         e.stopPropagation()
         const item = open.items[activeRef.current]
         if (item) choose(open, item)
       }
     }
-    document.addEventListener("keydown", onKey, true)
-    return () => document.removeEventListener("keydown", onKey, true)
+    document.addEventListener('keydown', onKey, true)
+    return () => document.removeEventListener('keydown', onKey, true)
   }, [open, close, choose])
 
   // Position after measuring, so a menu near the bottom flips above the select and never runs
@@ -249,7 +249,7 @@ export function SelectOverlay() {
     const el = menuRef.current
     if (!open || !el) return
     const r = open.rect
-    el.style.maxHeight = "none"
+    el.style.maxHeight = 'none'
     const natural = el.getBoundingClientRect().height
     const spaceBelow = Math.max(0, window.innerHeight - 8 - (r.bottom + 4))
     const spaceAbove = Math.max(0, r.top - 4 - 8)
@@ -264,8 +264,8 @@ export function SelectOverlay() {
     el.style.maxHeight = `${height}px`
     // Only on open: `active` also changes on hover, and re-scrolling there would drag a list
     // the user is scrolling back to the highlight.
-    const selected = el.querySelector(".select-option.selected")
-    selected?.scrollIntoView({ block: "nearest" })
+    const selected = el.querySelector('.select-option.selected')
+    selected?.scrollIntoView({ block: 'nearest' })
   }, [open])
 
   // Arrow keys walk the list, so the row they land on is brought into view. This is the one
@@ -274,8 +274,8 @@ export function SelectOverlay() {
     if (!open || !keyboardNav.current) return
     keyboardNav.current = false
     menuRef.current
-      ?.querySelector(".select-option.active")
-      ?.scrollIntoView({ block: "nearest" })
+      ?.querySelector('.select-option.active')
+      ?.scrollIntoView({ block: 'nearest' })
   }, [open, active])
 
   if (!open) return null
@@ -285,7 +285,7 @@ export function SelectOverlay() {
       ref={menuRef}
       className="select-menu"
       role="listbox"
-      aria-label={open.select.getAttribute("aria-label") ?? undefined}
+      aria-label={open.select.getAttribute('aria-label') ?? undefined}
       onMouseDown={(e) => e.preventDefault()}
     >
       {open.items.map((item, i) => (
@@ -298,10 +298,10 @@ export function SelectOverlay() {
             )}
           <div
             className={
-              "select-option" +
-              (item.value === open.select.value ? " selected" : "") +
-              (i === active ? " active" : "") +
-              (item.disabled ? " disabled" : "")
+              'select-option' +
+              (item.value === open.select.value ? ' selected' : '') +
+              (i === active ? ' active' : '') +
+              (item.disabled ? ' disabled' : '')
             }
             role="option"
             aria-selected={item.value === open.select.value}

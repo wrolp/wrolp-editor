@@ -1,8 +1,8 @@
-import { Channel, invoke } from "@tauri-apps/api/core"
-import { listen } from "@tauri-apps/api/event"
-import { open, save } from "@tauri-apps/plugin-dialog"
-import { openPath, openUrl, revealItemInDir } from "@tauri-apps/plugin-opener"
-import { t, translateError } from "./i18n"
+import { Channel, invoke } from '@tauri-apps/api/core'
+import { listen } from '@tauri-apps/api/event'
+import { open, save } from '@tauri-apps/plugin-dialog'
+import { openPath, openUrl, revealItemInDir } from '@tauri-apps/plugin-opener'
+import { t, translateError } from './i18n'
 
 export interface OpenedFile {
   path: string
@@ -476,7 +476,7 @@ export interface Settings {
    * the rest of the line), `block` lets the model finish the whole construct. The backend
    * reads anything else as `line`.
    */
-  aiCompletionLength: "line" | "block"
+  aiCompletionLength: 'line' | 'block'
   /** How long one AI request may run, in milliseconds. */
   aiTimeoutMs: number
   /** What the chat attaches to a message by default. */
@@ -557,8 +557,8 @@ export interface VersionSummary {
 
 /** What recording a version did. */
 export type AppendOutcome =
-  | { status: "created"; oid: string }
-  | { status: "skipped" }
+  | { status: 'created'; oid: string }
+  | { status: 'skipped' }
 
 /** The versioning rules as they stand for one file. */
 export interface VersionState {
@@ -616,7 +616,7 @@ export interface GitStatusEntry {
   index: string | null
   /** One letter for the working-tree half: ?, M, D, R or T. */
   workdir: string | null
-  kind: "tracked" | "untracked" | "conflicted" | "ignored"
+  kind: 'tracked' | 'untracked' | 'conflicted' | 'ignored'
   submodule: boolean
 }
 
@@ -659,7 +659,7 @@ export interface GitBranchInfo {
 /** A name pointing at a commit: HEAD, a branch, a remote-tracking branch or a tag. */
 export interface GitRefLabel {
   name: string
-  kind: "head" | "local" | "remote" | "tag"
+  kind: 'head' | 'local' | 'remote' | 'tag'
 }
 
 export interface GitLogEntry {
@@ -767,7 +767,7 @@ export interface GitRepoEntry {
   name: string
   /** `.`, `../name`, `packages/app`, or an absolute path for a manual repository. */
   relative: string
-  source: "root" | "parent" | "scan" | "manual"
+  source: 'root' | 'parent' | 'scan' | 'manual'
 }
 
 export interface GitScanView {
@@ -789,20 +789,20 @@ export interface GitRepoSummary {
 }
 
 /** What a diff is comparing: index → working tree, HEAD → index, or a commit's parent → it. */
-export type GitScope = "workdir" | "index" | "commit"
+export type GitScope = 'workdir' | 'index' | 'commit'
 
 /** One event while a commit message is being written by the AI. */
 export type AiCommitEvent =
-  | { type: "delta"; text: string }
-  | { type: "done"; text: string }
-  | { type: "error"; code: string; detail: string }
+  | { type: 'delta'; text: string }
+  | { type: 'done'; text: string }
+  | { type: 'error'; code: string; detail: string }
 
 /** What the chat is allowed to attach to a message. */
-export type AiContextScope = "selection" | "file" | "none"
+export type AiContextScope = 'selection' | 'file' | 'none'
 
 /** One message as the chat sends it; the backend checks the role against its own list. */
 export interface AiChatTurn {
-  role: "system" | "user" | "assistant"
+  role: 'system' | 'user' | 'assistant'
   content: string
 }
 
@@ -846,29 +846,29 @@ export interface AiFilesTurn {
 /** One message in the tool loop, in the shape the provider expects. */
 export interface AiWireToolCall {
   id: string
-  type: "function"
+  type: 'function'
   function: { name: string; arguments: string }
 }
 
 export type AiWireMessage =
   | {
-      role: "user" | "assistant"
+      role: 'user' | 'assistant'
       content: string
       tool_calls?: AiWireToolCall[]
     }
-  | { role: "tool"; tool_call_id: string; content: string }
+  | { role: 'tool'; tool_call_id: string; content: string }
 
 /** One event while a chat answer is being written. */
 export type AiChatEvent =
-  | { type: "delta"; text: string }
+  | { type: 'delta'; text: string }
   /** `reason` is the provider's finish reason: `stop` is the only clean ending. */
-  | { type: "done"; text: string; reason: string }
-  | { type: "error"; code: string; detail: string; retryable: boolean }
+  | { type: 'done'; text: string; reason: string }
+  | { type: 'error'; code: string; detail: string; retryable: boolean }
 
 /** Where an OCR request reads its picture from. */
 export type OcrSource =
-  | { kind: "path"; path: string }
-  | { kind: "archive"; archive: string; entry: string }
+  | { kind: 'path'; path: string }
+  | { kind: 'archive'; archive: string; entry: string }
 
 /** One note in the sidebar: an ordinary markdown file plus its small header. */
 export interface NoteMeta {
@@ -918,7 +918,7 @@ export interface OcrLanguage {
 
 /** One message kept in the chat history. */
 export interface AiStoredMessage {
-  role: "user" | "assistant"
+  role: 'user' | 'assistant'
   content: string
   at: string
   /** The answer was stopped, cut off or interrupted; the text is what did arrive. */
@@ -961,7 +961,7 @@ export interface GitRemote {
 }
 
 export interface GitPullOutcome {
-  result: "up_to_date" | "fast_forward" | "merged" | "conflicted"
+  result: 'up_to_date' | 'fast_forward' | 'merged' | 'conflicted'
   conflicted: string[]
   repo: GitRepoInfo
 }
@@ -1006,7 +1006,7 @@ export interface GitIdentity {
 /** A stored credential, without the secret itself. */
 export interface GitCredentialView {
   host: string
-  kind: "https" | "ssh"
+  kind: 'https' | 'ssh'
   username: string | null
   keyPath: string | null
   hasSecret: boolean
@@ -1111,8 +1111,8 @@ export interface Placement extends WindowState {
 
 /** Re-homing a tab: `tab` is a tab key, or null for every tab of the source group. */
 export type TabTransfer =
-  | { action: "move"; from: string; to: string; tab: string | null }
-  | { action: "copy"; from: string; to: string; tab: string | null }
+  | { action: 'move'; from: string; to: string; tab: string | null }
+  | { action: 'copy'; from: string; to: string; tab: string | null }
 
 export interface MenuTarget {
   installed: boolean
@@ -1131,7 +1131,7 @@ export interface MenuTarget {
 
 export const EMPTY_GROUP_STORE: GroupStore = {
   version: 1,
-  active: "",
+  active: '',
   items: []
 }
 
@@ -1195,28 +1195,28 @@ export interface FileSettingsView {
 }
 
 export const api = {
-  takeStartupFiles: () => invoke<string[]>("take_startup_files"),
+  takeStartupFiles: () => invoke<string[]>('take_startup_files'),
   /** `record: false` keeps a session restore from rewriting the recent-files history. */
   openFile: (path: string, record = true, encoding?: string) =>
-    invoke<OpenedFile>("open_file", {
+    invoke<OpenedFile>('open_file', {
       path,
       record,
       encoding: encoding ?? null
     }),
   /** Hand a file to the OS's default application. Validated on the backend, not via scope. */
-  openInSystem: (path: string) => invoke<void>("open_in_system", { path }),
+  openInSystem: (path: string) => invoke<void>('open_in_system', { path }),
   /**
    * Metadata for the Properties dialog: size, timestamps and the two attributes a reader may
    * need. Folders report the number of entries instead of a byte count.
    */
   fileProperties: (path: string) =>
-    invoke<FileProperties>("file_properties", { path }),
+    invoke<FileProperties>('file_properties', { path }),
   /** Read one image a document references, as base64, under the asset-protocol scope. */
   readExportAsset: (path: string) =>
-    invoke<string>("read_export_asset", { path }),
+    invoke<string>('read_export_asset', { path }),
   /** Write an exported document (.docx/.pdf); base64 so big bytes stay off the JSON wire. */
   writeExport: (path: string, data: string) =>
-    invoke<void>("write_export", { path, data }),
+    invoke<void>('write_export', { path, data }),
   /**
    * Metadata only, so a background check of every open file stays cheap.
    *
@@ -1224,12 +1224,12 @@ export const api = {
    * *look* rejects, and that is deliberately left as "unknown", so a share that is not
    * answering cannot be read as a change.
    */
-  statFile: (path: string) => invoke<FileStat | null>("stat_file", { path }),
+  statFile: (path: string) => invoke<FileStat | null>('stat_file', { path }),
   /**
    * The same answer for several paths in one round-trip. Every path comes back, in the order
    * it was asked for, so one unreadable file cannot hide the rest of the sweep.
    */
-  statFiles: (paths: string[]) => invoke<StatResult[]>("stat_files", { paths }),
+  statFiles: (paths: string[]) => invoke<StatResult[]>('stat_files', { paths }),
   /**
    * Write the text of a file that was deleted while it was open into the folder this app
    * keeps for that, under the name it had.
@@ -1238,14 +1238,14 @@ export const api = {
    * editable, saveable, and openable later from the recent-files list.
    */
   keepFile: (path: string, content: string, encoding?: string, bom?: boolean) =>
-    invoke<SavedFile>("keep_file", {
+    invoke<SavedFile>('keep_file', {
       path,
       content,
       encoding: encoding ?? null,
       bom: bom ?? null
     }),
   saveFile: (path: string, content: string, encoding?: string, bom?: boolean) =>
-    invoke<SavedFile>("save_file", {
+    invoke<SavedFile>('save_file', {
       path,
       content,
       encoding: encoding ?? null,
@@ -1257,7 +1257,7 @@ export const api = {
    * moving an entry between folders is a different action from renaming it.
    */
   renamePath: (path: string, name: string) =>
-    invoke<Renamed>("rename_path", { path, name }),
+    invoke<Renamed>('rename_path', { path, name }),
   /**
    * Rename several entries at once.
    *
@@ -1267,17 +1267,17 @@ export const api = {
    * one `oldPath`/`path` pair per item, in the order asked for.
    */
   renameEntries: (items: RenameInput[]) =>
-    invoke<Renamed[]>("rename_entries", { items }),
+    invoke<Renamed[]>('rename_entries', { items }),
   /**
    * Create an empty file inside a folder. `name` is a bare name, and the backend appends
    * `.txt` to one typed without any dot, so the result is a text file rather than a name
    * every other tool reads as an unknown binary.
    */
   createFile: (parent: string, name: string) =>
-    invoke<FsEntry>("create_file", { parent, name }),
+    invoke<FsEntry>('create_file', { parent, name }),
   /** Create a folder inside a folder. `name` is a bare name, as for a rename. */
   createDir: (parent: string, name: string) =>
-    invoke<FsEntry>("create_dir", { parent, name }),
+    invoke<FsEntry>('create_dir', { parent, name }),
   /**
    * Copy a file, or a folder and everything in it, into `target`.
    *
@@ -1285,7 +1285,7 @@ export const api = {
    * entry it made is handed back — the caller shows the name the paste actually got.
    */
   copyEntry: (source: string, target: string) =>
-    invoke<FsEntry>("copy_entry", { source, target }),
+    invoke<FsEntry>('copy_entry', { source, target }),
   /**
    * Move a file, or a folder and everything in it, into `target`.
    *
@@ -1295,7 +1295,7 @@ export const api = {
    * back for the parts of the store the window owns.
    */
   moveEntry: (source: string, target: string) =>
-    invoke<Renamed>("move_entry", { source, target }),
+    invoke<Renamed>('move_entry', { source, target }),
   /**
    * Copy the files on the system clipboard (what Explorer put there) into `target`.
    *
@@ -1304,37 +1304,37 @@ export const api = {
    * holding a picture instead of a file list becomes one PNG in the folder.
    */
   pasteClipboardFiles: (target: string) =>
-    invoke<ClipboardPaste>("paste_clipboard_files", { target }),
+    invoke<ClipboardPaste>('paste_clipboard_files', { target }),
   /**
    * What a paste would take from the system clipboard: a file list, a picture, or nothing.
    * The caller asks before opening the picture-name dialog; file lists keep the old path.
    */
   clipboardPasteKind: () =>
-    invoke<"files" | "image" | "empty">("clipboard_paste_kind"),
+    invoke<'files' | 'image' | 'empty'>('clipboard_paste_kind'),
   /**
    * The stem a pasted picture's dialog should start with. The backend adds the timestamp and
    * numbers it until `<stem>.png` is free.
    */
   pastedImageName: (dir: string) =>
-    invoke<string>("pasted_image_name", { dir }),
+    invoke<string>('pasted_image_name', { dir }),
   /**
    * Save the picture on the system clipboard into `dir` as a PNG. `name` is the stem the
    * dialog collected; without one the backend chooses a timestamped name.
    */
   pasteClipboardImage: (dir: string, name?: string) =>
-    invoke<FsEntry>("paste_clipboard_image", { dir, name: name ?? null }),
+    invoke<FsEntry>('paste_clipboard_image', { dir, name: name ?? null }),
   /**
    * Save a picture the WebView already has — Ctrl+V's paste event — as a PNG in `dir`.
    * `data` is the base64 body of the image; `name` is the dialog's stem.
    */
   savePastedImage: (dir: string, data: string, name?: string) =>
-    invoke<FsEntry>("save_pasted_image", { dir, data, name: name ?? null }),
+    invoke<FsEntry>('save_pasted_image', { dir, data, name: name ?? null }),
   /**
    * Copy the paths Windows Explorer dropped on the window into `target`. The same naming and
    * refusal rules as a clipboard paste, with the same per-source report.
    */
   copyDroppedFiles: (paths: string[], target: string) =>
-    invoke<ClipboardPaste>("copy_dropped_files", { paths, target }),
+    invoke<ClipboardPaste>('copy_dropped_files', { paths, target }),
   /**
    * Delete a file, or a folder and everything in it, and stop the store pointing at it.
    *
@@ -1342,13 +1342,13 @@ export const api = {
    * caller is expected to have asked the user first. Unsaved work is not thrown away with
    * the entry — the drafts stay, and are offered again if the same path ever comes back.
    */
-  removeEntry: (path: string) => invoke<void>("remove_entry", { path }),
-  getDraft: (path: string) => invoke<Draft | null>("get_draft", { path }),
+  removeEntry: (path: string) => invoke<void>('remove_entry', { path }),
+  getDraft: (path: string) => invoke<Draft | null>('get_draft', { path }),
   /** `null` means nothing was written because the file is encrypted and locked. Drafting
    * runs in the background, so that is an answer rather than an error. */
   saveDraft: (path: string, content: string, cursor: number) =>
-    invoke<Draft | null>("save_draft", { path, content, cursor }),
-  clearDraft: (path: string) => invoke<boolean>("clear_draft", { path }),
+    invoke<Draft | null>('save_draft', { path, content, cursor }),
+  clearDraft: (path: string) => invoke<boolean>('clear_draft', { path }),
   /**
    * Decrypt a file with a password the user just typed, and cache the key for the session.
    *
@@ -1356,74 +1356,74 @@ export const api = {
    * thing a caller can do with a success is read the returned document.
    */
   unlockFile: (path: string, password: string) =>
-    invoke<OpenedFile>("unlock_file", { path, password }),
+    invoke<OpenedFile>('unlock_file', { path, password }),
   /** Drop every cached key, which is what the idle lock asks for. */
-  lockAll: () => invoke<void>("lock_all"),
+  lockAll: () => invoke<void>('lock_all'),
   /**
    * Put the password in the OS credential store, so a later session opens the file without
    * asking. Best-effort by design: it is called after an unlock that already succeeded, and
    * a credential store that refuses must not be reported as a failure to open the file.
    */
   rememberPassword: (path: string, password: string) =>
-    invoke<void>("remember_password", { path, password }),
+    invoke<void>('remember_password', { path, password }),
   /** Stop keeping the password of one file. The session key is untouched, so an open tab
    * stays readable until it is locked. */
-  forgetPassword: (path: string) => invoke<void>("forget_password", { path }),
+  forgetPassword: (path: string) => invoke<void>('forget_password', { path }),
   /**
    * Only whether a password is kept, never the password: it stays in Rust, because a value in
    * a JavaScript heap is a value in a devtools console.
    */
   recallPassword: (path: string) =>
-    invoke<boolean>("recall_password", { path }),
-  rememberedPasswordCount: () => invoke<number>("remembered_password_count"),
-  clearRememberedPasswords: () => invoke<number>("clear_remembered_passwords"),
+    invoke<boolean>('recall_password', { path }),
+  rememberedPasswordCount: () => invoke<number>('remembered_password_count'),
+  clearRememberedPasswords: () => invoke<number>('clear_remembered_passwords'),
   /** Drop the session key of one file, locking it without waiting for the idle limit. */
-  lockFile: (path: string) => invoke<void>("lock_file", { path }),
+  lockFile: (path: string) => invoke<void>('lock_file', { path }),
   /**
    * Write text out as a brand new encrypted file. The container gets a fresh salt at the
    * current cost, and the key is cached, so the tab that follows opens unlocked.
    */
   saveFileAsEncrypted: (path: string, content: string, password: string) =>
-    invoke<SavedFile>("save_file_as_encrypted", { path, content, password }),
+    invoke<SavedFile>('save_file_as_encrypted', { path, content, password }),
   /** Create an empty encrypted file in `parent`; the backend supplies `.wrolpenc` when the
    * typed name has no extension of its own. */
   createEncrypted: (parent: string, name: string, password: string) =>
-    invoke<FsEntry>("create_encrypted", { parent, name, password }),
+    invoke<FsEntry>('create_encrypted', { parent, name, password }),
   /**
    * Re-encrypt a file under a new password. The old one is verified rather than taken from the
    * cache: the user is asserting what it is, and acting on a wrong assertion would hand back a
    * file they can no longer open.
    */
   changePassword: (path: string, oldPassword: string, newPassword: string) =>
-    invoke<SavedFile>("change_password", { path, oldPassword, newPassword }),
+    invoke<SavedFile>('change_password', { path, oldPassword, newPassword }),
   /** Verify the password and write the plaintext back out as UTF-8. */
   removeEncryption: (path: string, password: string) =>
-    invoke<SavedFile>("remove_encryption", { path, password }),
-  listDir: (path: string) => invoke<FsEntry[]>("list_dir", { path }),
+    invoke<SavedFile>('remove_encryption', { path, password }),
+  listDir: (path: string) => invoke<FsEntry[]>('list_dir', { path }),
   /**
    * One modification stamp per folder, in the order asked for. The Explorer holds a folder's
    * stamp between polls: a different number means an entry inside it was created, removed or
    * renamed, and the listing on screen is worth reading again. 0 means the folder is gone.
    */
-  dirStamps: (paths: string[]) => invoke<DirStamp[]>("dir_stamps", { paths }),
+  dirStamps: (paths: string[]) => invoke<DirStamp[]>('dir_stamps', { paths }),
   /**
    * Pictures in a folder, files only and in natural order (`IMG_2` before `IMG_10`).
    * A recursive listing walks up to four levels and skips `node_modules`/`target`/`dist`/`.git`.
    */
   listImages: (dir: string, recursive: boolean) =>
-    invoke<ImageList>("list_images", { dir, recursive }),
+    invoke<ImageList>('list_images', { dir, recursive }),
   /**
    * The archive format of a file, decided by its first bytes rather than its name, or `null`
    * when it is not an archive this build can open.
    */
   archiveDetect: (path: string) =>
-    invoke<string | null>("archive_detect", { path }),
+    invoke<string | null>('archive_detect', { path }),
   /**
    * What is inside an archive, read from its index without unpacking anything. `password` is
    * only ever the answer the user just typed: the automatic candidates are tried in Rust.
    */
   listArchive: (path: string, password?: string) =>
-    invoke<ArchiveListing>("list_archive", {
+    invoke<ArchiveListing>('list_archive', {
       path,
       password: password ?? null
     }),
@@ -1433,19 +1433,19 @@ export const api = {
    * Asking twice for the same unchanged archive returns the same folder.
    */
   extractArchive: (path: string, password?: string) =>
-    invoke<ArchiveExtract>("extract_archive", {
+    invoke<ArchiveExtract>('extract_archive', {
       path,
       password: password ?? null
     }),
   /** Delete one unpacked archive (the folder the Explorer is showing), or all of them. */
   clearArchiveCache: (dir?: string | null) =>
-    invoke<void>("clear_archive_cache", { dir: dir ?? null }),
+    invoke<void>('clear_archive_cache', { dir: dir ?? null }),
   /**
    * Copy one unpacked file out to `targetDir`, under a name no file there has yet. This is the
    * way a file leaves an archive in an editable form; the copy itself stays untouched.
    */
   exportFromArchive: (path: string, targetDir: string) =>
-    invoke<Renamed>("export_from_archive", { path, targetDir }),
+    invoke<Renamed>('export_from_archive', { path, targetDir }),
   /** The pictures inside one zip, read from its central directory without unpacking it. */
   archiveListImages: (
     archive: string,
@@ -1453,7 +1453,7 @@ export const api = {
     recursive: boolean,
     password?: string
   ) =>
-    invoke<ArchiveImageList>("archive_list_images", {
+    invoke<ArchiveImageList>('archive_list_images', {
       archive,
       inner,
       recursive,
@@ -1466,7 +1466,7 @@ export const api = {
     targetDir: string,
     password?: string
   ) =>
-    invoke<Renamed>("archive_export_image", {
+    invoke<Renamed>('archive_export_image', {
       archive,
       entry,
       targetDir,
@@ -1475,31 +1475,31 @@ export const api = {
   // ---- Archive password chain -------------------------------------------------------------
   /** Whether a default password is set, and the rule shapes. Never a password itself. */
   archivePasswordState: () =>
-    invoke<ArchivePasswordState>("archive_password_state"),
+    invoke<ArchivePasswordState>('archive_password_state'),
   archiveSetDefaultPassword: (password: string) =>
-    invoke<void>("archive_set_default_password", { password }),
+    invoke<void>('archive_set_default_password', { password }),
   archiveClearDefaultPassword: () =>
-    invoke<void>("archive_clear_default_password"),
+    invoke<void>('archive_clear_default_password'),
   archiveSavePasswordRule: (rule: ArchiveRuleInput) =>
-    invoke<ArchiveRuleView>("archive_save_password_rule", { rule }),
+    invoke<ArchiveRuleView>('archive_save_password_rule', { rule }),
   archiveDeletePasswordRule: (id: string) =>
-    invoke<void>("archive_delete_password_rule", { id }),
+    invoke<void>('archive_delete_password_rule', { id }),
   archiveMovePasswordRule: (id: string, delta: number) =>
-    invoke<void>("archive_move_password_rule", { id, delta }),
+    invoke<void>('archive_move_password_rule', { id, delta }),
   /** Which rule a name would hit, for the settings panel's test box. */
   archiveTestPasswordRule: (name: string, path: string) =>
-    invoke<ArchiveRuleTest>("archive_test_password_rule", { name, path }),
+    invoke<ArchiveRuleTest>('archive_test_password_rule', { name, path }),
   fileSettingsView: (path: string) =>
-    invoke<FileSettingsView>("file_settings_view", { path }),
+    invoke<FileSettingsView>('file_settings_view', { path }),
   saveFileSettings: (path: string, settings: FileSettings) =>
-    invoke<FileSettings>("save_file_settings", { path, settings }),
+    invoke<FileSettings>('save_file_settings', { path, settings }),
   clearFileSettings: (path: string) =>
-    invoke<void>("clear_file_settings", { path }),
+    invoke<void>('clear_file_settings', { path }),
   /**
    * Grant the asset protocol read access to one directory, so markdown can render
    * relative images. Called with the opened file's own folder and nothing wider.
    */
-  allowAssetDir: (dir: string) => invoke<void>("allow_asset_dir", { dir }),
+  allowAssetDir: (dir: string) => invoke<void>('allow_asset_dir', { dir }),
   /**
    * Render a diagram with a locally installed program, returning SVG.
    *
@@ -1511,43 +1511,43 @@ export const api = {
    * frontend, where the source's own attributes can be reached too.
    */
   renderDiagram: (kind: string, source: string) =>
-    invoke<string>("render_diagram", { kind, source }),
-  getHistory: () => invoke<HistoryEntry[]>("get_history"),
+    invoke<string>('render_diagram', { kind, source }),
+  getHistory: () => invoke<HistoryEntry[]>('get_history'),
   removeHistory: (path: string) =>
-    invoke<HistoryEntry[]>("remove_history", { path }),
+    invoke<HistoryEntry[]>('remove_history', { path }),
   removeHistoryMany: (paths: string[]) =>
-    invoke<HistoryEntry[]>("remove_history_many", { paths }),
-  clearHistory: () => invoke<void>("clear_history"),
+    invoke<HistoryEntry[]>('remove_history_many', { paths }),
+  clearHistory: () => invoke<void>('clear_history'),
   getFolderHistory: (group: string) =>
-    invoke<FolderHistoryEntry[]>("get_folder_history", { group }),
+    invoke<FolderHistoryEntry[]>('get_folder_history', { group }),
   recordFolderHistory: (group: string, dir: string) =>
-    invoke<void>("record_folder_history", { group, dir }),
+    invoke<void>('record_folder_history', { group, dir }),
   removeFolderHistory: (group: string, path: string) =>
-    invoke<FolderHistoryEntry[]>("remove_folder_history", { group, path }),
-  getSettings: () => invoke<Settings>("get_settings"),
+    invoke<FolderHistoryEntry[]>('remove_folder_history', { group, path }),
+  getSettings: () => invoke<Settings>('get_settings'),
   saveSettings: (settings: Settings) =>
-    invoke<Settings>("save_settings", { settings }),
-  getStoreDirs: () => invoke<StoreDirs>("get_store_dirs"),
-  createConfigBackup: () => invoke<BackupInfo>("create_config_backup"),
-  listConfigBackups: () => invoke<BackupList>("list_config_backups"),
+    invoke<Settings>('save_settings', { settings }),
+  getStoreDirs: () => invoke<StoreDirs>('get_store_dirs'),
+  createConfigBackup: () => invoke<BackupInfo>('create_config_backup'),
+  listConfigBackups: () => invoke<BackupList>('list_config_backups'),
   /** Opens the backup folder in the file manager; the backend resolves it from the setting. */
-  openBackupFolder: () => invoke<void>("open_backup_folder"),
+  openBackupFolder: () => invoke<void>('open_backup_folder'),
   /** Replaces the state files with a snapshot; returns how many were written. */
   restoreConfigBackup: (path: string) =>
-    invoke<number>("restore_config_backup", { path }),
+    invoke<number>('restore_config_backup', { path }),
   /**
    * Refresh the day's automatic snapshot. `force` is the open/close path, which replaces
    * today's automatic one; without it the hourly check only fills in a missing day. Null
    * means nothing was written.
    */
   maybeAutoBackup: (force = false) =>
-    invoke<BackupInfo | null>("maybe_auto_backup", { force }),
+    invoke<BackupInfo | null>('maybe_auto_backup', { force }),
   /** Which rule this file is under: the override it carries and what that resolves to. */
   versioningState: (path: string) =>
-    invoke<VersionState>("versioning_state", { path }),
+    invoke<VersionState>('versioning_state', { path }),
   /** `null` lets the file follow the global default again. */
   setVersionOverride: (path: string, mode: string | null) =>
-    invoke<VersionState>("set_version_override", { path, mode }),
+    invoke<VersionState>('set_version_override', { path, mode }),
   /**
    * Record a save. `baseline` is the text the file had before this edit, which only the editor
    * still holds, and the backend writes it first when the file has no history yet. `automatic`
@@ -1561,7 +1561,7 @@ export const api = {
     baseline: VersionBaseline | null,
     automatic: boolean
   ) =>
-    invoke<AppendOutcome>("add_version", {
+    invoke<AppendOutcome>('add_version', {
       path,
       content,
       message,
@@ -1569,19 +1569,19 @@ export const api = {
       automatic
     }),
   getVersions: (path: string) =>
-    invoke<VersionEntry[]>("get_versions", { path }),
+    invoke<VersionEntry[]>('get_versions', { path }),
   /** One version's text, read when it is about to be shown or restored. */
   getVersionContent: (path: string, oid: string) =>
-    invoke<string>("get_version_content", { path, oid }),
-  listVersions: () => invoke<VersionSummary[]>("list_versions"),
-  clearVersions: () => invoke<void>("clear_versions"),
-  gitStatus: (root: string) => invoke<GitStatusView>("git_status", { root }),
-  gitRepoInfo: (root: string) => invoke<GitRepoInfo>("git_repo_info", { root }),
+    invoke<string>('get_version_content', { path, oid }),
+  listVersions: () => invoke<VersionSummary[]>('list_versions'),
+  clearVersions: () => invoke<void>('clear_versions'),
+  gitStatus: (root: string) => invoke<GitStatusView>('git_status', { root }),
+  gitRepoInfo: (root: string) => invoke<GitRepoInfo>('git_repo_info', { root }),
   gitScanRepos: (root: string, depth: number) =>
-    invoke<GitScanView>("git_scan_repos", { root, depth }),
+    invoke<GitScanView>('git_scan_repos', { root, depth }),
   gitRepoSummary: (root: string) =>
-    invoke<GitRepoSummary>("git_repo_summary", { root }),
-  gitInit: (root: string) => invoke<void>("git_init", { root }),
+    invoke<GitRepoSummary>('git_repo_summary', { root }),
+  gitInit: (root: string) => invoke<void>('git_init', { root }),
   /**
    * A file's two texts for the diff editor. `scope` picks the pair; `oldPath` is the repository
    * path a rename came from, used only for the left-hand lookup.
@@ -1593,7 +1593,7 @@ export const api = {
     oldPath?: string | null,
     rev?: string | null
   ) =>
-    invoke<GitDiffText>("git_diff", {
+    invoke<GitDiffText>('git_diff', {
       root,
       path,
       oldPath: oldPath ?? null,
@@ -1601,34 +1601,34 @@ export const api = {
       rev: rev ?? null
     }),
   gitStage: (root: string, paths: string[]) =>
-    invoke<void>("git_stage", { root, paths }),
+    invoke<void>('git_stage', { root, paths }),
   gitUnstage: (root: string, paths: string[]) =>
-    invoke<void>("git_unstage", { root, paths }),
+    invoke<void>('git_unstage', { root, paths }),
   gitDiscard: (root: string, paths: string[]) =>
-    invoke<void>("git_discard", { root, paths }),
+    invoke<void>('git_discard', { root, paths }),
   /** The repository's own exclude file and the index's assume-unchanged bit. */
   gitLocalState: (path: string) =>
-    invoke<GitLocalPathState>("git_local_state", { path }),
-  gitLocalIgnore: (path: string) => invoke<void>("git_local_ignore", { path }),
+    invoke<GitLocalPathState>('git_local_state', { path }),
+  gitLocalIgnore: (path: string) => invoke<void>('git_local_ignore', { path }),
   /** Append the path to the repository's tracked `.gitignore` instead of `info/exclude`. */
-  gitRepoIgnore: (path: string) => invoke<void>("git_repo_ignore", { path }),
+  gitRepoIgnore: (path: string) => invoke<void>('git_repo_ignore', { path }),
   gitLocalUnignore: (root: string, pattern: string) =>
-    invoke<void>("git_local_unignore", { root, pattern }),
+    invoke<void>('git_local_unignore', { root, pattern }),
   gitAssumeUnchanged: (root: string, paths: string[], enabled: boolean) =>
-    invoke<number>("git_assume_unchanged", { root, paths, enabled }),
+    invoke<number>('git_assume_unchanged', { root, paths, enabled }),
   gitLocalView: (root: string) =>
-    invoke<GitLocalView>("git_local_view", { root }),
+    invoke<GitLocalView>('git_local_view', { root }),
   gitExcludeOpen: (root: string) =>
-    invoke<string>("git_exclude_open", { root }),
+    invoke<string>('git_exclude_open', { root }),
   /** Commits what is staged. Nothing is added on the way; `amend` replaces HEAD instead. */
   gitCommit: (root: string, message: string, amend: boolean) =>
-    invoke<GitCommitResult>("git_commit", { root, message, amend }),
+    invoke<GitCommitResult>('git_commit', { root, message, amend }),
   /** The message of the commit HEAD points at; null on an unborn branch. */
   gitHeadCommit: (root: string) =>
-    invoke<GitHeadCommit | null>("git_head_commit", { root }),
+    invoke<GitHeadCommit | null>('git_head_commit', { root }),
   /** `all` walks every branch, tag and remote-tracking ref instead of HEAD alone. */
   gitLog: (root: string, limit?: number, skip?: number, all = false) =>
-    invoke<GitLogEntry[]>("git_log", {
+    invoke<GitLogEntry[]>('git_log', {
       root,
       limit: limit ?? null,
       skip: skip ?? null,
@@ -1645,7 +1645,7 @@ export const api = {
     scope?: string | null,
     text?: string | null
   ) =>
-    invoke<GitLogPage>("git_log_page", {
+    invoke<GitLogPage>('git_log_page', {
       root,
       limit: limit ?? null,
       skip: skip ?? null,
@@ -1653,46 +1653,46 @@ export const api = {
       text: text ?? null
     }),
   gitCommitFiles: (root: string, rev: string) =>
-    invoke<GitCommitFile[]>("git_commit_files", { root, rev }),
+    invoke<GitCommitFile[]>('git_commit_files', { root, rev }),
   /** Change counts for a page of commits; one tree diff per entry, so ask only for rows shown. */
   gitCommitStats: (root: string, oids: string[]) =>
-    invoke<CommitStats[]>("git_commit_stats", { root, oids }),
+    invoke<CommitStats[]>('git_commit_stats', { root, oids }),
   /** Which hooks a repository has; a commit with any of them goes through the system git. */
-  gitHooks: (root: string) => invoke<GitHooksInfo>("git_hooks", { root }),
+  gitHooks: (root: string) => invoke<GitHooksInfo>('git_hooks', { root }),
   /** The user's first `~/.ssh/id_*`, for prefilling the private-key dialog. */
-  gitDefaultSshKey: () => invoke<string | null>("git_default_ssh_key"),
+  gitDefaultSshKey: () => invoke<string | null>('git_default_ssh_key'),
   gitBranches: (root: string) =>
-    invoke<GitBranchInfo[]>("git_branches", { root }),
+    invoke<GitBranchInfo[]>('git_branches', { root }),
   gitCreateBranch: (root: string, name: string, checkout: boolean) =>
-    invoke<void>("git_create_branch", { root, name, checkout }),
+    invoke<void>('git_create_branch', { root, name, checkout }),
   gitSwitchBranch: (root: string, name: string) =>
-    invoke<void>("git_switch_branch", { root, name }),
+    invoke<void>('git_switch_branch', { root, name }),
   gitDeleteBranch: (root: string, name: string, force = false) =>
-    invoke<void>("git_delete_branch", { root, name, force }),
+    invoke<void>('git_delete_branch', { root, name, force }),
   gitReset: (root: string, oid: string, mode: string) =>
-    invoke<void>("git_reset", { root, oid, mode }),
+    invoke<void>('git_reset', { root, oid, mode }),
   gitCheckoutCommit: (root: string, oid: string) =>
-    invoke<void>("git_checkout_commit", { root, oid }),
+    invoke<void>('git_checkout_commit', { root, oid }),
   gitDeleteTag: (root: string, name: string) =>
-    invoke<void>("git_delete_tag", { root, name }),
+    invoke<void>('git_delete_tag', { root, name }),
   gitCreateTag: (
     root: string,
     name: string,
     message: string | null,
     oid: string | null
-  ) => invoke<void>("git_create_tag", { root, name, message, oid }),
-  gitRemotes: (root: string) => invoke<GitRemote[]>("git_remotes", { root }),
+  ) => invoke<void>('git_create_tag', { root, name, message, oid }),
+  gitRemotes: (root: string) => invoke<GitRemote[]>('git_remotes', { root }),
   /**
    * One byte range of a file, for a viewer that decodes content itself (the PDF reader).
    * `end` is exclusive; a range running past the file is cut at its end.
    */
   readFileRange: (path: string, begin: number, end: number) =>
-    invoke<ArrayBuffer>("read_file_range", { path, begin, end }),
+    invoke<ArrayBuffer>('read_file_range', { path, begin, end }),
   /** Add a remote, or move an existing one to a new URL; returns the updated list. */
   gitRemoteSave: (root: string, name: string, url: string) =>
-    invoke<GitRemote[]>("git_remote_save", { root, name, url }),
+    invoke<GitRemote[]>('git_remote_save', { root, name, url }),
   gitRemoteRemove: (root: string, name: string) =>
-    invoke<GitRemote[]>("git_remote_remove", { root, name }),
+    invoke<GitRemote[]>('git_remote_remove', { root, name }),
   /** Long operations take an `opId` so `git_cancel` can stop them, and stream progress. */
   gitFetch: (
     root: string,
@@ -1702,7 +1702,7 @@ export const api = {
   ) => {
     const channel = new Channel<GitProgress>()
     channel.onmessage = onProgress
-    return invoke<GitRepoInfo>("git_fetch", {
+    return invoke<GitRepoInfo>('git_fetch', {
       root,
       remote,
       opId,
@@ -1717,7 +1717,7 @@ export const api = {
   ) => {
     const channel = new Channel<GitProgress>()
     channel.onmessage = onProgress
-    return invoke<GitPullOutcome>("git_pull", {
+    return invoke<GitPullOutcome>('git_pull', {
       root,
       remote,
       opId,
@@ -1732,7 +1732,7 @@ export const api = {
   ) => {
     const channel = new Channel<GitProgress>()
     channel.onmessage = onProgress
-    return invoke<GitPushOutcome>("git_push", {
+    return invoke<GitPushOutcome>('git_push', {
       root,
       remote,
       opId,
@@ -1749,7 +1749,7 @@ export const api = {
   ) => {
     const channel = new Channel<GitProgress>()
     channel.onmessage = onProgress
-    return invoke<string>("git_clone", {
+    return invoke<string>('git_clone', {
       url,
       parent,
       name,
@@ -1757,16 +1757,16 @@ export const api = {
       onProgress: channel
     })
   },
-  gitCancel: (opId: string) => invoke<void>("git_cancel", { opId }),
+  gitCancel: (opId: string) => invoke<void>('git_cancel', { opId }),
   /** The stored key of one endpoint, decrypted for display; "" when none is stored. */
-  aiKey: (endpointId: string) => invoke<string>("ai_key", { endpointId }),
+  aiKey: (endpointId: string) => invoke<string>('ai_key', { endpointId }),
   aiSetKey: (endpointId: string, key: string) =>
-    invoke<void>("ai_set_key", { endpointId, key }),
+    invoke<void>('ai_set_key', { endpointId, key }),
   aiClearKey: (endpointId: string) =>
-    invoke<void>("ai_clear_key", { endpointId }),
+    invoke<void>('ai_clear_key', { endpointId }),
   /** Model ids the endpoint lists at `GET /models`, sorted. */
   aiModels: (endpointId: string) =>
-    invoke<string[]>("ai_models", { endpointId }),
+    invoke<string[]>('ai_models', { endpointId }),
   /** Stream a commit message for what is staged. Cancellable via `aiCancel`. */
   aiCommitMessage: (
     root: string,
@@ -1775,13 +1775,13 @@ export const api = {
   ) => {
     const channel = new Channel<AiCommitEvent>()
     channel.onmessage = onEvent
-    return invoke<void>("ai_commit_message", { root, opId, onEvent: channel })
+    return invoke<void>('ai_commit_message', { root, opId, onEvent: channel })
   },
   /** Stream one chat answer. Cancellable via `aiCancel`. */
   aiChat: (request: AiChatRequest, onEvent: (event: AiChatEvent) => void) => {
     const channel = new Channel<AiChatEvent>()
     channel.onmessage = onEvent
-    return invoke<void>("ai_chat", { request, onEvent: channel })
+    return invoke<void>('ai_chat', { request, onEvent: channel })
   },
   /** One non-streaming inline completion. Cancellable via `aiCancel`. */
   aiComplete: (
@@ -1789,106 +1789,106 @@ export const api = {
     prefix: string,
     suffix: string,
     language: string
-  ) => invoke<string>("ai_complete", { opId, prefix, suffix, language }),
+  ) => invoke<string>('ai_complete', { opId, prefix, suffix, language }),
   /** Stream a replacement for the selection. Cancellable via `aiCancel`. */
   aiEdit: (request: AiEditRequest, onEvent: (event: AiChatEvent) => void) => {
     const channel = new Channel<AiChatEvent>()
     channel.onmessage = onEvent
-    return invoke<void>("ai_edit", { request, onEvent: channel })
+    return invoke<void>('ai_edit', { request, onEvent: channel })
   },
   /** One non-streaming turn with the current-file tools. Cancellable via `aiCancel`. */
   aiFilesTurn: (opId: string, messages: AiWireMessage[]) =>
-    invoke<AiFilesTurn>("ai_files_turn", { opId, messages }),
+    invoke<AiFilesTurn>('ai_files_turn', { opId, messages }),
   /** The effective notes folder: the chosen one, or the app's own. */
-  notesDir: () => invoke<string>("notes_dir"),
+  notesDir: () => invoke<string>('notes_dir'),
   /** Every top-level `.md` in that folder, newest first. */
-  listNotes: () => invoke<NoteMeta[]>("list_notes"),
-  createNote: (title: string) => invoke<NoteMeta>("create_note", { title }),
+  listNotes: () => invoke<NoteMeta[]>('list_notes'),
+  createNote: (title: string) => invoke<NoteMeta>('create_note', { title }),
   /** Rewrite only the header; the body is left byte for byte. */
   setNoteMeta: (path: string, meta: NoteMetaUpdate) =>
-    invoke<NoteMeta>("set_note_meta", { path, meta }),
+    invoke<NoteMeta>('set_note_meta', { path, meta }),
   /** Remove the file and its draft; false when it was already gone. */
-  deleteNote: (path: string) => invoke<boolean>("delete_note", { path }),
+  deleteNote: (path: string) => invoke<boolean>('delete_note', { path }),
   /** OCR languages Windows can recognize; `ocr_unsupported` off Windows. */
-  ocrLanguages: () => invoke<OcrLanguage[]>("ocr_languages"),
+  ocrLanguages: () => invoke<OcrLanguage[]>('ocr_languages'),
   /** Recognize one picture. `language` is a tag from `ocrLanguages`, or null for the profile. */
   ocrImage: (source: OcrSource, language: string | null) =>
-    invoke<OcrImage>("ocr_image", { source, language }),
+    invoke<OcrImage>('ocr_image', { source, language }),
   /** The saved conversations; an empty store on a machine that never opened the panel. */
-  aiSessions: () => invoke<AiSessionStore>("ai_sessions"),
+  aiSessions: () => invoke<AiSessionStore>('ai_sessions'),
   /** Replace the whole store; the backend applies the caps before writing. */
   aiSaveSessions: (sessions: AiSessionStore) =>
-    invoke<void>("ai_save_sessions", { sessions }),
-  aiCancel: (opId: string) => invoke<void>("ai_cancel", { opId }),
+    invoke<void>('ai_save_sessions', { sessions }),
+  aiCancel: (opId: string) => invoke<void>('ai_cancel', { opId }),
   gitConflictSides: (root: string, path: string) =>
-    invoke<GitConflictSides>("git_conflict_sides", { root, path }),
+    invoke<GitConflictSides>('git_conflict_sides', { root, path }),
   /** `choice` is `ours`, `theirs` or `markers`. */
   gitResolveConflict: (root: string, path: string, choice: string) =>
-    invoke<void>("git_resolve_conflict", { root, path, choice }),
+    invoke<void>('git_resolve_conflict', { root, path, choice }),
   /** Write an arbitrary resolution over the working tree and mark the path resolved. */
   gitWriteResolution: (root: string, path: string, content: string) =>
-    invoke<SavedFile>("git_write_resolution", { root, path, content }),
+    invoke<SavedFile>('git_write_resolution', { root, path, content }),
   /** Resolve by removing the file (the chosen side is a deletion). */
   gitDeleteResolution: (root: string, path: string) =>
-    invoke<void>("git_delete_resolution", { root, path }),
-  gitMergeAbort: (root: string) => invoke<void>("git_merge_abort", { root }),
-  gitAuthView: () => invoke<GitAuthView>("git_auth_view"),
+    invoke<void>('git_delete_resolution', { root, path }),
+  gitMergeAbort: (root: string) => invoke<void>('git_merge_abort', { root }),
+  gitAuthView: () => invoke<GitAuthView>('git_auth_view'),
   gitSaveHttps: (host: string, username: string, secret: string) =>
-    invoke<void>("git_save_https", { host, username, secret }),
+    invoke<void>('git_save_https', { host, username, secret }),
   gitSaveSsh: (
     host: string,
     keyPath: string,
     passphrase: string | null,
     rememberPassphrase: boolean
   ) =>
-    invoke<void>("git_save_ssh", {
+    invoke<void>('git_save_ssh', {
       host,
       keyPath,
       passphrase,
       rememberPassphrase
     }),
   gitForgetCredential: (host: string) =>
-    invoke<void>("git_forget_credential", { host }),
+    invoke<void>('git_forget_credential', { host }),
   gitSaveIdentity: (name: string, email: string) =>
-    invoke<void>("git_save_identity", { name, email }),
-  gitClearIdentity: () => invoke<void>("git_clear_identity"),
+    invoke<void>('git_save_identity', { name, email }),
+  gitClearIdentity: () => invoke<void>('git_clear_identity'),
   gitTrustHost: (host: string, fingerprint: string) =>
-    invoke<void>("git_trust_host", { host, fingerprint }),
-  gitForgetHost: (host: string) => invoke<void>("git_forget_host", { host }),
+    invoke<void>('git_trust_host', { host, fingerprint }),
+  gitForgetHost: (host: string) => invoke<void>('git_forget_host', { host }),
   /** Accept one HTTPS certificate the system refused, until it is forgotten or it changes. */
   gitTrustCert: (host: string, fingerprint: string) =>
-    invoke<void>("git_trust_cert", { host, fingerprint }),
-  gitForgetCert: (host: string) => invoke<void>("git_forget_cert", { host }),
-  getGroups: () => invoke<GroupStore>("get_groups"),
+    invoke<void>('git_trust_cert', { host, fingerprint }),
+  gitForgetCert: (host: string) => invoke<void>('git_forget_cert', { host }),
+  getGroups: () => invoke<GroupStore>('get_groups'),
   saveGroups: (store: GroupStore) =>
-    invoke<GroupStore>("save_groups", { store }),
+    invoke<GroupStore>('save_groups', { store }),
   /**
    * The view an Office document was last left in: the sheet, whether its records view was on,
    * how that view was set up, and the item it was showing. `null` when never changed.
    */
   getOfficeState: (path: string) =>
-    invoke<OfficeState | null>("get_office_state", { path }),
+    invoke<OfficeState | null>('get_office_state', { path }),
   /** Remember that view, or clear it when the state is the default one. */
   saveOfficeState: (path: string, state: OfficeState) =>
-    invoke<void>("save_office_state", { path, state }),
+    invoke<void>('save_office_state', { path, state }),
   /** Where this PDF was last left; null when it has never been read on this machine. */
   getPdfPosition: (path: string) =>
-    invoke<PdfPosition | null>("get_pdf_position", { path }),
+    invoke<PdfPosition | null>('get_pdf_position', { path }),
   savePdfPosition: (path: string, page: number, ratio: number) =>
-    invoke<void>("save_pdf_position", { path, page, ratio }),
+    invoke<void>('save_pdf_position', { path, page, ratio }),
   transferTabs: (store: GroupStore, transfer: TabTransfer) =>
-    invoke<GroupStore>("transfer_tabs", { store, transfer }),
-  getWindowState: () => invoke<WindowState | null>("get_window_state"),
+    invoke<GroupStore>('transfer_tabs', { store, transfer }),
+  getWindowState: () => invoke<WindowState | null>('get_window_state'),
   saveWindowState: (state: WindowState) =>
-    invoke<WindowState>("save_window_state", { state }),
+    invoke<WindowState>('save_window_state', { state }),
   planWindowPlacement: (state: WindowState, monitors: MonitorRect[]) =>
-    invoke<Placement>("plan_window_placement", { state, monitors }),
+    invoke<Placement>('plan_window_placement', { state, monitors }),
   contextMenuTarget: (extensions: string[]) =>
-    invoke<MenuTarget>("context_menu_target", { extensions }),
+    invoke<MenuTarget>('context_menu_target', { extensions }),
   installContextMenu: (extensions: string[], excluded: string[]) =>
-    invoke<string>("install_context_menu", { extensions, excluded }),
+    invoke<string>('install_context_menu', { extensions, excluded }),
   uninstallContextMenu: (extensions: string[]) =>
-    invoke<void>("uninstall_context_menu", { extensions })
+    invoke<void>('uninstall_context_menu', { extensions })
 }
 
 /**
@@ -1903,7 +1903,7 @@ export const api = {
  */
 export { invoke, listen, open, save, revealItemInDir, openUrl, openPath }
 
-const fileFilters = () => [{ name: t("dialog.allFiles"), extensions: ["*"] }]
+const fileFilters = () => [{ name: t('dialog.allFiles'), extensions: ['*'] }]
 
 export function pickFiles(): Promise<string[]> {
   return open({ multiple: true, filters: fileFilters() }).then((r) =>
@@ -1914,7 +1914,7 @@ export function pickFiles(): Promise<string[]> {
 /** One file, for a flow that needs a second path (currently: pick the other side of a diff). */
 export function pickFile(): Promise<string | null> {
   return open({ multiple: false, filters: fileFilters() }).then((r) =>
-    typeof r === "string" ? r : null
+    typeof r === 'string' ? r : null
   )
 }
 
@@ -1924,13 +1924,13 @@ export function pickSaveAs(defaultPath?: string): Promise<string | null> {
 
 export function pickFolder(defaultPath?: string): Promise<string | null> {
   return open({ directory: true, defaultPath }).then((r) =>
-    typeof r === "string" ? r : null
+    typeof r === 'string' ? r : null
   )
 }
 
 /** Backend errors arrive as "code" or "code:detail"; other throws carry a message. */
 export function errorMessage(e: unknown): string {
-  if (typeof e === "string") return translateError(e)
+  if (typeof e === 'string') return translateError(e)
   if (e instanceof Error) return e.message
   return String(e)
 }
@@ -1948,11 +1948,11 @@ export async function copyText(text: string): Promise<boolean> {
     await navigator.clipboard.writeText(text)
     return true
   } catch {
-    const area = document.createElement("textarea")
+    const area = document.createElement('textarea')
     area.value = text
     document.body.appendChild(area)
     area.select()
-    const ok = document.execCommand("copy")
+    const ok = document.execCommand('copy')
     document.body.removeChild(area)
     return ok
   }
@@ -1971,11 +1971,11 @@ const UNC_SHARE = /^\\\\[^\\]+\\[^\\]+$/
  * returning itself. A bare `C:` designator and a UNC share root likewise have no parent.
  */
 export function parentOf(path: string): string {
-  const trimmed = path.replace(/[\\/]+$/, "")
-  if (/^[A-Za-z]:$/.test(trimmed) || UNC_SHARE.test(trimmed)) return ""
-  const cut = trimmed.replace(/[\\/][^\\/]*$/, "")
+  const trimmed = path.replace(/[\\/]+$/, '')
+  if (/^[A-Za-z]:$/.test(trimmed) || UNC_SHARE.test(trimmed)) return ''
+  const cut = trimmed.replace(/[\\/][^\\/]*$/, '')
   // Nothing was stripped, so the path was a bare name: `foo` is its own non-parent.
-  if (cut === trimmed) return ""
+  if (cut === trimmed) return ''
   if (/^[A-Za-z]:$/.test(cut)) return `${cut}\\`
-  return UNC_SHARE.test(cut) ? "" : cut
+  return UNC_SHARE.test(cut) ? '' : cut
 }

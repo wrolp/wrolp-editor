@@ -2,24 +2,24 @@
 // draws with. The name comparison mirrors `name_order::natural_cmp` on the backend, so a
 // folder reads in the same order whatever ties the listing was read in.
 
-import type { FsEntry } from "./tauri"
+import type { FsEntry } from './tauri'
 
-export type ExplorerSortKey = "name" | "date" | "type" | "size"
-export type ExplorerSortDir = "asc" | "desc"
+export type ExplorerSortKey = 'name' | 'date' | 'type' | 'size'
+export type ExplorerSortDir = 'asc' | 'desc'
 export type ExplorerSort = `${ExplorerSortKey}-${ExplorerSortDir}`
 
-export const DEFAULT_EXPLORER_SORT: ExplorerSort = "name-asc"
+export const DEFAULT_EXPLORER_SORT: ExplorerSort = 'name-asc'
 
 /** Every order the menu offers, in the order it lists them. */
 export const EXPLORER_SORTS: readonly ExplorerSort[] = [
-  "name-asc",
-  "name-desc",
-  "date-desc",
-  "date-asc",
-  "type-asc",
-  "type-desc",
-  "size-desc",
-  "size-asc"
+  'name-asc',
+  'name-desc',
+  'date-desc',
+  'date-asc',
+  'type-asc',
+  'type-desc',
+  'size-desc',
+  'size-asc'
 ]
 
 /** A stored order, or the default for a value this build does not know. */
@@ -31,12 +31,12 @@ export function parseExplorerSort(value: string): ExplorerSort {
 
 export function sortKeyOf(sort: ExplorerSort): ExplorerSortKey {
   return (
-    sort.endsWith("-desc") ? sort.slice(0, -5) : sort.slice(0, -4)
+    sort.endsWith('-desc') ? sort.slice(0, -5) : sort.slice(0, -4)
   ) as ExplorerSortKey
 }
 
 export function sortDirOf(sort: ExplorerSort): ExplorerSortDir {
-  return sort.endsWith("-desc") ? "desc" : "asc"
+  return sort.endsWith('-desc') ? 'desc' : 'asc'
 }
 
 /**
@@ -49,7 +49,7 @@ export function sortEntries(
   sort: ExplorerSort
 ): FsEntry[] {
   const key = sortKeyOf(sort)
-  const sign = sortDirOf(sort) === "desc" ? -1 : 1
+  const sign = sortDirOf(sort) === 'desc' ? -1 : 1
   return [...entries].sort((a, b) => {
     if (a.isDir !== b.isDir) return a.isDir ? -1 : 1
     return sign * compareWithin(a, b, key)
@@ -58,11 +58,11 @@ export function sortEntries(
 
 function compareWithin(a: FsEntry, b: FsEntry, key: ExplorerSortKey): number {
   switch (key) {
-    case "date":
+    case 'date':
       return a.mtime - b.mtime || naturalCompare(a.name, b.name)
-    case "size":
+    case 'size':
       return a.bytes - b.bytes || naturalCompare(a.name, b.name)
-    case "type":
+    case 'type':
       return (
         compareText(extOf(a.name), extOf(b.name)) ||
         naturalCompare(a.name, b.name)
@@ -85,10 +85,10 @@ export function naturalCompare(left: string, right: string): number {
 
 /** The name without a folder's trailing separator and without its extension. */
 function splitName(name: string): [string, string] {
-  const trimmed = name.endsWith("/") ? name.slice(0, -1) : name
-  const dot = trimmed.lastIndexOf(".")
+  const trimmed = name.endsWith('/') ? name.slice(0, -1) : name
+  const dot = trimmed.lastIndexOf('.')
   return dot <= 0
-    ? [trimmed, ""]
+    ? [trimmed, '']
     : [trimmed.slice(0, dot), trimmed.slice(dot + 1)]
 }
 
@@ -110,10 +110,10 @@ function compareText(left: string, right: string): number {
       const bStart = j
       while (i < a.length && isDigit(a[i])) i++
       while (j < b.length && isDigit(b[j])) j++
-      const aRun = a.slice(aStart, i).join("")
-      const bRun = b.slice(bStart, j).join("")
-      const aNum = aRun.replace(/^0+/, "") || "0"
-      const bNum = bRun.replace(/^0+/, "") || "0"
+      const aRun = a.slice(aStart, i).join('')
+      const bRun = b.slice(bStart, j).join('')
+      const aNum = aRun.replace(/^0+/, '') || '0'
+      const bNum = bRun.replace(/^0+/, '') || '0'
       // Value first without parsing — a run of thirty digits still orders — then the
       // spelling, so `02` and `2` have a stable order of their own.
       const byValue =
@@ -131,5 +131,5 @@ function compareText(left: string, right: string): number {
 }
 
 function isDigit(ch: string): boolean {
-  return ch >= "0" && ch <= "9"
+  return ch >= '0' && ch <= '9'
 }

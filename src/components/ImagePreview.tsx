@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react"
-import { convertFileSrc } from "@tauri-apps/api/core"
-import { t } from "../lib/i18n"
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { convertFileSrc } from '@tauri-apps/api/core'
+import { t } from '../lib/i18n'
 import {
   api,
   copyText,
@@ -10,12 +10,12 @@ import {
   type OcrLanguage,
   type OcrLine,
   type OcrSource
-} from "../lib/tauri"
-import { loadOcrLanguages } from "../lib/ocrSupport"
-import { useMenuPlacement } from "../hooks/useMenuPlacement"
-import { stepFrom, zoomText } from "../lib/zoom"
-import BackdropPicker from "./BackdropPicker"
-import { IconCollapse, IconSliders } from "./icons"
+} from '../lib/tauri'
+import { loadOcrLanguages } from '../lib/ocrSupport'
+import { useMenuPlacement } from '../hooks/useMenuPlacement'
+import { stepFrom, zoomText } from '../lib/zoom'
+import BackdropPicker from './BackdropPicker'
+import { IconCollapse, IconSliders } from './icons'
 
 interface Props {
   path: string
@@ -70,7 +70,7 @@ const STAGE_PAD = 14
 const TOOLS_CLOSE_DELAY = 2500
 
 function dirOf(filePath: string): string {
-  const cut = filePath.replace(/[\\/][^\\/]*$/, "")
+  const cut = filePath.replace(/[\\/][^\\/]*$/, '')
   return cut || filePath
 }
 
@@ -91,14 +91,14 @@ function svgDataUrl(svg: string): string {
  */
 function xmlIsWellFormed(svg: string): boolean {
   return !new DOMParser()
-    .parseFromString(svg, "image/svg+xml")
-    .querySelector("parsererror")
+    .parseFromString(svg, 'image/svg+xml')
+    .querySelector('parsererror')
 }
 
 /** A stable identity for an OCR source, so a fresh object literal does not re-ask. */
 function sourceId(source: OcrSource | null | undefined): string {
-  if (!source) return ""
-  return source.kind === "path"
+  if (!source) return ''
+  return source.kind === 'path'
     ? `p:${source.path}`
     : `a:${source.archive}:${source.entry}`
 }
@@ -117,8 +117,8 @@ function wordHasGap(line: OcrLine, index: number): boolean {
 
 function lineText(line: OcrLine): string {
   return line.words
-    .map((word, index) => word.text + (wordHasGap(line, index) ? " " : ""))
-    .join("")
+    .map((word, index) => word.text + (wordHasGap(line, index) ? ' ' : ''))
+    .join('')
     .trimEnd()
 }
 
@@ -147,22 +147,22 @@ export default function ImagePreview({
   const [src, setSrc] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
   /** How the picture is scaled: both sides to the pane, width only, or a pinned percentage. */
-  const [zoom, setZoom] = useState<"fit" | "width" | number>("fit")
+  const [zoom, setZoom] = useState<'fit' | 'width' | number>('fit')
   const [dims, setDims] = useState({ width: 0, height: 0 })
   /** The room the picture is fitted into, watched rather than assumed. */
   const stageRef = useRef<HTMLDivElement>(null)
   const [stage, setStage] = useState({ width: 0, height: 0 })
   /** The text in the size box while it is being typed; committed on Enter or on leaving it. */
-  const [zoomDraft, setZoomDraft] = useState("")
+  const [zoomDraft, setZoomDraft] = useState('')
   /** The tools take no room unless they are in use; the tab in the corner brings them back. */
   const [toolsOpen, setToolsOpen] = useState(false)
   /** The installed recognizers, and whether the engine can run at all. */
   const [ocrLanguages, setOcrLanguages] = useState<OcrLanguage[]>([])
   const [ocrAvailable, setOcrAvailable] = useState(false)
-  const [ocrLanguage, setOcrLanguage] = useState("")
+  const [ocrLanguage, setOcrLanguage] = useState('')
   const [ocrState, setOcrState] = useState<
-    "idle" | "running" | "ready" | "empty"
-  >("idle")
+    'idle' | 'running' | 'ready' | 'empty'
+  >('idle')
   const [ocr, setOcr] = useState<OcrImage | null>(null)
   const [ocrShown, setOcrShown] = useState(true)
   const [ocrMenu, setOcrMenu] = useState<{
@@ -175,7 +175,7 @@ export default function ImagePreview({
   /** Invalidates a result that belongs to a picture no longer on screen. */
   const ocrRequest = useRef(0)
   /** The one source the automatic pass has already run for; a failure must not loop. */
-  const autoOcrFor = useRef("")
+  const autoOcrFor = useRef('')
   const ocrMenuAt = useMenuPlacement(ocrMenu, ocrMenuRef)
   const ocrId = sourceId(ocrSource)
 
@@ -218,13 +218,13 @@ export default function ImagePreview({
   const fitWidthPercent =
     fitWidthScale > 0 ? Math.round(fitWidthScale * 100) : 0
   /** The percentage whichever fitting mode is in force follows. */
-  const fittingPercent = zoom === "width" ? fitWidthPercent : fitPercent
+  const fittingPercent = zoom === 'width' ? fitWidthPercent : fitPercent
   /** What the pane is showing, whether the reader pinned it or a fitting mode chose it. */
-  const shownZoom = typeof zoom === "number" ? zoom : fittingPercent
+  const shownZoom = typeof zoom === 'number' ? zoom : fittingPercent
   const scale =
-    typeof zoom === "number"
+    typeof zoom === 'number'
       ? zoom / 100
-      : zoom === "width"
+      : zoom === 'width'
         ? fitWidthScale
         : fitScale
   /** The picture's width in pixels: its own pixels times the scale, fitted or pinned. */
@@ -237,7 +237,7 @@ export default function ImagePreview({
     setZoom((current) =>
       stepFrom(
         STEPS,
-        typeof current === "number" ? current : fittingPercent,
+        typeof current === 'number' ? current : fittingPercent,
         direction
       )
     )
@@ -249,22 +249,22 @@ export default function ImagePreview({
    */
   const applyZoomDraft = (text: string) => {
     const typed = text.trim()
-    if (typed === "") {
-      setZoom("fit")
+    if (typed === '') {
+      setZoom('fit')
       setZoomDraft(zoomText(null, fitPercent))
       return
     }
     const parsed = Number.parseInt(typed, 10)
     if (Number.isNaN(parsed)) {
       setZoomDraft(
-        zoomText(typeof zoom === "number" ? zoom : null, fittingPercent)
+        zoomText(typeof zoom === 'number' ? zoom : null, fittingPercent)
       )
       return
     }
     const next = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, parsed))
     // Typing the percentage the window fit already gives is that fit: the box keeps following
     // the pane instead of pinning a size that would stop keeping up with a resize.
-    setZoom(next === fitPercent ? "fit" : next)
+    setZoom(next === fitPercent ? 'fit' : next)
     setZoomDraft(String(next))
   }
 
@@ -272,7 +272,7 @@ export default function ImagePreview({
   // resize — so it always names what is on screen rather than a stale draft.
   useEffect(() => {
     setZoomDraft(
-      zoomText(typeof zoom === "number" ? zoom : null, fittingPercent)
+      zoomText(typeof zoom === 'number' ? zoom : null, fittingPercent)
     )
   }, [zoom, fittingPercent])
 
@@ -328,7 +328,7 @@ export default function ImagePreview({
   useEffect(() => {
     let live = true
     setFailed(false)
-    setZoom("fit")
+    setZoom('fit')
     setDims({ width: 0, height: 0 })
     setViaAsset(false)
     if (external) {
@@ -341,7 +341,7 @@ export default function ImagePreview({
     if (inlineSvg !== null) {
       // Checked before rendering rather than after failing: a file a browser will reject
       // outright should say so, not keep asking for it.
-      if (!xmlIsWellFormed(text ?? "")) {
+      if (!xmlIsWellFormed(text ?? '')) {
         setMalformed(true)
         setSrc(null)
         return
@@ -376,7 +376,7 @@ export default function ImagePreview({
         setOcrLanguages(list)
         setOcrAvailable(true)
         setOcrLanguage((current) =>
-          list.some((language) => language.tag === current) ? current : ""
+          list.some((language) => language.tag === current) ? current : ''
         )
       })
       .catch(() => {
@@ -393,8 +393,8 @@ export default function ImagePreview({
   // preference and stays.
   useEffect(() => {
     ocrRequest.current += 1
-    autoOcrFor.current = ""
-    setOcrState("idle")
+    autoOcrFor.current = ''
+    setOcrState('idle')
     setOcr(null)
     setOcrShown(true)
     setOcrMenu(null)
@@ -404,17 +404,17 @@ export default function ImagePreview({
     if (!ocrMenu) return
     const close = () => setOcrMenu(null)
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close()
+      if (event.key === 'Escape') close()
     }
-    window.addEventListener("mousedown", close)
-    window.addEventListener("wheel", close, { passive: true })
-    window.addEventListener("blur", close)
-    window.addEventListener("keydown", onKey)
+    window.addEventListener('mousedown', close)
+    window.addEventListener('wheel', close, { passive: true })
+    window.addEventListener('blur', close)
+    window.addEventListener('keydown', onKey)
     return () => {
-      window.removeEventListener("mousedown", close)
-      window.removeEventListener("wheel", close)
-      window.removeEventListener("blur", close)
-      window.removeEventListener("keydown", onKey)
+      window.removeEventListener('mousedown', close)
+      window.removeEventListener('wheel', close)
+      window.removeEventListener('blur', close)
+      window.removeEventListener('keydown', onKey)
     }
   }, [ocrMenu])
 
@@ -426,9 +426,9 @@ export default function ImagePreview({
    */
   const runOcr = useCallback(
     async (announce = true) => {
-      if (!ocrSource || ocrState === "running") return
+      if (!ocrSource || ocrState === 'running') return
       const generation = ++ocrRequest.current
-      setOcrState("running")
+      setOcrState('running')
       setOcrMenu(null)
       try {
         const result = await api.ocrImage(ocrSource, ocrLanguage || null)
@@ -436,11 +436,11 @@ export default function ImagePreview({
         const hasText = result.lines.some((line) => line.words.length > 0)
         setOcr(result)
         setOcrShown(true)
-        setOcrState(hasText ? "ready" : "empty")
-        if (!hasText && announce) onNotice?.(t("img.ocrEmpty"))
+        setOcrState(hasText ? 'ready' : 'empty')
+        if (!hasText && announce) onNotice?.(t('img.ocrEmpty'))
       } catch (error) {
         if (generation !== ocrRequest.current) return
-        setOcrState("idle")
+        setOcrState('idle')
         if (announce) onNotice?.(errorMessage(error))
       }
     },
@@ -450,7 +450,7 @@ export default function ImagePreview({
   // The reading happens on its own: the words are what a picture is opened for as often as
   // the pixels are. The Extract button stays as the way to run it again, and as the way to
   // see the reason when an automatic pass could not read the picture.
-  const autoOcrKey = `${ocrId}|${src ?? ""}|${ocrLanguage}|${dims.width}`
+  const autoOcrKey = `${ocrId}|${src ?? ''}|${ocrLanguage}|${dims.width}`
   useEffect(() => {
     if (
       !ocrAuto ||
@@ -461,7 +461,7 @@ export default function ImagePreview({
       dims.width === 0
     )
       return
-    if (ocrState !== "idle" || autoOcrFor.current === autoOcrKey) return
+    if (ocrState !== 'idle' || autoOcrFor.current === autoOcrKey) return
     autoOcrFor.current = autoOcrKey
     void runOcr(false)
   }, [
@@ -478,29 +478,29 @@ export default function ImagePreview({
 
   const copyAllOcr = useCallback(() => {
     if (!ocr) return
-    const text = ocr.lines.map(lineText).join("\n")
+    const text = ocr.lines.map(lineText).join('\n')
     if (!text) {
-      onNotice?.(t("img.ocrEmpty"))
+      onNotice?.(t('img.ocrEmpty'))
       return
     }
     void copyText(text).then((ok) => {
       onNotice?.(
         ok
-          ? t("img.ocrCopied", { n: String(text.length) })
-          : t("side.copyFailed")
+          ? t('img.ocrCopied', { n: String(text.length) })
+          : t('side.copyFailed')
       )
     })
     setOcrMenu(null)
   }, [ocr, onNotice])
 
   const copyOcrSelection = useCallback(() => {
-    const text = ocrMenu?.selection ?? ""
+    const text = ocrMenu?.selection ?? ''
     if (!text) return
     void copyText(text).then((ok) => {
       onNotice?.(
         ok
-          ? t("img.ocrCopied", { n: String(text.length) })
-          : t("side.copyFailed")
+          ? t('img.ocrCopied', { n: String(text.length) })
+          : t('side.copyFailed')
       )
     })
     setOcrMenu(null)
@@ -533,8 +533,8 @@ export default function ImagePreview({
       <button
         type="button"
         className="img-tools-toggle"
-        title={toolsOpen ? t("tools.hide") : t("tools.show")}
-        aria-label={toolsOpen ? t("tools.hide") : t("tools.show")}
+        title={toolsOpen ? t('tools.hide') : t('tools.show')}
+        aria-label={toolsOpen ? t('tools.hide') : t('tools.show')}
         aria-expanded={toolsOpen}
         onPointerEnter={stayOpen}
         onClick={() => setToolsOpen((open) => !open)}
@@ -542,7 +542,7 @@ export default function ImagePreview({
         {toolsOpen ? <IconCollapse edge="top" /> : <IconSliders />}
       </button>
       <div
-        className={`img-tools${toolsOpen ? " open" : ""}`}
+        className={`img-tools${toolsOpen ? ' open' : ''}`}
         onPointerEnter={stayOpen}
         onPointerLeave={(event) => {
           // A control dragged past the row is still the row being used, so a button held down
@@ -553,7 +553,7 @@ export default function ImagePreview({
       >
         <button
           className="img-tool"
-          title={t("img.zoomOut")}
+          title={t('img.zoomOut')}
           onClick={() => stepBy(-1)}
           disabled={shownZoom <= STEPS[0]}
         >
@@ -565,48 +565,48 @@ export default function ImagePreview({
             className="zoom-input"
             type="text"
             inputMode="numeric"
-            title={t("img.size")}
-            aria-label={t("img.size")}
-            placeholder={t("img.fit")}
+            title={t('img.size')}
+            aria-label={t('img.size')}
+            placeholder={t('img.fit')}
             value={zoomDraft}
             onChange={(event) => setZoomDraft(event.target.value)}
             onBlur={(event) => applyZoomDraft(event.currentTarget.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter") event.currentTarget.blur()
+              if (event.key === 'Enter') event.currentTarget.blur()
             }}
           />
           <span className="zoom-unit">%</span>
         </span>
         <button
           className="img-tool"
-          title={t("img.zoomIn")}
+          title={t('img.zoomIn')}
           onClick={() => stepBy(1)}
           disabled={shownZoom >= STEPS[STEPS.length - 1]}
         >
           +
         </button>
         <button
-          className={`img-tool zoom-fit${zoom === "fit" ? " on" : ""}`}
-          title={t("img.fit")}
-          aria-pressed={zoom === "fit"}
-          onClick={() => setZoom("fit")}
+          className={`img-tool zoom-fit${zoom === 'fit' ? ' on' : ''}`}
+          title={t('img.fit')}
+          aria-pressed={zoom === 'fit'}
+          onClick={() => setZoom('fit')}
         >
-          {t("img.fit")}
+          {t('img.fit')}
         </button>
         <button
-          className={`img-tool zoom-fit${zoom === "width" ? " on" : ""}`}
-          title={t("img.fitWidth")}
-          aria-pressed={zoom === "width"}
-          onClick={() => setZoom("width")}
+          className={`img-tool zoom-fit${zoom === 'width' ? ' on' : ''}`}
+          title={t('img.fitWidth')}
+          aria-pressed={zoom === 'width'}
+          onClick={() => setZoom('width')}
         >
-          {t("img.fitWidth")}
+          {t('img.fitWidth')}
         </button>
         <button
           className="img-tool"
-          title={t("img.actual")}
+          title={t('img.actual')}
           onClick={() => setZoom(100)}
         >
-          {t("img.actual")}
+          {t('img.actual')}
         </button>
         {ocrSource && ocrAvailable && (
           <>
@@ -614,11 +614,11 @@ export default function ImagePreview({
               <select
                 className="select img-ocr-lang"
                 value={ocrLanguage}
-                title={t("img.ocrLang")}
-                aria-label={t("img.ocrLang")}
+                title={t('img.ocrLang')}
+                aria-label={t('img.ocrLang')}
                 onChange={(event) => setOcrLanguage(event.target.value)}
               >
-                <option value="">{t("img.ocrSystem")}</option>
+                <option value="">{t('img.ocrSystem')}</option>
                 {ocrLanguages.map((language) => (
                   <option key={language.tag} value={language.tag}>
                     {language.name || language.tag}
@@ -628,35 +628,35 @@ export default function ImagePreview({
             )}
             <button
               className="img-tool"
-              title={t("img.ocrExtract")}
-              disabled={ocrState === "running"}
+              title={t('img.ocrExtract')}
+              disabled={ocrState === 'running'}
               onClick={() => void runOcr(true)}
             >
-              {ocrState === "running"
-                ? t("img.ocrRunning")
-                : t("img.ocrExtract")}
+              {ocrState === 'running'
+                ? t('img.ocrRunning')
+                : t('img.ocrExtract')}
             </button>
-            {ocrState === "ready" && (
+            {ocrState === 'ready' && (
               <>
                 <button
-                  className={`img-tool${ocrShown ? " on" : ""}`}
-                  title={ocrShown ? t("img.ocrHide") : t("img.ocrShow")}
+                  className={`img-tool${ocrShown ? ' on' : ''}`}
+                  title={ocrShown ? t('img.ocrHide') : t('img.ocrShow')}
                   aria-pressed={ocrShown}
                   onClick={() => setOcrShown((shown) => !shown)}
                 >
-                  {ocrShown ? t("img.ocrHide") : t("img.ocrShow")}
+                  {ocrShown ? t('img.ocrHide') : t('img.ocrShow')}
                 </button>
                 <button
                   className="img-tool"
-                  title={t("img.ocrCopyAll")}
+                  title={t('img.ocrCopyAll')}
                   onClick={copyAllOcr}
                 >
-                  {t("img.ocrCopyAll")}
+                  {t('img.ocrCopyAll')}
                 </button>
               </>
             )}
-            {ocrState === "empty" && (
-              <span className="img-note">{t("img.ocrEmpty")}</span>
+            {ocrState === 'empty' && (
+              <span className="img-note">{t('img.ocrEmpty')}</span>
             )}
           </>
         )}
@@ -671,13 +671,13 @@ export default function ImagePreview({
         {onBrowseFolder && (
           <button
             className="img-tool"
-            title={t("img.browseFolder")}
+            title={t('img.browseFolder')}
             onClick={() => onBrowseFolder(path)}
           >
-            {t("img.browseFolder")}
+            {t('img.browseFolder')}
           </button>
         )}
-        {viaAsset && <span className="img-note">{t("img.viaAsset")}</span>}
+        {viaAsset && <span className="img-note">{t('img.viaAsset')}</span>}
       </div>
 
       <div
@@ -697,12 +697,12 @@ export default function ImagePreview({
           stepBy(e.deltaY < 0 ? 1 : -1)
         }}
         onContextMenu={(event) => {
-          if (ocrState !== "ready" || !ocrShown) return
+          if (ocrState !== 'ready' || !ocrShown) return
           event.preventDefault()
           setOcrMenu({
             x: event.clientX,
             y: event.clientY,
-            selection: window.getSelection()?.toString() ?? ""
+            selection: window.getSelection()?.toString() ?? ''
           })
         }}
       >
@@ -710,10 +710,10 @@ export default function ImagePreview({
           <div className="editor-empty">
             <div>
               {malformed
-                ? t("img.malformed")
+                ? t('img.malformed')
                 : src
-                  ? t("img.failed")
-                  : t("app.loading")}
+                  ? t('img.failed')
+                  : t('app.loading')}
             </div>
             <div className="img-actions">
               {failed && !viaAsset && !malformed && !external && (
@@ -725,7 +725,7 @@ export default function ImagePreview({
                     void assetSrc().then(setSrc)
                   }}
                 >
-                  {t("img.retryAsset")}
+                  {t('img.retryAsset')}
                 </button>
               )}
               {/* A picture this pane cannot draw may still open in whatever handles it
@@ -735,7 +735,7 @@ export default function ImagePreview({
                   className="btn primary"
                   onClick={() => void revealItemInDir(path).catch(() => {})}
                 >
-                  {t("img.openSystem")}
+                  {t('img.openSystem')}
                 </button>
               )}
             </div>
@@ -760,10 +760,10 @@ export default function ImagePreview({
                       // picture at its real size, which is what the 100% button says. Both caps
                       // have to go, or a picture taller than the pane stops growing while the
                       // percentage keeps climbing.
-                      width: "100%",
-                      height: "100%",
-                      maxWidth: "none",
-                      maxHeight: "none"
+                      width: '100%',
+                      height: '100%',
+                      maxWidth: 'none',
+                      maxHeight: 'none'
                     }
                   : undefined
               }
@@ -773,7 +773,7 @@ export default function ImagePreview({
               }}
               onError={() => setFailed(true)}
             />
-            {ocrState === "ready" && ocrShown && ocr && (
+            {ocrState === 'ready' && ocrShown && ocr && (
               <div className="img-ocr-layer" ref={ocrLayerRef}>
                 {ocr.lines.map((line, lineIndex) => (
                   <div className="img-ocr-line" key={lineIndex}>
@@ -790,7 +790,7 @@ export default function ImagePreview({
                         }}
                       >
                         {word.text}
-                        {wordHasGap(line, wordIndex) ? " " : ""}
+                        {wordHasGap(line, wordIndex) ? ' ' : ''}
                       </span>
                     ))}
                   </div>
@@ -810,14 +810,14 @@ export default function ImagePreview({
         >
           {ocrMenu.selection && (
             <div className="ctx-item" onClick={copyOcrSelection}>
-              {t("img.ocrCopy")}
+              {t('img.ocrCopy')}
             </div>
           )}
           <div className="ctx-item" onClick={selectAllOcr}>
-            {t("img.ocrSelectAll")}
+            {t('img.ocrSelectAll')}
           </div>
           <div className="ctx-item" onClick={copyAllOcr}>
-            {t("img.ocrCopyAll")}
+            {t('img.ocrCopyAll')}
           </div>
           <div className="ws-sep" />
           <div
@@ -827,7 +827,7 @@ export default function ImagePreview({
               setOcrMenu(null)
             }}
           >
-            {t("img.ocrHide")}
+            {t('img.ocrHide')}
           </div>
         </div>
       )}

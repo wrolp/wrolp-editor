@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react"
-import { t } from "../lib/i18n"
-import { TabIcon } from "./FileIcon"
-import { IconLock } from "./icons"
-import type { Tab } from "../lib/types"
-import { isUntitled } from "../lib/path"
-import type { NameEllipsis } from "../lib/nameEllipsis"
-import NameText from "./NameText"
+import { useEffect, useRef, useState } from 'react'
+import { t } from '../lib/i18n'
+import { TabIcon } from './FileIcon'
+import { IconLock } from './icons'
+import type { Tab } from '../lib/types'
+import { isUntitled } from '../lib/path'
+import type { NameEllipsis } from '../lib/nameEllipsis'
+import NameText from './NameText'
 
 interface Props {
   tabs: Tab[]
@@ -83,8 +83,8 @@ function TabNameInput({
       onChange={(e) => setValue(e.target.value)}
       onKeyDown={(e) => {
         e.stopPropagation()
-        if (e.key === "Enter") submit()
-        if (e.key === "Escape") onCancel()
+        if (e.key === 'Enter') submit()
+        if (e.key === 'Escape') onCancel()
       }}
       onBlur={submit}
     />
@@ -125,7 +125,7 @@ function tipFor(tab: Tab): { name: string; detail: string } {
   if (tab.merge) return { name: tab.name, detail: tab.merge.path }
   if (tab.gallery) return { name: tab.name, detail: tab.gallery.dir }
   if (tab.isSettings || isUntitled(tab.path))
-    return { name: tab.name, detail: "" }
+    return { name: tab.name, detail: '' }
   return { name: tab.name, detail: tab.path }
 }
 
@@ -186,8 +186,8 @@ export default function TabBar({
   const gesture = useRef(false)
 
   useEffect(() => {
-    const active = barRef.current?.querySelector(".tab.active")
-    active?.scrollIntoView({ block: "nearest", inline: "nearest" })
+    const active = barRef.current?.querySelector('.tab.active')
+    active?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
   }, [activeId, tabs.length])
 
   // The frame loop outlives the gesture if the component goes first.
@@ -201,7 +201,7 @@ export default function TabBar({
    */
   const dropAt = (clientX: number): { index: number; x: number } => {
     const boxes = Array.from(
-      barRef.current?.querySelectorAll<HTMLElement>(".tab") ?? []
+      barRef.current?.querySelectorAll<HTMLElement>('.tab') ?? []
     )
     for (let i = 0; i < boxes.length; i++) {
       const rect = boxes[i].getBoundingClientRect()
@@ -323,7 +323,7 @@ export default function TabBar({
     return (
       <div className="tabbar" ref={barRef} data-tauri-drag-region>
         <div className="tab empty" data-tauri-drag-region="false">
-          {t("tab.empty")}
+          {t('tab.empty')}
         </div>
       </div>
     )
@@ -331,12 +331,12 @@ export default function TabBar({
 
   return (
     <div
-      className={`tabbar${drag ? " dragging" : ""}`}
+      className={`tabbar${drag ? ' dragging' : ''}`}
       ref={barRef}
       data-tauri-drag-region
       // A drag passes over many tabs and means none of them, so the strip silences every
       // hint under it while one is in progress.
-      data-tip-off={drag ? "" : undefined}
+      data-tip-off={drag ? '' : undefined}
       onWheel={(e) => {
         const bar = e.currentTarget
         const max = bar.scrollWidth - bar.clientWidth
@@ -345,10 +345,10 @@ export default function TabBar({
       }}
       onPointerDown={(e) => {
         const el = (e.target as HTMLElement).closest?.(
-          ".tab"
+          '.tab'
         ) as HTMLElement | null
-        if (!el || el.classList.contains("empty")) return
-        const id = Number(el.getAttribute("data-id"))
+        if (!el || el.classList.contains('empty')) return
+        const id = Number(el.getAttribute('data-id'))
         if (Number.isNaN(id)) return
         if (e.button === 2) {
           // Open on the right-button press rather than on `contextmenu`. Same gesture, but
@@ -364,8 +364,8 @@ export default function TabBar({
         pending.current = {
           id,
           x: e.clientX,
-          close: !!(e.target as HTMLElement).closest?.(".tab-close"),
-          save: !!(e.target as HTMLElement).closest?.(".tab-dirty")
+          close: !!(e.target as HTMLElement).closest?.('.tab-close'),
+          save: !!(e.target as HTMLElement).closest?.('.tab-dirty')
         }
         // Captured on the press, not once the drag is recognised. Reaching either end of the
         // strip means leaving its box, and a `pointermove` that never passes through the
@@ -421,9 +421,9 @@ export default function TabBar({
         // Only swallow the native menu when it was aimed at a tab; the empty strip
         // should still get the usual browser menu.
         const el = (e.target as HTMLElement).closest?.(
-          ".tab"
+          '.tab'
         ) as HTMLElement | null
-        if (!el || el.classList.contains("empty")) return
+        if (!el || el.classList.contains('empty')) return
         e.preventDefault()
       }}
     >
@@ -440,8 +440,8 @@ export default function TabBar({
             // event target, and a tab is always a descendant. Marking it false states the
             // intent and keeps it that way if the strip ever becomes "deep".
             data-tauri-drag-region="false"
-            className={`tab${tab.id === activeId ? " active" : ""}${
-              drag?.id === tab.id ? " dragging" : ""
+            className={`tab${tab.id === activeId ? ' active' : ''}${
+              drag?.id === tab.id ? ' dragging' : ''
             }`}
             // The two-line bubble replaces the native `title`: the path needs a line of its
             // own, which an OS-drawn tooltip cannot do. A drag passes over many tabs and means
@@ -470,14 +470,14 @@ export default function TabBar({
               mark comes and goes. */}
             {tab.encrypted && (
               <span
-                className={`tab-lock${tab.locked ? " is-locked" : ""}`}
-                title={t(tab.locked ? "enc.lockedTab" : "enc.statusEncrypted")}
+                className={`tab-lock${tab.locked ? ' is-locked' : ''}`}
+                title={t(tab.locked ? 'enc.lockedTab' : 'enc.statusEncrypted')}
               >
                 <IconLock size={11} locked={!!tab.locked} />
               </span>
             )}
             {tab.dirty && tab.merge && (
-              <span className="tab-merge-dirty" title={t("merge.dirty")}>
+              <span className="tab-merge-dirty" title={t('merge.dirty')}>
                 ●
               </span>
             )}
@@ -487,7 +487,7 @@ export default function TabBar({
               // saves the tab it sits on and deliberately does not select it first.
               <button
                 className="tab-dirty"
-                title={t("tab.saveDirty")}
+                title={t('tab.saveDirty')}
                 onClick={() => onSave(tab.id)}
               >
                 U
@@ -498,7 +498,7 @@ export default function TabBar({
               closing, but a key-generated click still lands here. */}
             <button
               className="tab-close"
-              title={t("tab.close")}
+              title={t('tab.close')}
               onClick={() => onClose(tab.id)}
             >
               ×

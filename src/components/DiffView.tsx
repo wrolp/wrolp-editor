@@ -1,15 +1,15 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { DiffEditor, type MonacoDiffEditor } from "@monaco-editor/react"
-import { t } from "../lib/i18n"
-import "../lib/monaco"
-import { sideKey, type ComparePair, type DiffStats } from "../lib/types"
-import type { FoldChange } from "../lib/diffFold"
-import { IconFold, IconModeSplit, IconModeText, IconWordWrap } from "./icons"
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { DiffEditor, type MonacoDiffEditor } from '@monaco-editor/react'
+import { t } from '../lib/i18n'
+import '../lib/monaco'
+import { sideKey, type ComparePair, type DiffStats } from '../lib/types'
+import type { FoldChange } from '../lib/diffFold'
+import { IconFold, IconModeSplit, IconModeText, IconWordWrap } from './icons'
 
 interface Props {
   pair: ComparePair
   fontSize: number
-  renderWhitespace: "none" | "boundary" | "selection" | "all" | "trailing"
+  renderWhitespace: 'none' | 'boundary' | 'selection' | 'all' | 'trailing'
   wordWrap: boolean
   tabSize: number
   insertSpaces: boolean
@@ -63,7 +63,7 @@ interface Props {
    * A click on one side's name in the header. What opening means is the caller's: the diff
    * only knows the two texts, not where the sides came from.
    */
-  onOpenSide?: (side: "left" | "right") => void
+  onOpenSide?: (side: 'left' | 'right') => void
 }
 
 /**
@@ -142,17 +142,17 @@ export default function DiffView({
   const applyLineNumbers = (instance: MonacoDiffEditor | null) => {
     if (!instance) return
     const maps = numbersRef.current
-    const sides: ["left" | "right", number[] | undefined][] = [
-      ["left", maps?.left],
-      ["right", maps?.right]
+    const sides: ['left' | 'right', number[] | undefined][] = [
+      ['left', maps?.left],
+      ['right', maps?.right]
     ]
     for (const [side, numbers] of sides) {
       const target =
-        side === "left"
+        side === 'left'
           ? instance.getOriginalEditor()
           : instance.getModifiedEditor()
       if (!numbers || numbers.length === 0) {
-        target.updateOptions({ lineNumbers: "on" })
+        target.updateOptions({ lineNumbers: 'on' })
         continue
       }
       const widest = String(Math.max(...numbers)).length
@@ -235,11 +235,11 @@ export default function DiffView({
     const instance = diffRef.current
     if (!instance) return
     const option = {
-      wordWrap: wordWrap ? "on" : "off",
+      wordWrap: wordWrap ? 'on' : 'off',
       // The override layers are what the diff editor itself writes (`diffWordWrap` lands in
       // `wordWrapOverride1`), so the switch is set on the layer above it too: whatever the
       // widget re-applies on its own options pass cannot outrank this.
-      wordWrapOverride2: wordWrap ? "on" : "off"
+      wordWrapOverride2: wordWrap ? 'on' : 'off'
     } as const
     instance.getOriginalEditor().updateOptions(option)
     instance.getModifiedEditor().updateOptions(option)
@@ -250,7 +250,7 @@ export default function DiffView({
   return (
     <div className="diff-view">
       <div className="diff-head">
-        {(["left", "right"] as const).map((side) =>
+        {(['left', 'right'] as const).map((side) =>
           onOpenSide ? (
             <button
               key={side}
@@ -271,27 +271,27 @@ export default function DiffView({
             {fold?.hidden && (
               <span
                 className="diff-tools-note"
-                title={t("ver.hiddenLines", {
+                title={t('ver.hiddenLines', {
                   left: fold.hidden.left,
                   right: fold.hidden.right
                 })}
               >
-                {t("cmp.foldHidden", {
+                {t('cmp.foldHidden', {
                   left: fold.hidden.left,
                   right: fold.hidden.right
                 })}
               </span>
             )}
             {fold?.nothingHidden && (
-              <span className="diff-tools-note">{t("ver.nothingHidden")}</span>
+              <span className="diff-tools-note">{t('ver.nothingHidden')}</span>
             )}
             {fold && (
               <button
-                className={`diff-tool${fold.on ? " on" : ""}`}
+                className={`diff-tool${fold.on ? ' on' : ''}`}
                 onClick={fold.onToggle}
                 disabled={!fold.canFold}
-                title={t("ver.fold")}
-                aria-label={t("ver.fold")}
+                title={t('ver.fold')}
+                aria-label={t('ver.fold')}
                 aria-pressed={fold.on}
               >
                 <IconFold size={14} />
@@ -299,10 +299,10 @@ export default function DiffView({
             )}
             {wrap && (
               <button
-                className={`diff-tool${wrap.on ? " on" : ""}`}
+                className={`diff-tool${wrap.on ? ' on' : ''}`}
                 onClick={wrap.onToggle}
-                title={t("settings.wordWrap")}
-                aria-label={t("settings.wordWrap")}
+                title={t('settings.wordWrap')}
+                aria-label={t('settings.wordWrap')}
                 aria-pressed={wrap.on}
               >
                 <IconWordWrap size={14} />
@@ -310,15 +310,15 @@ export default function DiffView({
             )}
             {layout && (
               <button
-                className={`diff-tool${sideBySide ? " on" : ""}`}
+                className={`diff-tool${sideBySide ? ' on' : ''}`}
                 onClick={() => {
                   const next = !sideBySide
                   setSplitChoice(next)
                   onSplitChange?.(next)
                 }}
                 // The picture is what the click will switch *to*, like the other two switches.
-                title={t(sideBySide ? "cmp.unifiedView" : "cmp.splitView")}
-                aria-label={t(sideBySide ? "cmp.unifiedView" : "cmp.splitView")}
+                title={t(sideBySide ? 'cmp.unifiedView' : 'cmp.splitView')}
+                aria-label={t(sideBySide ? 'cmp.unifiedView' : 'cmp.splitView')}
                 aria-pressed={sideBySide}
               >
                 {sideBySide ? (
@@ -342,7 +342,7 @@ export default function DiffView({
           originalModelPath={`${base}/left`}
           modifiedModelPath={`${base}/right`}
           theme="vs-dark"
-          loading={<div className="editor-empty">{t("app.loading")}</div>}
+          loading={<div className="editor-empty">{t('app.loading')}</div>}
           onMount={(instance) => {
             diffRef.current = instance
             // `tabSize` and friends live in monaco's IGlobalEditorOptions, which the diff
@@ -354,8 +354,8 @@ export default function DiffView({
             instance.getOriginalEditor().updateOptions(indent)
             // Both sides wrap or neither does: see the `wordWrap` effect above.
             const wrapping = {
-              wordWrap: wrapRef.current ? "on" : "off",
-              wordWrapOverride2: wrapRef.current ? "on" : "off"
+              wordWrap: wrapRef.current ? 'on' : 'off',
+              wordWrapOverride2: wrapRef.current ? 'on' : 'off'
             } as const
             instance.getOriginalEditor().updateOptions(wrapping)
             instance.getModifiedEditor().updateOptions(wrapping)
@@ -392,10 +392,10 @@ export default function DiffView({
             scrollBeyondLastLine,
             fontFamily: 'Consolas, "Cascadia Mono", "Courier New", monospace',
             renderWhitespace,
-            wordWrap: wordWrap ? "on" : "off",
+            wordWrap: wordWrap ? 'on' : 'off',
             // The diff editor's own switch, so the two panes are told explicitly rather than
             // inheriting whatever default this version applies.
-            diffWordWrap: wordWrap ? "on" : "off",
+            diffWordWrap: wordWrap ? 'on' : 'off',
             ignoreTrimWhitespace: false
           }}
         />

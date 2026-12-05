@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState } from "react"
+import { useLayoutEffect, useState } from 'react'
 
 /** Gap kept between the menu and the window edge, in pixels. */
 const EDGE_GAP = 8

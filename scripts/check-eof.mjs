@@ -2,14 +2,14 @@
 // Every tracked text file ends with exactly one newline: a missing one glues the last
 // line to whatever the next reader prints, and extra blank lines are noise. EditorConfig
 // can ask editors for the missing newline but cannot drop the blanks, so this checks both.
-import { execSync } from "node:child_process"
-import { readFileSync } from "node:fs"
+import { execSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 
-const LF = Buffer.from("\n")
-const CRLF = Buffer.from("\r\n")
+const LF = Buffer.from('\n')
+const CRLF = Buffer.from('\r\n')
 
-const files = execSync("git ls-files -z", { encoding: "utf8" })
-  .split("\0")
+const files = execSync('git ls-files -z', { encoding: 'utf8' })
+  .split('\0')
   .filter(Boolean)
 
 const problems = []
@@ -32,7 +32,7 @@ for (const path of files) {
 
 if (problems.length > 0) {
   console.error(
-    "Files must end with exactly one newline:\n" + problems.join("\n")
+    'Files must end with exactly one newline:\n' + problems.join('\n')
   )
   process.exit(1)
 }

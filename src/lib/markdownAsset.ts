@@ -17,7 +17,7 @@ export const MEDIA_EXT =
 
 /** The folder a file sits in; the path itself when it has no folder part. */
 export function dirOf(filePath: string): string {
-  const cut = filePath.replace(/[\\/][^\\/]*$/, "")
+  const cut = filePath.replace(/[\\/][^\\/]*$/, '')
   return cut || filePath
 }
 
@@ -33,8 +33,8 @@ export const NOT_A_LOCAL_PATH = /^(?:[a-z][a-z0-9+.-]*:|\/\/|\/|#)/i
  * stays with the file part, since nothing in a local file answers one.
  */
 export function splitFragment(ref: string): [string, string] {
-  const at = ref.indexOf("#")
-  return at === -1 ? [ref, ""] : [ref.slice(0, at), ref.slice(at + 1)]
+  const at = ref.indexOf('#')
+  return at === -1 ? [ref, ''] : [ref.slice(0, at), ref.slice(at + 1)]
 }
 
 /** Undo a percent-escaping, or hand back the raw text when it is not well formed. */
@@ -63,15 +63,15 @@ export function decodeRef(part: string): string {
 export function joinToLocal(ref: string, baseDir: string): string | null {
   const unc = /^[\\/]{2}[^\\/]/.test(baseDir)
   const drive = /^[A-Za-z]:/.test(baseDir)
-  const parts = (baseDir ? `${baseDir}\\` : "").split(/[\\/]+/).filter(Boolean)
+  const parts = (baseDir ? `${baseDir}\\` : '').split(/[\\/]+/).filter(Boolean)
   // The component `..` cannot pop: the drive letter, both halves of a UNC share, or — for a
   // spelling this resolver cannot rebuild (a relative folder, a POSIX path) — the folder it
   // started in, which is the old floor.
   const rootDepth = unc ? 2 : drive ? 1 : parts.length
   const segments = [...parts]
-  for (const part of ref.replace(/\//g, "\\").split("\\")) {
-    if (part === "" || part === ".") continue
-    if (part === "..") {
+  for (const part of ref.replace(/\//g, '\\').split('\\')) {
+    if (part === '' || part === '.') continue
+    if (part === '..') {
       if (segments.length <= rootDepth) return null
       segments.pop()
     } else {
@@ -82,7 +82,7 @@ export function joinToLocal(ref: string, baseDir: string): string | null {
   // could sit in, so there is nothing for the asset protocol to open.
   const minimum = unc ? 3 : 2
   if (segments.length < minimum) return null
-  return unc ? `\\\\${segments.join("\\")}` : segments.join("\\")
+  return unc ? `\\\\${segments.join('\\')}` : segments.join('\\')
 }
 
 /**
@@ -112,4 +112,4 @@ export function resolveLocalAsset(
 }
 
 /** Every element in a preview that can point at a file beside the document. */
-export const LOCAL_ASSET_SELECTOR = "img, video, audio, source"
+export const LOCAL_ASSET_SELECTOR = 'img, video, audio, source'

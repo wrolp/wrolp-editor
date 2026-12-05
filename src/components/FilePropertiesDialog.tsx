@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from "react"
-import { api, errorMessage, type FileProperties } from "../lib/tauri"
-import { formatWhen, t } from "../lib/i18n"
-import { useModalDrag } from "../hooks/useModalDrag"
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { api, errorMessage, type FileProperties } from '../lib/tauri'
+import { formatWhen, t } from '../lib/i18n'
+import { useModalDrag } from '../hooks/useModalDrag'
 
 interface Props {
   /** The file or folder to describe. The dialog reads everything else from the disk. */
@@ -52,19 +52,19 @@ export default function FilePropertiesDialog({ path, onClose }: Props) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
+      if (e.key === 'Escape') {
         e.preventDefault()
         closeRef.current()
       }
     }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   }, [])
 
   const row = (label: string, value: ReactNode, className?: string) => (
     <div className="props-row">
       <span className="props-label">{label}</span>
-      <span className={`props-value${className ? ` ${className}` : ""}`}>
+      <span className={`props-value${className ? ` ${className}` : ''}`}>
         {value}
       </span>
     </div>
@@ -73,8 +73,8 @@ export default function FilePropertiesDialog({ path, onClose }: Props) {
   /** The attributes that are set, or a word saying there are none worth mentioning. */
   const attributes = props
     ? [
-        props.readonly ? t("props.readonly") : null,
-        props.hidden ? t("props.hidden") : null
+        props.readonly ? t('props.readonly') : null,
+        props.hidden ? t('props.hidden') : null
       ].filter((value): value is string => value !== null)
     : []
 
@@ -82,46 +82,46 @@ export default function FilePropertiesDialog({ path, onClose }: Props) {
     <div className="modal-overlay">
       <div className="modal props-modal" ref={drag.ref}>
         <h3 className="modal-title" {...drag.handleProps}>
-          {t("props.title")}
+          {t('props.title')}
         </h3>
 
         {error && <p className="muted">{error}</p>}
-        {!error && !props && <p className="muted">{t("props.loading")}</p>}
+        {!error && !props && <p className="muted">{t('props.loading')}</p>}
 
         {props && (
           <div className="props-list">
-            {row(t("props.name"), props.name, "props-name")}
-            {row(t("props.path"), props.path, "props-path")}
+            {row(t('props.name'), props.name, 'props-name')}
+            {row(t('props.path'), props.path, 'props-path')}
             {row(
-              t("props.kind"),
-              props.isDir ? t("props.folder") : t("props.file")
+              t('props.kind'),
+              props.isDir ? t('props.folder') : t('props.file')
             )}
             {row(
-              t("props.size"),
+              t('props.size'),
               props.isDir
                 ? props.entries === null
-                  ? t("props.unknown")
-                  : t("props.items", { n: props.entries })
+                  ? t('props.unknown')
+                  : t('props.items', { n: props.entries })
                 : sizeLabel(props.bytes)
             )}
             {row(
-              t("props.created"),
-              props.created ? formatWhen(props.created) : t("props.unknown")
+              t('props.created'),
+              props.created ? formatWhen(props.created) : t('props.unknown')
             )}
             {row(
-              t("props.modified"),
-              props.modified ? formatWhen(props.modified) : t("props.unknown")
+              t('props.modified'),
+              props.modified ? formatWhen(props.modified) : t('props.unknown')
             )}
             {row(
-              t("props.attributes"),
-              attributes.length > 0 ? attributes.join(" · ") : t("props.normal")
+              t('props.attributes'),
+              attributes.length > 0 ? attributes.join(' · ') : t('props.normal')
             )}
           </div>
         )}
 
         <div className="modal-actions">
           <button className="btn" onClick={onClose}>
-            {t("props.close")}
+            {t('props.close')}
           </button>
         </div>
       </div>

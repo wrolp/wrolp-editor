@@ -3,8 +3,8 @@ import {
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent
-} from "react"
-import { t } from "../lib/i18n"
+} from 'react'
+import { t } from '../lib/i18n'
 
 const MIN_WIDTH = 180
 const MAX_WIDTH = 640
@@ -18,7 +18,7 @@ interface Props {
   /** Final width when the drag ends, persisted by the caller. */
   onCommit: (width: number) => void
   /** The pane's inner edge. A right-hand dock grows as the pointer moves left. */
-  side?: "left" | "right"
+  side?: 'left' | 'right'
   min?: number
   max?: number
   /** Pixels the rest of the window keeps when the pane is pulled to its widest. */
@@ -36,7 +36,7 @@ export default function SidebarResizer({
   defaultValue,
   onChange,
   onCommit,
-  side = "left",
+  side = 'left',
   min = MIN_WIDTH,
   max = MAX_WIDTH,
   reserve = RESERVE
@@ -51,7 +51,7 @@ export default function SidebarResizer({
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     drag.current = { startX: e.clientX, startWidth: value, width: value }
     setDragging(true)
-    document.body.classList.add("resizing")
+    document.body.classList.add('resizing')
     // Capture keeps the gesture on the 5px handle; it can throw for an inactive pointer id,
     // so the listeners below live on window and work either way.
     try {
@@ -68,31 +68,31 @@ export default function SidebarResizer({
       const state = drag.current
       if (!state) return
       const delta =
-        side === "right" ? state.startX - e.clientX : e.clientX - state.startX
+        side === 'right' ? state.startX - e.clientX : e.clientX - state.startX
       state.width = clamp(state.startWidth + delta, min, max, reserve)
       onChange(state.width)
     }
     const finish = () => {
       if (drag.current) onCommit(drag.current.width)
       drag.current = null
-      document.body.classList.remove("resizing")
+      document.body.classList.remove('resizing')
       setDragging(false)
     }
 
-    window.addEventListener("pointermove", move)
-    window.addEventListener("pointerup", finish)
-    window.addEventListener("pointercancel", finish)
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', finish)
+    window.addEventListener('pointercancel', finish)
     return () => {
-      window.removeEventListener("pointermove", move)
-      window.removeEventListener("pointerup", finish)
-      window.removeEventListener("pointercancel", finish)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', finish)
+      window.removeEventListener('pointercancel', finish)
     }
   }, [dragging, max, min, onChange, onCommit, reserve, side])
 
   return (
     <div
-      className={`sidebar-resizer${dragging ? " active" : ""}`}
-      title={t("side.resizeHint")}
+      className={`sidebar-resizer${dragging ? ' active' : ''}`}
+      title={t('side.resizeHint')}
       onPointerDown={onPointerDown}
       onDoubleClick={() => onCommit(defaultValue)}
     />

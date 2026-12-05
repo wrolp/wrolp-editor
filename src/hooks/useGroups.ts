@@ -1,16 +1,16 @@
-import { useCallback, useMemo, useRef, useState } from "react"
-import { api, errorMessage, type Group, type GroupStore } from "../lib/tauri"
-import { rekeyPath } from "../lib/path"
+import { useCallback, useMemo, useRef, useState } from 'react'
+import { api, errorMessage, type Group, type GroupStore } from '../lib/tauri'
+import { rekeyPath } from '../lib/path'
 import {
   applySnapshot,
   newGroupId,
   sameName,
   type LiveSnapshot
-} from "../lib/group"
+} from '../lib/group'
 
 const DEBOUNCE_MS = 400
 
-export type NameProblem = "ok" | "empty" | "duplicate"
+export type NameProblem = 'ok' | 'empty' | 'duplicate'
 
 interface Options {
   onError: (message: string) => void
@@ -59,7 +59,7 @@ export interface GroupStoreCommitter {
 export function useGroups({ onError }: Options): GroupStoreCommitter {
   const [store, setStore] = useState<GroupStore>({
     version: 1,
-    active: "",
+    active: '',
     items: []
   })
   const storeRef = useRef(store)
@@ -170,24 +170,24 @@ export function useGroups({ onError }: Options): GroupStoreCommitter {
   const create = useCallback(
     (name: string, root: string) => {
       const trimmed = name.trim()
-      if (!trimmed) return { group: null, problem: "empty" as NameProblem }
+      if (!trimmed) return { group: null, problem: 'empty' as NameProblem }
       if (isNameTaken(trimmed))
-        return { group: null, problem: "duplicate" as NameProblem }
+        return { group: null, problem: 'duplicate' as NameProblem }
       const s = storeRef.current
       const group: Group = {
         id: newGroupId(),
         name: trimmed,
         tabs: [],
-        active: "",
+        active: '',
         // A new group starts where the window already is: creating a group is about splitting
         // tabs, not about sending the Explorer somewhere blank. It can move on its own after.
         root,
         gitRoots: [],
-        gitSelected: "",
-        updatedAt: ""
+        gitSelected: '',
+        updatedAt: ''
       }
       schedule({ ...s, active: group.id, items: [...s.items, group] })
-      return { group, problem: "ok" as NameProblem }
+      return { group, problem: 'ok' as NameProblem }
     },
     [isNameTaken, schedule]
   )
@@ -270,8 +270,8 @@ export function useGroups({ onError }: Options): GroupStoreCommitter {
   const rename = useCallback(
     (id: string, name: string) => {
       const trimmed = name.trim()
-      if (!trimmed) return "empty" as const
-      if (isNameTaken(trimmed, id)) return "duplicate" as const
+      if (!trimmed) return 'empty' as const
+      if (isNameTaken(trimmed, id)) return 'duplicate' as const
       const s = storeRef.current
       schedule({
         ...s,
@@ -279,7 +279,7 @@ export function useGroups({ onError }: Options): GroupStoreCommitter {
           item.id === id ? { ...item, name: trimmed } : item
         )
       })
-      return "ok" as const
+      return 'ok' as const
     },
     [isNameTaken, schedule]
   )
@@ -333,7 +333,7 @@ export function useGroups({ onError }: Options): GroupStoreCommitter {
       schedule({
         ...s,
         items: s.items.map((item) =>
-          item.id === id ? { ...item, tabs: [], active: "" } : item
+          item.id === id ? { ...item, tabs: [], active: '' } : item
         )
       })
     },
@@ -344,7 +344,7 @@ export function useGroups({ onError }: Options): GroupStoreCommitter {
     (id: string) => {
       const s = storeRef.current
       const items = s.items.filter((item) => item.id !== id)
-      const active = s.active === id ? (items[0]?.id ?? "") : s.active
+      const active = s.active === id ? (items[0]?.id ?? '') : s.active
       schedule({ ...s, items, active }, true)
     },
     [schedule]

@@ -5,10 +5,10 @@
  * extension sits and where two similar names usually differ. `end` is what a stylesheet
  * does on its own with `text-overflow: ellipsis`.
  */
-export type NameEllipsis = "middle" | "end"
+export type NameEllipsis = 'middle' | 'end'
 
 /** The one character that stands for what was cut, whatever script the name is written in. */
-export const ELLIPSIS = "…"
+export const ELLIPSIS = '…'
 
 /**
  * One canvas for every measurement in the app. A measurement is a few `measureText` calls,
@@ -33,8 +33,8 @@ export function cutMiddle(
   text: string,
   width: number
 ): string {
-  if (!meter) meter = document.createElement("canvas")
-  const ctx = meter.getContext("2d")
+  if (!meter) meter = document.createElement('canvas')
+  const ctx = meter.getContext('2d')
   if (!ctx) return text
   const style = getComputedStyle(el)
   // Built from the longhands: a computed style does not always serialize `font` back out,
@@ -48,7 +48,7 @@ export function cutMiddle(
   // A leading dot belongs to the name (`.gitignore`), not to an extension.
   let dot = -1
   for (let i = chars.length - 1; i > 0; i -= 1) {
-    if (chars[i] === ".") {
+    if (chars[i] === '.') {
       dot = i
       break
     }
@@ -57,7 +57,7 @@ export function cutMiddle(
   // `report.final-version-2026` is punctuation inside the name, not a file type.
   const tail = dot > 0 && chars.length - dot <= 12 ? chars.length - dot : 0
   const stem = chars.length - tail
-  const ext = chars.slice(stem).join("")
+  const ext = chars.slice(stem).join('')
   if (!fits(ELLIPSIS + ext)) return ELLIPSIS
 
   // The longest head and tail that still fit, found by bisection: the width only grows with
@@ -70,9 +70,9 @@ export function cutMiddle(
     const head = keep - (keep >> 1)
     const back = keep >> 1
     const candidate =
-      chars.slice(0, head).join("") +
+      chars.slice(0, head).join('') +
       ELLIPSIS +
-      chars.slice(stem - back, stem).join("") +
+      chars.slice(stem - back, stem).join('') +
       ext
     if (fits(candidate)) {
       cut = candidate

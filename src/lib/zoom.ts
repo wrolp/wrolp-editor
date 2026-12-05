@@ -6,7 +6,7 @@
 /** The number a size box shows: the pinned percentage, or what fitting comes to instead. */
 export function zoomText(zoom: number | null, fitPercent: number): string {
   if (zoom !== null) return String(zoom)
-  return fitPercent > 0 ? String(fitPercent) : ""
+  return fitPercent > 0 ? String(fitPercent) : ''
 }
 
 /**

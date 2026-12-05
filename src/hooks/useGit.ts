@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   api,
   errorMessage,
@@ -12,7 +12,7 @@ import {
   type GitRemote,
   type GitStatusEntry,
   type GitStatusView
-} from "../lib/tauri"
+} from '../lib/tauri'
 
 /** How often the panel re-reads status while it is on screen. No file watcher is involved:
  * external `git` runs, a save from another program and a terminal checkout all look the same from
@@ -42,10 +42,10 @@ interface Options {
 
 /** What the credential dialog is being opened for. */
 export type GitAuthAsk =
-  | { kind: "https" | "ssh"; host: string; failed: boolean }
-  | { kind: "host"; host: string; fingerprint: string; changed: boolean }
+  | { kind: 'https' | 'ssh'; host: string; failed: boolean }
+  | { kind: 'host'; host: string; fingerprint: string; changed: boolean }
   /** An HTTPS certificate the system refused; the user may accept it for this host. */
-  | { kind: "cert"; host: string; fingerprint: string; changed: boolean }
+  | { kind: 'cert'; host: string; fingerprint: string; changed: boolean }
 
 export interface GitController {
   status: GitStatusView | null
@@ -93,7 +93,7 @@ export interface GitController {
     name: string,
     force?: boolean
   ) => Promise<{ ok: boolean; unmerged: boolean }>
-  resetTo: (oid: string, mode: "soft" | "mixed" | "hard") => Promise<boolean>
+  resetTo: (oid: string, mode: 'soft' | 'mixed' | 'hard') => Promise<boolean>
   checkoutCommit: (oid: string) => Promise<boolean>
   deleteTag: (name: string) => Promise<boolean>
   createTag: (
@@ -129,7 +129,7 @@ export interface GitController {
   conflictSides: (path: string) => Promise<GitConflictSides | null>
   resolveConflict: (
     file: GitStatusEntry,
-    choice: "ours" | "theirs" | "markers"
+    choice: 'ours' | 'theirs' | 'markers'
   ) => Promise<boolean>
   abortMerge: () => Promise<boolean>
 }
@@ -220,7 +220,7 @@ export function useGit({
     } catch (e) {
       if (mine !== seq.current) return
       applyStatus(null)
-      setError(typeof e === "string" ? e : errorMessage(e))
+      setError(typeof e === 'string' ? e : errorMessage(e))
     } finally {
       statusBusy.current -= 1
       if (mine === seq.current) setLoading(false)
@@ -432,10 +432,10 @@ export function useGit({
     const onFocus = () => {
       if (statusBusy.current === 0 && busyRef.current === null) void refresh()
     }
-    window.addEventListener("focus", onFocus)
+    window.addEventListener('focus', onFocus)
     return () => {
       window.clearInterval(timer)
-      window.removeEventListener("focus", onFocus)
+      window.removeEventListener('focus', onFocus)
     }
   }, [active, rootDir, refresh, loadBranches, loadRemotes, loadAuth])
 
@@ -443,8 +443,8 @@ export function useGit({
   useEffect(() => {
     if (!active) return
     const onChange = () => void refresh()
-    window.addEventListener("wrolp:folder-changed", onChange)
-    return () => window.removeEventListener("wrolp:folder-changed", onChange)
+    window.addEventListener('wrolp:folder-changed', onChange)
+    return () => window.removeEventListener('wrolp:folder-changed', onChange)
   }, [active, refresh])
 
   const run = useCallback(
@@ -476,7 +476,7 @@ export function useGit({
     (files: GitStatusEntry[]) => {
       const root = rootRef.current
       if (!root) return Promise.resolve(false)
-      return run("stage", () =>
+      return run('stage', () =>
         api.gitStage(
           root,
           files.map((f) => f.abs)
@@ -490,7 +490,7 @@ export function useGit({
     (files: GitStatusEntry[]) => {
       const root = rootRef.current
       if (!root) return Promise.resolve(false)
-      return run("unstage", () =>
+      return run('unstage', () =>
         api.gitUnstage(
           root,
           files.map((f) => f.abs)
@@ -505,7 +505,7 @@ export function useGit({
       const root = rootRef.current
       if (!root) return Promise.resolve(false)
       return run(
-        "discard",
+        'discard',
         () =>
           api.gitDiscard(
             root,
@@ -523,7 +523,7 @@ export function useGit({
     (file: GitStatusEntry) => {
       const root = rootRef.current
       if (!root) return Promise.resolve(false)
-      return run("ignore", () => api.gitLocalIgnore(file.abs))
+      return run('ignore', () => api.gitLocalIgnore(file.abs))
     },
     [run]
   )
@@ -531,7 +531,7 @@ export function useGit({
   const ignoreInGitignore = useCallback(
     (file: GitStatusEntry) => {
       if (!rootRef.current) return Promise.resolve(false)
-      return run("ignore", () => api.gitRepoIgnore(file.abs))
+      return run('ignore', () => api.gitRepoIgnore(file.abs))
     },
     [run]
   )
@@ -540,7 +540,7 @@ export function useGit({
     (files: GitStatusEntry[], enabled: boolean) => {
       const root = rootRef.current
       if (!root) return Promise.resolve(false)
-      return run("assume", () =>
+      return run('assume', () =>
         api.gitAssumeUnchanged(
           root,
           files.map((file) => file.abs),
@@ -555,7 +555,7 @@ export function useGit({
     async (message: string, amend = false): Promise<GitCommitResult | null> => {
       const root = rootRef.current
       if (!root) return null
-      setBusy("commit")
+      setBusy('commit')
       try {
         const result = await api.gitCommit(root, message, amend)
         await refresh()
@@ -580,7 +580,7 @@ export function useGit({
       const root = rootRef.current
       if (!root) return Promise.resolve(false)
       return run(
-        "branch",
+        'branch',
         async () => {
           await api.gitCreateBranch(root, name, checkout)
           await loadBranches()
@@ -596,7 +596,7 @@ export function useGit({
       const root = rootRef.current
       if (!root) return Promise.resolve(false)
       return run(
-        "switch",
+        'switch',
         async () => {
           await api.gitSwitchBranch(root, name)
           await loadBranches()
@@ -610,11 +610,11 @@ export function useGit({
 
   /** Reset the current branch to a commit: soft, mixed or hard (hard discards the files). */
   const resetTo = useCallback(
-    (oid: string, mode: "soft" | "mixed" | "hard") => {
+    (oid: string, mode: 'soft' | 'mixed' | 'hard') => {
       const root = rootRef.current
       if (!root) return Promise.resolve(false)
       return run(
-        "reset",
+        'reset',
         async () => {
           await api.gitReset(root, oid, mode)
           setLog([])
@@ -631,7 +631,7 @@ export function useGit({
       const root = rootRef.current
       if (!root) return Promise.resolve(false)
       return run(
-        "switch",
+        'switch',
         async () => {
           await api.gitCheckoutCommit(root, oid)
           await loadBranches()
@@ -647,7 +647,7 @@ export function useGit({
     (name: string) => {
       const root = rootRef.current
       if (!root) return Promise.resolve(false)
-      return run("delete-tag", async () => {
+      return run('delete-tag', async () => {
         await api.gitDeleteTag(root, name)
         await loadBranches()
         await refresh()
@@ -660,7 +660,7 @@ export function useGit({
     (name: string, message: string | null, oid: string | null) => {
       const root = rootRef.current
       if (!root) return Promise.resolve(false)
-      return run("create-tag", async () => {
+      return run('create-tag', async () => {
         await api.gitCreateTag(root, name, message, oid)
         await loadBranches()
         await refresh()
@@ -677,17 +677,17 @@ export function useGit({
     ): Promise<{ ok: boolean; unmerged: boolean }> => {
       const root = rootRef.current
       if (!root) return { ok: false, unmerged: false }
-      setBusy("delete-branch")
+      setBusy('delete-branch')
       try {
         await api.gitDeleteBranch(root, name, force)
         await loadBranches()
         await refresh()
         return { ok: true, unmerged: false }
       } catch (e) {
-        const raw = typeof e === "string" ? e : errorMessage(e)
+        const raw = typeof e === 'string' ? e : errorMessage(e)
         // Not a failure to report as a toast: the branch is simply not merged, and the panel
         // asks a second, explicit question.
-        if (raw.startsWith("git_branch_unmerged")) {
+        if (raw.startsWith('git_branch_unmerged')) {
           return { ok: false, unmerged: true }
         }
         onErrorRef.current(errorMessage(e))
@@ -702,7 +702,7 @@ export function useGit({
   const init = useCallback(async () => {
     const root = rootRef.current
     if (!root) return
-    setBusy("init")
+    setBusy('init')
     try {
       await api.gitInit(root)
       await refresh()
@@ -718,14 +718,14 @@ export function useGit({
     const list = remotesRef.current
     const chosen =
       (name ? list.find((remote) => remote.name === name) : undefined) ??
-      list.find((remote) => remote.name === "origin") ??
+      list.find((remote) => remote.name === 'origin') ??
       list[0]
     return chosen?.host ?? null
   }
 
   const handleAuthError = useCallback((raw: string): boolean => {
-    if (raw.startsWith("git_auth_required:")) {
-      const host = raw.slice("git_auth_required:".length).trim()
+    if (raw.startsWith('git_auth_required:')) {
+      const host = raw.slice('git_auth_required:'.length).trim()
       setAuthAsk({
         kind: hostKind(host, remotesRef.current),
         host,
@@ -733,11 +733,11 @@ export function useGit({
       })
       return true
     }
-    if (raw.startsWith("git_auth_failed")) {
+    if (raw.startsWith('git_auth_failed')) {
       const host =
         networkHostRef.current ??
         remotesRef.current.find((remote) => remote.host)?.host ??
-        ""
+        ''
       setAuthAsk({
         kind: hostKind(host, remotesRef.current),
         host,
@@ -746,37 +746,37 @@ export function useGit({
       return true
     }
     if (
-      raw.startsWith("git_host_untrusted:") ||
-      raw.startsWith("git_host_changed:")
+      raw.startsWith('git_host_untrusted:') ||
+      raw.startsWith('git_host_changed:')
     ) {
-      const payload = raw.slice(raw.indexOf(":") + 1)
-      const [host, fingerprint] = payload.split("|")
+      const payload = raw.slice(raw.indexOf(':') + 1)
+      const [host, fingerprint] = payload.split('|')
       if (host && fingerprint) {
         setAuthAsk({
-          kind: "host",
+          kind: 'host',
           host,
           fingerprint,
-          changed: raw.startsWith("git_host_changed:")
+          changed: raw.startsWith('git_host_changed:')
         })
         return true
       }
     }
     if (
-      raw.startsWith("git_cert_untrusted:") ||
-      raw.startsWith("git_cert_changed:")
+      raw.startsWith('git_cert_untrusted:') ||
+      raw.startsWith('git_cert_changed:')
     ) {
-      const [host, fingerprint] = raw.slice(raw.indexOf(":") + 1).split("|")
+      const [host, fingerprint] = raw.slice(raw.indexOf(':') + 1).split('|')
       if (host && fingerprint) {
         setAuthAsk({
-          kind: "cert",
+          kind: 'cert',
           host,
           fingerprint,
-          changed: raw.startsWith("git_cert_changed:")
+          changed: raw.startsWith('git_cert_changed:')
         })
         return true
       }
     }
-    if (raw.startsWith("git_no_identity")) {
+    if (raw.startsWith('git_no_identity')) {
       setIdentityAsk(true)
       return true
     }
@@ -785,7 +785,7 @@ export function useGit({
 
   const runNetwork = useCallback(
     async <T>(
-      kind: "fetch" | "pull" | "push",
+      kind: 'fetch' | 'pull' | 'push',
       action: (opId: string) => Promise<T>,
       retry: () => void
     ): Promise<T | null> => {
@@ -795,7 +795,7 @@ export function useGit({
       retryRef.current = retry
       setBusy(kind)
       setProgress({
-        phase: "starting",
+        phase: 'starting',
         received: 0,
         total: 0,
         bytes: 0,
@@ -811,7 +811,7 @@ export function useGit({
         void loadLog()
         return result
       } catch (e) {
-        const raw = typeof e === "string" ? e : errorMessage(e)
+        const raw = typeof e === 'string' ? e : errorMessage(e)
         if (!handleAuthError(raw)) onErrorRef.current(errorMessage(e))
         return null
       } finally {
@@ -829,7 +829,7 @@ export function useGit({
       if (!root) return
       networkHostRef.current = hostForRemote(remote)
       await runNetwork(
-        "fetch",
+        'fetch',
         (opId) => api.gitFetch(root, remote, opId, setProgress),
         () => void fetchRemote(remote)
       )
@@ -843,7 +843,7 @@ export function useGit({
       if (!root) return null
       networkHostRef.current = hostForRemote(remote)
       return runNetwork(
-        "pull",
+        'pull',
         (opId) => api.gitPull(root, remote, opId, setProgress),
         () => void pullRemote(remote)
       )
@@ -857,7 +857,7 @@ export function useGit({
       if (!root) return false
       networkHostRef.current = hostForRemote(remote)
       const result = await runNetwork(
-        "push",
+        'push',
         (opId) => api.gitPush(root, remote, opId, setProgress),
         () => void pushRemote(remote)
       )
@@ -872,7 +872,7 @@ export function useGit({
     // Cancellation is cooperative: say so, rather than leaving the same "Connecting…" line
     // looking as if the click did nothing.
     setProgress((current) =>
-      current ? { ...current, phase: "canceling", text: null } : current
+      current ? { ...current, phase: 'canceling', text: null } : current
     )
   }, [])
 
@@ -976,11 +976,11 @@ export function useGit({
   }, [])
 
   const resolveConflict = useCallback(
-    (file: GitStatusEntry, choice: "ours" | "theirs" | "markers") => {
+    (file: GitStatusEntry, choice: 'ours' | 'theirs' | 'markers') => {
       const root = rootRef.current
       if (!root) return Promise.resolve(false)
       return run(
-        "resolve",
+        'resolve',
         () => api.gitResolveConflict(root, file.abs, choice),
         {
           filesChanged: true
@@ -993,7 +993,7 @@ export function useGit({
   const abortMerge = useCallback(() => {
     const root = rootRef.current
     if (!root) return Promise.resolve(false)
-    return run("abort-merge", () => api.gitMergeAbort(root), {
+    return run('abort-merge', () => api.gitMergeAbort(root), {
       filesChanged: true
     })
   }, [run])
@@ -1055,16 +1055,16 @@ export function useGit({
   }
 }
 
-function hostKind(host: string, remotes: GitRemote[]): "https" | "ssh" {
+function hostKind(host: string, remotes: GitRemote[]): 'https' | 'ssh' {
   const wanted = host.toLowerCase()
   const bare = (value: string | null | undefined) =>
-    (value ?? "").toLowerCase().split(":")[0]
+    (value ?? '').toLowerCase().split(':')[0]
   const remote = remotes.find(
     (item) =>
       item.host?.toLowerCase() === wanted || bare(item.host) === bare(wanted)
   )
-  const url = remote?.url ?? ""
-  return url.startsWith("http://") || url.startsWith("https://") || !url
-    ? "https"
-    : "ssh"
+  const url = remote?.url ?? ''
+  return url.startsWith('http://') || url.startsWith('https://') || !url
+    ? 'https'
+    : 'ssh'
 }

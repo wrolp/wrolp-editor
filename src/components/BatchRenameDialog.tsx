@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
-import { t } from "../lib/i18n"
-import { api } from "../lib/tauri"
-import { useModalDrag } from "../hooks/useModalDrag"
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { t } from '../lib/i18n'
+import { api } from '../lib/tauri'
+import { useModalDrag } from '../hooks/useModalDrag'
 
 /** One row of a batch, as the tree knows it. */
 export interface BatchTarget {
@@ -22,28 +22,28 @@ const ILLEGAL = /[\\/:*?"<>|\u0000-\u001f]/
 
 /** Names Windows reserves at the top of a segment, extension or not. */
 const RESERVED = new Set([
-  "con",
-  "prn",
-  "aux",
-  "nul",
-  "com1",
-  "com2",
-  "com3",
-  "com4",
-  "com5",
-  "com6",
-  "com7",
-  "com8",
-  "com9",
-  "lpt1",
-  "lpt2",
-  "lpt3",
-  "lpt4",
-  "lpt5",
-  "lpt6",
-  "lpt7",
-  "lpt8",
-  "lpt9"
+  'con',
+  'prn',
+  'aux',
+  'nul',
+  'com1',
+  'com2',
+  'com3',
+  'com4',
+  'com5',
+  'com6',
+  'com7',
+  'com8',
+  'com9',
+  'lpt1',
+  'lpt2',
+  'lpt3',
+  'lpt4',
+  'lpt5',
+  'lpt6',
+  'lpt7',
+  'lpt8',
+  'lpt9'
 ])
 
 /** The two halves a pattern works on: the extension keeps its dot, folders have none. */
@@ -51,30 +51,30 @@ function splitName(
   name: string,
   isDir: boolean
 ): { stem: string; ext: string } {
-  if (isDir) return { stem: name, ext: "" }
-  const dot = name.lastIndexOf(".")
+  if (isDir) return { stem: name, ext: '' }
+  const dot = name.lastIndexOf('.')
   // A leading dot belongs to the name: `.gitignore` has no extension to keep.
   return dot <= 0
-    ? { stem: name, ext: "" }
+    ? { stem: name, ext: '' }
     : { stem: name.slice(0, dot), ext: name.slice(dot) }
 }
 
 /** A folder arrives with its trailing separator; the name to work on is the bare one. */
 function displayName(entry: BatchTarget): string {
-  return entry.name.replace(/[\\/]+$/, "")
+  return entry.name.replace(/[\\/]+$/, '')
 }
 
 /** The name the backend will see: the same trim it applies to whatever is typed. */
 function clean(name: string): string {
   return name
     .trim()
-    .replace(/^"+|"+$/g, "")
+    .replace(/^"+|"+$/g, '')
     .trim()
 }
 
 /** The row's number, with the leading zeros the dialog asks for. */
 function rowNumber(index: number, start: number, digits: number): string {
-  return String(start + index).padStart(Math.min(8, Math.max(1, digits)), "0")
+  return String(start + index).padStart(Math.min(8, Math.max(1, digits)), '0')
 }
 
 /**
@@ -93,7 +93,7 @@ function fillTokens(
 ): string {
   const { stem, ext } = splitName(name, isDir)
   const put = (value: string) =>
-    literalDollars ? value.replace(/\$/g, "$$$$") : value
+    literalDollars ? value.replace(/\$/g, '$$$$') : value
   // The tokens are inserted through a function, not as a replacement string: a string would
   // have the `$` escapes consumed here and leave a raw `$&` behind for the regex's own
   // replacement pass to expand, which is exactly what this is guarding against.
@@ -122,31 +122,31 @@ function resolve(
 
 /** Why the name cannot be used, in the words this dialog has for it, or null. */
 function nameProblem(name: string): string | null {
-  if (!name) return t("batch.errEmpty")
+  if (!name) return t('batch.errEmpty')
   if (
     ILLEGAL.test(name) ||
-    name.endsWith(".") ||
-    name === "." ||
-    name === ".." ||
+    name.endsWith('.') ||
+    name === '.' ||
+    name === '..' ||
     name.length > 255
   ) {
-    return t("batch.errInvalid")
+    return t('batch.errInvalid')
   }
-  if (RESERVED.has(name.split(".")[0].toLowerCase()))
-    return t("batch.errInvalid")
+  if (RESERVED.has(name.split('.')[0].toLowerCase()))
+    return t('batch.errInvalid')
   return null
 }
 
 /** How the preview list can be ordered. `given` is what the caller handed over. */
-type SortKey = "given" | "name" | "ext" | "mtime" | "manual"
+type SortKey = 'given' | 'name' | 'ext' | 'mtime' | 'manual'
 
 /** Names sort like a person reads them: `photo-10` after `photo-9`, not after `photo-1`. */
 const compareNames = (a: string, b: string) =>
-  a.localeCompare(b, undefined, { numeric: true, sensitivity: "base" })
+  a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' })
 
 function extOfName(name: string): string {
-  const dot = name.lastIndexOf(".")
-  return dot <= 0 ? "" : name.slice(dot + 1).toLowerCase()
+  const dot = name.lastIndexOf('.')
+  return dot <= 0 ? '' : name.slice(dot + 1).toLowerCase()
 }
 
 /**
@@ -158,22 +158,22 @@ function extOfName(name: string): string {
  */
 function sortEntries(
   list: BatchTarget[],
-  key: Exclude<SortKey, "given" | "manual">,
+  key: Exclude<SortKey, 'given' | 'manual'>,
   desc: boolean,
   times: Record<string, number>
 ): BatchTarget[] {
   const by = (a: BatchTarget, b: BatchTarget): number => {
     switch (key) {
-      case "name":
+      case 'name':
         return compareNames(displayName(a), displayName(b))
-      case "ext": {
+      case 'ext': {
         const ea = extOfName(displayName(a))
         const eb = extOfName(displayName(b))
         return ea === eb
           ? compareNames(displayName(a), displayName(b))
           : compareNames(ea, eb)
       }
-      case "mtime": {
+      case 'mtime': {
         const ta = times[a.path] ?? 0
         const tb = times[b.path] ?? 0
         return ta === tb ? 0 : ta < tb ? -1 : 1
@@ -199,7 +199,7 @@ function NumberFields({
   return (
     <>
       <label className="batch-field">
-        <span>{t("batch.start")}</span>
+        <span>{t('batch.start')}</span>
         <input
           className="batch-input"
           type="number"
@@ -209,7 +209,7 @@ function NumberFields({
         />
       </label>
       <label className="batch-field">
-        <span>{t("batch.digits")}</span>
+        <span>{t('batch.digits')}</span>
         <input
           className="batch-input"
           type="number"
@@ -247,12 +247,12 @@ export default function BatchRenameDialog({
   onCancel
 }: Props) {
   const drag = useModalDrag<HTMLDivElement>()
-  const [mode, setMode] = useState<"pattern" | "regex">("pattern")
-  const [pattern, setPattern] = useState("{name}{ext}")
+  const [mode, setMode] = useState<'pattern' | 'regex'>('pattern')
+  const [pattern, setPattern] = useState('{name}{ext}')
   const [start, setStart] = useState(1)
   const [digits, setDigits] = useState(2)
-  const [regex, setRegex] = useState("")
-  const [replacement, setReplacement] = useState("")
+  const [regex, setRegex] = useState('')
+  const [replacement, setReplacement] = useState('')
   const [ignoreCase, setIgnoreCase] = useState(false)
   const [busy, setBusy] = useState(false)
   /**
@@ -263,7 +263,7 @@ export default function BatchRenameDialog({
    * directly and says so, because from then on the order belongs to the user.
    */
   const [order, setOrder] = useState<BatchTarget[]>(entries)
-  const [sort, setSort] = useState<SortKey>("given")
+  const [sort, setSort] = useState<SortKey>('given')
   const [descending, setDescending] = useState(false)
   /** Modification times, asked for only while that is the order on screen. */
   const [times, setTimes] = useState<Record<string, number>>({})
@@ -274,7 +274,7 @@ export default function BatchRenameDialog({
   // One stat per row, and only for the order that needs them: a dialog sorting by name should
   // not pay for a question nobody asked.
   useEffect(() => {
-    if (sort !== "mtime") return
+    if (sort !== 'mtime') return
     let alive = true
     void Promise.all(
       entries.map((entry) =>
@@ -300,9 +300,9 @@ export default function BatchRenameDialog({
     (key: SortKey, downwards: boolean) => {
       setSort(key)
       setDescending(downwards)
-      if (key === "given") {
+      if (key === 'given') {
         setOrder(entries)
-      } else if (key !== "manual") {
+      } else if (key !== 'manual') {
         setOrder(sortEntries(entries, key, downwards, times))
       }
     },
@@ -312,8 +312,8 @@ export default function BatchRenameDialog({
   // Times land after the order was first put in from zeros, so it is put in again once they
   // are known — by then nothing has been dragged in any normal use of the dialog.
   useEffect(() => {
-    if (sort === "mtime")
-      setOrder(sortEntries(entries, "mtime", descending, times))
+    if (sort === 'mtime')
+      setOrder(sortEntries(entries, 'mtime', descending, times))
   }, [times, sort, descending, entries])
 
   /** One row to another position; the order is the user's from here on. */
@@ -325,26 +325,26 @@ export default function BatchRenameDialog({
       next.splice(to, 0, moved)
       return next
     })
-    setSort("manual")
+    setSort('manual')
   }
 
   /**
    * The regular expression as it stands: null while nothing is typed (nothing changes yet),
    * "invalid" while it does not compile (every row says why), the expression otherwise.
    */
-  const rule = useMemo<RegExp | "invalid" | null>(() => {
-    if (mode !== "regex" || !regex.trim()) return null
+  const rule = useMemo<RegExp | 'invalid' | null>(() => {
+    if (mode !== 'regex' || !regex.trim()) return null
     try {
-      return new RegExp(regex, ignoreCase ? "gi" : "g")
+      return new RegExp(regex, ignoreCase ? 'gi' : 'g')
     } catch {
-      return "invalid"
+      return 'invalid'
     }
   }, [mode, regex, ignoreCase])
 
   const rows = useMemo(() => {
     const names = order.map((entry, index) => {
       const old = displayName(entry)
-      if (mode === "pattern")
+      if (mode === 'pattern')
         return resolve(pattern, old, entry.isDir, index, start, digits)
       // The subject is the whole name, extension included: what a regex sees is the name. The
       // replacement may carry the same tokens a pattern does, `{n}` included.
@@ -371,10 +371,10 @@ export default function BatchRenameDialog({
     return order.map((entry, index) => {
       const name = names[index]
       const problem =
-        mode === "regex" && rule === "invalid"
-          ? t("batch.regexInvalid")
+        mode === 'regex' && rule === 'invalid'
+          ? t('batch.regexInvalid')
           : (counts.get(name.toLowerCase()) ?? 0) > 1
-            ? t("batch.errDuplicate")
+            ? t('batch.errDuplicate')
             : nameProblem(name)
       return { entry, old: displayName(entry), name, problem }
     })
@@ -394,7 +394,7 @@ export default function BatchRenameDialog({
       (e) => {
         // `onApply` answers false for a refusal it has already reported in a toast; a rejection
         // is a bug, and the dialog stays up so the names are not lost along with it.
-        console.error("batch rename failed", e)
+        console.error('batch rename failed', e)
         setBusy(false)
       }
     )
@@ -406,31 +406,31 @@ export default function BatchRenameDialog({
         className="modal batch-modal"
         ref={drag.ref}
         onKeyDown={(e) => {
-          if (e.key === "Escape") onCancel()
+          if (e.key === 'Escape') onCancel()
         }}
       >
         <h3 className="modal-title" {...drag.handleProps}>
-          {t("batch.title", { count: entries.length })}
+          {t('batch.title', { count: entries.length })}
         </h3>
         <div className="batch-modes">
           <button
-            className={`batch-mode${mode === "pattern" ? " on" : ""}`}
-            onClick={() => setMode("pattern")}
+            className={`batch-mode${mode === 'pattern' ? ' on' : ''}`}
+            onClick={() => setMode('pattern')}
           >
-            {t("batch.modePattern")}
+            {t('batch.modePattern')}
           </button>
           <button
-            className={`batch-mode${mode === "regex" ? " on" : ""}`}
-            onClick={() => setMode("regex")}
+            className={`batch-mode${mode === 'regex' ? ' on' : ''}`}
+            onClick={() => setMode('regex')}
           >
-            {t("batch.modeRegex")}
+            {t('batch.modeRegex')}
           </button>
         </div>
-        {mode === "pattern" ? (
+        {mode === 'pattern' ? (
           <>
             <div className="batch-form">
               <label className="batch-field batch-pattern">
-                <span>{t("batch.pattern")}</span>
+                <span>{t('batch.pattern')}</span>
                 <input
                   className="batch-input"
                   value={pattern}
@@ -447,13 +447,13 @@ export default function BatchRenameDialog({
                 onDigits={setDigits}
               />
             </div>
-            <p className="muted batch-hint">{t("batch.hint")}</p>
+            <p className="muted batch-hint">{t('batch.hint')}</p>
           </>
         ) : (
           <>
             <div className="batch-form">
               <label className="batch-field batch-pattern">
-                <span>{t("batch.regex")}</span>
+                <span>{t('batch.regex')}</span>
                 <input
                   className="batch-input"
                   value={regex}
@@ -464,7 +464,7 @@ export default function BatchRenameDialog({
                 />
               </label>
               <label className="batch-field batch-pattern">
-                <span>{t("batch.replacement")}</span>
+                <span>{t('batch.replacement')}</span>
                 <input
                   className="batch-input"
                   value={replacement}
@@ -490,43 +490,43 @@ export default function BatchRenameDialog({
                 checked={ignoreCase}
                 onChange={(e) => setIgnoreCase(e.target.checked)}
               />
-              {t("batch.ignoreCase")}
+              {t('batch.ignoreCase')}
             </label>
-            <p className="muted batch-hint">{t("batch.regexHint")}</p>
+            <p className="muted batch-hint">{t('batch.regexHint')}</p>
           </>
         )}
         <div className="batch-order">
           <label className="batch-order-label">
-            {t("batch.sort")}
+            {t('batch.sort')}
             <select
               className="batch-input batch-sort"
               value={sort}
               onChange={(e) => applySort(e.target.value as SortKey, descending)}
             >
-              <option value="given">{t("batch.sortGiven")}</option>
-              <option value="name">{t("batch.sortName")}</option>
-              <option value="ext">{t("batch.sortExt")}</option>
-              <option value="mtime">{t("batch.sortMtime")}</option>
-              <option value="manual">{t("batch.sortManual")}</option>
+              <option value="given">{t('batch.sortGiven')}</option>
+              <option value="name">{t('batch.sortName')}</option>
+              <option value="ext">{t('batch.sortExt')}</option>
+              <option value="mtime">{t('batch.sortMtime')}</option>
+              <option value="manual">{t('batch.sortManual')}</option>
             </select>
           </label>
           <button
             className="batch-dir"
             onClick={() => applySort(sort, !descending)}
-            disabled={sort === "given" || sort === "manual"}
-            title={descending ? t("batch.sortAsc") : t("batch.sortDesc")}
+            disabled={sort === 'given' || sort === 'manual'}
+            title={descending ? t('batch.sortAsc') : t('batch.sortDesc')}
           >
-            {descending ? "↓" : "↑"}
+            {descending ? '↓' : '↑'}
           </button>
-          <span className="muted batch-order-hint">{t("batch.orderHint")}</span>
+          <span className="muted batch-order-hint">{t('batch.orderHint')}</span>
         </div>
         <div className="batch-list">
           {rows.map(({ entry, old, name, problem }, index) => (
             <div
               key={entry.path}
-              className={`batch-row${problem ? " bad" : ""}${
-                dragIndex === index ? " dragging" : ""
-              }${overIndex === index && dragIndex !== index ? " over" : ""}`}
+              className={`batch-row${problem ? ' bad' : ''}${
+                dragIndex === index ? ' dragging' : ''
+              }${overIndex === index && dragIndex !== index ? ' over' : ''}`}
               title={entry.path}
               draggable
               onDragStart={() => setDragIndex(index)}
@@ -560,7 +560,7 @@ export default function BatchRenameDialog({
               {/* The name is ellipsized when it does not fit, so it carries its own title:
                   the row's title is the path, and the full name is what the user is checking. */}
               <span className="batch-new" title={name || undefined}>
-                {name || "—"}
+                {name || '—'}
               </span>
               {problem && <span className="batch-problem">{problem}</span>}
               <span className="batch-move">
@@ -568,7 +568,7 @@ export default function BatchRenameDialog({
                   type="button"
                   draggable={false}
                   disabled={index === 0}
-                  title={t("batch.moveUp")}
+                  title={t('batch.moveUp')}
                   onClick={() => move(index, index - 1)}
                 >
                   ↑
@@ -577,7 +577,7 @@ export default function BatchRenameDialog({
                   type="button"
                   draggable={false}
                   disabled={index === rows.length - 1}
-                  title={t("batch.moveDown")}
+                  title={t('batch.moveDown')}
                   onClick={() => move(index, index + 1)}
                 >
                   ↓
@@ -587,7 +587,7 @@ export default function BatchRenameDialog({
           ))}
         </div>
         {unchanged && !invalid && (
-          <p className="muted batch-hint">{t("batch.unchanged")}</p>
+          <p className="muted batch-hint">{t('batch.unchanged')}</p>
         )}
         <div className="modal-actions">
           <button
@@ -595,10 +595,10 @@ export default function BatchRenameDialog({
             onClick={apply}
             disabled={invalid || unchanged || busy}
           >
-            {t("batch.apply", { count: entries.length })}
+            {t('batch.apply', { count: entries.length })}
           </button>
           <button className="btn" onClick={onCancel}>
-            {t("close.cancel")}
+            {t('close.cancel')}
           </button>
         </div>
       </div>

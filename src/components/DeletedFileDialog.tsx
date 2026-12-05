@@ -1,6 +1,6 @@
-import { t } from "../lib/i18n"
-import { useModalDrag } from "../hooks/useModalDrag"
-import type { Tab } from "../lib/types"
+import { t } from '../lib/i18n'
+import { useModalDrag } from '../hooks/useModalDrag'
+import type { Tab } from '../lib/types'
 
 interface Props {
   tab: Tab
@@ -27,17 +27,17 @@ export default function DeletedFileDialog({ tab, onKeep, onClose }: Props) {
     <div className="modal-overlay">
       <div className="modal" ref={drag.ref}>
         <h3 className="modal-title" {...drag.handleProps}>
-          {t("gone.title")}
+          {t('gone.title')}
         </h3>
-        <p>{t("gone.body", { name: tab.name })}</p>
-        {tab.dirty && <p className="muted">{t("gone.bodyDirty")}</p>}
-        <p className="muted">{t("gone.note")}</p>
+        <p>{t('gone.body', { name: tab.name })}</p>
+        {tab.dirty && <p className="muted">{t('gone.bodyDirty')}</p>}
+        <p className="muted">{t('gone.note')}</p>
         <div className="modal-actions">
           <button className="btn primary" onClick={onKeep} autoFocus>
-            {t("gone.keep")}
+            {t('gone.keep')}
           </button>
           <button className="btn" onClick={onClose}>
-            {t("gone.close")}
+            {t('gone.close')}
           </button>
         </div>
       </div>

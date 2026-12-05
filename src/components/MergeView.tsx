@@ -1,26 +1,26 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import Editor, { type Monaco } from "@monaco-editor/react"
-import { Range, editor as monacoEditor } from "monaco-editor"
-import "../lib/monaco"
-import { errorMessage } from "../lib/tauri"
-import { api } from "../lib/tauri"
-import { t } from "../lib/i18n"
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Editor, { type Monaco } from '@monaco-editor/react'
+import { Range, editor as monacoEditor } from 'monaco-editor'
+import '../lib/monaco'
+import { errorMessage } from '../lib/tauri'
+import { api } from '../lib/tauri'
+import { t } from '../lib/i18n'
 import {
   alignSides,
   conflictChoice,
   parseConflicts,
   type MergeConflictSegment,
   type MergeParseResult
-} from "../lib/mergeConflicts"
-import type { MergeTabData } from "../lib/types"
+} from '../lib/mergeConflicts'
+import type { MergeTabData } from '../lib/types'
 
 interface Props {
   data: MergeTabData
   /** `vs` or `vs-dark`, matching the application theme. */
-  theme: "vs" | "vs-dark"
+  theme: 'vs' | 'vs-dark'
   language: string
   fontSize: number
-  renderWhitespace: "none" | "boundary" | "selection" | "all" | "trailing"
+  renderWhitespace: 'none' | 'boundary' | 'selection' | 'all' | 'trailing'
   wordWrap: boolean
   tabSize: number
   insertSpaces: boolean
@@ -38,7 +38,7 @@ interface Props {
 const PARSE_DELAY_MS = 150
 
 function stripCrlf(text: string): string {
-  return text.replace(/\r\n/g, "\n").replace(/\r/g, "\n")
+  return text.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
 }
 
 function editorOptions(props: Props, readOnly: boolean) {
@@ -48,7 +48,7 @@ function editorOptions(props: Props, readOnly: boolean) {
     readOnly,
     scrollBeyondLastLine: props.scrollBeyondLastLine,
     renderWhitespace: props.renderWhitespace,
-    wordWrap: props.wordWrap ? ("on" as const) : ("off" as const),
+    wordWrap: props.wordWrap ? ('on' as const) : ('off' as const),
     tabSize: props.tabSize,
     insertSpaces: props.insertSpaces,
     detectIndentation: props.detectIndentation,
@@ -65,8 +65,8 @@ export default function MergeView(props: Props) {
     () => stripCrlf(data.originalMerged),
     [data.originalMerged]
   )
-  const oursText = useMemo(() => stripCrlf(data.ours ?? ""), [data.ours])
-  const theirsText = useMemo(() => stripCrlf(data.theirs ?? ""), [data.theirs])
+  const oursText = useMemo(() => stripCrlf(data.ours ?? ''), [data.ours])
+  const theirsText = useMemo(() => stripCrlf(data.theirs ?? ''), [data.theirs])
   const [parsed, setParsed] = useState<MergeParseResult>(() =>
     parseConflicts(initial)
   )
@@ -87,7 +87,7 @@ export default function MergeView(props: Props) {
   const oursRef = useRef<monacoEditor.IStandaloneCodeEditor | null>(null)
   const theirsRef = useRef<monacoEditor.IStandaloneCodeEditor | null>(null)
   const monacoRef = useRef<Monaco | null>(null)
-  const decorations = useRef<Record<"result" | "ours" | "theirs", string[]>>({
+  const decorations = useRef<Record<'result' | 'ours' | 'theirs', string[]>>({
     result: [],
     ours: [],
     theirs: []
@@ -127,8 +127,8 @@ export default function MergeView(props: Props) {
       props.onApplied()
     } catch (error) {
       props.onError(errorMessage(error))
-      const raw = typeof error === "string" ? error : ""
-      if (raw.startsWith("git_not_conflicted")) props.onApplied()
+      const raw = typeof error === 'string' ? error : ''
+      if (raw.startsWith('git_not_conflicted')) props.onApplied()
     } finally {
       setApplying(false)
     }
@@ -143,15 +143,15 @@ export default function MergeView(props: Props) {
       props.onApplied()
     } catch (error) {
       props.onError(errorMessage(error))
-      const raw = typeof error === "string" ? error : ""
-      if (raw.startsWith("git_not_conflicted")) props.onApplied()
+      const raw = typeof error === 'string' ? error : ''
+      if (raw.startsWith('git_not_conflicted')) props.onApplied()
     } finally {
       setApplying(false)
     }
   }, [applying, data, props])
 
   const replaceBlock = useCallback(
-    (conflict: MergeConflictSegment, choice: "ours" | "theirs" | "both") => {
+    (conflict: MergeConflictSegment, choice: 'ours' | 'theirs' | 'both') => {
       const editor = resultRef.current
       if (!editor) return
       const model = editor.getModel()
@@ -178,8 +178,8 @@ export default function MergeView(props: Props) {
               model.getLineMaxColumn(block.to + 1)
             )
       const insert =
-        block.to + 1 < lastLine && text !== "" ? `${text}${eol}` : text
-      editor.executeEdits("merge", [
+        block.to + 1 < lastLine && text !== '' ? `${text}${eol}` : text
+      editor.executeEdits('merge', [
         { range, text: insert, forceMoveMarkers: true }
       ])
       editor.pushUndoStop()
@@ -217,17 +217,17 @@ export default function MergeView(props: Props) {
   /** Line on one side that belongs with a line on the other, using conflict starts as anchors. */
   const mapLine = useCallback(
     (
-      from: "result" | "ours" | "theirs",
-      to: "result" | "ours" | "theirs",
+      from: 'result' | 'ours' | 'theirs',
+      to: 'result' | 'ours' | 'theirs',
       line: number
     ) => {
       const pairs: { from: number; to: number }[] = [{ from: 1, to: 1 }]
       for (const conflict of parsedRef.current.conflicts) {
         const side = aligned.get(conflict.from)
         const range =
-          to === "ours" ? side?.ours : to === "theirs" ? side?.theirs : null
-        if (to === "result") {
-          const source = from === "ours" ? side?.ours : side?.theirs
+          to === 'ours' ? side?.ours : to === 'theirs' ? side?.theirs : null
+        if (to === 'result') {
+          const source = from === 'ours' ? side?.ours : side?.theirs
           if (source)
             pairs.push({ from: source.from + 1, to: conflict.from + 1 })
         } else if (range) {
@@ -254,7 +254,7 @@ export default function MergeView(props: Props) {
   )
 
   const syncScrollers = useCallback(
-    (source: "result" | "ours" | "theirs") => {
+    (source: 'result' | 'ours' | 'theirs') => {
       if (syncing.current) return
       const editors = {
         result: resultRef.current,
@@ -265,7 +265,7 @@ export default function MergeView(props: Props) {
       if (!from) return
       const top = from.getVisibleRanges()[0]?.startLineNumber ?? 1
       syncing.current = true
-      for (const targetKey of ["result", "ours", "theirs"] as const) {
+      for (const targetKey of ['result', 'ours', 'theirs'] as const) {
         if (targetKey === source) continue
         const target = editors[targetKey]
         if (!target) continue
@@ -291,8 +291,8 @@ export default function MergeView(props: Props) {
       range: new Range(conflict.from + 1, 1, conflict.to + 1, 1),
       options: {
         isWholeLine: true,
-        className: "merge-conflict-line",
-        linesDecorationsClassName: "merge-conflict-gutter"
+        className: 'merge-conflict-line',
+        linesDecorationsClassName: 'merge-conflict-gutter'
       }
     }))
     decorations.current.result = result.deltaDecorations(
@@ -300,7 +300,7 @@ export default function MergeView(props: Props) {
       resultDecorations
     )
 
-    const sideDecorations = (ranges: ("ours" | "theirs")[]) => {
+    const sideDecorations = (ranges: ('ours' | 'theirs')[]) => {
       const out: monacoEditor.IModelDeltaDecoration[] = []
       for (const conflict of parsed.conflicts) {
         const alignedSide = aligned.get(conflict.from)
@@ -309,7 +309,7 @@ export default function MergeView(props: Props) {
           if (!range) continue
           out.push({
             range: new Range(range.from + 1, 1, range.to + 1, 1),
-            options: { isWholeLine: true, className: "merge-side-line" }
+            options: { isWholeLine: true, className: 'merge-side-line' }
           })
         }
       }
@@ -317,35 +317,35 @@ export default function MergeView(props: Props) {
     }
     decorations.current.ours = ours.deltaDecorations(
       decorations.current.ours,
-      sideDecorations(["ours"])
+      sideDecorations(['ours'])
     )
     decorations.current.theirs = theirs.deltaDecorations(
       decorations.current.theirs,
-      sideDecorations(["theirs"])
+      sideDecorations(['theirs'])
     )
 
     for (const widget of widgets.current) result.removeContentWidget(widget)
     widgets.current = []
     parsed.conflicts.forEach((conflict, index) => {
-      const dom = document.createElement("div")
-      dom.className = "merge-widget"
+      const dom = document.createElement('div')
+      dom.className = 'merge-widget'
       const button = (label: string, action: () => void) => {
-        const element = document.createElement("button")
-        element.type = "button"
-        element.className = "merge-widget-btn"
+        const element = document.createElement('button')
+        element.type = 'button'
+        element.className = 'merge-widget-btn'
         element.textContent = label
-        element.addEventListener("click", (event) => {
+        element.addEventListener('click', (event) => {
           event.preventDefault()
           event.stopPropagation()
           action()
         })
         dom.appendChild(element)
       }
-      button(t("merge.ours"), () => replaceBlock(conflict, "ours"))
-      button(t("merge.theirs"), () => replaceBlock(conflict, "theirs"))
-      button(t("merge.both"), () => replaceBlock(conflict, "both"))
-      button(t("merge.undo"), () =>
-        resultRef.current?.trigger("merge", "undo", null)
+      button(t('merge.ours'), () => replaceBlock(conflict, 'ours'))
+      button(t('merge.theirs'), () => replaceBlock(conflict, 'theirs'))
+      button(t('merge.both'), () => replaceBlock(conflict, 'both'))
+      button(t('merge.undo'), () =>
+        resultRef.current?.trigger('merge', 'undo', null)
       )
       const widget: monacoEditor.IContentWidget = {
         getId: () => `merge-block-${conflict.from}-${index}`,
@@ -385,61 +385,61 @@ export default function MergeView(props: Props) {
         <button
           className="merge-tool"
           onClick={() => jump(-1)}
-          title={t("merge.prevTitle")}
+          title={t('merge.prevTitle')}
         >
           ↑
         </button>
         <button
           className="merge-tool"
           onClick={() => jump(1)}
-          title={t("merge.nextTitle")}
+          title={t('merge.nextTitle')}
         >
           ↓
         </button>
-        <span className={`merge-count${unresolved > 0 ? " pending" : ""}`}>
+        <span className={`merge-count${unresolved > 0 ? ' pending' : ''}`}>
           {parsed.ok
             ? unresolved > 0
-              ? t("merge.unresolved", { n: unresolved })
-              : t("merge.ready")
+              ? t('merge.unresolved', { n: unresolved })
+              : t('merge.ready')
             : t(
-                parsed.problem === "diff3"
-                  ? "merge.diff3"
-                  : parsed.problem === "unterminated"
-                    ? "merge.unterminated"
-                    : "merge.unordered"
+                parsed.problem === 'diff3'
+                  ? 'merge.diff3'
+                  : parsed.problem === 'unterminated'
+                    ? 'merge.unterminated'
+                    : 'merge.unordered'
               )}
         </span>
         {/* Regions the two sides did not disagree about were applied before the view opened,
             so this says how much of the file is already settled. */}
         {!!data.autosolved && (
           <span className="merge-autosolved">
-            {t("merge.autosolved", { n: data.autosolved })}
+            {t('merge.autosolved', { n: data.autosolved })}
           </span>
         )}
         <span className="merge-spacer" />
         <button
           className="merge-tool"
-          title={t("merge.undoTitle")}
-          onClick={() => resultRef.current?.trigger("merge", "undo", null)}
+          title={t('merge.undoTitle')}
+          onClick={() => resultRef.current?.trigger('merge', 'undo', null)}
         >
-          {t("merge.undo")}
+          {t('merge.undo')}
         </button>
         <button
           className="merge-tool primary"
           disabled={!canApply}
           onClick={() => void apply()}
         >
-          {applying ? t("merge.applying") : t("merge.apply")}
+          {applying ? t('merge.applying') : t('merge.apply')}
         </button>
         <button className="merge-tool" onClick={props.onClose}>
-          {t("merge.close")}
+          {t('merge.close')}
         </button>
       </div>
 
       {(data.ours === null || data.theirs === null) && (
         <div className="merge-banner">
           <span>
-            {noContent ? t("merge.bothDeleted") : t("merge.oneDeleted")}
+            {noContent ? t('merge.bothDeleted') : t('merge.oneDeleted')}
           </span>
           {deleteAsk ? (
             <>
@@ -448,18 +448,18 @@ export default function MergeView(props: Props) {
                 disabled={applying}
                 onClick={() => void deleteFile()}
               >
-                {t("merge.deleteConfirm")}
+                {t('merge.deleteConfirm')}
               </button>
               <button
                 className="merge-tool"
                 onClick={() => setDeleteAsk(false)}
               >
-                {t("merge.cancel")}
+                {t('merge.cancel')}
               </button>
             </>
           ) : (
             <button className="merge-tool" onClick={() => setDeleteAsk(true)}>
-              {t("merge.deleteFile")}
+              {t('merge.deleteFile')}
             </button>
           )}
         </div>
@@ -468,8 +468,8 @@ export default function MergeView(props: Props) {
       <div className="merge-panes">
         <section className="merge-pane">
           <div className="merge-head">
-            {t("merge.oursHead")}
-            <span className="merge-head-note">{t("merge.readonly")}</span>
+            {t('merge.oursHead')}
+            <span className="merge-head-note">{t('merge.readonly')}</span>
           </div>
           <div className="merge-editor">
             <Editor
@@ -481,7 +481,7 @@ export default function MergeView(props: Props) {
               onMount={(editor, monaco) => {
                 oursRef.current = editor
                 monacoRef.current = monaco
-                editor.onDidScrollChange(() => syncScrollers("ours"))
+                editor.onDidScrollChange(() => syncScrollers('ours'))
                 setReady((value) => value + 1)
               }}
             />
@@ -489,8 +489,8 @@ export default function MergeView(props: Props) {
         </section>
         <section className="merge-pane result">
           <div className="merge-head">
-            {t("merge.resultHead")}
-            <span className="merge-head-note">{t("merge.editable")}</span>
+            {t('merge.resultHead')}
+            <span className="merge-head-note">{t('merge.editable')}</span>
           </div>
           <div className="merge-editor">
             <Editor
@@ -502,7 +502,7 @@ export default function MergeView(props: Props) {
               onMount={(editor, monaco) => {
                 resultRef.current = editor
                 monacoRef.current = monaco
-                editor.onDidScrollChange(() => syncScrollers("result"))
+                editor.onDidScrollChange(() => syncScrollers('result'))
                 editor.onDidChangeModelContent(() => {
                   const dirty = editor.getValue() !== baseline
                   if (dirty !== dirtyRef.current) {
@@ -535,8 +535,8 @@ export default function MergeView(props: Props) {
         </section>
         <section className="merge-pane">
           <div className="merge-head">
-            {t("merge.theirsHead")}
-            <span className="merge-head-note">{t("merge.readonly")}</span>
+            {t('merge.theirsHead')}
+            <span className="merge-head-note">{t('merge.readonly')}</span>
           </div>
           <div className="merge-editor">
             <Editor
@@ -548,7 +548,7 @@ export default function MergeView(props: Props) {
               onMount={(editor, monaco) => {
                 theirsRef.current = editor
                 monacoRef.current = monaco
-                editor.onDidScrollChange(() => syncScrollers("theirs"))
+                editor.onDidScrollChange(() => syncScrollers('theirs'))
                 setReady((value) => value + 1)
               }}
             />

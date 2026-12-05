@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react"
-import { t } from "../lib/i18n"
-import { useModalDrag } from "../hooks/useModalDrag"
-import SettingCheck from "./SettingCheck"
+import { useEffect, useRef, useState } from 'react'
+import { t } from '../lib/i18n'
+import { useModalDrag } from '../hooks/useModalDrag'
+import SettingCheck from './SettingCheck'
 
 /**
  * What the dialog is asking for.
@@ -10,7 +10,7 @@ import SettingCheck from "./SettingCheck"
  * invent a password, which is the difference that shapes the rest: a wrong unlock fails and can
  * be retried, while a weak or mistyped new one is written into the file and stays there.
  */
-export type PasswordMode = "unlock" | "create" | "change" | "remove" | "archive"
+export type PasswordMode = 'unlock' | 'create' | 'change' | 'remove' | 'archive'
 
 interface Props {
   mode: PasswordMode
@@ -72,7 +72,7 @@ function PasswordField({
       <input
         ref={ref}
         className="grp-input"
-        type={shown ? "text" : "password"}
+        type={shown ? 'text' : 'password'}
         value={value}
         disabled={busy}
         aria-label={label}
@@ -82,12 +82,12 @@ function PasswordField({
         placeholder={label}
         onChange={(e) => onValue(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter") onEnter()
-          if (e.key === "Escape" && !busy) onEscape()
+          if (e.key === 'Enter') onEnter()
+          if (e.key === 'Escape' && !busy) onEscape()
         }}
       />
       <button className="btn" disabled={busy} onClick={() => onShown(!shown)}>
-        {t(shown ? "enc.hide" : "enc.show")}
+        {t(shown ? 'enc.hide' : 'enc.show')}
       </button>
     </div>
   )
@@ -110,55 +110,55 @@ export default function PasswordDialog({
   onSubmit,
   onCancel
 }: Props) {
-  const [value, setValue] = useState("")
+  const [value, setValue] = useState('')
   const [shown, setShown] = useState(false)
   /** The repeat of a new password, in create mode. */
-  const [confirm, setConfirm] = useState("")
+  const [confirm, setConfirm] = useState('')
   const [confirmShown, setConfirmShown] = useState(false)
   /** The password the file has now, in change mode. */
-  const [previous, setPrevious] = useState("")
+  const [previous, setPrevious] = useState('')
   const [previousShown, setPreviousShown] = useState(false)
   const [remember, setRemember] = useState(false)
   const drag = useModalDrag<HTMLDivElement>()
 
-  const inventing = mode === "create" || mode === "change"
+  const inventing = mode === 'create' || mode === 'change'
   const tooShort = inventing && value.length < MIN_PASSWORD
   const worthWarning = inventing && !tooShort && value.length < WARN_PASSWORD
   // Only once something has been typed in the second field: an empty repeat is the dialog
   // waiting, not the user getting it wrong, and saying "these differ" at that point is noise.
-  const mismatched = mode === "create" && confirm !== "" && confirm !== value
+  const mismatched = mode === 'create' && confirm !== '' && confirm !== value
 
   const ready =
-    value !== "" &&
+    value !== '' &&
     !tooShort &&
-    (mode !== "create" || confirm === value) &&
-    (mode !== "change" || previous !== "")
+    (mode !== 'create' || confirm === value) &&
+    (mode !== 'change' || previous !== '')
 
   const submit = () => {
     if (busy || !ready) return
-    onSubmit(value, remember, mode === "change" ? previous : undefined)
+    onSubmit(value, remember, mode === 'change' ? previous : undefined)
   }
 
   const title =
-    mode === "create"
-      ? t("enc.createTitle", { name })
-      : mode === "change"
-        ? t("enc.changeTitle", { name })
-        : mode === "remove"
-          ? t("enc.removeTitle", { name })
-          : mode === "archive"
-            ? t("arc.promptTitle", { name })
-            : t("enc.unlockTitle", { name })
+    mode === 'create'
+      ? t('enc.createTitle', { name })
+      : mode === 'change'
+        ? t('enc.changeTitle', { name })
+        : mode === 'remove'
+          ? t('enc.removeTitle', { name })
+          : mode === 'archive'
+            ? t('arc.promptTitle', { name })
+            : t('enc.unlockTitle', { name })
   const action =
-    mode === "create"
-      ? t("enc.create")
-      : mode === "change"
-        ? t("enc.change")
-        : mode === "remove"
-          ? t("enc.remove")
-          : mode === "archive"
-            ? t("arc.unlock")
-            : t("enc.unlock")
+    mode === 'create'
+      ? t('enc.create')
+      : mode === 'change'
+        ? t('enc.change')
+        : mode === 'remove'
+          ? t('enc.remove')
+          : mode === 'archive'
+            ? t('arc.unlock')
+            : t('enc.unlock')
 
   return (
     <div className="modal-overlay">
@@ -167,19 +167,19 @@ export default function PasswordDialog({
           {title}
         </h3>
         <p className="muted">
-          {mode === "create"
-            ? t("enc.createHint")
-            : mode === "change"
-              ? t("enc.changeHint")
-              : mode === "remove"
-                ? t("enc.removeHint")
-                : mode === "archive"
-                  ? t("arc.promptHint")
-                  : t("enc.unlockHint")}
+          {mode === 'create'
+            ? t('enc.createHint')
+            : mode === 'change'
+              ? t('enc.changeHint')
+              : mode === 'remove'
+                ? t('enc.removeHint')
+                : mode === 'archive'
+                  ? t('arc.promptHint')
+                  : t('enc.unlockHint')}
         </p>
-        {mode === "change" && (
+        {mode === 'change' && (
           <PasswordField
-            label={t("enc.oldPassword")}
+            label={t('enc.oldPassword')}
             value={previous}
             shown={previousShown}
             busy={busy}
@@ -191,19 +191,19 @@ export default function PasswordDialog({
           />
         )}
         <PasswordField
-          label={t("enc.password")}
+          label={t('enc.password')}
           value={value}
           shown={shown}
           busy={busy}
-          autoFocus={mode !== "change"}
+          autoFocus={mode !== 'change'}
           onValue={setValue}
           onShown={setShown}
           onEnter={submit}
           onEscape={onCancel}
         />
-        {mode === "create" && (
+        {mode === 'create' && (
           <PasswordField
-            label={t("enc.confirm")}
+            label={t('enc.confirm')}
             value={confirm}
             shown={confirmShown}
             busy={busy}
@@ -217,32 +217,32 @@ export default function PasswordDialog({
             might be refused are said out loud rather than left to a disabled button. */}
         {tooShort && (
           <p className="pwd-strength is-block">
-            {t("enc.strengthShort", { n: String(MIN_PASSWORD) })}
+            {t('enc.strengthShort', { n: String(MIN_PASSWORD) })}
           </p>
         )}
         {worthWarning && (
           <p className="pwd-strength is-warn">
-            {t("enc.strengthWeak", { n: String(WARN_PASSWORD) })}
+            {t('enc.strengthWeak', { n: String(WARN_PASSWORD) })}
           </p>
         )}
         {mismatched && (
-          <p className="pwd-strength is-block">{t("enc.mismatch")}</p>
+          <p className="pwd-strength is-block">{t('enc.mismatch')}</p>
         )}
         {error && <p className="modal-error">{error}</p>}
         {/* An archive has no "remember" to offer: its password is kept for this session only.
             An encrypted file's is the one the credential store holds. */}
-        {(mode === "unlock" || mode === "create") && (
+        {(mode === 'unlock' || mode === 'create') && (
           <SettingCheck
-            label={t("enc.remember")}
+            label={t('enc.remember')}
             checked={remember}
             disabled={busy}
-            hint={t("enc.rememberHint")}
+            hint={t('enc.rememberHint')}
             onChange={setRemember}
           />
         )}
-        {mode === "unlock" && count > 1 && (
+        {mode === 'unlock' && count > 1 && (
           <p className="muted">
-            {t("enc.remaining", { n: String(count - 1) })}
+            {t('enc.remaining', { n: String(count - 1) })}
           </p>
         )}
         <div className="modal-actions">
@@ -254,7 +254,7 @@ export default function PasswordDialog({
             {action}
           </button>
           <button className="btn" disabled={busy} onClick={onCancel}>
-            {t("enc.cancel")}
+            {t('enc.cancel')}
           </button>
         </div>
       </div>

@@ -1,7 +1,7 @@
-import { t } from "../lib/i18n"
-import { useModalDrag } from "../hooks/useModalDrag"
-import { isUntitled } from "../lib/path"
-import type { Tab } from "../lib/types"
+import { t } from '../lib/i18n'
+import { useModalDrag } from '../hooks/useModalDrag'
+import { isUntitled } from '../lib/path'
+import type { Tab } from '../lib/types'
 
 interface Props {
   tab: Tab
@@ -33,38 +33,38 @@ export default function CloseConfirmDialog({
     <div className="modal-overlay">
       <div className="modal" ref={drag.ref}>
         <h3 className="modal-title" {...drag.handleProps}>
-          {t("close.title")}
+          {t('close.title')}
         </h3>
-        <p>{t("close.body", { name: tab.name })}</p>
+        <p>{t('close.body', { name: tab.name })}</p>
         <p className="muted">
           {t(
             merging
-              ? "close.mergeNote"
+              ? 'close.mergeNote'
               : scratch
-                ? "close.untitledNote"
-                : "close.draftNote"
+                ? 'close.untitledNote'
+                : 'close.draftNote'
           )}
         </p>
         <div className="modal-actions">
           {!merging && (
             <button className="btn primary" onClick={onSave} autoFocus>
-              {t("close.save")}
+              {t('close.save')}
             </button>
           )}
           <button
-            className={`btn${merging ? " primary" : ""}`}
+            className={`btn${merging ? ' primary' : ''}`}
             onClick={onDiscard}
           >
             {t(
               merging
-                ? "close.discardMerge"
+                ? 'close.discardMerge'
                 : scratch
-                  ? "close.discardScratch"
-                  : "close.discard"
+                  ? 'close.discardScratch'
+                  : 'close.discard'
             )}
           </button>
           <button className="btn" onClick={onCancel}>
-            {t("close.cancel")}
+            {t('close.cancel')}
           </button>
         </div>
       </div>

@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from "react"
-import { getCurrentWindow } from "@tauri-apps/api/window"
-import TabBar from "./TabBar"
-import { TabIcon } from "./FileIcon"
-import NameText from "./NameText"
-import { t } from "../lib/i18n"
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { getCurrentWindow } from '@tauri-apps/api/window'
+import TabBar from './TabBar'
+import { TabIcon } from './FileIcon'
+import NameText from './NameText'
+import { t } from '../lib/i18n'
 import {
   IconChevron,
   IconClose,
@@ -17,13 +17,13 @@ import {
   IconSettings,
   IconSidebar,
   IconTable
-} from "./icons"
-import type { Tab } from "../lib/types"
-import type { NameEllipsis } from "../lib/nameEllipsis"
-import { useMenuPlacement } from "../hooks/useMenuPlacement"
+} from './icons'
+import type { Tab } from '../lib/types'
+import type { NameEllipsis } from '../lib/nameEllipsis'
+import { useMenuPlacement } from '../hooks/useMenuPlacement'
 
 /** How the editor and the markdown preview share the space. */
-export type PreviewMode = "text" | "split" | "preview"
+export type PreviewMode = 'text' | 'split' | 'preview'
 
 const MODE_ICON = {
   text: IconModeText,
@@ -41,8 +41,8 @@ interface Props {
   previewMode: PreviewMode | null
   onPreviewMode: (mode: PreviewMode) => void
   /** CSV only: the table view or the text; null hides the control. */
-  sheetMode: "sheet" | "text" | null
-  onSheetMode: (mode: "sheet" | "text") => void
+  sheetMode: 'sheet' | 'text' | null
+  onSheetMode: (mode: 'sheet' | 'text') => void
   onSelect: (id: number) => void
   onClose: (id: number) => void
   /** Writes the file behind one tab, asked for by that tab's dirty mark. */
@@ -118,18 +118,18 @@ export default function TitleBar(props: Props) {
     const onDocClick = (e: MouseEvent) => {
       const target = e.target as Node
       if (btnRef.current?.contains(target)) return
-      if ((target as HTMLElement).closest?.(".tab-dropdown")) return
+      if ((target as HTMLElement).closest?.('.tab-dropdown')) return
       setDropdownOpen(false)
     }
-    document.addEventListener("click", onDocClick, true)
-    return () => document.removeEventListener("click", onDocClick, true)
+    document.addEventListener('click', onDocClick, true)
+    return () => document.removeEventListener('click', onDocClick, true)
   }, [dropdownOpen])
 
   return (
     <div className="titlebar" data-tauri-drag-region>
       <button
-        className={`title-toggle${sidebarVisible ? " active" : ""}`}
-        title={t("title.toggleSidebar")}
+        className={`title-toggle${sidebarVisible ? ' active' : ''}`}
+        title={t('title.toggleSidebar')}
         onClick={props.onToggleSidebar}
       >
         <IconSidebar />
@@ -165,7 +165,7 @@ export default function TitleBar(props: Props) {
         <button
           className="tab-list-btn"
           ref={btnRef}
-          title={t("title.openFiles")}
+          title={t('title.openFiles')}
           onClick={() => {
             if (!dropdownOpen) {
               const r = btnRef.current?.getBoundingClientRect()
@@ -184,12 +184,12 @@ export default function TitleBar(props: Props) {
             style={{ left: dropdownPlace.left, top: dropdownPlace.top }}
           >
             {tabs.length === 0 ? (
-              <div className="dd-empty">{t("tab.empty")}</div>
+              <div className="dd-empty">{t('tab.empty')}</div>
             ) : (
               tabs.map((tab) => (
                 <div
                   key={tab.id}
-                  className={`dd-row${tab.id === activeId ? " active" : ""}`}
+                  className={`dd-row${tab.id === activeId ? ' active' : ''}`}
                   onClick={() => {
                     props.onSelect(tab.id)
                     setDropdownOpen(false)
@@ -205,7 +205,7 @@ export default function TitleBar(props: Props) {
                   />
                   <button
                     className="dd-close"
-                    title={t("tab.close")}
+                    title={t('tab.close')}
                     onClick={(e) => {
                       e.stopPropagation()
                       props.onClose(tab.id)
@@ -222,7 +222,7 @@ export default function TitleBar(props: Props) {
 
       <button
         className="tab-new"
-        title={t("title.newFile")}
+        title={t('title.newFile')}
         onClick={props.onNewFile}
       >
         +
@@ -233,16 +233,16 @@ export default function TitleBar(props: Props) {
           <div
             className="mode-seg"
             role="group"
-            aria-label={t("office.sheetModeLabel")}
+            aria-label={t('office.sheetModeLabel')}
             data-tauri-drag-region="false"
           >
-            {(["sheet", "text"] as const).map((mode) => {
-              const Glyph = mode === "sheet" ? IconTable : IconModeText
+            {(['sheet', 'text'] as const).map((mode) => {
+              const Glyph = mode === 'sheet' ? IconTable : IconModeText
               const active = props.sheetMode === mode
               return (
                 <button
                   key={mode}
-                  className={`mode-btn${active ? " active" : ""}`}
+                  className={`mode-btn${active ? ' active' : ''}`}
                   title={t(`office.sheetMode.${mode}`)}
                   aria-pressed={active}
                   onClick={() => props.onSheetMode(mode)}
@@ -257,16 +257,16 @@ export default function TitleBar(props: Props) {
           <div
             className="mode-seg"
             role="group"
-            aria-label={t("preview.label")}
+            aria-label={t('preview.label')}
             data-tauri-drag-region="false"
           >
-            {(["text", "split", "preview"] as const).map((mode) => {
+            {(['text', 'split', 'preview'] as const).map((mode) => {
               const Glyph = MODE_ICON[mode]
               const active = props.previewMode === mode
               return (
                 <button
                   key={mode}
-                  className={`mode-btn${active ? " active" : ""}`}
+                  className={`mode-btn${active ? ' active' : ''}`}
                   title={t(`preview.${mode}`)}
                   aria-pressed={active}
                   onClick={() => props.onPreviewMode(mode)}
@@ -279,15 +279,15 @@ export default function TitleBar(props: Props) {
         )}
         <button
           className="tb-icon"
-          title={t("title.open")}
+          title={t('title.open')}
           onClick={props.onOpenFiles}
         >
           <IconOpenFolder />
         </button>
         {props.aiEnabled && (
           <button
-            className={`tb-icon${props.aiOpen ? " active" : ""}`}
-            title={t("title.toggleAi")}
+            className={`tb-icon${props.aiOpen ? ' active' : ''}`}
+            title={t('title.toggleAi')}
             aria-pressed={props.aiOpen}
             onClick={props.onToggleAi}
           >
@@ -296,7 +296,7 @@ export default function TitleBar(props: Props) {
         )}
         <button
           className="tb-icon"
-          title={t("title.settings")}
+          title={t('title.settings')}
           onClick={props.onOpenSettings}
         >
           <IconSettings />
@@ -304,21 +304,21 @@ export default function TitleBar(props: Props) {
         <div className="win-controls">
           <button
             className="win-btn"
-            title={t("title.minimize")}
+            title={t('title.minimize')}
             onClick={() => appWindow.current.minimize()}
           >
             <IconMinimize />
           </button>
           <button
             className="win-btn"
-            title={maximized ? t("title.restore") : t("title.maximize")}
+            title={maximized ? t('title.restore') : t('title.maximize')}
             onClick={() => appWindow.current.toggleMaximize()}
           >
             {maximized ? <IconRestore /> : <IconMaximize />}
           </button>
           <button
             className="win-btn win-close"
-            title={t("tab.close")}
+            title={t('tab.close')}
             onClick={() => appWindow.current.close()}
           >
             <IconClose />

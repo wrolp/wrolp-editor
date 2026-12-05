@@ -1,21 +1,21 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { formatWhen, t, translateError } from "../lib/i18n"
-import { basename, langOf } from "../lib/path"
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { formatWhen, t, translateError } from '../lib/i18n'
+import { basename, langOf } from '../lib/path'
 import {
   api,
   errorMessage,
   type GitCommitFile,
   type GitDiffText
-} from "../lib/tauri"
-import { badgeTone } from "../lib/gitStatus"
-import { foldPair, type FoldChange } from "../lib/diffFold"
-import type { CommitTabData, ComparePair, CompareSide } from "../lib/types"
-import DiffView from "./DiffView"
-import { IconChevron, IconFold } from "./icons"
+} from '../lib/tauri'
+import { badgeTone } from '../lib/gitStatus'
+import { foldPair, type FoldChange } from '../lib/diffFold'
+import type { CommitTabData, ComparePair, CompareSide } from '../lib/types'
+import DiffView from './DiffView'
+import { IconChevron, IconFold } from './icons'
 
 interface ViewProps {
   fontSize: number
-  renderWhitespace: "none" | "boundary" | "selection" | "all" | "trailing"
+  renderWhitespace: 'none' | 'boundary' | 'selection' | 'all' | 'trailing'
   wordWrap: boolean
   /** The remembered side-by-side choice; null lets each diff's width decide. */
   splitDefault: boolean | null
@@ -35,10 +35,10 @@ interface Props extends ViewProps {
 
 /** The i18n key for a diff that cannot be shown as text, or null when it can. */
 function blockedKey(diff: GitDiffText): string | null {
-  if (diff.binary) return "git.diffBinary"
-  if (diff.tooLarge) return "git.diffTooLarge"
-  if (diff.submodule) return "git.diffSubmodule"
-  if (diff.encrypted) return "git.diffEncrypted"
+  if (diff.binary) return 'git.diffBinary'
+  if (diff.tooLarge) return 'git.diffTooLarge'
+  if (diff.submodule) return 'git.diffSubmodule'
+  if (diff.encrypted) return 'git.diffEncrypted'
   return null
 }
 
@@ -47,8 +47,8 @@ const ignoreStats = () => {}
 
 /** Split a repository path into the file's name and the folder holding it. */
 function splitPath(path: string): { name: string; dir: string } {
-  const cut = path.lastIndexOf("/")
-  if (cut < 0) return { name: path, dir: "" }
+  const cut = path.lastIndexOf('/')
+  if (cut < 0) return { name: path, dir: '' }
   return { name: path.slice(cut + 1), dir: path.slice(0, cut) }
 }
 
@@ -126,7 +126,7 @@ export default function CommitTabView({
       if (diffsRef.current.has(path) || loadingRef.current.has(path)) return
       loadingRef.current.add(path)
       api
-        .gitDiff(data.root, file.abs, "commit", file.oldPath, data.entry.oid)
+        .gitDiff(data.root, file.abs, 'commit', file.oldPath, data.entry.oid)
         .then((diff) => setDiffs((prev) => new Map(prev).set(path, diff)))
         .catch((e) =>
           setDiffs((prev) => new Map(prev).set(path, errorMessage(e)))
@@ -157,7 +157,7 @@ export default function CommitTabView({
         <div className="commit-head-row">
           <span className="commit-short">{data.entry.short}</span>
           <span className="commit-summary">
-            {data.entry.summary || t("git.noMessage")}
+            {data.entry.summary || t('git.noMessage')}
           </span>
         </div>
         <div className="commit-meta">
@@ -168,7 +168,7 @@ export default function CommitTabView({
             <>
               <span>·</span>
               <span>
-                {t("git.commitTab.parents", { n: data.entry.parents.length })}
+                {t('git.commitTab.parents', { n: data.entry.parents.length })}
               </span>
             </>
           )}
@@ -180,10 +180,10 @@ export default function CommitTabView({
         onClick={() => setMessageOpen((open) => !open)}
         aria-expanded={messageOpen}
       >
-        <span className={`commit-chev${messageOpen ? "" : " rot"}`}>
+        <span className={`commit-chev${messageOpen ? '' : ' rot'}`}>
           <IconChevron size={11} />
         </span>
-        {t("git.commitTab.message")}
+        {t('git.commitTab.message')}
       </button>
       {messageOpen && (
         <pre className="commit-message">{data.entry.message.trimEnd()}</pre>
@@ -193,17 +193,17 @@ export default function CommitTabView({
         <div className="commit-placeholder">
           <span>{translateError(filesError)}</span>
           <button className="btn small" onClick={reload}>
-            {t("git.local.retry")}
+            {t('git.local.retry')}
           </button>
         </div>
       ) : files === null ? (
-        <div className="commit-placeholder">{t("git.loading")}</div>
+        <div className="commit-placeholder">{t('git.loading')}</div>
       ) : files.length === 0 ? (
-        <div className="commit-placeholder">{t("git.commitTab.empty")}</div>
+        <div className="commit-placeholder">{t('git.commitTab.empty')}</div>
       ) : (
         <>
           <div className="commit-toolbar">
-            <span>{t("git.commitTab.files", { n: files.length })}</span>
+            <span>{t('git.commitTab.files', { n: files.length })}</span>
           </div>
           <div className="commit-list" ref={attachList}>
             {files.map((file) => {
@@ -218,7 +218,7 @@ export default function CommitTabView({
                     aria-expanded={isOpen}
                     title={file.path}
                   >
-                    <span className={`commit-chev${isOpen ? "" : " rot"}`}>
+                    <span className={`commit-chev${isOpen ? '' : ' rot'}`}>
                       <IconChevron size={11} />
                     </span>
                     <span className={`git-badge ${badgeTone(file.status)}`}>
@@ -234,7 +234,7 @@ export default function CommitTabView({
                     (diff === undefined ? (
                       <div className="commit-file-diff">
                         <div className="commit-placeholder">
-                          {t("git.loading")}
+                          {t('git.loading')}
                         </div>
                       </div>
                     ) : (
@@ -260,7 +260,7 @@ export default function CommitTabView({
               )
             })}
             {files.length >= 5000 && (
-              <div className="commit-note">{t("git.commitTab.truncated")}</div>
+              <div className="commit-note">{t('git.commitTab.truncated')}</div>
             )}
           </div>
         </>
@@ -309,8 +309,8 @@ function CommitFileDiff({
 
   const full = useMemo(
     () =>
-      typeof diff === "string"
-        ? { left: "", right: "" }
+      typeof diff === 'string'
+        ? { left: '', right: '' }
         : { left: diff.left.text, right: diff.right.text },
     [diff]
   )
@@ -330,7 +330,7 @@ function CommitFileDiff({
   // fixed box and a long file scrolls on its own.
   const hostHeight = useMemo(() => {
     const count = (text: string) =>
-      text.length === 0 ? 0 : text.split("\n").length
+      text.length === 0 ? 0 : text.split('\n').length
     const lines = Math.max(count(source.left), count(source.right), 1)
     const linePx = Math.max(1, Math.round(fontSize * 1.5))
     // Leave a little of the list visible below the diff, so the next file's header peeks out
@@ -339,30 +339,30 @@ function CommitFileDiff({
     return Math.min(cap, Math.max(160, lines * linePx + 30))
   }, [source, fontSize, maxHeight])
   const pair = useMemo<ComparePair | null>(() => {
-    if (typeof diff === "string") return null
+    if (typeof diff === 'string') return null
     const name = basename(file.path)
     const language = langOf(file.path, source.right || source.left)
     return {
       left: {
         path: diff.left.path,
-        name: `${name} · ${t("git.sideParent")}`,
+        name: `${name} · ${t('git.sideParent')}`,
         content: source.left,
         language,
-        kind: "git",
-        oid: `${oid}:l:${diff.left.oid ?? "missing"}`
+        kind: 'git',
+        oid: `${oid}:l:${diff.left.oid ?? 'missing'}`
       },
       right: {
         path: diff.right.path,
         name: `${name} · ${short}`,
         content: source.right,
         language,
-        kind: "git",
-        oid: `${oid}:r:${diff.right.oid ?? "missing"}`
+        kind: 'git',
+        oid: `${oid}:r:${diff.right.oid ?? 'missing'}`
       }
     }
   }, [diff, source, file.path, oid, short])
 
-  if (typeof diff === "string") {
+  if (typeof diff === 'string') {
     return <div className="commit-placeholder">{translateError(diff)}</div>
   }
   const blocked = blockedKey(diff)
@@ -370,32 +370,32 @@ function CommitFileDiff({
     return <div className="commit-placeholder">{t(blocked)}</div>
   }
   if (!pair) {
-    return <div className="commit-placeholder">{t("git.loading")}</div>
+    return <div className="commit-placeholder">{t('git.loading')}</div>
   }
 
   return (
     <div className="commit-file-diff">
       <div className="commit-file-diff-tools">
         <button
-          className={`btn small icon-btn${fold ? " on" : ""}`}
+          className={`btn small icon-btn${fold ? ' on' : ''}`}
           onClick={() => setFold(!fold)}
           disabled={!ready}
-          title={t("ver.fold")}
-          aria-label={t("ver.fold")}
+          title={t('ver.fold')}
+          aria-label={t('ver.fold')}
           aria-pressed={fold}
         >
           <IconFold size={14} />
         </button>
         {folded?.folded && (
           <span className="ver-hidden">
-            {t("ver.hiddenLines", {
+            {t('ver.hiddenLines', {
               left: folded.hiddenLeft,
               right: folded.hiddenRight
             })}
           </span>
         )}
         {fold && ready && !folded?.folded && (
-          <span className="ver-hidden">{t("ver.nothingHidden")}</span>
+          <span className="ver-hidden">{t('ver.nothingHidden')}</span>
         )}
       </div>
       <div className="commit-file-diff-host" style={{ height: hostHeight }}>
@@ -423,7 +423,7 @@ function CommitFileDiff({
               ? (which) =>
                   onOpenSide({
                     ...pair[which],
-                    content: which === "left" ? full.left : full.right
+                    content: which === 'left' ? full.left : full.right
                   })
               : undefined
           }

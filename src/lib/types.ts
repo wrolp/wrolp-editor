@@ -1,6 +1,6 @@
-import type { Monaco } from "@monaco-editor/loader"
-import type { editor } from "monaco-editor"
-import type { Draft, FileSettings, GitLogEntry } from "./tauri"
+import type { Monaco } from '@monaco-editor/loader'
+import type { editor } from 'monaco-editor'
+import type { Draft, FileSettings, GitLogEntry } from './tauri'
 
 export interface Tab {
   id: number
@@ -116,7 +116,7 @@ export interface Tab {
  * unlocks to `locked: false` and never comes here.
  */
 export function isLockedBlank(tab: Tab): boolean {
-  return !!tab.locked && tab.original === ""
+  return !!tab.locked && tab.original === ''
 }
 
 /**
@@ -137,18 +137,18 @@ export interface CompareSide {
    * content is a snapshot the file no longer holds, and two versions of one file have to land on
    * two different diff models.
    */
-  kind: "buffer" | "disk" | "version" | "git"
+  kind: 'buffer' | 'disk' | 'version' | 'git'
   /** The version this side was read from, present when `kind` is `version`. */
   oid?: string
 }
 
 /** Identity of one side of a comparison, in the same shape for a side or a source. */
 export function sideKey(
-  kind: CompareSide["kind"],
+  kind: CompareSide['kind'],
   path: string,
   oid?: string
 ): string {
-  return `${kind}:${pathKey(path)}${oid ? `:${oid}` : ""}`
+  return `${kind}:${pathKey(path)}${oid ? `:${oid}` : ''}`
 }
 
 /**
@@ -157,8 +157,8 @@ export function sideKey(
  * so a source can be keyed (`sideKey`) without a tab lookup.
  */
 export type CompareRef =
-  | { kind: "disk"; path: string }
-  | { kind: "buffer"; tabId: number; path: string }
+  | { kind: 'disk'; path: string }
+  | { kind: 'buffer'; tabId: number; path: string }
 
 export interface ComparePair {
   left: CompareSide
@@ -192,20 +192,20 @@ export interface MergeTabData {
  * What the sidebar shows. Every place that used to ask `view === "history" ? … : …` has to
  * name the extra views: a fallback would file one under explorer and say nothing about it.
  */
-export type SidebarView = "explorer" | "history" | "notes" | "versions" | "git"
+export type SidebarView = 'explorer' | 'history' | 'notes' | 'versions' | 'git'
 
 /**
  * How a git status letter is coloured in the Explorer. `ignored` is not a change: it says the
  * path is on disk but out of the repository's mind, and it is drawn as a dimmed `!`.
  */
 export type GitMarkTone =
-  | "add"
-  | "mod"
-  | "del"
-  | "ren"
-  | "conflict"
-  | "type"
-  | "ignored"
+  | 'add'
+  | 'mod'
+  | 'del'
+  | 'ren'
+  | 'conflict'
+  | 'type'
+  | 'ignored'
 
 /** One changed path as the Explorer decorates it. */
 export interface GitMark {
@@ -220,21 +220,21 @@ export interface GitMark {
  * state, so it only names the action; `App` decides what it means for the tab it came from.
  */
 export type EditorMenuCommand =
-  | "save"
-  | "reload"
-  | "compareSaved"
-  | "compare"
-  | "createVersion"
-  | "encryptSaveAs"
-  | "changePassword"
-  | "removeEncryption"
-  | "reveal"
-  | "copyPath"
-  | "showInSidebar"
-  | "toggleMinimap"
-  | "togglePreview"
-  | "fileSettings"
-  | "close"
+  | 'save'
+  | 'reload'
+  | 'compareSaved'
+  | 'compare'
+  | 'createVersion'
+  | 'encryptSaveAs'
+  | 'changePassword'
+  | 'removeEncryption'
+  | 'reveal'
+  | 'copyPath'
+  | 'showInSidebar'
+  | 'toggleMinimap'
+  | 'togglePreview'
+  | 'fileSettings'
+  | 'close'
 
 /**
  * A tab backed by a real file the user can edit. Settings, comparison and gallery tabs are
@@ -284,10 +284,10 @@ export interface CommitTabData {
  */
 export function firstEolOf(text: string): string {
   for (let i = 0; i < text.length; i++) {
-    if (text[i] === "\r") return text[i + 1] === "\n" ? "crlf" : "cr"
-    if (text[i] === "\n") return "lf"
+    if (text[i] === '\r') return text[i + 1] === '\n' ? 'crlf' : 'cr'
+    if (text[i] === '\n') return 'lf'
   }
-  return ""
+  return ''
 }
 
 /**
@@ -295,7 +295,7 @@ export function firstEolOf(text: string): string {
  * Monaco's model joins its lines with LF or CRLF and nothing else — a choice it cannot type is
  * a choice its status bar would have to lie about.
  */
-export const LINE_ENDINGS = ["lf", "crlf"] as const
+export const LINE_ENDINGS = ['lf', 'crlf'] as const
 
 /**
  * The line endings this tab is written with.
@@ -312,7 +312,7 @@ export function lineEndingFor(
 ): string {
   const wanted =
     tab.fileSettings.lineEnding ?? (firstEolOf(tab.original) || defaultEol)
-  return wanted.toLowerCase() === "crlf" ? "crlf" : "lf"
+  return wanted.toLowerCase() === 'crlf' ? 'crlf' : 'lf'
 }
 
 /**
@@ -324,7 +324,7 @@ export function eolSequence(
   sequences: { LF: number; CRLF: number },
   choice: string
 ): number {
-  return choice === "crlf" ? sequences.CRLF : sequences.LF
+  return choice === 'crlf' ? sequences.CRLF : sequences.LF
 }
 
 /** Added and removed line counts of a comparison, as Monaco reports them. */
@@ -343,13 +343,13 @@ export interface EditorHandle {
  * preview: the document changes only when the reader accepts the answer there.
  */
 export type AiEnhanceAction =
-  | "optimize"
-  | "polish"
-  | "expand"
-  | "shorten"
-  | "translateEn"
-  | "translateZh"
-  | "comment"
+  | 'optimize'
+  | 'polish'
+  | 'expand'
+  | 'shorten'
+  | 'translateEn'
+  | 'translateZh'
+  | 'comment'
 
 /** A non-empty editor selection, handed to the AI as the context of one question. */
 export interface AiSelection {
@@ -373,7 +373,7 @@ export interface PendingRestore {
 
 /** Comparison key for paths: Windows is case-insensitive, separators unified. */
 export function pathKey(path: string): string {
-  return path.replace(/\\/g, "/").toLowerCase()
+  return path.replace(/\\/g, '/').toLowerCase()
 }
 
 /**

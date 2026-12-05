@@ -49,7 +49,7 @@ export function noteInk(
   paper: Rgb,
   backdrop: Rgb,
   alpha: number
-): "light" | "dark" {
+): 'light' | 'dark' {
   const base: Rgb = [
     paper[0] * alpha + backdrop[0] * (1 - alpha),
     paper[1] * alpha + backdrop[1] * (1 - alpha),
@@ -57,6 +57,6 @@ export function noteInk(
   ]
   return contrastRatio(base, NOTE_INK_LIGHT) >
     contrastRatio(base, NOTE_INK_DARK)
-    ? "light"
-    : "dark"
+    ? 'light'
+    : 'dark'
 }

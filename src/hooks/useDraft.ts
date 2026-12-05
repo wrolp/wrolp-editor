@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef } from "react"
-import { api, errorMessage } from "../lib/tauri"
-import { isUntitled } from "../lib/path"
+import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { api, errorMessage } from '../lib/tauri'
+import { isUntitled } from '../lib/path'
 
 const DEBOUNCE_MS = 500
 

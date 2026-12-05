@@ -7,9 +7,9 @@ import {
   useState,
   type MouseEvent as ReactMouseEvent,
   type ReactNode
-} from "react"
-import { formatClock, formatWhen, t, translateError } from "../lib/i18n"
-import { pathKey } from "../lib/types"
+} from 'react'
+import { formatClock, formatWhen, t, translateError } from '../lib/i18n'
+import { pathKey } from '../lib/types'
 import type {
   FolderHistoryEntry,
   GitCommitFile,
@@ -19,20 +19,20 @@ import type {
   GitProgress,
   GitRefLabel,
   GitStatusEntry
-} from "../lib/tauri"
-import { api, copyText, errorMessage, parentOf } from "../lib/tauri"
-import { badgeTone } from "../lib/gitStatus"
-import { basename } from "../lib/path"
-import { useMenuPlacement } from "../hooks/useMenuPlacement"
-import type { NameEllipsis } from "../lib/nameEllipsis"
-import NameText from "./NameText"
-import { LOG_PAGE_CHOICES, type GitController } from "../hooks/useGit"
-import type { GitRepoRow } from "../hooks/useGitRepos"
-import { buildGraph } from "../lib/gitGraph"
-import GitAuthDialog from "./GitAuthDialog"
-import GitRemotesDialog from "./GitRemotesDialog"
-import GitRowMenu from "./GitRowMenu"
-import GraphCell from "./GitGraphRow"
+} from '../lib/tauri'
+import { api, copyText, errorMessage, parentOf } from '../lib/tauri'
+import { badgeTone } from '../lib/gitStatus'
+import { basename } from '../lib/path'
+import { useMenuPlacement } from '../hooks/useMenuPlacement'
+import type { NameEllipsis } from '../lib/nameEllipsis'
+import NameText from './NameText'
+import { LOG_PAGE_CHOICES, type GitController } from '../hooks/useGit'
+import type { GitRepoRow } from '../hooks/useGitRepos'
+import { buildGraph } from '../lib/gitGraph'
+import GitAuthDialog from './GitAuthDialog'
+import GitRemotesDialog from './GitRemotesDialog'
+import GitRowMenu from './GitRowMenu'
+import GraphCell from './GitGraphRow'
 import {
   IconBranch,
   IconChevron,
@@ -52,7 +52,7 @@ import {
   IconStage,
   IconStop,
   IconUnstage
-} from "./icons"
+} from './icons'
 
 interface Props {
   /** The group folder: what the scan started from and what "initialize repository" acts on. */
@@ -89,7 +89,7 @@ interface Props {
   /** `root` is the repository this panel is showing, not the group folder above it. */
   onDiff: (
     file: GitStatusEntry,
-    scope: "workdir" | "index",
+    scope: 'workdir' | 'index',
     root: string | null
   ) => void
   onCommitFileDiff: (
@@ -122,17 +122,17 @@ interface Props {
   nameEllipsis: NameEllipsis
 }
 
-type Scope = "workdir" | "index"
+type Scope = 'workdir' | 'index'
 
 /** One letter in front of a path, the way `git status --short` writes the two columns. */
 function badgeLetter(file: GitStatusEntry, scope: Scope): string {
-  if (file.kind === "conflicted") return "U"
-  return (scope === "index" ? file.index : file.workdir) ?? "?"
+  if (file.kind === 'conflicted') return 'U'
+  return (scope === 'index' ? file.index : file.workdir) ?? '?'
 }
 
 function splitPath(path: string): { name: string; dir: string } {
-  const cut = path.lastIndexOf("/")
-  if (cut < 0) return { name: path, dir: "" }
+  const cut = path.lastIndexOf('/')
+  if (cut < 0) return { name: path, dir: '' }
   return { name: path.slice(cut + 1), dir: path.slice(0, cut) }
 }
 
@@ -152,9 +152,9 @@ interface GitTreeDir {
  * beside the folders rather than in a row of its own.
  */
 function buildGitTree(files: GitStatusEntry[]): GitTreeDir {
-  const root: GitTreeDir = { name: "", path: "", dirs: [], files: [] }
+  const root: GitTreeDir = { name: '', path: '', dirs: [], files: [] }
   for (const file of files) {
-    const parts = file.path.split("/")
+    const parts = file.path.split('/')
     let node = root
     for (let i = 0; i < parts.length - 1; i++) {
       const name = parts[i]
@@ -162,7 +162,7 @@ function buildGitTree(files: GitStatusEntry[]): GitTreeDir {
       if (!next) {
         next = {
           name,
-          path: parts.slice(0, i + 1).join("/"),
+          path: parts.slice(0, i + 1).join('/'),
           dirs: [],
           files: []
         }
@@ -201,7 +201,7 @@ function scrollHost(el: HTMLElement | null): HTMLElement | null {
   let node = el?.parentElement ?? null
   while (node) {
     const overflow = getComputedStyle(node).overflowY
-    if (overflow === "auto" || overflow === "scroll") return node
+    if (overflow === 'auto' || overflow === 'scroll') return node
     node = node.parentElement
   }
   return null
@@ -221,30 +221,30 @@ interface HeadAction {
 
 function progressText(progress: GitProgress): string {
   switch (progress.phase) {
-    case "starting":
-      return t("git.progressStarting")
-    case "receiving":
+    case 'starting':
+      return t('git.progressStarting')
+    case 'receiving':
       return progress.total > 0
-        ? t("git.progressReceiving", {
+        ? t('git.progressReceiving', {
             received: progress.received,
             total: progress.total
           })
-        : t("git.progressReceivingUnknown", { bytes: progress.bytes })
-    case "sending":
-      return t("git.progressSending", {
+        : t('git.progressReceivingUnknown', { bytes: progress.bytes })
+    case 'sending':
+      return t('git.progressSending', {
         sent: progress.received,
         total: progress.total
       })
-    case "message":
-      return progress.text ?? ""
-    case "merging":
-      return t("git.progressMerging")
-    case "writing":
-      return t("git.progressWriting")
-    case "canceling":
-      return t("git.progressCanceling")
+    case 'message':
+      return progress.text ?? ''
+    case 'merging':
+      return t('git.progressMerging')
+    case 'writing':
+      return t('git.progressWriting')
+    case 'canceling':
+      return t('git.progressCanceling')
     default:
-      return t("git.progressDone")
+      return t('git.progressDone')
   }
 }
 
@@ -282,7 +282,7 @@ export default function GitPanel({
   aiEnabled,
   nameEllipsis
 }: Props) {
-  const [message, setMessage] = useState("")
+  const [message, setMessage] = useState('')
   /**
    * Folders the grouped view has closed. Keyed by repository-relative folder, and kept here
    * rather than in the settings: which folders somebody happens to have collapsed is a state of
@@ -304,10 +304,10 @@ export default function GitPanel({
   } | null>(null)
   const [amend, setAmend] = useState(false)
   /** The message HEAD had when amend was turned on, so switching it off can drop just that text. */
-  const [amendBase, setAmendBase] = useState("")
+  const [amendBase, setAmendBase] = useState('')
   const amendSeq = useRef(0)
   const [branchesOpen, setBranchesOpen] = useState(false)
-  const [newBranch, setNewBranch] = useState("")
+  const [newBranch, setNewBranch] = useState('')
   const [remote, setRemote] = useState<string | null>(null)
   /** The right-click menu on a branch row: switch, delete (local) and copy the name. */
   const [branchMenu, setBranchMenu] = useState<{
@@ -321,8 +321,8 @@ export default function GitPanel({
   const [folded, setFolded] = useState<Record<string, boolean>>({})
   const [discardAsk, setDiscardAsk] = useState<GitStatusEntry[] | null>(null)
   const [abortAsk, setAbortAsk] = useState(false)
-  const [identityName, setIdentityName] = useState("")
-  const [identityEmail, setIdentityEmail] = useState("")
+  const [identityName, setIdentityName] = useState('')
+  const [identityEmail, setIdentityEmail] = useState('')
   // Open by default: on a repository, the history is the thing the panel is opened to read, and
   // the section only reads it once the view is actually on screen (`active` below), so a closed
   // view still costs nothing.
@@ -344,15 +344,15 @@ export default function GitPanel({
   const [tagAsk, setTagAsk] = useState<{ name: string } | null>(null)
   const [resetAsk, setResetAsk] = useState<{
     oid: string
-    mode: "soft" | "mixed" | "hard"
+    mode: 'soft' | 'mixed' | 'hard'
   } | null>(null)
   /** The create dialog: a branch or tag, from HEAD or from a commit the reader right-clicked. */
   const [create, setCreate] = useState<{
-    kind: "branch" | "tag"
+    kind: 'branch' | 'tag'
     from: string | null
   } | null>(null)
-  const [createName, setCreateName] = useState("")
-  const [createMessage, setCreateMessage] = useState("")
+  const [createName, setCreateName] = useState('')
+  const [createMessage, setCreateMessage] = useState('')
   const [createCheckout, setCreateCheckout] = useState(true)
   const [commitOpen, setCommitOpen] = useState<string | null>(null)
   const [commitFiles, setCommitFiles] = useState<GitCommitFile[]>([])
@@ -376,7 +376,7 @@ export default function GitPanel({
   /** A name badge on a history row, with the branch or tag it stands for already resolved. */
   const [refMenu, setRefMenu] = useState<{
     name: string
-    kind: GitRefLabel["kind"]
+    kind: GitRefLabel['kind']
     oid: string
     x: number
     y: number
@@ -418,8 +418,8 @@ export default function GitPanel({
         return
       setFolderMenu(null)
     }
-    window.addEventListener("mousedown", close)
-    return () => window.removeEventListener("mousedown", close)
+    window.addEventListener('mousedown', close)
+    return () => window.removeEventListener('mousedown', close)
   }, [folderMenu])
 
   useEffect(() => {
@@ -433,8 +433,8 @@ export default function GitPanel({
         return
       setHeadMenu(null)
     }
-    window.addEventListener("mousedown", close)
-    return () => window.removeEventListener("mousedown", close)
+    window.addEventListener('mousedown', close)
+    return () => window.removeEventListener('mousedown', close)
   }, [headMenu])
 
   useEffect(() => {
@@ -444,8 +444,8 @@ export default function GitPanel({
       if (addMenuRef.current?.contains(target)) return
       setAddMenu(null)
     }
-    window.addEventListener("mousedown", close)
-    return () => window.removeEventListener("mousedown", close)
+    window.addEventListener('mousedown', close)
+    return () => window.removeEventListener('mousedown', close)
   }, [addMenu])
 
   // The branch menu closes the same way: a click anywhere outside it, or Escape.
@@ -460,13 +460,13 @@ export default function GitPanel({
       }
     }
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setBranchMenu(null)
+      if (event.key === 'Escape') setBranchMenu(null)
     }
-    window.addEventListener("mousedown", close)
-    window.addEventListener("keydown", escape)
+    window.addEventListener('mousedown', close)
+    window.addEventListener('keydown', escape)
     return () => {
-      window.removeEventListener("mousedown", close)
-      window.removeEventListener("keydown", escape)
+      window.removeEventListener('mousedown', close)
+      window.removeEventListener('keydown', escape)
     }
   }, [branchMenu])
 
@@ -491,9 +491,9 @@ export default function GitPanel({
     })
   }
 
-  const openCreate = (kind: "branch" | "tag", from: string | null) => {
-    setCreateName("")
-    setCreateMessage("")
+  const openCreate = (kind: 'branch' | 'tag', from: string | null) => {
+    setCreateName('')
+    setCreateMessage('')
     setCreateCheckout(true)
     setCreate({ kind, from })
   }
@@ -504,17 +504,17 @@ export default function GitPanel({
     if (!name) return
     const from = create.from
     setCreate(null)
-    if (create.kind === "branch") await git.createBranch(name, createCheckout)
+    if (create.kind === 'branch') await git.createBranch(name, createCheckout)
     else await git.createTag(name, createMessage.trim() || null, from)
   }
 
   // A different folder is a different repository; a half-typed message and a pending discard
   // question from the old one must not carry over.
   useEffect(() => {
-    setMessage("")
+    setMessage('')
     setCommitMenu(null)
     setAmend(false)
-    setAmendBase("")
+    setAmendBase('')
     amendSeq.current += 1
     setBranchesOpen(false)
     setDiscardAsk(null)
@@ -525,8 +525,8 @@ export default function GitPanel({
     setCommitOpen(null)
     setCommitFiles([])
     setAbortAsk(false)
-    setIdentityName("")
-    setIdentityEmail("")
+    setIdentityName('')
+    setIdentityEmail('')
     setRemote(null)
     setRemotesOpen(false)
   }, [repoRoot])
@@ -567,7 +567,7 @@ export default function GitPanel({
   const stagedFiles = useMemo(
     () =>
       status?.files.filter(
-        (f) => f.kind !== "conflicted" && f.index !== null
+        (f) => f.kind !== 'conflicted' && f.index !== null
       ) ?? [],
     [status]
   )
@@ -576,12 +576,12 @@ export default function GitPanel({
   const changedFiles = useMemo(
     () =>
       status?.files.filter(
-        (f) => f.kind !== "conflicted" && f.workdir !== null
+        (f) => f.kind !== 'conflicted' && f.workdir !== null
       ) ?? [],
     [status]
   )
   const conflictedFiles = useMemo(
-    () => status?.files.filter((f) => f.kind === "conflicted") ?? [],
+    () => status?.files.filter((f) => f.kind === 'conflicted') ?? [],
     [status]
   )
 
@@ -647,13 +647,13 @@ export default function GitPanel({
     if (!host) return
     logHostRef.current = host
     updateLogWindow()
-    host.addEventListener("scroll", updateLogWindow, { passive: true })
-    window.addEventListener("resize", updateLogWindow)
+    host.addEventListener('scroll', updateLogWindow, { passive: true })
+    window.addEventListener('resize', updateLogWindow)
     const observer = new ResizeObserver(updateLogWindow)
     observer.observe(host)
     return () => {
-      host.removeEventListener("scroll", updateLogWindow)
-      window.removeEventListener("resize", updateLogWindow)
+      host.removeEventListener('scroll', updateLogWindow)
+      window.removeEventListener('resize', updateLogWindow)
       observer.disconnect()
       if (logHostRef.current === host) logHostRef.current = null
     }
@@ -673,7 +673,7 @@ export default function GitPanel({
 
   const head = status?.repo.head
   const busy = git.busy !== null
-  const merging = status?.repo.state === "merge"
+  const merging = status?.repo.state === 'merge'
   // A merge commit records that the branches met even when the resolution equals HEAD, so it
   // needs no staged text — only the absence of unresolved conflicts.
   const canAmend = amend && !!head && !head.unborn && !merging
@@ -689,10 +689,10 @@ export default function GitPanel({
   const activeRemote = useMemo(() => {
     if (remote && git.remotes.some((item) => item.name === remote))
       return remote
-    const upstream = head?.upstream?.split("/")[0]
+    const upstream = head?.upstream?.split('/')[0]
     return (
       git.remotes.find((item) => item.name === upstream)?.name ??
-      git.remotes.find((item) => item.name === "origin")?.name ??
+      git.remotes.find((item) => item.name === 'origin')?.name ??
       git.remotes[0]?.name ??
       null
     )
@@ -702,18 +702,18 @@ export default function GitPanel({
     const result = await git.pullRemote(activeRemote)
     if (!result) return
     const key =
-      result.result === "up_to_date"
-        ? "git.pullUpToDate"
-        : result.result === "fast_forward"
-          ? "git.pullFastForward"
-          : result.result === "merged"
-            ? "git.pullMerged"
-            : "git.pullConflicted"
+      result.result === 'up_to_date'
+        ? 'git.pullUpToDate'
+        : result.result === 'fast_forward'
+          ? 'git.pullFastForward'
+          : result.result === 'merged'
+            ? 'git.pullMerged'
+            : 'git.pullConflicted'
     onNotice(t(key, { n: result.conflicted.length }))
   }
 
   const doPush = async () => {
-    if (await git.pushRemote(activeRemote)) onNotice(t("git.pushDone"))
+    if (await git.pushRemote(activeRemote)) onNotice(t('git.pushDone'))
   }
 
   const suggestedUser = git.auth?.credentials.find(
@@ -755,17 +755,17 @@ export default function GitPanel({
     if (!commitMenu) return
     const close = () => setCommitMenu(null)
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close()
+      if (event.key === 'Escape') close()
     }
-    window.addEventListener("mousedown", close)
-    window.addEventListener("wheel", close, { passive: true })
-    window.addEventListener("blur", close)
-    window.addEventListener("keydown", onKey)
+    window.addEventListener('mousedown', close)
+    window.addEventListener('wheel', close, { passive: true })
+    window.addEventListener('blur', close)
+    window.addEventListener('keydown', onKey)
     return () => {
-      window.removeEventListener("mousedown", close)
-      window.removeEventListener("wheel", close)
-      window.removeEventListener("blur", close)
-      window.removeEventListener("keydown", onKey)
+      window.removeEventListener('mousedown', close)
+      window.removeEventListener('wheel', close)
+      window.removeEventListener('blur', close)
+      window.removeEventListener('keydown', onKey)
     }
   }, [commitMenu])
 
@@ -773,17 +773,17 @@ export default function GitPanel({
     if (!refMenu) return
     const close = () => setRefMenu(null)
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close()
+      if (event.key === 'Escape') close()
     }
-    window.addEventListener("mousedown", close)
-    window.addEventListener("wheel", close, { passive: true })
-    window.addEventListener("blur", close)
-    window.addEventListener("keydown", onKey)
+    window.addEventListener('mousedown', close)
+    window.addEventListener('wheel', close, { passive: true })
+    window.addEventListener('blur', close)
+    window.addEventListener('keydown', onKey)
     return () => {
-      window.removeEventListener("mousedown", close)
-      window.removeEventListener("wheel", close)
-      window.removeEventListener("blur", close)
-      window.removeEventListener("keydown", onKey)
+      window.removeEventListener('mousedown', close)
+      window.removeEventListener('wheel', close)
+      window.removeEventListener('blur', close)
+      window.removeEventListener('keydown', onKey)
     }
   }, [refMenu])
 
@@ -815,8 +815,8 @@ export default function GitPanel({
     const mine = ++amendSeq.current
     setAmend(on)
     if (!on) {
-      setMessage((current) => (current === amendBase ? "" : current))
-      setAmendBase("")
+      setMessage((current) => (current === amendBase ? '' : current))
+      setAmendBase('')
       return
     }
     if (!repoRoot) return
@@ -827,7 +827,7 @@ export default function GitPanel({
         setAmend(false)
         return
       }
-      const text = last.message.replace(/\s+$/, "")
+      const text = last.message.replace(/\s+$/, '')
       setAmendBase(text)
       setMessage(text)
     } catch (e) {
@@ -844,9 +844,9 @@ export default function GitPanel({
     // the button reads "Finish merge" for the same reason.
     const result = await git.commit(message, amend && canAmend)
     if (result) {
-      setMessage("")
+      setMessage('')
       setAmend(false)
-      setAmendBase("")
+      setAmendBase('')
     }
   }
 
@@ -857,7 +857,7 @@ export default function GitPanel({
    */
   const [genBusy, setGenBusy] = useState(false)
   const genOp = useRef<string | null>(null)
-  const genFull = useRef("")
+  const genFull = useRef('')
   const genTimer = useRef<number | null>(null)
 
   const generateMessage = () => {
@@ -865,7 +865,7 @@ export default function GitPanel({
     if (!root || genBusy) return
     const opId = crypto.randomUUID()
     genOp.current = opId
-    genFull.current = ""
+    genFull.current = ''
     setGenBusy(true)
 
     const finish = () => {
@@ -878,7 +878,7 @@ export default function GitPanel({
     void api
       .aiCommitMessage(root, opId, (event) => {
         if (genOp.current !== opId) return
-        if (event.type === "delta") {
+        if (event.type === 'delta') {
           genFull.current += event.text
           if (genTimer.current === null) {
             genTimer.current = window.setTimeout(() => {
@@ -886,7 +886,7 @@ export default function GitPanel({
               setMessage(genFull.current)
             }, 50)
           }
-        } else if (event.type === "done") {
+        } else if (event.type === 'done') {
           finish()
           setMessage(event.text)
           genOp.current = null
@@ -898,7 +898,7 @@ export default function GitPanel({
           setGenBusy(false)
           onError(
             errorMessage(
-              `${event.code}${event.detail ? `:${event.detail}` : ""}`
+              `${event.code}${event.detail ? `:${event.detail}` : ''}`
             )
           )
         }
@@ -925,16 +925,16 @@ export default function GitPanel({
   }
 
   const branchLabel = (() => {
-    if (!head) return ""
-    if (head.unborn) return head.branch ?? t("git.unborn")
-    if (head.detached) return `${t("git.detached")} ${head.short ?? ""}`.trim()
-    return head.branch ?? "HEAD"
+    if (!head) return ''
+    if (head.unborn) return head.branch ?? t('git.unborn')
+    if (head.detached) return `${t('git.detached')} ${head.short ?? ''}`.trim()
+    return head.branch ?? 'HEAD'
   })()
 
   const copyBranchName = (name: string) => {
     void copyText(name).then((ok) => {
-      if (ok) onNotice(t("side.copied", { value: name }))
-      else onError(t("side.copyFailed"))
+      if (ok) onNotice(t('side.copied', { value: name }))
+      else onError(t('side.copyFailed'))
     })
   }
 
@@ -961,67 +961,67 @@ export default function GitPanel({
    */
   const headActions: HeadAction[] = [
     {
-      key: "page",
+      key: 'page',
       // The page is the wide view of the same repository: history, branches and, later, the
       // write operations the panel does not have room for.
-      label: t("git.pageOpen"),
+      label: t('git.pageOpen'),
       icon: <IconBranch size={13} />,
       disabled: !repoRoot,
       run: onOpenPage
     },
     {
-      key: "fetch",
-      label: t("git.fetch"),
+      key: 'fetch',
+      label: t('git.fetch'),
       icon: <IconFetch size={13} />,
       disabled: busy || !activeRemote,
       run: () => void git.fetchRemote(activeRemote)
     },
     {
-      key: "pull",
-      label: t("git.pull"),
+      key: 'pull',
+      label: t('git.pull'),
       icon: <IconPull size={13} />,
       disabled: busy || !activeRemote,
       run: () => void doPull()
     },
     {
-      key: "push",
-      label: t("git.push"),
+      key: 'push',
+      label: t('git.push'),
       icon: <IconPush size={13} />,
       disabled: busy || !activeRemote,
       run: () => void doPush()
     },
     {
-      key: "refresh",
-      label: t("git.refresh"),
+      key: 'refresh',
+      label: t('git.refresh'),
       icon: <IconReload size={13} />,
       run: () => void git.refresh()
     },
     {
-      key: "local",
-      label: t("git.local.settings"),
+      key: 'local',
+      label: t('git.local.settings'),
       icon: <IconLocal size={13} />,
       run: () => {
         if (repoRoot) onOpenLocalSettings(repoRoot)
       }
     },
     {
-      key: "remotes",
-      label: t("git.remotes.manage"),
+      key: 'remotes',
+      label: t('git.remotes.manage'),
       icon: <IconRemote size={13} />,
       disabled: !repoRoot,
       run: () => setRemotesOpen(true)
     },
     {
-      key: "folder",
-      label: t("git.switchFolder"),
+      key: 'folder',
+      label: t('git.switchFolder'),
       icon: <IconFolder size={13} />,
       run: (anchor) => openFolderMenu(anchor)
     },
     {
-      key: "add",
+      key: 'add',
       // Two ways to end up with a repository in this folder: one that already exists somewhere,
       // or one that still lives on a server. The "+" asks which instead of assuming.
-      label: t("git.repos.add"),
+      label: t('git.repos.add'),
       icon: <span className="git-plus">＋</span>,
       run: (anchor) => {
         if (addMenu) {
@@ -1044,7 +1044,7 @@ export default function GitPanel({
     const measure = () => {
       const branch = headBranchRef.current?.offsetWidth ?? 0
       const counter =
-        row.querySelector<HTMLElement>(".git-counter")?.offsetWidth ?? 0
+        row.querySelector<HTMLElement>('.git-counter')?.offsetWidth ?? 0
       const space = Math.max(
         0,
         row.clientWidth - branch - counter - (counter > 0 ? 12 : 8)
@@ -1060,7 +1060,7 @@ export default function GitPanel({
     return () => observer.disconnect()
   }, [repoRoot, branchLabel, head?.ahead, head?.behind])
 
-  const errorCode = git.error ? git.error.split(":")[0] : ""
+  const errorCode = git.error ? git.error.split(':')[0] : ''
 
   /** One history row, with its file rows underneath when it is the expanded commit. */
   const renderLogRow = (entry: GitLogEntry, index: number) => {
@@ -1069,9 +1069,9 @@ export default function GitPanel({
     return (
       <div key={entry.oid}>
         <div
-          className={`git-log-row${open ? " open" : ""}`}
+          className={`git-log-row${open ? ' open' : ''}`}
           title={`${entry.oid}\n${entry.author} · ${formatWhen(entry.time)}${
-            entry.message.trimEnd() ? `\n\n${entry.message.trimEnd()}` : ""
+            entry.message.trimEnd() ? `\n\n${entry.message.trimEnd()}` : ''
           }`}
           onClick={() => void openCommit(entry)}
           onContextMenu={(event) => {
@@ -1085,13 +1085,13 @@ export default function GitPanel({
           {row && (
             <GraphCell
               row={row}
-              head={entry.refs.some((ref) => ref.kind === "head")}
-              names={entry.refs.map((ref) => ref.name).join(", ")}
+              head={entry.refs.some((ref) => ref.kind === 'head')}
+              names={entry.refs.map((ref) => ref.name).join(', ')}
             />
           )}
           <span className="git-log-short">{entry.short}</span>
           <span className="git-log-summary">
-            {entry.summary || t("git.noMessage")}
+            {entry.summary || t('git.noMessage')}
           </span>
           {entry.refs.length > 0 && (
             <span className="git-refs">
@@ -1108,7 +1108,7 @@ export default function GitPanel({
                     setRefMenu({
                       // HEAD itself says nothing in a terminal; the branch it points at does.
                       name:
-                        ref.kind === "head"
+                        ref.kind === 'head'
                           ? (head?.branch ?? ref.name)
                           : ref.name,
                       kind: ref.kind,
@@ -1124,7 +1124,7 @@ export default function GitPanel({
               {entry.refs.length > 2 && (
                 <span
                   className="git-ref more"
-                  title={entry.refs.map((ref) => ref.name).join(", ")}
+                  title={entry.refs.map((ref) => ref.name).join(', ')}
                 >
                   +{entry.refs.length - 2}
                 </span>
@@ -1139,7 +1139,7 @@ export default function GitPanel({
         </div>
         {open &&
           (commitFilesLoading ? (
-            <div className="git-log-file muted">{t("git.loading")}</div>
+            <div className="git-log-file muted">{t('git.loading')}</div>
           ) : (
             commitFiles.map((file) => {
               const { name, dir } = splitPath(file.path)
@@ -1202,15 +1202,15 @@ export default function GitPanel({
           <NameText name={dir} mode={nameEllipsis} className="git-dir" pinned />
         )}
         {dirtyPaths.has(pathKey(file.abs)) && (
-          <span className="git-dirty" title={t("git.unsaved")}>
+          <span className="git-dirty" title={t('git.unsaved')}>
             ●
           </span>
         )}
         <span className="git-actions">
-          {scope === "index" ? (
+          {scope === 'index' ? (
             <button
               className="git-action"
-              title={t("git.unstage")}
+              title={t('git.unstage')}
               onClick={(e) => {
                 e.stopPropagation()
                 void git.unstage([file])
@@ -1222,7 +1222,7 @@ export default function GitPanel({
             <>
               <button
                 className="git-action"
-                title={t("git.stage")}
+                title={t('git.stage')}
                 onClick={(e) => {
                   e.stopPropagation()
                   void git.stage([file])
@@ -1232,7 +1232,7 @@ export default function GitPanel({
               </button>
               <button
                 className="git-action"
-                title={t("git.discardFile")}
+                title={t('git.discardFile')}
                 onClick={(e) => {
                   e.stopPropagation()
                   setDiscardAsk([file])
@@ -1244,7 +1244,7 @@ export default function GitPanel({
           )}
           <button
             className="git-action"
-            title={t("git.open")}
+            title={t('git.open')}
             onClick={(e) => {
               e.stopPropagation()
               onOpenFile(file.abs)
@@ -1270,7 +1270,7 @@ export default function GitPanel({
           setCollapsedDirs((folded) => ({ ...folded, [node.path]: !collapsed }))
         }
       >
-        <span className={`git-chev${collapsed ? " rot" : ""}`}>
+        <span className={`git-chev${collapsed ? ' rot' : ''}`}>
           <IconChevron size={11} />
         </span>
         <span className="git-folder">
@@ -1304,7 +1304,7 @@ export default function GitPanel({
   }
 
   if (!workspaceRoot && repoRows.length === 0) {
-    return <div className="empty">{t("git.noFolder")}</div>
+    return <div className="empty">{t('git.noFolder')}</div>
   }
 
   return (
@@ -1312,11 +1312,11 @@ export default function GitPanel({
       {repoRows.length > 1 && (
         <div className="git-repos">
           <div className="git-repos-head">
-            <span className="git-repos-title">{t("git.repos.heading")}</span>
+            <span className="git-repos-title">{t('git.repos.heading')}</span>
             <button
               className="git-icon-btn"
-              title={t("git.repos.rescan")}
-              aria-label={t("git.repos.rescan")}
+              title={t('git.repos.rescan')}
+              aria-label={t('git.repos.rescan')}
               disabled={repoScanning}
               onClick={onRescanRepos}
             >
@@ -1326,25 +1326,25 @@ export default function GitPanel({
           {repoRows.map((row) => (
             <div
               key={row.root}
-              className={`git-repo-row${row.root === repoRoot ? " current" : ""}${row.unavailable ? " unavailable" : ""}`}
+              className={`git-repo-row${row.root === repoRoot ? ' current' : ''}${row.unavailable ? ' unavailable' : ''}`}
               title={
                 row.manual
-                  ? t("git.repos.manualTitle", { path: row.root })
+                  ? t('git.repos.manualTitle', { path: row.root })
                   : row.root
               }
               onClick={() => onSelectRepo(row.root)}
             >
               <span className="git-repo-name">{row.name}</span>
-              {row.relative && row.relative !== "." && (
+              {row.relative && row.relative !== '.' && (
                 <span className="git-repo-rel">{row.relative}</span>
               )}
               {row.unavailable ? (
                 <span className="git-repo-badge">
-                  {t("git.repos.unavailable")}
+                  {t('git.repos.unavailable')}
                 </span>
               ) : (
                 <>
-                  {row.state !== "clean" && (
+                  {row.state !== 'clean' && (
                     <span
                       className="git-repo-state"
                       title={t(`git.state.${row.state}`)}
@@ -1369,7 +1369,7 @@ export default function GitPanel({
               {row.manual && (
                 <button
                   className="git-repo-remove"
-                  title={t("git.repos.remove")}
+                  title={t('git.repos.remove')}
                   onClick={(event) => {
                     event.stopPropagation()
                     onRemoveRepo(row.root)
@@ -1381,11 +1381,11 @@ export default function GitPanel({
             </div>
           ))}
           {repoTruncated && (
-            <div className="git-repos-note">{t("git.repos.truncated")}</div>
+            <div className="git-repos-note">{t('git.repos.truncated')}</div>
           )}
           {decorateCapped && (
             <div className="git-repos-note">
-              {t("git.repos.decorateLimited")}
+              {t('git.repos.decorateLimited')}
             </div>
           )}
         </div>
@@ -1393,7 +1393,7 @@ export default function GitPanel({
 
       {!repoRoot ? (
         repoScanning || repoRows.length > 0 ? (
-          <div className="empty">{t("git.loading")}</div>
+          <div className="empty">{t('git.loading')}</div>
         ) : (
           <div className="git-empty">
             {repoScanError && (
@@ -1402,15 +1402,15 @@ export default function GitPanel({
               </div>
             )}
             {!repoScanError && (
-              <div className="git-empty-title">{t("git.repos.empty")}</div>
+              <div className="git-empty-title">{t('git.repos.empty')}</div>
             )}
             <div className="git-bulk">
               <button className="git-small-btn" onClick={onAddRepo}>
-                {t("git.repos.add")}
+                {t('git.repos.add')}
               </button>
               {workspaceRoot && (
                 <button className="git-small-btn" onClick={onCloneRepo}>
-                  {t("git.clone")}
+                  {t('git.clone')}
                 </button>
               )}
               {workspaceRoot && (
@@ -1418,7 +1418,7 @@ export default function GitPanel({
                   className="git-small-btn"
                   onClick={() => void onInitWorkspace()}
                 >
-                  {t("git.init")}
+                  {t('git.init')}
                 </button>
               )}
             </div>
@@ -1430,10 +1430,10 @@ export default function GitPanel({
             <div className="git-head-row" ref={headRowRef}>
               <button
                 ref={headBranchRef}
-                className={`git-branch-btn${branchesOpen ? " active" : ""}`}
+                className={`git-branch-btn${branchesOpen ? ' active' : ''}`}
                 title={
                   head?.upstream
-                    ? t("git.upstream", { name: head.upstream })
+                    ? t('git.upstream', { name: head.upstream })
                     : branchLabel
                 }
                 onClick={() => {
@@ -1444,14 +1444,14 @@ export default function GitPanel({
               >
                 <IconBranch size={13} />
                 <span className="git-branch-name">
-                  {branchLabel || t("git.loading")}
+                  {branchLabel || t('git.loading')}
                 </span>
                 <IconChevron size={11} />
               </button>
               {head && (head.ahead > 0 || head.behind > 0) && (
                 <span
                   className="git-counter"
-                  title={t("git.aheadBehind", {
+                  title={t('git.aheadBehind', {
                     ahead: head.ahead,
                     behind: head.behind
                   })}
@@ -1476,8 +1476,8 @@ export default function GitPanel({
                     key={action.key}
                     // Only the folder control keeps a ref: its menu is closed by a press on it, and
                     // that press can land either here or on the "…" button that replaced it.
-                    ref={action.key === "folder" ? folderBtnRef : undefined}
-                    className={`git-icon-btn${action.key === "add" ? " git-add-repo" : ""}`}
+                    ref={action.key === 'folder' ? folderBtnRef : undefined}
+                    className={`git-icon-btn${action.key === 'add' ? ' git-add-repo' : ''}`}
                     title={action.label}
                     aria-label={action.label}
                     disabled={action.disabled}
@@ -1490,8 +1490,8 @@ export default function GitPanel({
                   <button
                     ref={moreBtnRef}
                     className="git-icon-btn"
-                    title={t("git.moreActions")}
-                    aria-label={t("git.moreActions")}
+                    title={t('git.moreActions')}
+                    aria-label={t('git.moreActions')}
                     aria-haspopup="menu"
                     aria-expanded={!!headMenu}
                     onClick={(event) => {
@@ -1516,8 +1516,8 @@ export default function GitPanel({
             {git.remotes.length > 1 && (
               <select
                 className="git-remote"
-                value={activeRemote ?? ""}
-                title={t("git.remote")}
+                value={activeRemote ?? ''}
+                title={t('git.remote')}
                 onChange={(e) => setRemote(e.target.value)}
               >
                 {git.remotes.map((item) => (
@@ -1528,8 +1528,8 @@ export default function GitPanel({
               </select>
             )}
             {status &&
-              status.repo.state !== "clean" &&
-              status.repo.state !== "merge" && (
+              status.repo.state !== 'clean' &&
+              status.repo.state !== 'merge' && (
                 <div className="git-state">
                   {t(`git.state.${status.repo.state}`)}
                 </div>
@@ -1553,8 +1553,8 @@ export default function GitPanel({
                 </span>
                 <button
                   className="git-icon-btn"
-                  title={t("git.cancel")}
-                  aria-label={t("git.cancel")}
+                  title={t('git.cancel')}
+                  aria-label={t('git.cancel')}
                   onClick={git.cancelNetwork}
                 >
                   <IconStop size={12} />
@@ -1570,7 +1570,7 @@ export default function GitPanel({
                 .map((b) => (
                   <div
                     key={b.name}
-                    className={`git-branch-row${b.current ? " current" : ""}`}
+                    className={`git-branch-row${b.current ? ' current' : ''}`}
                     onContextMenu={(event) =>
                       openBranchMenu(event, b.name, false, b.current)
                     }
@@ -1585,12 +1585,12 @@ export default function GitPanel({
                           .then(() => setBranchesOpen(false))
                       }}
                     >
-                      {b.current ? "●" : ""} {b.name}
+                      {b.current ? '●' : ''} {b.name}
                     </button>
                     <button
                       className="git-icon-btn"
-                      title={t("git.copyBranch")}
-                      aria-label={t("git.copyBranch")}
+                      title={t('git.copyBranch')}
+                      aria-label={t('git.copyBranch')}
                       onClick={() => copyBranchName(b.name)}
                     >
                       <IconCopy size={12} />
@@ -1598,7 +1598,7 @@ export default function GitPanel({
                     {!b.current && (
                       <button
                         className="git-icon-btn git-branch-del"
-                        title={t("git.deleteBranch", { name: b.name })}
+                        title={t('git.deleteBranch', { name: b.name })}
                         disabled={busy}
                         onClick={() =>
                           setConfirmDelete({ name: b.name, unmerged: false })
@@ -1610,7 +1610,7 @@ export default function GitPanel({
                   </div>
                 ))}
               {git.branches.some((b) => b.remote) && (
-                <div className="git-branch-note">{t("git.remoteBranches")}</div>
+                <div className="git-branch-note">{t('git.remoteBranches')}</div>
               )}
               {git.branches
                 .filter((b) => b.remote)
@@ -1618,7 +1618,7 @@ export default function GitPanel({
                   <div
                     key={b.name}
                     className="git-branch-row remote"
-                    title={t("git.checkoutRemoteHint", { name: b.name })}
+                    title={t('git.checkoutRemoteHint', { name: b.name })}
                     onContextMenu={(event) =>
                       openBranchMenu(event, b.name, true, false)
                     }
@@ -1636,8 +1636,8 @@ export default function GitPanel({
                     </button>
                     <button
                       className="git-icon-btn"
-                      title={t("git.copyBranch")}
-                      aria-label={t("git.copyBranch")}
+                      title={t('git.copyBranch')}
+                      aria-label={t('git.copyBranch')}
                       onClick={() => copyBranchName(b.name)}
                     >
                       <IconCopy size={12} />
@@ -1647,15 +1647,15 @@ export default function GitPanel({
               <div className="git-new-branch">
                 <input
                   value={newBranch}
-                  placeholder={t("git.newBranch")}
+                  placeholder={t('git.newBranch')}
                   onChange={(e) => setNewBranch(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key !== "Enter") return
+                    if (e.key !== 'Enter') return
                     const name = newBranch.trim()
                     if (!name || busy) return
                     void git.createBranch(name, true).then((ok) => {
                       if (ok) {
-                        setNewBranch("")
+                        setNewBranch('')
                         setBranchesOpen(false)
                       }
                     })
@@ -1669,13 +1669,13 @@ export default function GitPanel({
                     if (!name) return
                     void git.createBranch(name, true).then((ok) => {
                       if (ok) {
-                        setNewBranch("")
+                        setNewBranch('')
                         setBranchesOpen(false)
                       }
                     })
                   }}
                 >
-                  {t("git.createBranch")}
+                  {t('git.createBranch')}
                 </button>
               </div>
               {branchMenu && (
@@ -1686,7 +1686,7 @@ export default function GitPanel({
                 >
                   <div className="ctx-title">{branchMenu.name}</div>
                   <div
-                    className={`ctx-item${branchMenu.current ? " disabled" : ""}`}
+                    className={`ctx-item${branchMenu.current ? ' disabled' : ''}`}
                     onClick={() => {
                       const name = branchMenu.name
                       setBranchMenu(null)
@@ -1698,8 +1698,8 @@ export default function GitPanel({
                     }}
                   >
                     {branchMenu.remote
-                      ? t("git.checkoutRemoteHint", { name: branchMenu.name })
-                      : t("git.switchBranch")}
+                      ? t('git.checkoutRemoteHint', { name: branchMenu.name })
+                      : t('git.switchBranch')}
                   </div>
                   <div
                     className="ctx-item"
@@ -1708,7 +1708,7 @@ export default function GitPanel({
                       setBranchMenu(null)
                     }}
                   >
-                    {t("git.copyBranch")}
+                    {t('git.copyBranch')}
                   </div>
                   {!branchMenu.remote && !branchMenu.current && (
                     <div
@@ -1721,7 +1721,7 @@ export default function GitPanel({
                         setBranchMenu(null)
                       }}
                     >
-                      {t("git.deleteBranch", { name: branchMenu.name })}
+                      {t('git.deleteBranch', { name: branchMenu.name })}
                     </div>
                   )}
                 </div>
@@ -1736,14 +1736,14 @@ export default function GitPanel({
                 >
                   <div className="modal git-confirm-modal">
                     <h3 className="modal-title">
-                      {t("git.deleteBranch", { name: confirmDelete.name })}
+                      {t('git.deleteBranch', { name: confirmDelete.name })}
                     </h3>
                     <p className="git-confirm-text">
                       {confirmDelete.unmerged
-                        ? t("git.branchUnmergedAsk", {
+                        ? t('git.branchUnmergedAsk', {
                             name: confirmDelete.name
                           })
-                        : t("git.branchDeleteConfirm", {
+                        : t('git.branchDeleteConfirm', {
                             name: confirmDelete.name
                           })}
                     </p>
@@ -1753,14 +1753,14 @@ export default function GitPanel({
                         onClick={runDeleteConfirm}
                       >
                         {confirmDelete.unmerged
-                          ? t("git.forceDelete")
-                          : t("git.confirmDelete")}
+                          ? t('git.forceDelete')
+                          : t('git.confirmDelete')}
                       </button>
                       <button
                         className="btn"
                         onClick={() => setConfirmDelete(null)}
                       >
-                        {t("git.cancel")}
+                        {t('git.cancel')}
                       </button>
                     </div>
                   </div>
@@ -1769,9 +1769,9 @@ export default function GitPanel({
             </div>
           )}
 
-          {git.error && errorCode === "git_not_repo" && (
+          {git.error && errorCode === 'git_not_repo' && (
             <div className="git-empty">
-              <div className="git-empty-title">{t("git.notRepo")}</div>
+              <div className="git-empty-title">{t('git.notRepo')}</div>
               <div className="git-empty-path" title={repoRoot ?? undefined}>
                 {repoRoot}
               </div>
@@ -1780,44 +1780,44 @@ export default function GitPanel({
                 disabled={busy}
                 onClick={() => void onInitWorkspace()}
               >
-                {t("git.init")}
+                {t('git.init')}
               </button>
             </div>
           )}
 
-          {git.error && errorCode === "git_bare" && (
-            <div className="git-empty">{t("git.bare")}</div>
+          {git.error && errorCode === 'git_bare' && (
+            <div className="git-empty">{t('git.bare')}</div>
           )}
 
           {git.error &&
-            errorCode !== "git_not_repo" &&
-            errorCode !== "git_bare" && (
+            errorCode !== 'git_not_repo' &&
+            errorCode !== 'git_bare' && (
               <div className="git-empty">
                 <div className="git-empty-title">
                   {translateError(git.error)}
                 </div>
                 <button className="side-btn" onClick={() => void git.refresh()}>
-                  {t("git.retry")}
+                  {t('git.retry')}
                 </button>
               </div>
             )}
 
           {!git.error && !status && git.loading && (
-            <div className="empty">{t("git.loading")}</div>
+            <div className="empty">{t('git.loading')}</div>
           )}
 
           {status && (
             <>
-              {status.repo.state === "merge" && (
+              {status.repo.state === 'merge' && (
                 <div className="git-merge">
                   <span>
-                    {t("git.mergeInProgress", { n: conflictedFiles.length })}
+                    {t('git.mergeInProgress', { n: conflictedFiles.length })}
                   </span>
                   <button
                     className="git-small-btn danger"
                     onClick={() => setAbortAsk(true)}
                   >
-                    {t("git.abortMerge")}
+                    {t('git.abortMerge')}
                   </button>
                 </div>
               )}
@@ -1825,7 +1825,7 @@ export default function GitPanel({
               {abortAsk && (
                 <div className="git-confirm">
                   <span className="git-confirm-text">
-                    {t("git.abortMergeAsk")}
+                    {t('git.abortMergeAsk')}
                   </span>
                   <button
                     className="git-small-btn danger"
@@ -1834,39 +1834,39 @@ export default function GitPanel({
                       void git.abortMerge()
                     }}
                   >
-                    {t("git.abortMerge")}
+                    {t('git.abortMerge')}
                   </button>
                   <button
                     className="git-small-btn"
                     onClick={() => setAbortAsk(false)}
                   >
-                    {t("git.cancel")}
+                    {t('git.cancel')}
                   </button>
                 </div>
               )}
 
               {status.truncated && (
                 <div className="git-note">
-                  {t("git.truncated", { n: status.files.length })}
+                  {t('git.truncated', { n: status.files.length })}
                 </div>
               )}
 
               {discardAsk && (
                 <div className="git-confirm">
                   <span className="git-confirm-text">
-                    {t("git.discardAsk", { n: discardAsk.length })}
+                    {t('git.discardAsk', { n: discardAsk.length })}
                   </span>
                   <button
                     className="git-small-btn danger"
                     onClick={() => void runDiscard()}
                   >
-                    {t("git.discard")}
+                    {t('git.discard')}
                   </button>
                   <button
                     className="git-small-btn"
                     onClick={() => setDiscardAsk(null)}
                   >
-                    {t("git.cancel")}
+                    {t('git.cancel')}
                   </button>
                 </div>
               )}
@@ -1874,7 +1874,7 @@ export default function GitPanel({
               {conflictedFiles.length > 0 && (
                 <section className="git-section-block">
                   <div className="git-section">
-                    <span>{t("git.conflicted")}</span>
+                    <span>{t('git.conflicted')}</span>
                     <span className="git-count">{conflictedFiles.length}</span>
                   </div>
                   {conflictedFiles.map((file) => {
@@ -1904,37 +1904,37 @@ export default function GitPanel({
                         <span className="git-actions">
                           <button
                             className="git-action-text"
-                            title={t("git.oursHint")}
+                            title={t('git.oursHint')}
                             onClick={(e) => {
                               e.stopPropagation()
-                              void git.resolveConflict(file, "ours")
+                              void git.resolveConflict(file, 'ours')
                             }}
                           >
-                            {t("git.ours")}
+                            {t('git.ours')}
                           </button>
                           <button
                             className="git-action-text"
-                            title={t("git.theirsHint")}
+                            title={t('git.theirsHint')}
                             onClick={(e) => {
                               e.stopPropagation()
-                              void git.resolveConflict(file, "theirs")
+                              void git.resolveConflict(file, 'theirs')
                             }}
                           >
-                            {t("git.theirs")}
+                            {t('git.theirs')}
                           </button>
                           <button
                             className="git-action-text"
-                            title={t("git.markersHint")}
+                            title={t('git.markersHint')}
                             onClick={(e) => {
                               e.stopPropagation()
-                              void git.resolveConflict(file, "markers")
+                              void git.resolveConflict(file, 'markers')
                             }}
                           >
-                            {t("git.markers")}
+                            {t('git.markers')}
                           </button>
                           <button
                             className="git-action"
-                            title={t("git.open")}
+                            title={t('git.open')}
                             onClick={(e) => {
                               e.stopPropagation()
                               onOpenFile(file.abs)
@@ -1959,17 +1959,17 @@ export default function GitPanel({
                       }
                     >
                       <span
-                        className={`git-chev${folded.staged ? " rot" : ""}`}
+                        className={`git-chev${folded.staged ? ' rot' : ''}`}
                       >
                         <IconChevron size={11} />
                       </span>
-                      <span>{t("git.staged")}</span>
+                      <span>{t('git.staged')}</span>
                       <span className="git-count">{stagedFiles.length}</span>
                     </button>
                     <button
                       className="git-section-action"
-                      title={t("git.unstageAll")}
-                      aria-label={t("git.unstageAll")}
+                      title={t('git.unstageAll')}
+                      aria-label={t('git.unstageAll')}
                       disabled={busy}
                       onClick={() => void git.unstage(stagedFiles)}
                     >
@@ -1978,8 +1978,8 @@ export default function GitPanel({
                   </div>
                   {!folded.staged &&
                     (treeView
-                      ? treeRows(buildGitTree(stagedFiles), 0, "index")
-                      : stagedFiles.map((file) => fileRow(file, "index", 0)))}
+                      ? treeRows(buildGitTree(stagedFiles), 0, 'index')
+                      : stagedFiles.map((file) => fileRow(file, 'index', 0)))}
                 </section>
               )}
 
@@ -1991,19 +1991,19 @@ export default function GitPanel({
                       setFolded((f) => ({ ...f, changed: !f.changed }))
                     }
                   >
-                    <span className={`git-chev${folded.changed ? " rot" : ""}`}>
+                    <span className={`git-chev${folded.changed ? ' rot' : ''}`}>
                       <IconChevron size={11} />
                     </span>
-                    <span>{t("git.changes")}</span>
+                    <span>{t('git.changes')}</span>
                     <span className="git-count">{changedFiles.length}</span>
                   </button>
                   {/* Both lists follow this one switch, so it lives where the longer of them is
                   named rather than beside each heading. The icon is the view it switches to. */}
                   <button
                     className="git-section-action"
-                    title={treeView ? t("git.flatList") : t("git.groupByDir")}
+                    title={treeView ? t('git.flatList') : t('git.groupByDir')}
                     aria-label={
-                      treeView ? t("git.flatList") : t("git.groupByDir")
+                      treeView ? t('git.flatList') : t('git.groupByDir')
                     }
                     aria-pressed={treeView}
                     onClick={() => onTreeViewChange(!treeView)}
@@ -2017,8 +2017,8 @@ export default function GitPanel({
                   {changedFiles.length > 0 && (
                     <button
                       className="git-section-action"
-                      title={t("git.stageAll")}
-                      aria-label={t("git.stageAll")}
+                      title={t('git.stageAll')}
+                      aria-label={t('git.stageAll')}
                       disabled={busy}
                       onClick={() => void git.stage(changedFiles)}
                     >
@@ -2027,12 +2027,12 @@ export default function GitPanel({
                   )}
                 </div>
                 {!folded.changed && changedFiles.length === 0 && (
-                  <div className="git-clean">{t("git.clean")}</div>
+                  <div className="git-clean">{t('git.clean')}</div>
                 )}
                 {!folded.changed &&
                   (treeView
-                    ? treeRows(buildGitTree(changedFiles), 0, "workdir")
-                    : changedFiles.map((file) => fileRow(file, "workdir", 0)))}
+                    ? treeRows(buildGitTree(changedFiles), 0, 'workdir')
+                    : changedFiles.map((file) => fileRow(file, 'workdir', 0)))}
                 {!folded.changed && changedFiles.length > 1 && (
                   <div className="git-bulk">
                     <button
@@ -2040,14 +2040,14 @@ export default function GitPanel({
                       disabled={busy}
                       onClick={() => void git.stage(changedFiles)}
                     >
-                      {t("git.stageAll")}
+                      {t('git.stageAll')}
                     </button>
                     <button
                       className="git-small-btn"
                       disabled={busy}
                       onClick={() => setDiscardAsk(changedFiles)}
                     >
-                      {t("git.discardAll")}
+                      {t('git.discardAll')}
                     </button>
                   </div>
                 )}
@@ -2057,11 +2057,11 @@ export default function GitPanel({
                 <textarea
                   rows={3}
                   value={message}
-                  placeholder={t("git.commitPlaceholder")}
+                  placeholder={t('git.commitPlaceholder')}
                   disabled={busy}
                   onChange={(e) => setMessage(e.target.value)}
                   onKeyDown={(e) => {
-                    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+                    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
                       e.preventDefault()
                       void submit()
                     }
@@ -2070,48 +2070,48 @@ export default function GitPanel({
                 <div className="git-commit-row">
                   <span className="git-commit-count">
                     {merging
-                      ? t("git.mergeReady", { n: conflictedFiles.length })
-                      : t("git.stagedCount", { n: stagedFiles.length })}
+                      ? t('git.mergeReady', { n: conflictedFiles.length })
+                      : t('git.stagedCount', { n: stagedFiles.length })}
                   </span>
                   {/* A merge commit is not a description of staged text, so the generator steps
                   aside for it; and it needs something staged to describe. */}
                   {aiEnabled && !merging && stagedFiles.length > 0 && (
                     <button
                       className="git-gen-btn"
-                      title={genBusy ? t("git.genStop") : t("git.genMessage")}
+                      title={genBusy ? t('git.genStop') : t('git.genMessage')}
                       disabled={busy}
                       onClick={genBusy ? stopGenerate : generateMessage}
                     >
-                      {genBusy ? t("git.genStop") : t("git.genMessage")}
+                      {genBusy ? t('git.genStop') : t('git.genMessage')}
                     </button>
                   )}
-                  <label className="git-amend" title={t("git.amendHint")}>
+                  <label className="git-amend" title={t('git.amendHint')}>
                     <input
                       type="checkbox"
                       checked={amend}
                       disabled={busy || !head || !!head.unborn || merging}
                       onChange={(e) => void toggleAmend(e.target.checked)}
                     />
-                    {t("git.amend")}
+                    {t('git.amend')}
                   </label>
                   <button
                     className="git-commit-btn"
                     disabled={!canCommit}
                     onClick={() => void submit()}
                   >
-                    {git.busy === "commit"
-                      ? t("git.committing")
+                    {git.busy === 'commit'
+                      ? t('git.committing')
                       : merging
-                        ? t("git.finishMerge")
+                        ? t('git.finishMerge')
                         : amend && canAmend
-                          ? t("git.amendCommit")
-                          : t("git.commit")}
+                          ? t('git.amendCommit')
+                          : t('git.commit')}
                   </button>
                 </div>
                 {repoHooks?.enabled && (
                   <div className="git-hooks">
                     <span className="git-hooks-label">
-                      {t("git.hooksActive")}
+                      {t('git.hooksActive')}
                     </span>
                     {repoHooks.names.map((name) => (
                       <button
@@ -2120,7 +2120,7 @@ export default function GitPanel({
                         className="git-hook"
                         // The script is the user's own file: opening it is a read, the same as any
                         // other text, and the editor shows the shebang line as written.
-                        title={`${t("git.hookOpen")}\n${repoHooks.dir ? `${repoHooks.dir}/${name}` : name}`}
+                        title={`${t('git.hookOpen')}\n${repoHooks.dir ? `${repoHooks.dir}/${name}` : name}`}
                         onClick={() => {
                           if (repoHooks.dir)
                             onOpenFile(`${repoHooks.dir}/${name}`)
@@ -2136,17 +2136,17 @@ export default function GitPanel({
               {git.identityAsk && (
                 <div className="git-identity">
                   <div className="git-identity-title">
-                    {t("git.identityNeeded")}
+                    {t('git.identityNeeded')}
                   </div>
                   <input
                     className="grp-input"
-                    placeholder={t("git.identityName")}
+                    placeholder={t('git.identityName')}
                     value={identityName}
                     onChange={(e) => setIdentityName(e.target.value)}
                   />
                   <input
                     className="grp-input"
-                    placeholder={t("git.identityEmail")}
+                    placeholder={t('git.identityEmail')}
                     value={identityEmail}
                     onChange={(e) => setIdentityEmail(e.target.value)}
                   />
@@ -2161,13 +2161,13 @@ export default function GitPanel({
                         )
                       }
                     >
-                      {t("git.identitySave")}
+                      {t('git.identitySave')}
                     </button>
                     <button
                       className="git-small-btn"
                       onClick={git.dismissIdentityAsk}
                     >
-                      {t("git.cancel")}
+                      {t('git.cancel')}
                     </button>
                   </div>
                 </div>
@@ -2179,10 +2179,10 @@ export default function GitPanel({
                     className="git-section"
                     onClick={() => setLogOpen((open) => !open)}
                   >
-                    <span className={`git-chev${logOpen ? "" : " rot"}`}>
+                    <span className={`git-chev${logOpen ? '' : ' rot'}`}>
                       <IconChevron size={11} />
                     </span>
-                    <span>{t("git.history")}</span>
+                    <span>{t('git.history')}</span>
                     {git.log.length > 0 && (
                       <span className="git-count">{git.log.length}</span>
                     )}
@@ -2192,8 +2192,8 @@ export default function GitPanel({
                   another program commits, fetches or rebases. */}
                   <button
                     className="git-section-action"
-                    title={t("git.refreshHistory")}
-                    aria-label={t("git.refreshHistory")}
+                    title={t('git.refreshHistory')}
+                    aria-label={t('git.refreshHistory')}
                     disabled={git.logLoading}
                     onClick={() => void git.refreshLog()}
                   >
@@ -2233,8 +2233,8 @@ export default function GitPanel({
                           className="git-page-select"
                           value={git.logPage}
                           disabled={git.logLoading}
-                          title={t("git.pageSize")}
-                          aria-label={t("git.pageSize")}
+                          title={t('git.pageSize')}
+                          aria-label={t('git.pageSize')}
                           onChange={(e) =>
                             git.setLogPage(Number(e.target.value))
                           }
@@ -2251,23 +2251,23 @@ export default function GitPanel({
                           onClick={() => void git.loadLog(true)}
                         >
                           {git.logLoading
-                            ? t("git.loading")
-                            : t("git.loadMore")}
+                            ? t('git.loading')
+                            : t('git.loadMore')}
                         </button>
                         <button
                           className="git-small-btn"
                           disabled={git.logLoading}
                           onClick={() => void git.loadAllLog()}
                         >
-                          {git.logLoading ? t("git.loading") : t("git.loadAll")}
+                          {git.logLoading ? t('git.loading') : t('git.loadAll')}
                         </button>
                       </div>
                     )}
                     {git.logCapped && (
-                      <div className="git-clean">{t("git.logCapped")}</div>
+                      <div className="git-clean">{t('git.logCapped')}</div>
                     )}
                     {git.log.length === 0 && !git.logLoading && (
-                      <div className="git-clean">{t("git.noCommits")}</div>
+                      <div className="git-clean">{t('git.noCommits')}</div>
                     )}
                   </>
                 )}
@@ -2282,7 +2282,7 @@ export default function GitPanel({
           className="ctx-menu git-folder-menu"
           ref={folderMenuRef}
           style={{
-            display: "block",
+            display: 'block',
             left: folderMenuAt.left,
             top: folderMenuAt.top
           }}
@@ -2292,9 +2292,9 @@ export default function GitPanel({
             <div
               key={entry.path}
               className={`ctx-item${
-                pathKey(entry.path) === pathKey(workspaceRoot ?? "")
-                  ? " current"
-                  : ""
+                pathKey(entry.path) === pathKey(workspaceRoot ?? '')
+                  ? ' current'
+                  : ''
               }`}
               title={entry.path}
               onClick={() => {
@@ -2314,7 +2314,7 @@ export default function GitPanel({
               onSwitchWorkspace()
             }}
           >
-            {t("git.switchFolder")}
+            {t('git.switchFolder')}
           </div>
         </div>
       )}
@@ -2323,7 +2323,7 @@ export default function GitPanel({
         <div
           className="ctx-menu"
           ref={addMenuRef}
-          style={{ display: "block", left: addMenuAt.left, top: addMenuAt.top }}
+          style={{ display: 'block', left: addMenuAt.left, top: addMenuAt.top }}
           onMouseDown={(event) => event.stopPropagation()}
         >
           <div
@@ -2336,7 +2336,7 @@ export default function GitPanel({
             <span className="ctx-icon">
               <IconFolder size={14} />
             </span>
-            {t("git.repos.add")}
+            {t('git.repos.add')}
           </div>
           <div
             className="ctx-item"
@@ -2348,7 +2348,7 @@ export default function GitPanel({
             <span className="ctx-icon">
               <IconRemote size={14} />
             </span>
-            {t("git.clone")}
+            {t('git.clone')}
           </div>
         </div>
       )}
@@ -2358,7 +2358,7 @@ export default function GitPanel({
           className="ctx-menu git-more-menu"
           ref={headMenuRef}
           style={{
-            display: "block",
+            display: 'block',
             left: headMenuAt.left,
             top: headMenuAt.top
           }}
@@ -2367,7 +2367,7 @@ export default function GitPanel({
           {headActions.slice(fitted).map((action) => (
             <div
               key={action.key}
-              className={`ctx-item${action.disabled ? " disabled" : ""}`}
+              className={`ctx-item${action.disabled ? ' disabled' : ''}`}
               onClick={() => {
                 if (action.disabled) return
                 setHeadMenu(null)
@@ -2397,7 +2397,7 @@ export default function GitPanel({
         <div
           className="ctx-menu"
           ref={refMenuRef}
-          style={{ display: "block", left: refMenuAt.left, top: refMenuAt.top }}
+          style={{ display: 'block', left: refMenuAt.left, top: refMenuAt.top }}
           onMouseDown={(event) => event.stopPropagation()}
         >
           <div className="ctx-title">{refMenu.name}</div>
@@ -2406,16 +2406,16 @@ export default function GitPanel({
             onClick={() => {
               const { name, kind, oid } = refMenu
               setRefMenu(null)
-              if (kind === "tag") void git.checkoutCommit(oid)
+              if (kind === 'tag') void git.checkoutCommit(oid)
               else void git.switchBranch(name)
             }}
           >
             <span className="ctx-icon">
               <IconBranch size={14} />
             </span>
-            {refMenu.kind === "tag"
-              ? t("git.checkoutTag")
-              : t("git.switchBranch")}
+            {refMenu.kind === 'tag'
+              ? t('git.checkoutTag')
+              : t('git.switchBranch')}
           </div>
           <div
             className="ctx-item"
@@ -2428,21 +2428,21 @@ export default function GitPanel({
             <span className="ctx-icon">
               <IconCopy size={14} />
             </span>
-            {t("git.copyBranch")}
+            {t('git.copyBranch')}
           </div>
-          {(refMenu.kind === "tag" || refMenu.kind === "local") && (
+          {(refMenu.kind === 'tag' || refMenu.kind === 'local') && (
             <div
               className="ctx-item ctx-danger"
               onClick={() => {
                 const { name, kind } = refMenu
                 setRefMenu(null)
-                if (kind === "tag") setTagAsk({ name })
+                if (kind === 'tag') setTagAsk({ name })
                 else setConfirmDelete({ name, unmerged: false })
               }}
             >
-              {refMenu.kind === "tag"
-                ? t("git.deleteTag")
-                : t("git.deleteBranch", { name: refMenu.name })}
+              {refMenu.kind === 'tag'
+                ? t('git.deleteTag')
+                : t('git.deleteBranch', { name: refMenu.name })}
             </div>
           )}
         </div>
@@ -2453,7 +2453,7 @@ export default function GitPanel({
           className="ctx-menu"
           ref={commitMenuRef}
           style={{
-            display: "block",
+            display: 'block',
             left: commitMenuAt.left,
             top: commitMenuAt.top
           }}
@@ -2470,7 +2470,7 @@ export default function GitPanel({
             <span className="ctx-icon">
               <IconCommit size={14} />
             </span>
-            {t("git.log.openCommitTab")}
+            {t('git.log.openCommitTab')}
           </div>
           <div className="ws-sep" />
           <div
@@ -2478,49 +2478,49 @@ export default function GitPanel({
             onClick={() => {
               const oid = commitMenu.entry.oid
               setCommitMenu(null)
-              openCreate("branch", oid)
+              openCreate('branch', oid)
             }}
           >
-            {t("git.createFromCommit")}
+            {t('git.createFromCommit')}
           </div>
           <div
             className="ctx-item"
             onClick={() => {
               const oid = commitMenu.entry.oid
               setCommitMenu(null)
-              openCreate("tag", oid)
+              openCreate('tag', oid)
             }}
           >
-            {t("git.tagHere")}
+            {t('git.tagHere')}
           </div>
           <div className="ws-sep" />
-          <div className="ctx-title">{t("git.menuResetTitle")}</div>
+          <div className="ctx-title">{t('git.menuResetTitle')}</div>
           <div
             className="ctx-item"
             onClick={() => {
-              setResetAsk({ oid: commitMenu.entry.oid, mode: "soft" })
+              setResetAsk({ oid: commitMenu.entry.oid, mode: 'soft' })
               setCommitMenu(null)
             }}
           >
-            {t("git.resetSoft")}
+            {t('git.resetSoft')}
           </div>
           <div
             className="ctx-item"
             onClick={() => {
-              setResetAsk({ oid: commitMenu.entry.oid, mode: "mixed" })
+              setResetAsk({ oid: commitMenu.entry.oid, mode: 'mixed' })
               setCommitMenu(null)
             }}
           >
-            {t("git.resetMixed")}
+            {t('git.resetMixed')}
           </div>
           <div
             className="ctx-item ctx-danger"
             onClick={() => {
-              setResetAsk({ oid: commitMenu.entry.oid, mode: "hard" })
+              setResetAsk({ oid: commitMenu.entry.oid, mode: 'hard' })
               setCommitMenu(null)
             }}
           >
-            {t("git.resetHard")}
+            {t('git.resetHard')}
           </div>
           {/* The full hash rather than the short one on the row: a hash off the screen is
               something to paste into a terminal, and the full one is the same string there. */}
@@ -2531,15 +2531,15 @@ export default function GitPanel({
               const entry = commitMenu.entry
               setCommitMenu(null)
               void copyText(entry.oid).then((ok) => {
-                if (ok) onNotice(t("side.copied", { value: entry.oid }))
-                else onError(t("side.copyFailed"))
+                if (ok) onNotice(t('side.copied', { value: entry.oid }))
+                else onError(t('side.copyFailed'))
               })
             }}
           >
             <span className="ctx-icon">
               <IconCopy size={14} />
             </span>
-            {t("git.log.copyHash")}
+            {t('git.log.copyHash')}
           </div>
         </div>
       )}
@@ -2560,7 +2560,7 @@ export default function GitPanel({
             closeRowMenu()
             void runRowAction(
               () => git.ignoreLocal(file),
-              t("side.localIgnoreDone", { name: splitPath(file.path).name })
+              t('side.localIgnoreDone', { name: splitPath(file.path).name })
             )
           }}
           onIgnoreRepo={() => {
@@ -2568,7 +2568,7 @@ export default function GitPanel({
             closeRowMenu()
             void runRowAction(
               () => git.ignoreInGitignore(file),
-              t("side.gitignoreDone", { name: splitPath(file.path).name })
+              t('side.gitignoreDone', { name: splitPath(file.path).name })
             )
           }}
           onAssume={(enabled) => {
@@ -2576,7 +2576,7 @@ export default function GitPanel({
             closeRowMenu()
             void runRowAction(
               () => git.setAssume([file], enabled),
-              t(enabled ? "side.assumeDone" : "side.unassumeDone", {
+              t(enabled ? 'side.assumeDone' : 'side.unassumeDone', {
                 name: splitPath(file.path).name
               })
             )
@@ -2602,16 +2602,16 @@ export default function GitPanel({
         >
           <div className="modal git-confirm-modal">
             <h3 className="modal-title">
-              {tagAsk ? t("git.deleteTag") : t("git.menuResetTitle")}
+              {tagAsk ? t('git.deleteTag') : t('git.menuResetTitle')}
             </h3>
             <p className="git-confirm-text">
               {tagAsk
-                ? t("git.deleteTagConfirm", { name: tagAsk.name })
-                : resetAsk?.mode === "hard"
-                  ? t("git.resetHard")
-                  : resetAsk?.mode === "mixed"
-                    ? t("git.resetMixed")
-                    : t("git.resetSoft")}
+                ? t('git.deleteTagConfirm', { name: tagAsk.name })
+                : resetAsk?.mode === 'hard'
+                  ? t('git.resetHard')
+                  : resetAsk?.mode === 'mixed'
+                    ? t('git.resetMixed')
+                    : t('git.resetSoft')}
             </p>
             <div className="modal-actions">
               <button
@@ -2628,7 +2628,7 @@ export default function GitPanel({
                   }
                 }}
               >
-                {t("git.confirmDelete")}
+                {t('git.confirmDelete')}
               </button>
               <button
                 className="btn"
@@ -2637,7 +2637,7 @@ export default function GitPanel({
                   setResetAsk(null)
                 }}
               >
-                {t("git.cancel")}
+                {t('git.cancel')}
               </button>
             </div>
           </div>
@@ -2653,13 +2653,13 @@ export default function GitPanel({
         >
           <div className="modal git-confirm-modal">
             <h3 className="modal-title">
-              {create.kind === "branch" ? t("git.newBranch") : t("git.newTag")}
+              {create.kind === 'branch' ? t('git.newBranch') : t('git.newTag')}
             </h3>
             <label className="git-auth-field">
               <span>
-                {create.kind === "branch"
-                  ? t("git.newBranch")
-                  : t("git.newTagName")}
+                {create.kind === 'branch'
+                  ? t('git.newBranch')
+                  : t('git.newTagName')}
               </span>
               <input
                 className="grp-input"
@@ -2667,15 +2667,15 @@ export default function GitPanel({
                 autoFocus
                 onChange={(event) => setCreateName(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter" && createName.trim())
+                  if (event.key === 'Enter' && createName.trim())
                     void runCreate()
-                  if (event.key === "Escape") setCreate(null)
+                  if (event.key === 'Escape') setCreate(null)
                 }}
               />
             </label>
-            {create.kind === "tag" && (
+            {create.kind === 'tag' && (
               <label className="git-auth-field">
-                <span>{t("git.tagMessage")}</span>
+                <span>{t('git.tagMessage')}</span>
                 <textarea
                   className="grp-input"
                   rows={3}
@@ -2684,14 +2684,14 @@ export default function GitPanel({
                 />
               </label>
             )}
-            {create.kind === "branch" && (
+            {create.kind === 'branch' && (
               <label className="git-auth-check">
                 <input
                   type="checkbox"
                   checked={createCheckout}
                   onChange={(event) => setCreateCheckout(event.target.checked)}
                 />
-                <span>{t("git.checkoutAfterCreate")}</span>
+                <span>{t('git.checkoutAfterCreate')}</span>
               </label>
             )}
             <div className="modal-actions">
@@ -2700,10 +2700,10 @@ export default function GitPanel({
                 disabled={!createName.trim()}
                 onClick={() => void runCreate()}
               >
-                {t("git.createBranch")}
+                {t('git.createBranch')}
               </button>
               <button className="btn" onClick={() => setCreate(null)}>
-                {t("git.cancel")}
+                {t('git.cancel')}
               </button>
             </div>
           </div>

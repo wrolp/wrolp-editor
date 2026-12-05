@@ -3,11 +3,11 @@ export const STICKY_COLORS_MAX = 8
 
 /** Paper colors a fresh install starts with; the backend's default list matches. */
 export const DEFAULT_STICKY_COLORS = [
-  "#f6f0c7",
-  "#f2ded2",
-  "#e3edd9",
-  "#dbe6f1",
-  "#e9ddef"
+  '#f6f0c7',
+  '#f2ded2',
+  '#e3edd9',
+  '#dbe6f1',
+  '#e9ddef'
 ]
 
 /** The palette a board actually draws from; an empty setting falls back to the defaults. */

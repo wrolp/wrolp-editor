@@ -5,7 +5,7 @@ import {
   useId,
   type ReactElement,
   type ReactNode
-} from "react"
+} from 'react'
 
 interface Props {
   label: string
@@ -39,9 +39,9 @@ export default function SettingField({ label, children }: Props) {
       {Children.map(children, (child) =>
         isValidElement(child)
           ? cloneElement(
-              child as ReactElement<{ "aria-labelledby"?: string }>,
+              child as ReactElement<{ 'aria-labelledby'?: string }>,
               {
-                "aria-labelledby": labelId
+                'aria-labelledby': labelId
               }
             )
           : child

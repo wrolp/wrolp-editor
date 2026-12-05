@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react"
-import { t, translateError } from "../lib/i18n"
-import { api, errorMessage, revealItemInDir } from "../lib/tauri"
+import { useEffect, useState } from 'react'
+import { t, translateError } from '../lib/i18n'
+import { api, errorMessage, revealItemInDir } from '../lib/tauri'
 
 interface Props {
   name: string
@@ -61,21 +61,21 @@ export default function UnopenablePane({
       <div className="unopenable-actions">
         {archiveFormat && (
           <button className="btn" onClick={() => onBrowseArchive(path)}>
-            {t("side.menuBrowseArchive")}
+            {t('side.menuBrowseArchive')}
           </button>
         )}
-        {(archiveFormat === "zip" || archiveFormat === "7z") && (
+        {(archiveFormat === 'zip' || archiveFormat === '7z') && (
           <button className="btn" onClick={() => onBrowseImages(path)}>
-            {t("side.menuBrowseArchiveImages")}
+            {t('side.menuBrowseArchiveImages')}
           </button>
         )}
         {/* The reason this file failed as text does not make its bytes unreadable: a hex dump
             is the one view the editor can offer of any file. */}
         <button className="btn" onClick={onViewHex}>
-          {t("unopenable.hex")}
+          {t('unopenable.hex')}
         </button>
         <button className="btn" onClick={open}>
-          {t("unopenable.open")}
+          {t('unopenable.open')}
         </button>
         <button
           className="btn"
@@ -83,10 +83,10 @@ export default function UnopenablePane({
             revealItemInDir(path).catch((e) => onNotice(errorMessage(e)))
           }}
         >
-          {t("unopenable.reveal")}
+          {t('unopenable.reveal')}
         </button>
       </div>
-      <div className="unopenable-hint">{t("unopenable.closeHint")}</div>
+      <div className="unopenable-hint">{t('unopenable.closeHint')}</div>
     </div>
   )
 }

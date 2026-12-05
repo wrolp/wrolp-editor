@@ -5,19 +5,19 @@ interface IconProps {
 const base = (size: number) => ({
   width: size,
   height: size,
-  viewBox: "0 0 24 24",
-  fill: "none",
-  stroke: "currentColor",
+  viewBox: '0 0 24 24',
+  fill: 'none',
+  stroke: 'currentColor',
   strokeWidth: 1.8,
-  strokeLinecap: "round" as const,
-  strokeLinejoin: "round" as const
+  strokeLinecap: 'round' as const,
+  strokeLinejoin: 'round' as const
 })
 
 export function IconSidebar({
   size = 18,
-  side = "left"
-}: IconProps & { side?: "left" | "right" }) {
-  const divider = side === "right" ? 15 : 9
+  side = 'left'
+}: IconProps & { side?: 'left' | 'right' }) {
+  const divider = side === 'right' ? 15 : 9
   return (
     <svg {...base(size)}>
       <rect x="3" y="3" width="18" height="18" rx="2" />
@@ -930,9 +930,9 @@ export function IconCollapseAll({ size = 14 }: IconProps) {
  */
 export function IconCollapse({
   size = 14,
-  edge = "top"
-}: IconProps & { edge?: "top" | "left" | "right" }) {
-  const turn = edge === "top" ? 0 : edge === "right" ? 90 : -90
+  edge = 'top'
+}: IconProps & { edge?: 'top' | 'left' | 'right' }) {
+  const turn = edge === 'top' ? 0 : edge === 'right' ? 90 : -90
   return (
     <svg {...base(size)} strokeWidth={2}>
       {/* Turned about the icon's own centre, or the chevron would swing out of its box. */}

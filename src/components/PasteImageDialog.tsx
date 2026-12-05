@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react"
-import { t } from "../lib/i18n"
-import { useModalDrag } from "../hooks/useModalDrag"
+import { useEffect, useRef, useState } from 'react'
+import { t } from '../lib/i18n'
+import { useModalDrag } from '../hooks/useModalDrag'
 
 interface Props {
   /** The folder the picture will be written into, shown so the choice is not blind. */
@@ -57,16 +57,16 @@ export default function PasteImageDialog({
     if (busy) return
     const stem = stemOf(value)
     if (!stem) {
-      setProblem(t("imgName.empty"))
+      setProblem(t('imgName.empty'))
       return
     }
     if (
       INVALID.test(stem) ||
-      stem.endsWith(".") ||
-      stem === "." ||
-      stem === ".."
+      stem.endsWith('.') ||
+      stem === '.' ||
+      stem === '..'
     ) {
-      setProblem(t("imgName.invalid"))
+      setProblem(t('imgName.invalid'))
       return
     }
     setBusy(true)
@@ -83,10 +83,10 @@ export default function PasteImageDialog({
     <div className="modal-overlay">
       <div className="modal paste-name-modal" ref={drag.ref}>
         <h3 className="modal-title" {...drag.handleProps}>
-          {t("imgName.title")}
+          {t('imgName.title')}
         </h3>
         <label className="paste-name-label" htmlFor="paste-image-name">
-          {t("imgName.hint")}
+          {t('imgName.hint')}
         </label>
         <div className="paste-name-row">
           <input
@@ -101,10 +101,10 @@ export default function PasteImageDialog({
               if (problem) setProblem(null)
             }}
             onKeyDown={(event) => {
-              if (event.key === "Enter") void submit()
+              if (event.key === 'Enter') void submit()
               // A save already in flight is not canceled by the keyboard: the file may
               // still be written, and closing the dialog would hide what happened.
-              if (event.key === "Escape" && !busy) onClose(false)
+              if (event.key === 'Escape' && !busy) onClose(false)
             }}
           />
           <span className="paste-name-suffix">.png</span>
@@ -119,14 +119,14 @@ export default function PasteImageDialog({
             onClick={() => void submit()}
             disabled={busy}
           >
-            {busy ? t("imgName.saving") : t("imgName.save")}
+            {busy ? t('imgName.saving') : t('imgName.save')}
           </button>
           <button
             className="btn"
             onClick={() => onClose(false)}
             disabled={busy}
           >
-            {t("grp.cancel")}
+            {t('grp.cancel')}
           </button>
         </div>
       </div>

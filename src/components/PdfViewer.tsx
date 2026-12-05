@@ -8,17 +8,17 @@ import {
   type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type Ref
-} from "react"
-import { writeText } from "@tauri-apps/plugin-clipboard-manager"
+} from 'react'
+import { writeText } from '@tauri-apps/plugin-clipboard-manager'
 // The legacy build, not the default one: pdf.js now calls `Map.prototype.getOrInsertComputed`,
 // which the webview on an older Windows may not have. The legacy build carries that polyfill
 // for both the API and the worker, and costs only a few dozen kilobytes over the default build.
-import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs"
-import workerUrl from "pdfjs-dist/legacy/build/pdf.worker.min.mjs?url"
-import { t, translateError } from "../lib/i18n"
-import { api } from "../lib/tauri"
-import { stepFrom, zoomText } from "../lib/zoom"
-import { useMenuPlacement } from "../hooks/useMenuPlacement"
+import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs'
+import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
+import { t, translateError } from '../lib/i18n'
+import { api } from '../lib/tauri'
+import { stepFrom, zoomText } from '../lib/zoom'
+import { useMenuPlacement } from '../hooks/useMenuPlacement'
 import {
   IconBookmark,
   IconCollapse,
@@ -26,7 +26,7 @@ import {
   IconExpandAll,
   IconOutline,
   IconSliders
-} from "./icons"
+} from './icons'
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
 
@@ -36,7 +36,7 @@ interface Props {
   paper: string
   onSavePaper: (value: string) => void
   /** Which edge the bookmark column takes when it is open. */
-  outlineSide: "left" | "right"
+  outlineSide: 'left' | 'right'
   /**
    * Whether the bookmark column starts open, from `settings.pdfOutlineOpen`. Only the initial
    * state: a column the reader put away stays put for as long as this document is on screen.
@@ -75,7 +75,7 @@ const OUTLINE_MAX = 560
 const OUTLINE_DEFAULT = 220
 
 /** Night is a mode rather than a colour: the page is inverted, not tinted. */
-const NIGHT_PAPER = "night"
+const NIGHT_PAPER = 'night'
 
 /**
  * Papers worth one click: the white a document is written for, the two tints eyes rest on, and
@@ -87,13 +87,13 @@ const NIGHT_PAPER = "night"
  * dark says "the page turns over", where a plain dark square would only say "black".
  */
 const PAPERS = [
-  { value: "#ffffff", label: "pdf.paperWhite", swatch: "#ffffff" },
-  { value: "#f4ecd8", label: "pdf.paperSepia", swatch: "#f4ecd8" },
-  { value: "#c7edcc", label: "pdf.paperGreen", swatch: "#c7edcc" },
+  { value: '#ffffff', label: 'pdf.paperWhite', swatch: '#ffffff' },
+  { value: '#f4ecd8', label: 'pdf.paperSepia', swatch: '#f4ecd8' },
+  { value: '#c7edcc', label: 'pdf.paperGreen', swatch: '#c7edcc' },
   {
     value: NIGHT_PAPER,
-    label: "pdf.paperNight",
-    swatch: "linear-gradient(135deg, #191919 50%, #e6e6e6 50%)"
+    label: 'pdf.paperNight',
+    swatch: 'linear-gradient(135deg, #191919 50%, #e6e6e6 50%)'
   }
 ]
 
@@ -119,13 +119,13 @@ function PaperPicker({
    * who clicks the half-dark chip a second time is asking for their paper back, not for another
    * click on the mode they are already in.
    */
-  const daylight = useRef("#ffffff")
+  const daylight = useRef('#ffffff')
   useEffect(() => {
     if (value !== NIGHT_PAPER) daylight.current = value
   }, [value])
 
   return (
-    <div className="pdf-papers" role="group" aria-label={t("pdf.paper")}>
+    <div className="pdf-papers" role="group" aria-label={t('pdf.paper')}>
       {PAPERS.map((item) => {
         const active = value === item.value
         const leavingNight = active && item.value === NIGHT_PAPER
@@ -133,9 +133,9 @@ function PaperPicker({
           <button
             key={item.value}
             type="button"
-            className={`pdf-paper${active ? " active" : ""}`}
+            className={`pdf-paper${active ? ' active' : ''}`}
             style={{ background: item.swatch }}
-            title={t(leavingNight ? "pdf.paperNightOff" : item.label)}
+            title={t(leavingNight ? 'pdf.paperNightOff' : item.label)}
             aria-label={t(item.label)}
             aria-pressed={active}
             onClick={() =>
@@ -145,9 +145,9 @@ function PaperPicker({
         )
       })}
       <label
-        className={`pdf-paper is-custom${preset ? "" : " active"}`}
+        className={`pdf-paper is-custom${preset ? '' : ' active'}`}
         style={preset ? undefined : { background: value }}
-        title={t("pdf.paperCustom")}
+        title={t('pdf.paperCustom')}
       >
         {/* The invisible input still receives the click, which is what opens the system dialog;
             the label wears the colour, so the swatch is the control's only face. */}
@@ -155,7 +155,7 @@ function PaperPicker({
           type="color"
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          aria-label={t("pdf.paperCustom")}
+          aria-label={t('pdf.paperCustom')}
         />
       </label>
     </div>
@@ -187,7 +187,7 @@ type RawOutline = readonly {
 function toBookmarks(nodes: RawOutline): Bookmark[] {
   const out: Bookmark[] = []
   for (const node of nodes) {
-    const title = (node.title ?? "").trim()
+    const title = (node.title ?? '').trim()
     if (!title) continue
     out.push({
       title,
@@ -202,7 +202,7 @@ function toBookmarks(nodes: RawOutline): Bookmark[] {
  * Every branch path that still has entries under it, so "collapse all" can put them away at once.
  * Mirrors the `path/${index}` keys `BookmarkList` builds, so the same `folded` set covers both.
  */
-function allBranchKeys(items: Bookmark[], path = ""): string[] {
+function allBranchKeys(items: Bookmark[], path = ''): string[] {
   const keys: string[] = []
   items.forEach((item, index) => {
     const key = `${path}/${index}`
@@ -248,7 +248,7 @@ function BookmarkList({
         const open = !folded.has(key)
         const hasItems = item.items.length > 0
         const twistLabel = t(
-          open ? "pdf.outlineCollapse" : "pdf.outlineExpand",
+          open ? 'pdf.outlineCollapse' : 'pdf.outlineExpand',
           {
             title: item.title
           }
@@ -265,7 +265,7 @@ function BookmarkList({
                   aria-expanded={open}
                   onClick={() => onFold(key)}
                 >
-                  {open ? "−" : "+"}
+                  {open ? '−' : '+'}
                 </button>
               ) : null}
               <button
@@ -377,7 +377,7 @@ function imageRects(
 function holesMask(
   rects: { x: number; y: number; w: number; h: number }[]
 ): string {
-  if (!rects.length) return ""
+  if (!rects.length) return ''
   const holes = rects
     .map((r) => {
       const x = r.x.toFixed(4)
@@ -386,7 +386,7 @@ function holesMask(
       const bottom = (r.y + r.h).toFixed(4)
       return `M${x} ${y}H${right}V${bottom}H${x}Z`
     })
-    .join("")
+    .join('')
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1" preserveAspectRatio="none">` +
     `<path fill="#fff" fill-rule="evenodd" d="M0 0H1V1H0Z${holes}"/></svg>`
@@ -520,8 +520,8 @@ function textRuns(
   const runs: TextRun[] = []
   for (const raw of items) {
     const item = raw as { str?: unknown; transform?: unknown; width?: unknown }
-    if (typeof item.str !== "string" || !item.str) continue
-    if (!Array.isArray(item.transform) || typeof item.width !== "number")
+    if (typeof item.str !== 'string' || !item.str) continue
+    if (!Array.isArray(item.transform) || typeof item.width !== 'number')
       continue
     const tx = pdfjs.Util.transform(
       viewport.transform,
@@ -529,7 +529,7 @@ function textRuns(
     )
     const height = Math.hypot(tx[2], tx[3])
     if (!height) continue
-    const span = document.createElement("span")
+    const span = document.createElement('span')
     span.textContent = item.str
     span.style.left = `${tx[4]}px`
     // The matrix's y is the text's baseline; the box starts one line-height above it.
@@ -606,7 +606,7 @@ function PdfPage({
   /** Whether the canvas holds this page, as opposed to a frame waiting for it. */
   const [drawn, setDrawn] = useState(false)
   /** The pictures on this page, as a mask for the inversion layer; empty until measured. */
-  const [holes, setHoles] = useState("")
+  const [holes, setHoles] = useState('')
 
   useEffect(() => {
     // The estimate has to be in place before anything is observed: until the first page is
@@ -623,7 +623,7 @@ function PdfPage({
         }
       },
       // A screen ahead: the next page is usually already drawn by the time it is reached.
-      { rootMargin: "600px 0px" }
+      { rootMargin: '600px 0px' }
     )
     observer.observe(node)
     return () => observer.disconnect()
@@ -646,7 +646,7 @@ function PdfPage({
         const unit = zoom === null ? width / base.width : zoom / 100
         const viewport = page.getViewport({ scale: unit * dpr })
         const canvas = canvasRef.current
-        const context = canvas?.getContext("2d")
+        const context = canvas?.getContext('2d')
         if (!canvas || !context) return
         canvas.width = Math.floor(viewport.width)
         canvas.height = Math.floor(viewport.height)
@@ -785,7 +785,7 @@ function PdfPage({
       style={
         {
           ...(frameHeight > 0 ? { height: frameHeight } : {}),
-          ...(holes ? { "--pdf-holes": holes } : {})
+          ...(holes ? { '--pdf-holes': holes } : {})
         } as CSSProperties
       }
       data-page={index + 1}
@@ -865,7 +865,7 @@ function measurePages(
   }
   const hostTop = host.getBoundingClientRect().top
   const scrollTop = host.scrollTop
-  const pages = Array.from(host.querySelectorAll<HTMLElement>(".pdf-page")).map(
+  const pages = Array.from(host.querySelectorAll<HTMLElement>('.pdf-page')).map(
     (el) => ({
       page: Number(el.dataset.page) || 1,
       top: el.getBoundingClientRect().top - hostTop + scrollTop,
@@ -990,7 +990,7 @@ export default function PdfViewer({
     height: number
   } | null>(null)
   /** The text in the size box while it is being typed; committed on Enter or on leaving it. */
-  const [zoomDraft, setZoomDraft] = useState("")
+  const [zoomDraft, setZoomDraft] = useState('')
   const [width, setWidth] = useState(0)
   const [autoScroll, setAutoScroll] = useState(false)
   const [speed, setSpeed] = useState(SPEED_DEFAULT)
@@ -1086,7 +1086,7 @@ export default function PdfViewer({
    */
   const applyZoomDraft = (text: string) => {
     const typed = text.trim()
-    if (typed === "") {
+    if (typed === '') {
       setZoom(null)
       setZoomDraft(zoomText(null, fitPercent))
       return
@@ -1138,7 +1138,7 @@ export default function PdfViewer({
         // The tab may have closed while the stat was in flight; a task started now would have
         // nobody to destroy it.
         if (!live) return
-        if (!stat) throw new Error("file_access:missing")
+        if (!stat) throw new Error('file_access:missing')
         // Ranges come through the IPC binary channel rather than the asset protocol: pdf.js
         // fetches with `Range` and CORS, and the asset handler answers neither the way a
         // document served over http would — the images get away with `<img>`, which is
@@ -1393,18 +1393,18 @@ export default function PdfViewer({
       if (!doc || dest === null) return
       try {
         const target =
-          typeof dest === "string" ? await doc.getDestination(dest) : dest
+          typeof dest === 'string' ? await doc.getDestination(dest) : dest
         if (!Array.isArray(target) || target.length === 0) return
         const first = target[0] as { num?: number } | number
         const index =
-          typeof first === "number"
+          typeof first === 'number'
             ? first - 1
             : await doc.getPageIndex(
                 first as Parameters<typeof doc.getPageIndex>[0]
               )
         hostRef.current
           ?.querySelector<HTMLElement>(`[data-page="${index + 1}"]`)
-          ?.scrollIntoView({ block: "start" })
+          ?.scrollIntoView({ block: 'start' })
       } catch {
         // Nothing to say: the column stays open where it was.
       }
@@ -1426,7 +1426,7 @@ export default function PdfViewer({
       const target = Math.min(pageCount, Math.max(1, Math.round(page)))
       host
         .querySelector<HTMLElement>(`[data-page="${target}"]`)
-        ?.scrollIntoView({ block: "start" })
+        ?.scrollIntoView({ block: 'start' })
       // The bar's number follows the page the jump aimed at rather than waiting for the scroll
       // event to report it.
       showPage(target)
@@ -1553,7 +1553,7 @@ export default function PdfViewer({
       width: outlineWidth
     }
     setOutlineDragging(true)
-    document.body.classList.add("resizing")
+    document.body.classList.add('resizing')
     // Capture keeps the gesture on the 5px handle; it can throw for an inactive pointer id, so
     // the listeners below live on window and work either way.
     try {
@@ -1565,7 +1565,7 @@ export default function PdfViewer({
 
   useEffect(() => {
     if (!outlineDragging) return
-    const sign = outlineSide === "left" ? 1 : -1
+    const sign = outlineSide === 'left' ? 1 : -1
     const move = (event: PointerEvent) => {
       const state = outlineDrag.current
       if (!state || !outlineRef.current) return
@@ -1587,16 +1587,16 @@ export default function PdfViewer({
         onSaveOutlineWidth(state.width)
       }
       outlineDrag.current = null
-      document.body.classList.remove("resizing")
+      document.body.classList.remove('resizing')
       setOutlineDragging(false)
     }
-    window.addEventListener("pointermove", move)
-    window.addEventListener("pointerup", finish)
-    window.addEventListener("pointercancel", finish)
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', finish)
+    window.addEventListener('pointercancel', finish)
     return () => {
-      window.removeEventListener("pointermove", move)
-      window.removeEventListener("pointerup", finish)
-      window.removeEventListener("pointercancel", finish)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', finish)
+      window.removeEventListener('pointercancel', finish)
     }
   }, [outlineDragging, outlineSide, onSaveOutlineWidth])
 
@@ -1627,18 +1627,18 @@ export default function PdfViewer({
       !selection.isCollapsed &&
       pagesRef.current?.contains(selection.anchorNode)
         ? selection.toString().trim()
-        : ""
+        : ''
     setMenu({ x: event.clientX, y: event.clientY, selection: picked })
   }
 
-  const runMenu = (action: "copy" | "selectAll" | "autoScroll") => {
+  const runMenu = (action: 'copy' | 'selectAll' | 'autoScroll') => {
     const current = menu
     setMenu(null)
-    if (action === "autoScroll") {
+    if (action === 'autoScroll') {
       setAutoScroll((on) => !on)
       return
     }
-    if (action === "selectAll") {
+    if (action === 'selectAll') {
       const pages = pagesRef.current
       if (!pages) return
       // Every drawn page's text layer in one range: the canvases between them contribute
@@ -1657,33 +1657,33 @@ export default function PdfViewer({
     if (!menu) return
     const close = () => setMenu(null)
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close()
+      if (event.key === 'Escape') close()
     }
-    window.addEventListener("mousedown", close)
-    window.addEventListener("wheel", close, { passive: true })
-    window.addEventListener("blur", close)
-    window.addEventListener("keydown", onKey)
+    window.addEventListener('mousedown', close)
+    window.addEventListener('wheel', close, { passive: true })
+    window.addEventListener('blur', close)
+    window.addEventListener('keydown', onKey)
     return () => {
-      window.removeEventListener("mousedown", close)
-      window.removeEventListener("wheel", close)
-      window.removeEventListener("blur", close)
-      window.removeEventListener("keydown", onKey)
+      window.removeEventListener('mousedown', close)
+      window.removeEventListener('wheel', close)
+      window.removeEventListener('blur', close)
+      window.removeEventListener('keydown', onKey)
     }
   }, [menu])
 
   return (
     <div
       className="pdf-view"
-      data-paper={night ? "night" : undefined}
-      style={{ "--pdf-paper": night ? "#ffffff" : paper } as CSSProperties}
+      data-paper={night ? 'night' : undefined}
+      style={{ '--pdf-paper': night ? '#ffffff' : paper } as CSSProperties}
     >
       {/* The only thing on the page when the tools are away: a tab in the corner that brings
           them back, rather than a spot along the top edge that has to be found by accident. */}
       <button
         type="button"
         className="pdf-tools-toggle"
-        title={toolsOpen ? t("tools.hide") : t("tools.show")}
-        aria-label={toolsOpen ? t("tools.hide") : t("tools.show")}
+        title={toolsOpen ? t('tools.hide') : t('tools.show')}
+        aria-label={toolsOpen ? t('tools.hide') : t('tools.show')}
         aria-expanded={toolsOpen}
         onPointerEnter={stayOpen}
         onClick={() => setToolsOpen((open) => !open)}
@@ -1696,8 +1696,8 @@ export default function PdfViewer({
         <button
           type="button"
           className={`pdf-outline-tab ${outlineSide}`}
-          title={t(outlineOpen ? "pdf.outlineHide" : "pdf.outlineShow")}
-          aria-label={t(outlineOpen ? "pdf.outlineHide" : "pdf.outlineShow")}
+          title={t(outlineOpen ? 'pdf.outlineHide' : 'pdf.outlineShow')}
+          aria-label={t(outlineOpen ? 'pdf.outlineHide' : 'pdf.outlineShow')}
           aria-expanded={outlineOpen}
           onClick={() => setOutlineOpen((open) => !open)}
         >
@@ -1705,7 +1705,7 @@ export default function PdfViewer({
         </button>
       )}
       <div
-        className={`pdf-tools tab-${outlineSide}${toolsOpen ? " open" : ""}`}
+        className={`pdf-tools tab-${outlineSide}${toolsOpen ? ' open' : ''}`}
         onPointerEnter={stayOpen}
         onPointerLeave={(event) => {
           // A slider dragged past the row is still the row being used, so a button held down
@@ -1716,7 +1716,7 @@ export default function PdfViewer({
       >
         <button
           className="pdf-tool"
-          title={t("img.zoomOut")}
+          title={t('img.zoomOut')}
           onClick={() => stepBy(-1)}
           disabled={shownZoom <= STEPS[0]}
         >
@@ -1729,52 +1729,52 @@ export default function PdfViewer({
             className="zoom-input"
             type="text"
             inputMode="numeric"
-            title={t("pdf.pageSize")}
-            aria-label={t("pdf.pageSize")}
-            placeholder={t("img.fit")}
+            title={t('pdf.pageSize')}
+            aria-label={t('pdf.pageSize')}
+            placeholder={t('img.fit')}
             value={zoomDraft}
             onChange={(event) => setZoomDraft(event.target.value)}
             onBlur={(event) => applyZoomDraft(event.currentTarget.value)}
             onKeyDown={(event) => {
-              if (event.key === "Enter") event.currentTarget.blur()
+              if (event.key === 'Enter') event.currentTarget.blur()
             }}
           />
           <span className="zoom-unit">%</span>
         </span>
         <button
           className="pdf-tool"
-          title={t("img.zoomIn")}
+          title={t('img.zoomIn')}
           onClick={() => stepBy(1)}
           disabled={shownZoom >= STEPS[STEPS.length - 1]}
         >
           +
         </button>
         <button
-          className={`pdf-tool zoom-fit${zoom === null ? " on" : ""}`}
-          title={t("img.fit")}
+          className={`pdf-tool zoom-fit${zoom === null ? ' on' : ''}`}
+          title={t('img.fit')}
           aria-pressed={zoom === null}
           onClick={() => setZoom(null)}
         >
-          {t("img.fit")}
+          {t('img.fit')}
         </button>
         <PaperPicker value={paper} onChange={onSavePaper} />
         <button
-          className={`pdf-tool pdf-nobg${removeBg ? " on" : ""}`}
-          title={t("pdf.removeBg")}
-          aria-label={t("pdf.removeBg")}
+          className={`pdf-tool pdf-nobg${removeBg ? ' on' : ''}`}
+          title={t('pdf.removeBg')}
+          aria-label={t('pdf.removeBg')}
           aria-pressed={removeBg}
           disabled={!doc}
           onClick={() => setRemoveBg((on) => !on)}
         >
-          {t("pdf.removeBg")}
+          {t('pdf.removeBg')}
         </button>
-        <span className="pdf-pages" title={t("pdf.pages", { n: pageCount })}>
-          {t("pdf.pages", { n: pageCount })}
+        <span className="pdf-pages" title={t('pdf.pages', { n: pageCount })}>
+          {t('pdf.pages', { n: pageCount })}
         </span>
         <span className="pdf-spacer" />
         <button
-          className={`pdf-tool pdf-auto${autoScroll ? " on" : ""}`}
-          title={t("pdf.autoScroll")}
+          className={`pdf-tool pdf-auto${autoScroll ? ' on' : ''}`}
+          title={t('pdf.autoScroll')}
           aria-pressed={autoScroll}
           disabled={!doc}
           onClick={() => {
@@ -1782,16 +1782,16 @@ export default function PdfViewer({
             setAutoScroll((on) => !on)
           }}
         >
-          {autoScroll ? "❚❚" : "▶"}
+          {autoScroll ? '❚❚' : '▶'}
         </button>
         {/* A slider for the coarse move, and buttons for a nudge of one: the pace of a document
             read aloud is worth setting exactly, and a slider alone cannot be walked one number
             at a time. */}
         <span className="pdf-speed">
-          <span>{t("pdf.speed")}</span>
+          <span>{t('pdf.speed')}</span>
           <button
             className="pdf-tool"
-            title={t("pdf.slower")}
+            title={t('pdf.slower')}
             onClick={() =>
               setSpeed((value) => Math.max(SPEED_MIN, value - SPEED_STEP))
             }
@@ -1805,12 +1805,12 @@ export default function PdfViewer({
             max={SPEED_MAX}
             step={SPEED_STEP}
             value={speed}
-            aria-label={t("pdf.speed")}
+            aria-label={t('pdf.speed')}
             onChange={(event) => setSpeed(Number(event.target.value))}
           />
           <button
             className="pdf-tool"
-            title={t("pdf.faster")}
+            title={t('pdf.faster')}
             onClick={() =>
               setSpeed((value) => Math.min(SPEED_MAX, value + SPEED_STEP))
             }
@@ -1820,7 +1820,7 @@ export default function PdfViewer({
           </button>
           <span className="pdf-speed-value">{speed}</span>
         </span>
-        {atEnd && <span className="pdf-end">{t("pdf.end")}</span>}
+        {atEnd && <span className="pdf-end">{t('pdf.end')}</span>}
       </div>
       <div
         className="pdf-scroll"
@@ -1835,11 +1835,11 @@ export default function PdfViewer({
       >
         {(error || pageError) && (
           <div className="pdf-error">
-            {t("pdf.error", { detail: error ?? pageError ?? "" })}
+            {t('pdf.error', { detail: error ?? pageError ?? '' })}
           </div>
         )}
         {!error && !doc && (
-          <div className="pdf-loading">{t("app.loading")}</div>
+          <div className="pdf-loading">{t('app.loading')}</div>
         )}
         {doc && width > 0 && (
           <div className="pdf-pages-list" ref={pagesRef}>
@@ -1868,24 +1868,24 @@ export default function PdfViewer({
         <div
           className="ctx-menu"
           ref={menuRef}
-          style={{ display: "block", left: menuAt.left, top: menuAt.top }}
+          style={{ display: 'block', left: menuAt.left, top: menuAt.top }}
           // The window listener that closes the menu on a press outside would fire before the
           // row's own click and unmount it, so the press inside stops here.
           onMouseDown={(event) => event.stopPropagation()}
           onContextMenu={(event) => event.preventDefault()}
         >
           {menu.selection && (
-            <div className="ctx-item" onClick={() => runMenu("copy")}>
-              {t("editor.copy")}
+            <div className="ctx-item" onClick={() => runMenu('copy')}>
+              {t('editor.copy')}
             </div>
           )}
-          <div className="ctx-item" onClick={() => runMenu("selectAll")}>
-            {t("editor.selectAll")}
+          <div className="ctx-item" onClick={() => runMenu('selectAll')}>
+            {t('editor.selectAll')}
           </div>
           <div className="ws-sep" />
-          <div className="ctx-item" onClick={() => runMenu("autoScroll")}>
-            {t("pdf.autoScroll")}
-            <span className="ctx-check">{autoScroll ? "✓" : ""}</span>
+          <div className="ctx-item" onClick={() => runMenu('autoScroll')}>
+            {t('pdf.autoScroll')}
+            <span className="ctx-check">{autoScroll ? '✓' : ''}</span>
           </div>
         </div>
       )}
@@ -1893,19 +1893,19 @@ export default function PdfViewer({
         <nav
           className={`pdf-outline ${outlineSide}`}
           ref={outlineRef}
-          aria-label={t("pdf.outline")}
+          aria-label={t('pdf.outline')}
           // Order rather than two render sites: the pages keep their DOM slot, so opening or
           // closing the column never re-mounts the document.
           style={{
-            order: outlineSide === "left" ? -1 : 0,
+            order: outlineSide === 'left' ? -1 : 0,
             flexBasis: outlineWidth
           }}
         >
           {/* The divider on the edge facing the pages; drag it to change the column, or double
               click it to put the width back. */}
           <div
-            className={`pdf-outline-resizer ${outlineSide}${outlineDragging ? " active" : ""}`}
-            title={t("pdf.outlineResizeHint")}
+            className={`pdf-outline-resizer ${outlineSide}${outlineDragging ? ' active' : ''}`}
+            title={t('pdf.outlineResizeHint')}
             onPointerDown={startOutlineResize}
             onDoubleClick={() => {
               setOutlineWidth(OUTLINE_DEFAULT)
@@ -1913,7 +1913,7 @@ export default function PdfViewer({
             }}
           />
           <div className="pdf-outline-head">
-            <span>{t("pdf.outline")}</span>
+            <span>{t('pdf.outline')}</span>
             {/* One button does both jobs: shown as collapse when everything is open, expand when
                 anything is put away. The whole tree shares a single folded set, so the swap is a
                 one-line decision rather than tracking a third "all / some / none" state. */}
@@ -1922,13 +1922,13 @@ export default function PdfViewer({
               className="pdf-outline-all"
               title={
                 folded.size === 0
-                  ? t("pdf.outlineCollapseAll")
-                  : t("pdf.outlineExpandAll")
+                  ? t('pdf.outlineCollapseAll')
+                  : t('pdf.outlineExpandAll')
               }
               aria-label={
                 folded.size === 0
-                  ? t("pdf.outlineCollapseAll")
-                  : t("pdf.outlineExpandAll")
+                  ? t('pdf.outlineCollapseAll')
+                  : t('pdf.outlineExpandAll')
               }
               onClick={() =>
                 setFolded(

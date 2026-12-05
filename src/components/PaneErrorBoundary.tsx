@@ -1,5 +1,5 @@
-import { Component, type ErrorInfo, type ReactNode } from "react"
-import { t, translateError } from "../lib/i18n"
+import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { t, translateError } from '../lib/i18n'
 
 interface Props {
   children: ReactNode
@@ -16,7 +16,7 @@ function describe(error: unknown): string {
   try {
     return error instanceof Error ? error.message : String(error)
   } catch {
-    return "unprintable error"
+    return 'unprintable error'
   }
 }
 
@@ -44,17 +44,17 @@ export default class PaneErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: unknown, info: ErrorInfo) {
     // The console keeps what the folded details cannot: the component stack.
-    console.error("[pane]", error, info.componentStack)
+    console.error('[pane]', error, info.componentStack)
   }
 
   render() {
     if (this.state.error) {
       return (
         <div className="pdf-error">
-          {t("pane.error", { detail: translateError(this.state.error) })}
+          {t('pane.error', { detail: translateError(this.state.error) })}
           {this.state.stack && (
             <details className="pane-error-more">
-              <summary>{t("pane.errorDetails")}</summary>
+              <summary>{t('pane.errorDetails')}</summary>
               <pre>{this.state.stack}</pre>
             </details>
           )}

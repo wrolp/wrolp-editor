@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   api,
   errorMessage,
@@ -11,8 +11,8 @@ import {
   type AiStoredMessage,
   type AiToolCall,
   type AiWireMessage
-} from "../lib/tauri"
-import { t } from "../lib/i18n"
+} from '../lib/tauri'
+import { t } from '../lib/i18n'
 
 const MAX_SESSIONS = 20
 const MAX_MESSAGES = 100
@@ -51,7 +51,7 @@ export interface CurrentFileRef {
 export interface AiToolCard {
   id: string
   callId: string
-  kind: "read" | "edit"
+  kind: 'read' | 'edit'
   fileName: string
   oldText?: string
   newText?: string
@@ -123,7 +123,7 @@ function blankSession(): AiSession {
   const now = new Date().toISOString()
   return {
     id: crypto.randomUUID(),
-    title: "",
+    title: '',
     createdAt: now,
     updatedAt: now,
     messages: []
@@ -132,7 +132,7 @@ function blankSession(): AiSession {
 
 /** The first line of a question, short enough for the session dropdown. */
 function titleOf(text: string): string {
-  const line = text.trim().split(/\r?\n/, 1)[0]?.trim() ?? ""
+  const line = text.trim().split(/\r?\n/, 1)[0]?.trim() ?? ''
   return line.length > TITLE_CHARS ? `${line.slice(0, TITLE_CHARS)}…` : line
 }
 
@@ -153,7 +153,7 @@ function applyToLastAnswer(
 ): AiStoredMessage[] {
   const next = messages.slice()
   for (let index = next.length - 1; index >= 0; index -= 1) {
-    if (next[index].role === "assistant") {
+    if (next[index].role === 'assistant') {
       next[index] = { ...next[index], content }
       break
     }
@@ -175,13 +175,13 @@ export function useAiChat({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<AiChatError | null>(null)
   const [fileTurnActive, setFileTurnActive] = useState(false)
-  const [turnText, setTurnText] = useState("")
+  const [turnText, setTurnText] = useState('')
   const [toolCard, setToolCard] = useState<AiToolCard | null>(null)
 
   const storeRef = useRef<AiSessionStore | null>(null)
   const streamRef = useRef<{ opId: string; sessionId: string } | null>(null)
   /** The answer as it has arrived so far; the assistant bubble is updated in batches. */
-  const textRef = useRef("")
+  const textRef = useRef('')
   const flushTimer = useRef<number | null>(null)
   const cancelTimer = useRef<number | null>(null)
   const dirtyRef = useRef(false)
@@ -278,15 +278,15 @@ export function useAiChat({
       fileTurnRef.current = null
       toolCardRef.current = null
       setToolCard(null)
-      setTurnText("")
+      setTurnText('')
       setFileTurnActive(false)
       setBusy(false)
       const text = turn.text.trim()
       const applied =
         text || turn.edits === 0
-          ? ""
-          : t("ai.filesApplied", { n: String(turn.edits) })
-      const body = [text, applied, note?.trim()].filter(Boolean).join("\n\n")
+          ? ''
+          : t('ai.filesApplied', { n: String(turn.edits) })
+      const body = [text, applied, note?.trim()].filter(Boolean).join('\n\n')
       if (body) {
         const now = new Date().toISOString()
         updateSession(turn.sessionId, (session) => ({
@@ -294,7 +294,7 @@ export function useAiChat({
           updatedAt: now,
           messages: [
             ...session.messages,
-            { role: "assistant" as const, content: body, at: now }
+            { role: 'assistant' as const, content: body, at: now }
           ].slice(-MAX_MESSAGES)
         }))
       }
@@ -309,27 +309,27 @@ export function useAiChat({
     const turn = fileTurnRef.current
     if (!turn) return false
     let card: AiToolCard
-    if (call.name === "read_current_file") {
+    if (call.name === 'read_current_file') {
       card = {
         id: crypto.randomUUID(),
         callId: call.id,
-        kind: "read",
+        kind: 'read',
         fileName: turn.target.name
       }
-    } else if (call.name === "replace_in_current_file") {
+    } else if (call.name === 'replace_in_current_file') {
       let args: { old_text?: unknown; new_text?: unknown } = {}
       try {
-        args = JSON.parse(call.arguments || "{}") as typeof args
+        args = JSON.parse(call.arguments || '{}') as typeof args
       } catch {
         args = {}
       }
-      const oldText = typeof args.old_text === "string" ? args.old_text : ""
-      const newText = typeof args.new_text === "string" ? args.new_text : ""
+      const oldText = typeof args.old_text === 'string' ? args.old_text : ''
+      const newText = typeof args.new_text === 'string' ? args.new_text : ''
       if (!oldText) {
         turn.messages.push({
-          role: "tool",
+          role: 'tool',
           tool_call_id: call.id,
-          content: "The replacement was not proposed: old_text was empty."
+          content: 'The replacement was not proposed: old_text was empty.'
         })
         return false
       }
@@ -338,23 +338,23 @@ export function useAiChat({
         newText.length > MAX_FILE_EDIT_CHARS
       ) {
         turn.messages.push({
-          role: "tool",
+          role: 'tool',
           tool_call_id: call.id,
-          content: "The replacement was not proposed: it is too large."
+          content: 'The replacement was not proposed: it is too large.'
         })
         return false
       }
       card = {
         id: crypto.randomUUID(),
         callId: call.id,
-        kind: "edit",
+        kind: 'edit',
         fileName: turn.target.name,
         oldText,
         newText
       }
     } else {
       turn.messages.push({
-        role: "tool",
+        role: 'tool',
         tool_call_id: call.id,
         content: `The tool ${call.name} is not available.`
       })
@@ -383,7 +383,7 @@ export function useAiChat({
         continue
       }
       if (turn.steps >= MAX_FILE_STEPS) {
-        finishFileTurn(t("ai.filesStepLimit"))
+        finishFileTurn(t('ai.filesStepLimit'))
         return
       }
       turn.steps += 1
@@ -397,11 +397,11 @@ export function useAiChat({
         if (fileTurnRef.current !== turn || turn.canceled) return
         turn.opId = null
         const raw =
-          typeof e === "string" ? e : e instanceof Error ? e.message : String(e)
-        const at = raw.indexOf(":")
+          typeof e === 'string' ? e : e instanceof Error ? e.message : String(e)
+        const at = raw.indexOf(':')
         setError({
           code: at < 0 ? raw : raw.slice(0, at),
-          detail: at < 0 ? "" : raw.slice(at + 1),
+          detail: at < 0 ? '' : raw.slice(at + 1),
           retryable: true
         })
         finishFileTurn()
@@ -420,11 +420,11 @@ export function useAiChat({
         return
       }
       turn.messages.push({
-        role: "assistant",
+        role: 'assistant',
         content: result.text,
         tool_calls: result.toolCalls.map((call) => ({
           id: call.id,
-          type: "function" as const,
+          type: 'function' as const,
           function: { name: call.name, arguments: call.arguments }
         }))
       })
@@ -441,30 +441,30 @@ export function useAiChat({
     toolCardRef.current = null
     setToolCard(null)
     let content: string
-    if (card.kind === "read") {
+    if (card.kind === 'read') {
       const result = readFileRef.current(turn.target.id, turn.target.path)
-      if ("error" in result) {
+      if ('error' in result) {
         content = `The file could not be read: ${result.error}`
         onErrorRef.current(result.error)
       } else {
-        content = result.text + (result.truncated ? "\n[truncated]" : "")
+        content = result.text + (result.truncated ? '\n[truncated]' : '')
       }
     } else {
       const result = applyFileEditRef.current(
         turn.target.id,
         turn.target.path,
-        card.oldText ?? "",
-        card.newText ?? ""
+        card.oldText ?? '',
+        card.newText ?? ''
       )
-      if ("error" in result) {
+      if ('error' in result) {
         content = `The edit was not applied: ${result.error}`
         onErrorRef.current(result.error)
       } else {
-        content = "Applied."
+        content = 'Applied.'
         turn.edits += 1
       }
     }
-    turn.messages.push({ role: "tool", tool_call_id: call.id, content })
+    turn.messages.push({ role: 'tool', tool_call_id: call.id, content })
     void driveFileTurn()
   }, [driveFileTurn])
 
@@ -476,9 +476,9 @@ export function useAiChat({
     toolCardRef.current = null
     setToolCard(null)
     turn.messages.push({
-      role: "tool",
+      role: 'tool',
       tool_call_id: call.id,
-      content: "The reader declined this action."
+      content: 'The reader declined this action.'
     })
     void driveFileTurn()
   }, [driveFileTurn])
@@ -501,7 +501,7 @@ export function useAiChat({
         const messages = session.messages.slice()
         let index = -1
         for (let at = messages.length - 1; at >= 0; at -= 1) {
-          if (messages[at].role === "assistant") {
+          if (messages[at].role === 'assistant') {
             index = at
             break
           }
@@ -512,7 +512,7 @@ export function useAiChat({
               ...messages[index],
               content: finalText,
               // `stop` is the only clean ending; a cut-off, stopped or failed answer says so.
-              partial: reason !== "stop"
+              partial: reason !== 'stop'
             }
           } else {
             messages.splice(index, 1)
@@ -520,7 +520,7 @@ export function useAiChat({
         }
         return { ...session, updatedAt: new Date().toISOString(), messages }
       })
-      textRef.current = ""
+      textRef.current = ''
       streamRef.current = null
       setBusy(false)
       setError(problem)
@@ -545,7 +545,7 @@ export function useAiChat({
     if (cancelTimer.current !== null) window.clearTimeout(cancelTimer.current)
     cancelTimer.current = window.setTimeout(() => {
       cancelTimer.current = null
-      finishStream(target.opId, textRef.current, "canceled", null)
+      finishStream(target.opId, textRef.current, 'canceled', null)
     }, CANCEL_FALLBACK_MS)
   }, [finishFileTurn, finishStream])
 
@@ -561,7 +561,7 @@ export function useAiChat({
     const target = streamRef.current
     if (!target) return
     void api.aiCancel(target.opId).catch(() => undefined)
-    finishStream(target.opId, textRef.current, "canceled", null)
+    finishStream(target.opId, textRef.current, 'canceled', null)
   }, [finishFileTurn, finishStream])
 
   const startStream = useCallback(
@@ -579,8 +579,8 @@ export function useAiChat({
       const opId = crypto.randomUUID()
       const now = new Date().toISOString()
       const answer: AiStoredMessage = {
-        role: "assistant",
-        content: "",
+        role: 'assistant',
+        content: '',
         at: now,
         partial: true
       }
@@ -588,7 +588,7 @@ export function useAiChat({
         const messages = appendUser
           ? [
               ...session.messages,
-              { role: "user" as const, content: userText, at: now },
+              { role: 'user' as const, content: userText, at: now },
               answer
             ]
           : [...session.messages, answer]
@@ -601,7 +601,7 @@ export function useAiChat({
           messages: messages.slice(-MAX_MESSAGES)
         }
       })
-      textRef.current = ""
+      textRef.current = ''
       streamRef.current = { opId, sessionId }
       setBusy(true)
       setError(null)
@@ -616,7 +616,7 @@ export function useAiChat({
       }
       const handle = (event: AiChatEvent) => {
         if (streamRef.current?.opId !== opId) return
-        if (event.type === "delta") {
+        if (event.type === 'delta') {
           textRef.current += event.text
           if (flushTimer.current === null) {
             flushTimer.current = window.setTimeout(() => {
@@ -628,11 +628,11 @@ export function useAiChat({
           }
           return
         }
-        if (event.type === "done") {
+        if (event.type === 'done') {
           finishStream(opId, event.text, event.reason, null)
           return
         }
-        finishStream(opId, textRef.current, "error", {
+        finishStream(opId, textRef.current, 'error', {
           code: event.code,
           detail: event.detail,
           retryable: event.retryable
@@ -642,11 +642,11 @@ export function useAiChat({
       void api.aiChat(request, handle).catch((e) => {
         if (streamRef.current?.opId !== opId) return
         const raw =
-          typeof e === "string" ? e : e instanceof Error ? e.message : String(e)
-        const at = raw.indexOf(":")
-        finishStream(opId, textRef.current, "error", {
+          typeof e === 'string' ? e : e instanceof Error ? e.message : String(e)
+        const at = raw.indexOf(':')
+        finishStream(opId, textRef.current, 'error', {
           code: at < 0 ? raw : raw.slice(0, at),
-          detail: at < 0 ? "" : raw.slice(at + 1),
+          detail: at < 0 ? '' : raw.slice(at + 1),
           retryable: true
         })
       })
@@ -665,7 +665,7 @@ export function useAiChat({
       if (!session) return
       const turns: AiChatTurn[] = session.messages
         .map((message) => ({ role: message.role, content: message.content }))
-        .concat({ role: "user", content: question })
+        .concat({ role: 'user', content: question })
       startStream(session.id, turns, question, true, contextOverride)
     },
     [enabled, startStream]
@@ -681,7 +681,7 @@ export function useAiChat({
       if (!question) return
       const target = currentFileRef.current()
       if (!target) {
-        setError({ code: "ai_files_no_file", detail: "", retryable: false })
+        setError({ code: 'ai_files_no_file', detail: '', retryable: false })
         return
       }
       const session = current.items.find((item) => item.id === current.active)
@@ -693,7 +693,7 @@ export function useAiChat({
         updatedAt: now,
         messages: [
           ...item.messages,
-          { role: "user" as const, content: question, at: now }
+          { role: 'user' as const, content: question, at: now }
         ].slice(-MAX_MESSAGES)
       }))
       void saveNow()
@@ -701,13 +701,13 @@ export function useAiChat({
       const history: AiWireMessage[] = session.messages
         .filter((message) => message.content.trim())
         .map((message) => ({ role: message.role, content: message.content }))
-      history.push({ role: "user", content: question })
+      history.push({ role: 'user', content: question })
       fileTurnRef.current = {
         sessionId: session.id,
         target,
         messages: history,
         opId: null,
-        text: "",
+        text: '',
         steps: 0,
         queue: [],
         pending: null,
@@ -716,7 +716,7 @@ export function useAiChat({
       }
       toolCardRef.current = null
       setToolCard(null)
-      setTurnText("")
+      setTurnText('')
       setFileTurnActive(true)
       setError(null)
       setBusy(true)
@@ -743,10 +743,10 @@ export function useAiChat({
     const session = current.items.find((item) => item.id === current.active)
     if (!session) return
     let end = session.messages.length
-    while (end > 0 && session.messages[end - 1].role === "assistant") end -= 1
+    while (end > 0 && session.messages[end - 1].role === 'assistant') end -= 1
     if (end === 0) return
     const last = session.messages[end - 1]
-    if (last.role !== "user") return
+    if (last.role !== 'user') return
     const kept = session.messages.slice(0, end)
     updateSession(session.id, (item) => ({ ...item, messages: kept }))
     const turns = kept.map((message) => ({
@@ -760,7 +760,7 @@ export function useAiChat({
   const createSession = useCallback(() => {
     if (!enabled) return
     abandon()
-    const current = storeRef.current ?? { active: "", items: [] }
+    const current = storeRef.current ?? { active: '', items: [] }
     const session = blankSession()
     commit({
       active: session.id,
@@ -861,13 +861,13 @@ export function useAiChat({
     const flush = () => {
       void saveNow()
     }
-    window.addEventListener("blur", flush)
-    window.addEventListener("pagehide", flush)
-    document.addEventListener("visibilitychange", flush)
+    window.addEventListener('blur', flush)
+    window.addEventListener('pagehide', flush)
+    document.addEventListener('visibilitychange', flush)
     return () => {
-      window.removeEventListener("blur", flush)
-      window.removeEventListener("pagehide", flush)
-      document.removeEventListener("visibilitychange", flush)
+      window.removeEventListener('blur', flush)
+      window.removeEventListener('pagehide', flush)
+      document.removeEventListener('visibilitychange', flush)
       flush()
     }
   }, [enabled, saveNow])
@@ -893,7 +893,7 @@ export function useAiChat({
   return useMemo(
     () => ({
       store,
-      activeId: store?.active ?? "",
+      activeId: store?.active ?? '',
       active,
       ready,
       busy,

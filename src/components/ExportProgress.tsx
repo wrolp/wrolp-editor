@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 
 interface Props {
   /** What the export is doing right now. */
@@ -35,7 +35,7 @@ export default function ExportProgress({
   } | null>(null)
 
   const startDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if ((event.target as HTMLElement).closest("button")) return
+    if ((event.target as HTMLElement).closest('button')) return
     const rect = event.currentTarget.getBoundingClientRect()
     drag.current = {
       pointer: event.pointerId,
@@ -73,11 +73,11 @@ export default function ExportProgress({
 
   return (
     <div
-      className={`export-progress${at ? " dragged" : ""}`}
+      className={`export-progress${at ? ' dragged' : ''}`}
       role="status"
       style={
         at
-          ? { left: at.x, top: at.y, bottom: "auto", transform: "none" }
+          ? { left: at.x, top: at.y, bottom: 'auto', transform: 'none' }
           : undefined
       }
       onPointerDown={startDrag}

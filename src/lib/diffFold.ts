@@ -79,9 +79,9 @@ function windowOf(
 /** The same change's window on the other side of the comparison. */
 function sideOf(
   change: FoldChange,
-  side: "original" | "modified"
+  side: 'original' | 'modified'
 ): Window | undefined {
-  return side === "original"
+  return side === 'original'
     ? { from: change.originalStartLineNumber, to: change.originalEndLineNumber }
     : { from: change.modifiedStartLineNumber, to: change.modifiedEndLineNumber }
 }
@@ -105,14 +105,14 @@ export function foldPair(
   changes: readonly FoldChange[],
   context = FOLD_CONTEXT
 ): FoldedPair {
-  const leftLines = left.length === 0 ? [] : left.split("\n")
-  const rightLines = right.length === 0 ? [] : right.split("\n")
+  const leftLines = left.length === 0 ? [] : left.split('\n')
+  const rightLines = right.length === 0 ? [] : right.split('\n')
   const groups: { left: Window; right: Window }[] = []
   for (const change of changes) {
     // `sideOf` yields the raw pair; `windowOf` widens and clamps it, and answers null for a side
     // with no lines at all (an empty file cannot show context).
-    const rawLeft = sideOf(change, "original")
-    const rawRight = sideOf(change, "modified")
+    const rawLeft = sideOf(change, 'original')
+    const rawRight = sideOf(change, 'modified')
     if (!rawLeft || !rawRight) continue
     const wLeft = windowOf(rawLeft.from, rawLeft.to, leftLines.length, context)
     const wRight = windowOf(
@@ -158,7 +158,7 @@ export function foldPair(
     const out: { text: string; numbers: number[] }[] = []
     for (const w of windows) {
       const slice = lines.slice(w.from - 1, w.to)
-      const text = slice.join("\n")
+      const text = slice.join('\n')
       if (text.length === 0) continue
       out.push({ text, numbers: slice.map((_, i) => w.from + i) })
     }
@@ -172,10 +172,10 @@ export function foldPair(
     rightLines,
     groups.map((g) => g.right)
   )
-  const leftText = leftParts.map((p) => p.text).join("\n")
-  const rightText = rightParts.map((p) => p.text).join("\n")
+  const leftText = leftParts.map((p) => p.text).join('\n')
+  const rightText = rightParts.map((p) => p.text).join('\n')
   const kept = (text: string) =>
-    text.length === 0 ? 0 : text.split("\n").length
+    text.length === 0 ? 0 : text.split('\n').length
   const keptLeft = kept(leftText)
   const keptRight = kept(rightText)
   return {

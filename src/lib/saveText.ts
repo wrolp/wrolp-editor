@@ -28,7 +28,7 @@ export interface SaveCleanup {
 /** What counts as trailing whitespace: a space or a tab at the end of a line, nothing else. */
 function trimmedLength(line: string): number {
   let end = line.length
-  while (end > 0 && (line[end - 1] === " " || line[end - 1] === "\t")) end--
+  while (end > 0 && (line[end - 1] === ' ' || line[end - 1] === '\t')) end--
   return end
 }
 
@@ -57,7 +57,7 @@ export function cleanupEdits(lines: string[], opts: SaveCleanup): LineEdit[] {
           startColumn: kept + 1,
           endLine: i + 1,
           endColumn: line.length + 1,
-          text: ""
+          text: ''
         })
       }
       if (i === lines.length - 1) lastEnd = kept
@@ -66,7 +66,7 @@ export function cleanupEdits(lines: string[], opts: SaveCleanup): LineEdit[] {
   const hasContent = lines.some((line) => line.length > 0)
   // Monaco keeps a document ending in a line break as one more line, empty, so an empty last
   // line beyond the first is the file already having the break we would add.
-  const endsWithBreak = lines.length > 1 && lines[lines.length - 1] === ""
+  const endsWithBreak = lines.length > 1 && lines[lines.length - 1] === ''
   if (opts.insertFinalNewline && hasContent && !endsWithBreak) {
     const at = lines.length
     edits.push({

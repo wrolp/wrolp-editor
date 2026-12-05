@@ -5,12 +5,12 @@ import {
   useRef,
   useState,
   type CSSProperties
-} from "react"
-import { t } from "../lib/i18n"
-import { dateFormatFor, looksLikeDate } from "../lib/xlsxDates"
-import { api, errorMessage, type OfficeState } from "../lib/tauri"
-import type { OfficeKind } from "../lib/path"
-import { IconChevron, IconSliders } from "./icons"
+} from 'react'
+import { t } from '../lib/i18n'
+import { dateFormatFor, looksLikeDate } from '../lib/xlsxDates'
+import { api, errorMessage, type OfficeState } from '../lib/tauri'
+import type { OfficeKind } from '../lib/path'
+import { IconChevron, IconSliders } from './icons'
 import {
   EMU_PER_PX,
   readSheetImages,
@@ -18,8 +18,8 @@ import {
   type CellPicture,
   type SheetImage,
   type SheetImages
-} from "../lib/xlsxImages"
-import { openXlsxBook, type XlsxBook } from "../lib/xlsxStream"
+} from '../lib/xlsxImages'
+import { openXlsxBook, type XlsxBook } from '../lib/xlsxStream'
 
 /**
  * Largest document this window will try to draw.
@@ -179,9 +179,9 @@ const wordClamp = (percent: number) =>
  * a page tint.
  */
 const WORD_PAPERS = [
-  { value: "#ffffff", label: "pdf.paperWhite" },
-  { value: "#f4ecd8", label: "pdf.paperSepia" },
-  { value: "#c7edcc", label: "pdf.paperGreen" }
+  { value: '#ffffff', label: 'pdf.paperWhite' },
+  { value: '#f4ecd8', label: 'pdf.paperSepia' },
+  { value: '#c7edcc', label: 'pdf.paperGreen' }
 ]
 
 /** The row that picks the colour of a Word page, mirroring the PDF toolbar's. */
@@ -194,12 +194,12 @@ function WordPaperPicker({
 }) {
   const preset = WORD_PAPERS.some((item) => item.value === value)
   return (
-    <div className="pdf-papers" role="group" aria-label={t("pdf.paper")}>
+    <div className="pdf-papers" role="group" aria-label={t('pdf.paper')}>
       {WORD_PAPERS.map((item) => (
         <button
           key={item.value}
           type="button"
-          className={`pdf-paper${value === item.value ? " active" : ""}`}
+          className={`pdf-paper${value === item.value ? ' active' : ''}`}
           style={{ background: item.value }}
           title={t(item.label)}
           aria-label={t(item.label)}
@@ -208,15 +208,15 @@ function WordPaperPicker({
         />
       ))}
       <label
-        className={`pdf-paper is-custom${preset ? "" : " active"}`}
+        className={`pdf-paper is-custom${preset ? '' : ' active'}`}
         style={preset ? undefined : { background: value }}
-        title={t("pdf.paperCustom")}
+        title={t('pdf.paperCustom')}
       >
         <input
           type="color"
           value={value}
           onChange={(event) => onChange(event.target.value)}
-          aria-label={t("pdf.paperCustom")}
+          aria-label={t('pdf.paperCustom')}
         />
       </label>
     </div>
@@ -230,12 +230,12 @@ function WordPaperPicker({
 async function settleWordLayout(box: HTMLElement) {
   await document.fonts.ready.catch(() => undefined)
   await Promise.all(
-    [...box.querySelectorAll("img")].map((img) =>
+    [...box.querySelectorAll('img')].map((img) =>
       img.complete
         ? Promise.resolve()
         : new Promise<void>((resolve) => {
-            img.addEventListener("load", () => resolve(), { once: true })
-            img.addEventListener("error", () => resolve(), { once: true })
+            img.addEventListener('load', () => resolve(), { once: true })
+            img.addEventListener('error', () => resolve(), { once: true })
           })
     )
   )
@@ -253,13 +253,13 @@ async function settleWordLayout(box: HTMLElement) {
  * would cut a row in half.
  */
 function paginateWord(box: HTMLElement) {
-  const wrapper = box.querySelector<HTMLElement>(".docx-wrapper")
+  const wrapper = box.querySelector<HTMLElement>('.docx-wrapper')
   if (!wrapper) return
   const sheets = [
-    ...wrapper.querySelectorAll<HTMLElement>(":scope > section.docx")
+    ...wrapper.querySelectorAll<HTMLElement>(':scope > section.docx')
   ]
   for (const sheet of sheets) {
-    const article = sheet.querySelector<HTMLElement>(":scope > article")
+    const article = sheet.querySelector<HTMLElement>(':scope > article')
     if (!article) continue
     const blocks = [...article.children] as HTMLElement[]
     if (blocks.length < 2) continue
@@ -268,7 +268,7 @@ function paginateWord(box: HTMLElement) {
     // properties; a sheet that has grown past it still reports the minimum here.
     const sheetHeight = parseFloat(sheet.style.minHeight) || sheet.clientHeight
     const bottom = parseFloat(style.paddingBottom) || 0
-    const footer = sheet.querySelector<HTMLElement>(":scope > footer")
+    const footer = sheet.querySelector<HTMLElement>(':scope > footer')
     const room =
       sheetHeight - bottom - (footer?.offsetHeight ?? 0) - article.offsetTop
     if (room <= 0) continue
@@ -298,16 +298,16 @@ function paginateWord(box: HTMLElement) {
     let anchor = sheet
     for (const page of pages.slice(1)) {
       const next = sheet.cloneNode(false) as HTMLElement
-      next.removeAttribute("id")
+      next.removeAttribute('id')
       for (const child of [...sheet.children]) {
         if (child === article) {
           const body = emptyArticle.cloneNode(false) as HTMLElement
-          body.removeAttribute("id")
+          body.removeAttribute('id')
           body.append(...page)
           next.appendChild(body)
         } else {
           const copy = child.cloneNode(true) as HTMLElement
-          copy.removeAttribute("id")
+          copy.removeAttribute('id')
           next.appendChild(copy)
         }
       }
@@ -339,17 +339,17 @@ interface Props {
  */
 function failure(e: unknown): string {
   const raw =
-    typeof e === "string" ? e : e instanceof Error ? e.message : String(e)
-  const code = raw.split(":", 1)[0]
+    typeof e === 'string' ? e : e instanceof Error ? e.message : String(e)
+  const code = raw.split(':', 1)[0]
   // The codes this viewer throws, and the one the read command answers with.
-  if (code.startsWith("office_") || code === "fs_read") return errorMessage(e)
+  if (code.startsWith('office_') || code === 'fs_read') return errorMessage(e)
   const detail = raw.length > 140 ? `${raw.slice(0, 140)}…` : raw
-  return `${t("office.unreadable")} — ${detail}`
+  return `${t('office.unreadable')} — ${detail}`
 }
 
 /** Column letters as a spreadsheet shows them: 0 -> "A", 26 -> "AA". */
 function columnName(index: number): string {
-  let name = ""
+  let name = ''
   let n = index
   do {
     name = String.fromCharCode(65 + (n % 26)) + name
@@ -372,10 +372,10 @@ async function readWorkbook(
   raw: ArrayBuffer,
   images: SheetImages | null
 ): Promise<SheetView[]> {
-  const XLSX = await import("xlsx")
+  const XLSX = await import('xlsx')
   // `cellNF` keeps each cell's number format: without it a date serial is indistinguishable
   // from any other number, and the cell would be printed as `45900` instead of a day.
-  const book = XLSX.read(raw, { type: "array", cellNF: true })
+  const book = XLSX.read(raw, { type: 'array', cellNF: true })
   const date1904 = book.Workbook?.WBProps?.date1904 ?? false
   type Cell = Parameters<typeof XLSX.utils.format_cell>[0]
   /**
@@ -386,9 +386,9 @@ async function readWorkbook(
    * `2026-09-08` in the next is one fact, and a column of dates should read as one.
    */
   const textOf = (cell: Cell): string => {
-    const printed = XLSX.utils.format_cell(cell) ?? ""
+    const printed = XLSX.utils.format_cell(cell) ?? ''
     const value = (cell as { v?: unknown }).v
-    if (typeof value !== "number" || !Number.isFinite(value)) return printed
+    if (typeof value !== 'number' || !Number.isFinite(value)) return printed
     if (!looksLikeDate(XLSX.SSF, (cell as { z?: string }).z)) return printed
     try {
       return XLSX.SSF.format(dateFormatFor(value), value, { date1904 })
@@ -402,8 +402,8 @@ async function readWorkbook(
     const rows: string[][] = []
     const rowNumbers: number[] = []
     let truncated = false
-    if (sheet?.["!ref"]) {
-      const range = XLSX.utils.decode_range(sheet["!ref"])
+    if (sheet?.['!ref']) {
+      const range = XLSX.utils.decode_range(sheet['!ref'])
       const width = Math.min(Math.max(range.e.c - range.s.c + 1, 1), MAX_COLS)
       truncated = range.e.c - range.s.c + 1 > width
       for (let row = range.s.r; row <= range.e.r; row += 1) {
@@ -415,8 +415,8 @@ async function readWorkbook(
           const cell = sheet[XLSX.utils.encode_cell({ r: row, c: column })]
           // An in-cell picture takes the cell's place; the text beside it is the formula that
           // referred to it, which is not what the cell shows.
-          const text = picture ? "" : cell ? textOf(cell) : ""
-          kept.push(text ?? "")
+          const text = picture ? '' : cell ? textOf(cell) : ''
+          kept.push(text ?? '')
           if (text || picture) {
             used = true
             last = kept.length - 1
@@ -433,10 +433,10 @@ async function readWorkbook(
     }
     // The merges as the record view needs them: nothing outside the drawn window can be
     // reached, and a sheet with tens of thousands of merged cells is not worth carrying.
-    const start = sheet?.["!ref"]
-      ? XLSX.utils.decode_range(sheet["!ref"]).s.c
+    const start = sheet?.['!ref']
+      ? XLSX.utils.decode_range(sheet['!ref']).s.c
       : 0
-    const merges: SheetMerge[] = (sheet?.["!merges"] ?? [])
+    const merges: SheetMerge[] = (sheet?.['!merges'] ?? [])
       .slice(0, 500)
       .map((range) => ({
         r1: range.s.r,
@@ -461,18 +461,18 @@ function readCsv(text: string): SheetView {
   const rowNumbers: number[] = []
   let truncated = false
   let row: string[] = []
-  let field = ""
+  let field = ''
   let quoted = false
   let record = 0
   const endField = () => {
     if (row.length < MAX_COLS) row.push(field)
     else truncated = true
-    field = ""
+    field = ''
   }
   const endRecord = () => {
     endField()
     // A blank line is not a record; the workbook reader skips those too.
-    if (row.some((cell) => cell !== "")) {
+    if (row.some((cell) => cell !== '')) {
       if (rows.length < MAX_ROWS) {
         rows.push(row)
         rowNumbers.push(record)
@@ -498,19 +498,19 @@ function readCsv(text: string): SheetView {
       }
       continue
     }
-    if (char === '"' && field === "") {
+    if (char === '"' && field === '') {
       quoted = true
-    } else if (char === ",") {
+    } else if (char === ',') {
       endField()
-    } else if (char === "\r" || char === "\n") {
-      if (char === "\r" && text[i + 1] === "\n") i += 1
+    } else if (char === '\r' || char === '\n') {
+      if (char === '\r' && text[i + 1] === '\n') i += 1
       endRecord()
     } else {
       field += char
     }
   }
-  if (field !== "" || row.length > 0) endRecord()
-  return { name: "CSV", rows, rowNumbers, truncated, merges: [] }
+  if (field !== '' || row.length > 0) endRecord()
+  return { name: 'CSV', rows, rowNumbers, truncated, merges: [] }
 }
 
 /**
@@ -545,10 +545,10 @@ export default function OfficeViewer({
   const [images, setImages] = useState<SheetImages | null>(null)
   const imagesRef = useRef<SheetImages | null>(null)
   /** A sheet is either its grid or one record at a time; records read the first two columns. */
-  const [mode, setMode] = useState<"grid" | "records">("grid")
+  const [mode, setMode] = useState<'grid' | 'records'>('grid')
   const [record, setRecord] = useState(0)
   /** The page number being edited in the counter; Enter jumps to it. */
-  const [jump, setJump] = useState("1")
+  const [jump, setJump] = useState('1')
   /** How a record names its fields: the title block, and whether to draw it at all. */
   const [showTitles, setShowTitles] = useState(true)
   const [titleRow, setTitleRow] = useState(1)
@@ -569,7 +569,7 @@ export default function OfficeViewer({
   /** `null` fits the page to the pane; a number is the reader's own size in percent. */
   const [wordZoom, setWordZoom] = useState<number | null>(null)
   /** What the zoom box shows; kept as text so a half-typed number is not rewritten. */
-  const [wordDraft, setWordDraft] = useState("100")
+  const [wordDraft, setWordDraft] = useState('100')
   /** Whether the light strip the renderer draws between pages is kept. Off by default: a long
    *  document reads as one continuous page, which is what most people open a Word file to do. */
   const [wordGaps, setWordGaps] = useState(false)
@@ -622,7 +622,7 @@ export default function OfficeViewer({
     rawRef.current = null
     setImages(null)
     setActive(0)
-    setMode("grid")
+    setMode('grid')
     setRecord(0)
     setShowTitles(true)
     setTitleRow(1)
@@ -641,7 +641,7 @@ export default function OfficeViewer({
     saveDirty.current = false
     storedState.current = null
     window.clearTimeout(saveTimer.current)
-    if (kind === "sheet") {
+    if (kind === 'sheet') {
       void api
         .getOfficeState(path)
         .catch(() => null)
@@ -650,7 +650,7 @@ export default function OfficeViewer({
           hydrated.current = true
           storedState.current = stored
           if (!stored) return
-          setMode(stored.records ? "records" : "grid")
+          setMode(stored.records ? 'records' : 'grid')
           setShowTitles(stored.showTitles)
           setTitleRow(stored.titleRow)
           setTitleRows(stored.titleRows)
@@ -680,16 +680,16 @@ export default function OfficeViewer({
       try {
         const stat = await api.statFile(path)
         if (!alive) return
-        if (!stat) throw new Error("office_missing")
-        if (stat.bytes > (kind === "sheet" ? MAX_SHEET_BYTES : MAX_BYTES)) {
+        if (!stat) throw new Error('office_missing')
+        if (stat.bytes > (kind === 'sheet' ? MAX_SHEET_BYTES : MAX_BYTES)) {
           throw new Error(
             `office_too_large:${Math.max(1, Math.round(stat.bytes / 1024 / 1024))}`
           )
         }
         const raw = await api.readFileRange(path, 0, stat.bytes)
         if (!alive) return
-        if (kind === "word") {
-          const { renderAsync } = await import("docx-preview")
+        if (kind === 'word') {
+          const { renderAsync } = await import('docx-preview')
           if (!alive) return
           // `inWrapper` gives the pages their own container, which is what the stylesheet
           // sizes and paints; the renderer owns everything inside it.
@@ -710,16 +710,16 @@ export default function OfficeViewer({
           // Measured before any zoom: `offsetWidth` is the paper's own width, and every later
           // scale is computed against it rather than against the currently zoomed rendering.
           const page = box.querySelector<HTMLElement>(
-            ".docx-wrapper > section.docx"
+            '.docx-wrapper > section.docx'
           )
           setPaperWidth(page?.offsetWidth ?? 0)
           setRoomWidth(box.clientWidth)
           // The renderer has just written the pages in, so the count is final here.
           setWordPage({
             index: 1,
-            total: box.querySelectorAll(".docx-wrapper > section.docx").length
+            total: box.querySelectorAll('.docx-wrapper > section.docx').length
           })
-        } else if (kind === "sheet" && stat.bytes > MAX_BYTES) {
+        } else if (kind === 'sheet' && stat.bytes > MAX_BYTES) {
           // Too big to hand to a whole-file parser: read the shape now, and one sheet at a
           // time as it is shown. A file this size that is not an OOXML zip has no reader
           // that does not build every cell first, so it is refused instead.
@@ -734,7 +734,7 @@ export default function OfficeViewer({
               `office_too_large:${Math.max(1, Math.round(stat.bytes / 1024 / 1024))}`
             )
           }
-        } else if (kind === "sheet") {
+        } else if (kind === 'sheet') {
           // Pictures first: the cells they sit in are drawn as pictures rather than as the
           // `DISPIMG` formula text, and a row that holds nothing but a picture is still a row.
           let pictures: SheetImages = {}
@@ -756,7 +756,7 @@ export default function OfficeViewer({
           setSheets(view)
           setImages(pictures)
         } else {
-          const { init } = await import("pptx-preview")
+          const { init } = await import('pptx-preview')
           if (!alive) return
           // The deck is laid out at the canvas it is given, so the pane's own width is the
           // right one: a wider canvas than the pane would push every slide out of view.
@@ -767,7 +767,7 @@ export default function OfficeViewer({
           const previewer = init(box, {
             width,
             height: Math.round((width * SLIDE_HEIGHT) / SLIDE_WIDTH),
-            mode: "list"
+            mode: 'list'
           })
           deck.current = previewer
           const parsed = (await previewer.preview(raw)) as
@@ -775,7 +775,7 @@ export default function OfficeViewer({
             | undefined
           // A deck the reader could not make sense of resolves with no slides rather than
           // failing, and an empty black canvas is the one answer that helps nobody.
-          if (!parsed?.slides?.length) throw new Error("office_no_slides")
+          if (!parsed?.slides?.length) throw new Error('office_no_slides')
         }
         if (alive) setLoading(false)
       } catch (e) {
@@ -804,12 +804,12 @@ export default function OfficeViewer({
    * pane goes away is flushed by the cleanup above, so switching tabs does not lose the step.
    */
   useEffect(() => {
-    if (kind !== "sheet" || !hydrated.current) return
+    if (kind !== 'sheet' || !hydrated.current) return
     // A remembered sheet has not landed yet: the record is still the one the sheet switch
     // cleared, which is not a view the user asked to keep.
     if (pendingState.current) return
     const next = storable({
-      records: mode === "records",
+      records: mode === 'records',
       showTitles,
       titleRow,
       titleRows,
@@ -912,7 +912,7 @@ export default function OfficeViewer({
   const pictureRows = useMemo(() => {
     const set = new Set<number>()
     for (const key of Object.keys(cellImages))
-      set.add(Number(key.split(":", 1)[0]))
+      set.add(Number(key.split(':', 1)[0]))
     return set
   }, [cellImages])
   /**
@@ -939,14 +939,14 @@ export default function OfficeViewer({
       (_, offset) => titleRow - 1 + offset
     )
     const levels: string[][] = Array.from({ length: sheetCols }, () =>
-      Array.from({ length: depth }, () => "")
+      Array.from({ length: depth }, () => '')
     )
     rows.forEach((row, level) => {
       const index = byRow.get(row)
       if (index === undefined) return
       const cells = sheet.rows[index] ?? []
       for (let column = 0; column < sheetCols; column += 1) {
-        const text = (cells[column] ?? "").trim()
+        const text = (cells[column] ?? '').trim()
         if (text) levels[column][level] = text
       }
     })
@@ -963,15 +963,15 @@ export default function OfficeViewer({
    * above them, which usually say less.
    */
   const recordColumns = useMemo(() => {
-    if (titleDepth === 0) return "minmax(0, 1fr)"
+    if (titleDepth === 0) return 'minmax(0, 1fr)'
     const labels = Array.from({ length: titleDepth }, (_, level) => {
       const width = labelWidths[level] ?? 0
       if (width > 0) return `${width}px`
       return level === titleDepth - 1
-        ? "fit-content(min(20%, 200px))"
-        : "fit-content(min(12%, 140px))"
+        ? 'fit-content(min(20%, 200px))'
+        : 'fit-content(min(12%, 140px))'
     })
-    return [...labels, "minmax(0, 1fr)"].join(" ")
+    return [...labels, 'minmax(0, 1fr)'].join(' ')
   }, [titleDepth, labelWidths])
   /**
    * The data rows, each one a record.
@@ -991,7 +991,7 @@ export default function OfficeViewer({
     sheet.rows.forEach((row, index) => {
       const rowNumber = sheet.rowNumbers[index] ?? index
       if (rowNumber >= first && rowNumber <= last) return
-      if (!pictureRows.has(rowNumber) && row.every((cell) => cell === ""))
+      if (!pictureRows.has(rowNumber) && row.every((cell) => cell === ''))
         return
       out.push({ row: rowNumber, cells: row })
     })
@@ -1021,7 +1021,7 @@ export default function OfficeViewer({
     if (!item) return []
     const out: RecordField[] = []
     for (let column = 0; column < sheetCols; column += 1) {
-      const value = item.cells[column] ?? ""
+      const value = item.cells[column] ?? ''
       const picture = cellImages[`${item.row}:${column}`]
       const levels = titleLevels[column] ?? []
       if (!value && !picture && (!titleDepth || !levels.some((text) => text)))
@@ -1051,8 +1051,8 @@ export default function OfficeViewer({
     for (let level = 0; level < titleDepth; level += 1) {
       const row = titleBlock.rows[level] ?? titleRow - 1 + level
       const cells: HeadingCell[] = fields.map((field) => {
-        const text = (field.levels[level] ?? "").trim()
-        return { draw: text !== "", span: 1, cols: 1, text }
+        const text = (field.levels[level] ?? '').trim()
+        return { draw: text !== '', span: 1, cols: 1, text }
       })
       // A heading is drawn where its merge starts, and the fields the merge reaches are covered
       // by that one cell.
@@ -1066,7 +1066,7 @@ export default function OfficeViewer({
       }
       fields.forEach((field, index) => {
         if (covered.has(field.column)) {
-          cells[index] = { draw: false, span: 1, cols: 1, text: "" }
+          cells[index] = { draw: false, span: 1, cols: 1, text: '' }
           coveredAny[index] = true
           return
         }
@@ -1088,7 +1088,7 @@ export default function OfficeViewer({
         if (out[level][index].draw) last = level
       if (last < 0) {
         if (!coveredAny[index]) {
-          out[0][index] = { draw: true, span: 1, cols: titleDepth, text: "" }
+          out[0][index] = { draw: true, span: 1, cols: titleDepth, text: '' }
         }
         return
       }
@@ -1101,7 +1101,7 @@ export default function OfficeViewer({
   /** Another sheet is another list; the record index does not carry over. */
   useEffect(() => {
     setRecord(0)
-    setJump("1")
+    setJump('1')
   }, [path, active])
 
   /**
@@ -1160,12 +1160,12 @@ export default function OfficeViewer({
     event: React.PointerEvent<HTMLDivElement>,
     level: number
   ) => {
-    const card = event.currentTarget.closest<HTMLElement>(".office-record-card")
+    const card = event.currentTarget.closest<HTMLElement>('.office-record-card')
     if (!card) return
     event.preventDefault()
     const startX = event.clientX
     const columns = getComputedStyle(card).gridTemplateColumns.split(/\s+/)
-    const measured = parseFloat(columns[level] ?? "")
+    const measured = parseFloat(columns[level] ?? '')
     const startWidth = Number.isFinite(measured) ? measured : 0
     // Keep a readable slice of the data side no matter how far the divider is dragged.
     const max = Math.max(60, card.clientWidth - 160)
@@ -1181,13 +1181,13 @@ export default function OfficeViewer({
       })
     }
     const stop = () => {
-      window.removeEventListener("pointermove", move)
-      window.removeEventListener("pointerup", stop)
-      window.removeEventListener("pointercancel", stop)
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', stop)
+      window.removeEventListener('pointercancel', stop)
     }
-    window.addEventListener("pointermove", move)
-    window.addEventListener("pointerup", stop)
-    window.addEventListener("pointercancel", stop)
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', stop)
+    window.addEventListener('pointercancel', stop)
   }
 
   /** Jump to the record the user typed, counting from one like the counter shows. */
@@ -1216,7 +1216,7 @@ export default function OfficeViewer({
 
   /** Typing arrows should move the record, so the view takes focus when it appears. */
   useEffect(() => {
-    if (mode === "records") recordsRef.current?.focus()
+    if (mode === 'records') recordsRef.current?.focus()
   }, [mode])
 
   /**
@@ -1373,7 +1373,7 @@ export default function OfficeViewer({
     const scroller = scrollRef.current
     if (!scroller) return
     const pages = scroller.querySelectorAll<HTMLElement>(
-      ".docx-wrapper > section.docx"
+      '.docx-wrapper > section.docx'
     )
     const total = pages.length
     if (total === 0) {
@@ -1429,7 +1429,7 @@ export default function OfficeViewer({
 
   /** A resized window changes what "fit" means, so the pane's width is tracked while it shows. */
   useEffect(() => {
-    if (kind !== "word") return
+    if (kind !== 'word') return
     const box = host.current
     if (!box) return
     const update = () => {
@@ -1451,13 +1451,13 @@ export default function OfficeViewer({
         setWordTools(false)
     }
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setWordTools(false)
+      if (event.key === 'Escape') setWordTools(false)
     }
-    window.addEventListener("pointerdown", dismiss)
-    window.addEventListener("keydown", escape)
+    window.addEventListener('pointerdown', dismiss)
+    window.addEventListener('keydown', escape)
     return () => {
-      window.removeEventListener("pointerdown", dismiss)
-      window.removeEventListener("keydown", escape)
+      window.removeEventListener('pointerdown', dismiss)
+      window.removeEventListener('keydown', escape)
     }
   }, [wordTools])
 
@@ -1466,8 +1466,8 @@ export default function OfficeViewer({
   // and the pages stay centred while they are smaller than it.
   useLayoutEffect(() => {
     const box = host.current
-    if (!box || kind !== "word" || paperWidth <= 0) return
-    const target = box.querySelector<HTMLElement>(".docx-wrapper") ?? box
+    if (!box || kind !== 'word' || paperWidth <= 0) return
+    const target = box.querySelector<HTMLElement>('.docx-wrapper') ?? box
     target.style.zoom = String(wordZoom === null ? wordFit : wordZoom / 100)
     // Scaling moves every page under the reading mark; re-read once layout has settled.
     trackWordPage()
@@ -1483,8 +1483,8 @@ export default function OfficeViewer({
 
   /** A typed size; an empty box goes back to fit, the way clearing the PDF box does. */
   const applyWordDraft = (value: string) => {
-    const parsed = Math.round(Number(value.replace("%", "").trim()))
-    if (value.trim() === "" || !Number.isFinite(parsed) || parsed <= 0) {
+    const parsed = Math.round(Number(value.replace('%', '').trim()))
+    if (value.trim() === '' || !Number.isFinite(parsed) || parsed <= 0) {
       setWordZoom(null)
       return
     }
@@ -1494,11 +1494,11 @@ export default function OfficeViewer({
   return (
     <div
       className={`office-view office-${kind}`}
-      style={{ "--word-paper": paper } as CSSProperties}
+      style={{ '--word-paper': paper } as CSSProperties}
     >
-      {kind === "sheet" && sheetTabs && sheetTabs.length > 0 && (
+      {kind === 'sheet' && sheetTabs && sheetTabs.length > 0 && (
         <div className="office-sheet-bar">
-          {mode === "records" && (
+          {mode === 'records' && (
             <div className="office-record-config">
               <label>
                 <input
@@ -1510,12 +1510,12 @@ export default function OfficeViewer({
                     setRecord(0)
                   }}
                 />
-                {t("office.recordShowTitle")}
+                {t('office.recordShowTitle')}
               </label>
               {showTitles && (
                 <>
                   <label>
-                    {t("office.recordTitleRow")}
+                    {t('office.recordTitleRow')}
                     <input
                       type="number"
                       min={1}
@@ -1525,7 +1525,7 @@ export default function OfficeViewer({
                     />
                   </label>
                   <label>
-                    {t("office.recordTitleRows")}
+                    {t('office.recordTitleRows')}
                     <input
                       type="number"
                       min={0}
@@ -1541,41 +1541,41 @@ export default function OfficeViewer({
           <div
             className="office-view-switch"
             role="group"
-            aria-label={t("office.viewMode")}
+            aria-label={t('office.viewMode')}
           >
             <button
               type="button"
-              className={mode === "grid" ? "active" : ""}
-              aria-pressed={mode === "grid"}
-              onClick={() => setMode("grid")}
+              className={mode === 'grid' ? 'active' : ''}
+              aria-pressed={mode === 'grid'}
+              onClick={() => setMode('grid')}
             >
-              {t("office.gridView")}
+              {t('office.gridView')}
             </button>
             <button
               type="button"
-              className={mode === "records" ? "active" : ""}
-              aria-pressed={mode === "records"}
-              onClick={() => setMode("records")}
+              className={mode === 'records' ? 'active' : ''}
+              aria-pressed={mode === 'records'}
+              onClick={() => setMode('records')}
             >
-              {t("office.recordView")}
+              {t('office.recordView')}
             </button>
           </div>
         </div>
       )}
-      {kind === "word" && !loading && !error && (
+      {kind === 'word' && !loading && !error && (
         <div className="office-word-tools" ref={wordToolsRef}>
           {wordTools && (
             <div
               className="office-word-panel"
               role="dialog"
-              aria-label={t("office.viewOptions")}
+              aria-label={t('office.viewOptions')}
             >
               <div className="office-word-row">
-                <span className="office-word-label">{t("office.zoom")}</span>
+                <span className="office-word-label">{t('office.zoom')}</span>
                 <button
                   type="button"
                   className="pdf-tool"
-                  title={t("img.zoomOut")}
+                  title={t('img.zoomOut')}
                   onClick={() => stepWordZoom(-1)}
                   disabled={wordShown <= WORD_MIN_ZOOM}
                 >
@@ -1589,16 +1589,16 @@ export default function OfficeViewer({
                     className="zoom-input"
                     type="text"
                     inputMode="numeric"
-                    title={t("office.zoom")}
-                    aria-label={t("office.zoom")}
-                    placeholder={t("office.fitWidth")}
+                    title={t('office.zoom')}
+                    aria-label={t('office.zoom')}
+                    placeholder={t('office.fitWidth')}
                     value={wordDraft}
                     onChange={(event) => setWordDraft(event.target.value)}
                     onBlur={(event) =>
                       applyWordDraft(event.currentTarget.value)
                     }
                     onKeyDown={(event) => {
-                      if (event.key === "Enter") event.currentTarget.blur()
+                      if (event.key === 'Enter') event.currentTarget.blur()
                     }}
                   />
                   <span className="zoom-unit">%</span>
@@ -1606,7 +1606,7 @@ export default function OfficeViewer({
                 <button
                   type="button"
                   className="pdf-tool"
-                  title={t("img.zoomIn")}
+                  title={t('img.zoomIn')}
                   onClick={() => stepWordZoom(1)}
                   disabled={wordShown >= WORD_MAX_ZOOM}
                 >
@@ -1616,34 +1616,34 @@ export default function OfficeViewer({
               <div className="office-word-row">
                 <button
                   type="button"
-                  className={`pdf-tool zoom-fit${wordZoom === null ? " on" : ""}`}
-                  title={t("office.fitWidth")}
+                  className={`pdf-tool zoom-fit${wordZoom === null ? ' on' : ''}`}
+                  title={t('office.fitWidth')}
                   aria-pressed={wordZoom === null}
                   onClick={() => setWordZoom(null)}
                 >
-                  {t("office.fitWidth")}
+                  {t('office.fitWidth')}
                 </button>
                 <button
                   type="button"
-                  className={`pdf-tool zoom-fit${wordGaps ? "" : " on"}`}
-                  title={t("office.hideGaps")}
+                  className={`pdf-tool zoom-fit${wordGaps ? '' : ' on'}`}
+                  title={t('office.hideGaps')}
                   aria-pressed={!wordGaps}
                   onClick={() => setWordGaps((show) => !show)}
                 >
-                  {t("office.hideGaps")}
+                  {t('office.hideGaps')}
                 </button>
               </div>
               <div className="office-word-row">
-                <span className="office-word-label">{t("pdf.paper")}</span>
+                <span className="office-word-label">{t('pdf.paper')}</span>
                 <WordPaperPicker value={paper} onChange={onSavePaper} />
               </div>
             </div>
           )}
           <button
             type="button"
-            className={`office-word-fab${wordTools ? " open" : ""}`}
-            title={t("office.viewOptions")}
-            aria-label={t("office.viewOptions")}
+            className={`office-word-fab${wordTools ? ' open' : ''}`}
+            title={t('office.viewOptions')}
+            aria-label={t('office.viewOptions')}
             aria-expanded={wordTools}
             aria-haspopup="dialog"
             onClick={() => setWordTools((open) => !open)}
@@ -1652,10 +1652,10 @@ export default function OfficeViewer({
           </button>
         </div>
       )}
-      {kind === "word" && wordPage.total > 0 && (
+      {kind === 'word' && wordPage.total > 0 && (
         <div
           className="office-word-page"
-          title={t("office.pageOf", {
+          title={t('office.pageOf', {
             n: wordPage.index,
             total: wordPage.total
           })}
@@ -1666,9 +1666,9 @@ export default function OfficeViewer({
       <div
         className="office-scroll"
         ref={scrollRef}
-        onScroll={kind === "word" ? trackWordPage : undefined}
+        onScroll={kind === 'word' ? trackWordPage : undefined}
       >
-        {kind === "sheet" && sheet && mode === "records" ? (
+        {kind === 'sheet' && sheet && mode === 'records' ? (
           <div
             className="office-records"
             ref={recordsRef}
@@ -1676,22 +1676,22 @@ export default function OfficeViewer({
             onKeyDown={(event) => {
               // Typing in the page number is not navigation; its arrows belong to the caret.
               if (
-                (event.target as HTMLElement).closest("input, textarea, select")
+                (event.target as HTMLElement).closest('input, textarea, select')
               )
                 return
-              if (event.key !== "ArrowLeft" && event.key !== "ArrowRight")
+              if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')
                 return
               // The arrows belong to the record: without this they also scroll the pane and
               // reach the editor hidden behind it.
               event.preventDefault()
               event.stopPropagation()
-              step(event.key === "ArrowRight" ? 1 : -1)
+              step(event.key === 'ArrowRight' ? 1 : -1)
             }}
           >
             {item ? (
               <>
                 <div
-                  className={`office-record-card${titleDepth === 0 ? " no-titles" : ""}`}
+                  className={`office-record-card${titleDepth === 0 ? ' no-titles' : ''}`}
                   style={{ gridTemplateColumns: recordColumns }}
                 >
                   {fields.map((field, index) => (
@@ -1766,7 +1766,7 @@ export default function OfficeViewer({
                   <button
                     type="button"
                     className="office-record-page-arrow prev"
-                    aria-label={t("office.recordsPrev")}
+                    aria-label={t('office.recordsPrev')}
                     onClick={() => step(-1)}
                   >
                     <IconChevron size={16} />
@@ -1782,14 +1782,14 @@ export default function OfficeViewer({
                     value={jump}
                     style={
                       {
-                        "--jump-digits": Math.max(jump.length, 1)
+                        '--jump-digits': Math.max(jump.length, 1)
                       } as CSSProperties
                     }
-                    aria-label={t("office.recordJumpPlaceholder")}
+                    aria-label={t('office.recordJumpPlaceholder')}
                     onChange={(event) => setJump(event.target.value)}
                     onBlur={() => setJump(String(current + 1))}
                     onKeyDown={(event) => {
-                      if (event.key !== "Enter") return
+                      if (event.key !== 'Enter') return
                       event.preventDefault()
                       event.stopPropagation()
                       jumpTo()
@@ -1801,7 +1801,7 @@ export default function OfficeViewer({
                   <button
                     type="button"
                     className="office-record-page-arrow next"
-                    aria-label={t("office.recordsNext")}
+                    aria-label={t('office.recordsNext')}
                     onClick={() => step(1)}
                   >
                     <IconChevron size={16} />
@@ -1809,10 +1809,10 @@ export default function OfficeViewer({
                 </div>
               </>
             ) : (
-              <div className="office-empty">{t("office.noRecords")}</div>
+              <div className="office-empty">{t('office.noRecords')}</div>
             )}
           </div>
-        ) : kind === "sheet" && sheet ? (
+        ) : kind === 'sheet' && sheet ? (
           <div className="office-grid-wrap">
             <table className="office-grid" ref={tableRef}>
               <thead>
@@ -1850,7 +1850,7 @@ export default function OfficeViewer({
                                 alt=""
                               />
                             ) : (
-                              (row[cellIndex] ?? "")
+                              (row[cellIndex] ?? '')
                             )}
                           </td>
                         )
@@ -1883,26 +1883,26 @@ export default function OfficeViewer({
         ) : (
           // The renderers write their own markup into this element: React must not own it.
           <div
-            className={`office-doc${kind === "word" && !wordGaps ? " tight" : ""}`}
+            className={`office-doc${kind === 'word' && !wordGaps ? ' tight' : ''}`}
             ref={host}
           />
         )}
-        {kind === "sheet" && sheetTabs && sheetTabs.length === 0 && (
-          <div className="office-empty">{t("office.noSheets")}</div>
+        {kind === 'sheet' && sheetTabs && sheetTabs.length === 0 && (
+          <div className="office-empty">{t('office.noSheets')}</div>
         )}
         {sheet?.truncated && (
           <div className="office-note">
-            {t("office.truncated", { rows: MAX_ROWS, cols: MAX_COLS })}
+            {t('office.truncated', { rows: MAX_ROWS, cols: MAX_COLS })}
           </div>
         )}
         {sheet && (images?.[sheet.name]?.skipped ?? 0) > 0 && (
           <div className="office-note">
-            {t("office.picturesHidden", {
+            {t('office.picturesHidden', {
               n: images?.[sheet.name]?.skipped ?? 0
             })}
           </div>
         )}
-        {loading && <div className="office-status">{t("app.loading")}</div>}
+        {loading && <div className="office-status">{t('app.loading')}</div>}
         {error && <div className="office-status office-error">{error}</div>}
       </div>
 
@@ -1914,7 +1914,7 @@ export default function OfficeViewer({
               type="button"
               role="tab"
               aria-selected={index === active}
-              className={`office-sheet-tab${index === active ? " active" : ""}`}
+              className={`office-sheet-tab${index === active ? ' active' : ''}`}
               onClick={() => setActive(index)}
             >
               {name}

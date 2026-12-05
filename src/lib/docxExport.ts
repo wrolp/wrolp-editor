@@ -1,4 +1,4 @@
-import { marked } from "marked"
+import { marked } from 'marked'
 import {
   BorderStyle,
   Document,
@@ -11,9 +11,9 @@ import {
   TableRow,
   TextRun,
   WidthType
-} from "docx"
-import { dirOf, resolveLocalAsset } from "./markdownAsset"
-import { api } from "./tauri"
+} from 'docx'
+import { dirOf, resolveLocalAsset } from './markdownAsset'
+import { api } from './tauri'
 
 /** Formats Word can place in a document. Anything else is named in the warning instead. */
 const WORD_IMAGE = /\.(?:png|jpe?g|gif)$/i
@@ -44,7 +44,7 @@ export interface DocxResult {
 
 /** Base64 for a byte array, in chunks so a few megabytes do not blow the argument limit. */
 function toBase64(bytes: Uint8Array): string {
-  let binary = ""
+  let binary = ''
   const chunk = 0x8000
   for (let i = 0; i < bytes.length; i += chunk) {
     binary += String.fromCharCode(...bytes.subarray(i, i + chunk))
@@ -82,11 +82,11 @@ async function imageRun(
     const width = Math.max(1, Math.round(bitmap.width * scale))
     const height = Math.max(1, Math.round(bitmap.height * scale))
     bitmap.close?.()
-    const kind = abs.toLowerCase().endsWith(".gif")
-      ? "gif"
+    const kind = abs.toLowerCase().endsWith('.gif')
+      ? 'gif'
       : abs.toLowerCase().match(/\.jpe?g$/)
-        ? "jpg"
-        : "png"
+        ? 'jpg'
+        : 'png'
     return new ImageRun({ data, transformation: { width, height }, type: kind })
   } catch {
     missing.push(abs)
@@ -107,8 +107,8 @@ async function inlineRuns(
   const out: Inline[] = []
   for (const token of tokens ?? []) {
     switch (token.type) {
-      case "text":
-      case "escape": {
+      case 'text':
+      case 'escape': {
         // A text token can carry its own inline children (a link label, for instance).
         if (token.tokens?.length) {
           out.push(...(await inlineRuns(token.tokens, style, base, missing)))
@@ -119,14 +119,14 @@ async function inlineRuns(
               bold: style.bold,
               italics: style.italics,
               strike: style.strike,
-              font: style.code ? "Consolas" : undefined,
-              color: style.link ? "0B57D0" : undefined
+              font: style.code ? 'Consolas' : undefined,
+              color: style.link ? '0B57D0' : undefined
             })
           )
         }
         break
       }
-      case "strong":
+      case 'strong':
         out.push(
           ...(await inlineRuns(
             token.tokens,
@@ -136,7 +136,7 @@ async function inlineRuns(
           ))
         )
         break
-      case "em":
+      case 'em':
         out.push(
           ...(await inlineRuns(
             token.tokens,
@@ -146,7 +146,7 @@ async function inlineRuns(
           ))
         )
         break
-      case "del":
+      case 'del':
         out.push(
           ...(await inlineRuns(
             token.tokens,
@@ -156,18 +156,18 @@ async function inlineRuns(
           ))
         )
         break
-      case "codespan":
+      case 'codespan':
         out.push(
           new TextRun({
             text: token.text,
-            font: "Consolas",
+            font: 'Consolas',
             size: CODE_SIZE,
             bold: style.bold,
             italics: style.italics
           })
         )
         break
-      case "link":
+      case 'link':
         out.push(
           ...(await inlineRuns(
             token.tokens,
@@ -177,13 +177,13 @@ async function inlineRuns(
           ))
         )
         break
-      case "image": {
+      case 'image': {
         const image = await imageRun(token.href, base, missing)
         if (image) out.push(image)
         break
       }
-      case "br":
-        out.push(new TextRun({ text: "", break: 1 }))
+      case 'br':
+        out.push(new TextRun({ text: '', break: 1 }))
         break
       default:
         if (token.text) {
@@ -193,7 +193,7 @@ async function inlineRuns(
               bold: style.bold,
               italics: style.italics,
               strike: style.strike,
-              font: style.code ? "Consolas" : undefined
+              font: style.code ? 'Consolas' : undefined
             })
           )
         }
@@ -225,7 +225,7 @@ async function blockOf(
   missing: string[]
 ): Promise<(Paragraph | Table)[]> {
   switch (token.type) {
-    case "heading": {
+    case 'heading': {
       const runs = await inlineRuns(token.tokens, {}, base, missing)
       return [
         new Paragraph({
@@ -235,33 +235,33 @@ async function blockOf(
         })
       ]
     }
-    case "paragraph": {
+    case 'paragraph': {
       const runs = await inlineRuns(token.tokens, {}, base, missing)
       return runs.length > 0
         ? [new Paragraph({ spacing: { after: 120 }, children: runs })]
         : []
     }
-    case "code": {
+    case 'code': {
       // A paragraph per line, so Word keeps the block together and can break a long one.
       return token.text
-        .replace(/\n+$/, "")
-        .split("\n")
+        .replace(/\n+$/, '')
+        .split('\n')
         .map(
           (line: string) =>
             new Paragraph({
               spacing: { after: 0 },
-              shading: { type: "clear", color: "auto", fill: "F5F5F5" },
+              shading: { type: 'clear', color: 'auto', fill: 'F5F5F5' },
               children: [
                 new TextRun({
-                  text: line || " ",
-                  font: "Consolas",
+                  text: line || ' ',
+                  font: 'Consolas',
                   size: CODE_SIZE
                 })
               ]
             })
         )
     }
-    case "blockquote": {
+    case 'blockquote': {
       // Flattened rather than wrapped: Word has no quote block, and an indented paragraph
       // would nest one paragraph inside another.
       const inner = await Promise.all(
@@ -269,7 +269,7 @@ async function blockOf(
       )
       return inner.flat()
     }
-    case "list": {
+    case 'list': {
       const out: Paragraph[] = []
       let index = 1
       for (const item of token.items ?? []) {
@@ -279,7 +279,7 @@ async function blockOf(
             spacing: { after: 60 },
             indent: { left: 360, hanging: 240 },
             children: [
-              new TextRun({ text: token.ordered ? `${index}. ` : "• " }),
+              new TextRun({ text: token.ordered ? `${index}. ` : '• ' }),
               ...runs
             ]
           })
@@ -288,7 +288,7 @@ async function blockOf(
       }
       return out
     }
-    case "table": {
+    case 'table': {
       const header: any[] = token.header ?? []
       const rows: any[][] = token.rows ?? []
       // Cells need their runs, which are async; build them before the table is made.
@@ -296,7 +296,7 @@ async function blockOf(
       for (const head of header) {
         builtHeader.push(
           new TableCell({
-            shading: { type: "clear", color: "auto", fill: "F0F0F0" },
+            shading: { type: 'clear', color: 'auto', fill: 'F0F0F0' },
             children: [
               new Paragraph({
                 children: await inlineRuns(
@@ -333,16 +333,16 @@ async function blockOf(
         })
       ]
     }
-    case "hr":
+    case 'hr':
       return [
         new Paragraph({
           border: {
-            bottom: { style: BorderStyle.SINGLE, size: 6, color: "CCCCCC" }
+            bottom: { style: BorderStyle.SINGLE, size: 6, color: 'CCCCCC' }
           },
           children: []
         })
       ]
-    case "space":
+    case 'space':
       return []
     default:
       return []

@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react"
-import { t } from "../lib/i18n"
-import { useModalDrag } from "../hooks/useModalDrag"
-import type { GitRemote } from "../lib/tauri"
-import { IconClose } from "./icons"
+import { useEffect, useState } from 'react'
+import { t } from '../lib/i18n'
+import { useModalDrag } from '../hooks/useModalDrag'
+import type { GitRemote } from '../lib/tauri'
+import { IconClose } from './icons'
 
 interface Props {
   /** The folder name, for the title. */
@@ -33,22 +33,22 @@ export default function GitRemotesDialog({
   const drag = useModalDrag<HTMLDivElement>()
   /** The remote whose URL is in the box, or null. */
   const [editing, setEditing] = useState<string | null>(null)
-  const [draft, setDraft] = useState("")
+  const [draft, setDraft] = useState('')
   /** The remote a second click would remove. */
   const [confirming, setConfirming] = useState<string | null>(null)
-  const [newName, setNewName] = useState("")
-  const [newUrl, setNewUrl] = useState("")
+  const [newName, setNewName] = useState('')
+  const [newUrl, setNewUrl] = useState('')
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === 'Escape') {
         event.preventDefault()
         onClose()
       }
     }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
   // A remote removed elsewhere (another window, `git remote remove`) must not leave its edit box
@@ -56,7 +56,7 @@ export default function GitRemotesDialog({
   useEffect(() => {
     if (editing && !remotes.some((item) => item.name === editing)) {
       setEditing(null)
-      setDraft("")
+      setDraft('')
     }
     if (confirming && !remotes.some((item) => item.name === confirming))
       setConfirming(null)
@@ -65,17 +65,17 @@ export default function GitRemotesDialog({
   const save = async (remoteName: string, url: string) => {
     if (busy) return
     if (!url.trim()) {
-      onError(t("git.remotes.urlRequired"))
+      onError(t('git.remotes.urlRequired'))
       return
     }
     setBusy(true)
     try {
       if (await onSave(remoteName, url)) {
         setEditing(null)
-        setDraft("")
+        setDraft('')
         if (remoteName === newName.trim()) {
-          setNewName("")
-          setNewUrl("")
+          setNewName('')
+          setNewUrl('')
         }
       }
     } finally {
@@ -96,7 +96,7 @@ export default function GitRemotesDialog({
   const add = async () => {
     const name = newName.trim()
     if (!name || !newUrl.trim()) {
-      onError(t("git.remotes.bothRequired"))
+      onError(t('git.remotes.bothRequired'))
       return
     }
     await save(name, newUrl)
@@ -109,23 +109,23 @@ export default function GitRemotesDialog({
       <div className="modal remotes" ref={drag.ref}>
         <h3 className="modal-title" {...drag.handleProps}>
           <span className="modal-title-text">
-            {t("git.remotes.title")} — {name}
+            {t('git.remotes.title')} — {name}
           </span>
           <span className="modal-title-actions">
             <button
               className="btn small icon-btn"
               onClick={onClose}
-              title={t("tab.close")}
-              aria-label={t("tab.close")}
+              title={t('tab.close')}
+              aria-label={t('tab.close')}
             >
               <IconClose size={14} />
             </button>
           </span>
         </h3>
-        <p className="muted local-git-intro">{t("git.remotes.intro")}</p>
+        <p className="muted local-git-intro">{t('git.remotes.intro')}</p>
 
         {remotes.length === 0 ? (
-          <p className="muted">{t("git.remotes.empty")}</p>
+          <p className="muted">{t('git.remotes.empty')}</p>
         ) : (
           <ul className="remote-list">
             {remotes.map((item) => (
@@ -149,8 +149,8 @@ export default function GitRemotesDialog({
                     }}
                   >
                     {editing === item.name
-                      ? t("close.cancel")
-                      : t("git.remotes.edit")}
+                      ? t('close.cancel')
+                      : t('git.remotes.edit')}
                   </button>
                   <button
                     className="btn small"
@@ -164,8 +164,8 @@ export default function GitRemotesDialog({
                     }}
                   >
                     {confirming === item.name
-                      ? t("git.remotes.confirm")
-                      : t("git.remotes.remove")}
+                      ? t('git.remotes.confirm')
+                      : t('git.remotes.remove')}
                   </button>
                 </div>
                 {editing === item.name && (
@@ -178,8 +178,8 @@ export default function GitRemotesDialog({
                       autoFocus
                       onChange={(e) => setDraft(e.target.value)}
                       onKeyDown={(e) => {
-                        if (e.key === "Enter") void save(item.name, draft)
-                        if (e.key === "Escape") {
+                        if (e.key === 'Enter') void save(item.name, draft)
+                        if (e.key === 'Escape') {
                           e.stopPropagation()
                           setEditing(null)
                         }
@@ -190,7 +190,7 @@ export default function GitRemotesDialog({
                       disabled={busy}
                       onClick={() => void save(item.name, draft)}
                     >
-                      {t("git.remotes.save")}
+                      {t('git.remotes.save')}
                     </button>
                   </div>
                 )}
@@ -200,13 +200,13 @@ export default function GitRemotesDialog({
         )}
 
         <section className="remote-add">
-          <h4>{t("git.remotes.addTitle")}</h4>
+          <h4>{t('git.remotes.addTitle')}</h4>
           <div className="remote-add-row">
             <input
               className="settings-text remote-add-name"
               type="text"
               spellCheck={false}
-              placeholder={t("git.remotes.namePlaceholder")}
+              placeholder={t('git.remotes.namePlaceholder')}
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
             />
@@ -214,11 +214,11 @@ export default function GitRemotesDialog({
               className="settings-text"
               type="text"
               spellCheck={false}
-              placeholder={t("git.remotes.urlPlaceholder")}
+              placeholder={t('git.remotes.urlPlaceholder')}
               value={newUrl}
               onChange={(e) => setNewUrl(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key === "Enter") void add()
+                if (e.key === 'Enter') void add()
               }}
             />
             <button
@@ -226,10 +226,10 @@ export default function GitRemotesDialog({
               disabled={busy || !newName.trim() || !newUrl.trim()}
               onClick={() => void add()}
             >
-              {existing ? t("git.remotes.update") : t("git.remotes.add")}
+              {existing ? t('git.remotes.update') : t('git.remotes.add')}
             </button>
           </div>
-          <p className="muted local-git-note">{t("git.remotes.urlNote")}</p>
+          <p className="muted local-git-note">{t('git.remotes.urlNote')}</p>
         </section>
       </div>
     </div>

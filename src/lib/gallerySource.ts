@@ -7,16 +7,16 @@
  * That protocol only answers for archives the user has opened in this session, and builds its
  * URLs from base64-encoded names, so no path in it can be mistaken for a filesystem path.
  */
-import { convertFileSrc } from "@tauri-apps/api/core"
-import { api, type ImageEntry } from "./tauri"
+import { convertFileSrc } from '@tauri-apps/api/core'
+import { api, type ImageEntry } from './tauri'
 
 export type GallerySource =
-  | { kind: "dir"; dir: string }
-  | { kind: "archive"; archive: string; inner: string }
+  | { kind: 'dir'; dir: string }
+  | { kind: 'archive'; archive: string; inner: string }
 
 /** The archive a source reads from, or null for a folder. */
 export function sourceArchive(source: GallerySource): string | null {
-  return source.kind === "archive" ? source.archive : null
+  return source.kind === 'archive' ? source.archive : null
 }
 
 export interface GalleryList {
@@ -35,7 +35,7 @@ export async function listGallery(
   source: GallerySource,
   recursive: boolean
 ): Promise<GalleryList> {
-  if (source.kind === "dir") {
+  if (source.kind === 'dir') {
     await api.allowAssetDir(source.dir)
     return api.listImages(source.dir, recursive)
   }
@@ -58,12 +58,12 @@ export async function listGallery(
 /** base64url without padding, which is what the Rust side decodes. */
 function b64url(text: string): string {
   const bytes = new TextEncoder().encode(text)
-  let binary = ""
+  let binary = ''
   for (const byte of bytes) binary += String.fromCharCode(byte)
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "")
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 }
 
-const SCHEME = "wrolp-archive"
+const SCHEME = 'wrolp-archive'
 
 /**
  * A URL the `wrolp-archive` protocol answers. `thumb` asks for a shrunken copy whose long side
@@ -79,8 +79,8 @@ export function archiveImageSrc(
   entry: string,
   thumb?: number
 ): string {
-  const query = `a=${b64url(archive)}&e=${b64url(entry)}${thumb ? `&t=${thumb}` : ""}`
-  return navigator.userAgent.includes("Windows")
+  const query = `a=${b64url(archive)}&e=${b64url(entry)}${thumb ? `&t=${thumb}` : ''}`
+  return navigator.userAgent.includes('Windows')
     ? `http://${SCHEME}.localhost/img?${query}`
     : `${SCHEME}://localhost/img?${query}`
 }

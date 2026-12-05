@@ -1,5 +1,5 @@
-import { t } from "../lib/i18n"
-import { useModalDrag } from "../hooks/useModalDrag"
+import { t } from '../lib/i18n'
+import { useModalDrag } from '../hooks/useModalDrag'
 
 interface Props {
   /** How many entries will be forgotten, shown so the decision is about a real number. */
@@ -26,16 +26,16 @@ export default function ClearHistoryDialog({
     <div className="modal-overlay">
       <div className="modal" ref={drag.ref}>
         <h3 className="modal-title" {...drag.handleProps}>
-          {t("side.clearTitle")}
+          {t('side.clearTitle')}
         </h3>
-        <p>{t("side.clearBody", { n: count })}</p>
-        <p className="muted">{t("side.clearNote")}</p>
+        <p>{t('side.clearBody', { n: count })}</p>
+        <p className="muted">{t('side.clearNote')}</p>
         <div className="modal-actions">
           <button className="btn primary" onClick={onConfirm} autoFocus>
-            {t("side.clearConfirm")}
+            {t('side.clearConfirm')}
           </button>
           <button className="btn" onClick={onCancel}>
-            {t("close.cancel")}
+            {t('close.cancel')}
           </button>
         </div>
       </div>

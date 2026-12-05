@@ -1,5 +1,5 @@
-import { useEffect, useRef } from "react"
-import { check } from "@tauri-apps/plugin-updater"
+import { useEffect, useRef } from 'react'
+import { check } from '@tauri-apps/plugin-updater'
 
 /** Wait this long after startup before the first check, so it never competes with opening. */
 const FIRST_CHECK_MS = 15_000

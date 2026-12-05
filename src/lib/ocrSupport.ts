@@ -1,4 +1,4 @@
-import { api, type OcrLanguage } from "./tauri"
+import { api, type OcrLanguage } from './tauri'
 
 /**
  * One language list for the whole window. A successful answer is kept — the installed

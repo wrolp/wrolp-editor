@@ -1,5 +1,5 @@
-import { getLang, t } from "../lib/i18n"
-import type { PendingRestore } from "../lib/types"
+import { getLang, t } from '../lib/i18n'
+import type { PendingRestore } from '../lib/types'
 
 interface Props {
   requests: PendingRestore[]
@@ -18,12 +18,12 @@ export default function DraftRestoreSummary({
   onDiscardAll,
   onReviewEach
 }: Props) {
-  const locale = getLang() === "zh" ? "zh-CN" : "en-US"
+  const locale = getLang() === 'zh' ? 'zh-CN' : 'en-US'
   return (
     <div className="modal-overlay">
       <div className="modal">
-        <h3>{t("draft.summaryTitle", { n: requests.length })}</h3>
-        <p className="muted">{t("draft.summaryDesc")}</p>
+        <h3>{t('draft.summaryTitle', { n: requests.length })}</h3>
+        <p className="muted">{t('draft.summaryDesc')}</p>
         <div className="draft-list">
           {requests.map((req) => (
             <div className="draft-row" key={req.path}>
@@ -36,13 +36,13 @@ export default function DraftRestoreSummary({
         </div>
         <div className="modal-actions">
           <button className="btn primary" onClick={onRestoreAll} autoFocus>
-            {t("draft.restoreAll")}
+            {t('draft.restoreAll')}
           </button>
           <button className="btn" onClick={onDiscardAll}>
-            {t("draft.discardAll")}
+            {t('draft.discardAll')}
           </button>
           <button className="btn" onClick={onReviewEach}>
-            {t("draft.reviewEach")}
+            {t('draft.reviewEach')}
           </button>
         </div>
       </div>

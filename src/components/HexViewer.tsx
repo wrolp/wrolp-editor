@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
-import { t } from "../lib/i18n"
-import { api, errorMessage } from "../lib/tauri"
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { t } from '../lib/i18n'
+import { api, errorMessage } from '../lib/tauri'
 
 /** Bytes on one line: the width every hex editor uses, because it divides a power of two. */
 const ROW_BYTES = 16
@@ -57,7 +57,7 @@ export default function HexViewer({
   const [readError, setReadError] = useState<string | null>(null)
   const [scrollTop, setScrollTop] = useState(0)
   const [viewportHeight, setViewportHeight] = useState(480)
-  const [goto, setGoto] = useState("")
+  const [goto, setGoto] = useState('')
   const [, setVersion] = useState(0)
   const scrollRef = useRef<HTMLDivElement>(null)
   /** Loaded ranges, keyed by chunk index. Cleared whenever the path changes. */
@@ -74,14 +74,14 @@ export default function HexViewer({
     setError(null)
     setReadError(null)
     setScrollTop(0)
-    setGoto("")
+    setGoto('')
     chunks.current.clear()
     inflight.current.clear()
     api.statFile(path).then(
       (stat) => {
         if (current !== generation.current) return
         // `null` is the file being gone, not a failure to look.
-        if (!stat) setError(t("err.file_missing"))
+        if (!stat) setError(t('err.file_missing'))
         else setSize(stat.bytes)
       },
       (e) => {
@@ -172,9 +172,9 @@ export default function HexViewer({
     event.preventDefault()
     const viewport = scrollRef.current
     if (!viewport || size === null || rowCount === 0) return
-    const text = goto.trim().replace(/^0x/i, "").replace(/\s+/g, "")
+    const text = goto.trim().replace(/^0x/i, '').replace(/\s+/g, '')
     if (!/^[0-9a-f]+$/i.test(text)) {
-      onNotice(t("hex.badOffset"))
+      onNotice(t('hex.badOffset'))
       return
     }
     // A value past the end is clamped rather than refused: the reader's intent is the last
@@ -185,7 +185,7 @@ export default function HexViewer({
       ? (row / rowCount) * MAX_SCROLL_HEIGHT
       : row * ROW_HEIGHT
     setScrollTop(viewport.scrollTop)
-    setGoto("")
+    setGoto('')
   }
 
   const offsetWidth = Math.max(
@@ -197,31 +197,31 @@ export default function HexViewer({
     const base = row * ROW_BYTES
     const count = Math.min(ROW_BYTES, (size ?? 0) - base)
     const hex: string[] = []
-    let ascii = ""
+    let ascii = ''
     for (let index = 0; index < ROW_BYTES; index += 1) {
       if (index >= count) {
-        hex.push("  ")
-        ascii += " "
+        hex.push('  ')
+        ascii += ' '
         continue
       }
       const byte = byteAt(base + index)
       if (byte === undefined) {
-        hex.push("--")
-        ascii += " "
+        hex.push('--')
+        ascii += ' '
         continue
       }
-      hex.push(byte.toString(16).padStart(2, "0").toUpperCase())
-      ascii += byte >= 0x20 && byte < 0x7f ? String.fromCharCode(byte) : "."
+      hex.push(byte.toString(16).padStart(2, '0').toUpperCase())
+      ascii += byte >= 0x20 && byte < 0x7f ? String.fromCharCode(byte) : '.'
     }
     rows.push(
       <div className="hex-row" key={row}>
         <span className="hex-offset">
-          {base.toString(16).padStart(offsetWidth, "0").toUpperCase()}
+          {base.toString(16).padStart(offsetWidth, '0').toUpperCase()}
         </span>
         <span className="hex-bytes">
-          {hex.slice(0, 8).join(" ")}
-          {"  "}
-          {hex.slice(8).join(" ")}
+          {hex.slice(0, 8).join(' ')}
+          {'  '}
+          {hex.slice(8).join(' ')}
         </span>
         <span className="hex-ascii">{ascii}</span>
       </div>
@@ -235,41 +235,41 @@ export default function HexViewer({
           {name}
         </span>
         <span className="hex-size">
-          {size === null ? "" : formatBytes(size)}
+          {size === null ? '' : formatBytes(size)}
         </span>
         {size !== null && size > 0 && (
           <form className="hex-goto" onSubmit={jump}>
             <input
               value={goto}
               onChange={(e) => setGoto(e.target.value)}
-              placeholder={t("hex.gotoPlaceholder")}
-              aria-label={t("hex.goto")}
+              placeholder={t('hex.gotoPlaceholder')}
+              aria-label={t('hex.goto')}
               spellCheck={false}
             />
             <button className="btn small" type="submit">
-              {t("hex.jump")}
+              {t('hex.jump')}
             </button>
           </form>
         )}
         <span className="hex-bar-spacer" />
         {onDetails && (
           <button className="btn small" onClick={onDetails}>
-            {t("hex.details")}
+            {t('hex.details')}
           </button>
         )}
         <button className="btn small" onClick={onOpenSystem}>
-          {t("unopenable.open")}
+          {t('unopenable.open')}
         </button>
         <button className="btn small" onClick={onReveal}>
-          {t("unopenable.reveal")}
+          {t('unopenable.reveal')}
         </button>
       </div>
       {error ? (
         <div className="hex-state">{error}</div>
       ) : size === null ? (
-        <div className="hex-state">{t("hex.reading")}</div>
+        <div className="hex-state">{t('hex.reading')}</div>
       ) : size === 0 ? (
-        <div className="hex-state">{t("hex.empty")}</div>
+        <div className="hex-state">{t('hex.empty')}</div>
       ) : (
         <div
           className="hex-viewport"
@@ -287,7 +287,7 @@ export default function HexViewer({
       )}
       {readError && (
         <div className="hex-read-error">
-          {t("hex.readError", { detail: readError })}
+          {t('hex.readError', { detail: readError })}
         </div>
       )}
     </div>

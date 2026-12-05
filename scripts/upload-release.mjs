@@ -19,34 +19,34 @@
 // Prerequisites: run `npm run release` first (or `npm run publish`, which does both), and have
 // the `gh` CLI installed and authenticated with push access to the repository.
 
-import { readFileSync, existsSync, readdirSync, statSync } from "node:fs"
-import { spawnSync } from "node:child_process"
-import { join, dirname, resolve } from "node:path"
-import { fileURLToPath } from "node:url"
-import { loadReleaseNotes } from "./release-notes.mjs"
+import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { join, dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { loadReleaseNotes } from './release-notes.mjs'
 import {
   checkReleaseReady,
   compareVersions,
   publishedVersions
-} from "./release-gate.mjs"
+} from './release-gate.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
-const root = join(__dirname, "..")
+const root = join(__dirname, '..')
 
-let tagOverride = ""
-let notesOverride = ""
-let repoOverride = ""
+let tagOverride = ''
+let notesOverride = ''
+let repoOverride = ''
 let draft = false
 let pre = false
 let dryRun = false
 for (let i = 2; i < process.argv.length; i++) {
   const arg = process.argv[i]
-  if (arg === "--tag") tagOverride = process.argv[++i] ?? ""
-  else if (arg === "--notes") notesOverride = process.argv[++i] ?? ""
-  else if (arg === "--repo") repoOverride = process.argv[++i] ?? ""
-  else if (arg === "--draft") draft = true
-  else if (arg === "--pre") pre = true
-  else if (arg === "--dry-run") dryRun = true
+  if (arg === '--tag') tagOverride = process.argv[++i] ?? ''
+  else if (arg === '--notes') notesOverride = process.argv[++i] ?? ''
+  else if (arg === '--repo') repoOverride = process.argv[++i] ?? ''
+  else if (arg === '--draft') draft = true
+  else if (arg === '--pre') pre = true
+  else if (arg === '--dry-run') dryRun = true
   else {
     console.error(`[upload] unknown argument: ${arg}`)
     process.exit(2)
@@ -54,42 +54,42 @@ for (let i = 2; i < process.argv.length; i++) {
 }
 
 const conf = JSON.parse(
-  readFileSync(join(root, "src-tauri", "tauri.conf.json"), "utf8")
+  readFileSync(join(root, 'src-tauri', 'tauri.conf.json'), 'utf8')
 )
 const { productName, version } = conf
 
 function repoFromRemote() {
-  const remote = spawnSync("git", ["remote", "get-url", "origin"], {
+  const remote = spawnSync('git', ['remote', 'get-url', 'origin'], {
     cwd: root,
-    encoding: "utf8"
+    encoding: 'utf8'
   })
-  const url = remote.status === 0 ? remote.stdout.trim() : ""
+  const url = remote.status === 0 ? remote.stdout.trim() : ''
   const match = url.match(/github\.com[:/]([^/]+)\/([^/]+?)(?:\.git)?\/?$/)
-  return match ? `${match[1]}/${match[2]}` : ""
+  return match ? `${match[1]}/${match[2]}` : ''
 }
 
 const repo = repoOverride || repoFromRemote()
 if (!repo) {
   console.error(
-    "[upload] could not determine the repository; pass --repo owner/name."
+    '[upload] could not determine the repository; pass --repo owner/name.'
   )
   process.exit(1)
 }
 
-const nsisDir = join(root, "src-tauri", "target", "release", "bundle", "nsis")
+const nsisDir = join(root, 'src-tauri', 'target', 'release', 'bundle', 'nsis')
 const installer = join(nsisDir, `${productName}_${version}_x64-setup.exe`)
 if (!existsSync(installer)) {
   const seen = existsSync(nsisDir)
-    ? readdirSync(nsisDir).filter((name) => name.endsWith("-setup.exe"))
+    ? readdirSync(nsisDir).filter((name) => name.endsWith('-setup.exe'))
     : []
   console.error(`[upload] installer not found: ${installer}`)
   console.error('[upload] run "npm run release" first.')
   if (seen.length)
-    console.error(`[upload] found instead:\n  ${seen.join("\n  ")}`)
+    console.error(`[upload] found instead:\n  ${seen.join('\n  ')}`)
   process.exit(1)
 }
 
-const latestPath = join(nsisDir, "latest.json")
+const latestPath = join(nsisDir, 'latest.json')
 if (!existsSync(latestPath)) {
   console.error(`[upload] updater manifest not found: ${latestPath}`)
   console.error('[upload] run "npm run release" first (it writes latest.json).')
@@ -105,7 +105,7 @@ const notesText = notesOverride || loadReleaseNotes() || `Release ${version}`
 const ready = checkReleaseReady({ root, version, tag })
 if (ready.problems.length) {
   for (const problem of ready.problems) console.error(`[upload] ${problem}`)
-  console.error("[upload] nothing was sent.")
+  console.error('[upload] nothing was sent.')
   process.exit(1)
 }
 
@@ -117,20 +117,20 @@ if (published === null) {
     `[upload] cannot read the releases already published for ${repo}.`
   )
   console.error(
-    "[upload] check `gh auth status` and the network; nothing was sent rather than guess."
+    '[upload] check `gh auth status` and the network; nothing was sent rather than guess.'
   )
   process.exit(1)
 }
 const newest = published.reduce(
   (best, name) => (compareVersions(name, best) > 0 ? name : best),
-  ""
+  ''
 )
 if (newest && compareVersions(tag, newest) <= 0) {
   console.error(
     `[upload] ${tag} is not ahead of ${newest}, which is published already.`
   )
   console.error(
-    "[upload] bump tauri.conf.json, package.json and Cargo.toml, commit, tag, build again."
+    '[upload] bump tauri.conf.json, package.json and Cargo.toml, commit, tag, build again.'
   )
   process.exit(1)
 }
@@ -139,8 +139,8 @@ if (dryRun) {
   console.log(`[upload] dry run: nothing will be sent.`)
   console.log(`[upload] repo:  ${repo}`)
   console.log(
-    `[upload] tag:   ${tag} at ${ready.commit.slice(0, 7)}, ahead of ${newest || "nothing published yet"}` +
-      `${draft ? " (draft)" : ""}${pre ? " (prerelease)" : ""}`
+    `[upload] tag:   ${tag} at ${ready.commit.slice(0, 7)}, ahead of ${newest || 'nothing published yet'}` +
+      `${draft ? ' (draft)' : ''}${pre ? ' (prerelease)' : ''}`
   )
   console.log(`[upload] file:  ${installer} (${megabytes} MB)`)
   console.log(`[upload] file:  ${latestPath}`)
@@ -150,44 +150,44 @@ if (dryRun) {
 
 // `gh` is a real executable on every platform (gh.exe on Windows), so no shell is needed
 // anywhere below — and none is used, so nothing in a path or a note is ever re-parsed.
-if (spawnSync("gh", ["--version"], { stdio: "ignore" }).status !== 0) {
+if (spawnSync('gh', ['--version'], { stdio: 'ignore' }).status !== 0) {
   console.error(
-    "[upload] `gh` CLI not found. Install it and run `gh auth login`."
+    '[upload] `gh` CLI not found. Install it and run `gh auth login`.'
   )
   process.exit(1)
 }
 
-const view = spawnSync("gh", ["release", "view", tag, "--repo", repo], {
-  stdio: "ignore"
+const view = spawnSync('gh', ['release', 'view', tag, '--repo', repo], {
+  stdio: 'ignore'
 })
 if (view.status !== 0) {
   console.log(
     `[upload] release ${tag} not found — creating it at ${ready.commit.slice(0, 7)} ...`
   )
   const createArgs = [
-    "gh",
-    "release",
-    "create",
+    'gh',
+    'release',
+    'create',
     tag,
-    "--repo",
+    '--repo',
     repo,
     // Without this, a release created on an existing tag lands on the default branch's head on
     // GitHub — which need not be the commit that was built here. GitHub ignores it when the tag
     // is already there, so pushing the tag first stays the normal path.
-    "--target",
+    '--target',
     ready.commit,
-    "--title",
+    '--title',
     tag,
-    "--notes",
+    '--notes',
     notesText
   ]
-  if (draft) createArgs.push("--draft")
-  if (pre) createArgs.push("--prerelease")
+  if (draft) createArgs.push('--draft')
+  if (pre) createArgs.push('--prerelease')
   const created = spawnSync(createArgs[0], createArgs.slice(1), {
-    stdio: "inherit"
+    stdio: 'inherit'
   })
   if (created.status !== 0) {
-    console.error("[upload] failed to create the release.")
+    console.error('[upload] failed to create the release.')
     console.error(
       `[upload] if the tag is not on GitHub yet: git push origin ${tag}`
     )
@@ -203,25 +203,25 @@ console.log(
   `[upload] uploading the installer and latest.json to ${repo}@${tag} ...`
 )
 const uploaded = spawnSync(
-  "gh",
+  'gh',
   [
-    "release",
-    "upload",
+    'release',
+    'upload',
     tag,
     resolve(installer),
     resolve(latestPath),
-    "--repo",
+    '--repo',
     repo,
-    "--clobber"
+    '--clobber'
   ],
-  { stdio: "inherit" }
+  { stdio: 'inherit' }
 )
 if (uploaded.status !== 0) {
-  console.error("[upload] upload failed.")
+  console.error('[upload] upload failed.')
   process.exit(1)
 }
 
-console.log("[upload] done.")
+console.log('[upload] done.')
 console.log(`[upload] https://github.com/${repo}/releases/tag/${tag}`)
 console.log(
   `[upload] latest.json: https://github.com/${repo}/releases/download/${tag}/latest.json`

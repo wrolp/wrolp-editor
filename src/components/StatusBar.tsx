@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState } from "react"
-import { createPortal } from "react-dom"
-import { t } from "../lib/i18n"
-import { drawnLabel, isBitmapImage, isDrawnDoc } from "../lib/path"
-import { IconBranch, IconLock } from "./icons"
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { t } from '../lib/i18n'
+import { drawnLabel, isBitmapImage, isDrawnDoc } from '../lib/path'
+import { IconBranch, IconLock } from './icons'
 import {
   isFileTab,
   type DiffStats,
   type EditStats,
   type Tab
-} from "../lib/types"
+} from '../lib/types'
 
 /** The Source Control summary, shown whatever file is on screen. */
 export interface GitSummary {
@@ -41,9 +41,9 @@ interface Props {
   /** Turns this file's inline completion on or off. */
   onToggleAi?: () => void
   /** How much one completion may cover, for the menu the status item opens. */
-  aiLength?: "line" | "block"
+  aiLength?: 'line' | 'block'
   /** Picks the completion length; stored globally, unlike the per-file switch. */
-  onAiLength?: (length: "line" | "block") => void
+  onAiLength?: (length: 'line' | 'block') => void
   /** Where the PDF reader stands; null when the file on screen is not a PDF. */
   pdf: { page: number; total: number } | null
   /** Take the PDF reader to a page the user typed. */
@@ -56,7 +56,7 @@ interface Props {
  */
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
-  const units = ["KB", "MB", "GB"]
+  const units = ['KB', 'MB', 'GB']
   let value = bytes / 1024
   let unit = 0
   while (value >= 1024 && unit < units.length - 1) {
@@ -103,14 +103,14 @@ function PdfPageControl({
 
   return (
     <span className="sb-pdf">
-      <span>{t("status.pdfPage")}</span>
+      <span>{t('status.pdfPage')}</span>
       <input
         className="sb-pdf-input"
         type="text"
         inputMode="numeric"
         value={draft}
-        title={t("status.pdfGoto")}
-        aria-label={t("status.pdfPage")}
+        title={t('status.pdfGoto')}
+        aria-label={t('status.pdfPage')}
         onChange={(event) => setDraft(event.target.value)}
         onFocus={() => {
           typing.current = true
@@ -120,7 +120,7 @@ function PdfPageControl({
           commit()
         }}
         onKeyDown={(event) => {
-          if (event.key === "Enter") event.currentTarget.blur()
+          if (event.key === 'Enter') event.currentTarget.blur()
         }}
       />
       <span>/ {total}</span>
@@ -139,7 +139,7 @@ export default function StatusBar({
   onGitClick,
   ai,
   onToggleAi,
-  aiLength = "line",
+  aiLength = 'line',
   onAiLength,
   pdf,
   onPdfGo
@@ -155,18 +155,18 @@ export default function StatusBar({
     if (!aiMenu) return
     const dismiss = (event: PointerEvent) => {
       const target = event.target as Element | null
-      if (target?.closest?.(".sb-ai-menu")) return
+      if (target?.closest?.('.sb-ai-menu')) return
       if (aiButtonRef.current?.contains(target as Node)) return
       setAiMenu(null)
     }
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setAiMenu(null)
+      if (event.key === 'Escape') setAiMenu(null)
     }
-    document.addEventListener("pointerdown", dismiss, true)
-    document.addEventListener("keydown", onKey, true)
+    document.addEventListener('pointerdown', dismiss, true)
+    document.addEventListener('keydown', onKey, true)
     return () => {
-      document.removeEventListener("pointerdown", dismiss, true)
-      document.removeEventListener("keydown", onKey, true)
+      document.removeEventListener('pointerdown', dismiss, true)
+      document.removeEventListener('keydown', onKey, true)
     }
   }, [aiMenu])
 
@@ -195,18 +195,18 @@ export default function StatusBar({
       <span className="sb-path">
         {tab
           ? tab.isSettings
-            ? t("tab.settings")
+            ? t('tab.settings')
             : tab.merge
               ? tab.name
               : tab.commit
-                ? t("git.commitTab.status", { short: tab.commit.entry.short })
+                ? t('git.commitTab.status', { short: tab.commit.entry.short })
                 : comparing
-                  ? t("cmp.label", {
+                  ? t('cmp.label', {
                       left: comparing.left.name,
                       right: comparing.right.name
                     })
                   : tab.path
-          : t("status.noFile")}
+          : t('status.noFile')}
       </span>
       <span className="sb-spacer" />
       {git && (
@@ -214,7 +214,7 @@ export default function StatusBar({
           type="button"
           className="sb-git"
           onClick={onGitClick}
-          title={t("git.statusTitle", {
+          title={t('git.statusTitle', {
             branch: git.branch,
             ahead: git.ahead,
             behind: git.behind,
@@ -244,34 +244,34 @@ export default function StatusBar({
       {counters && stats.selectionChars > 0 && (
         <span className="sb-selection">
           {stats.selectionLines > 1
-            ? t("status.selectionLines", {
+            ? t('status.selectionLines', {
                 n: stats.selectionChars.toLocaleString(),
                 lines: stats.selectionLines
               })
-            : t("status.selection", {
+            : t('status.selection', {
                 n: stats.selectionChars.toLocaleString()
               })}
         </span>
       )}
       {counters && (
         <span className="sb-total">
-          {t("status.totalChars", { n: stats.totalChars.toLocaleString() })}
+          {t('status.totalChars', { n: stats.totalChars.toLocaleString() })}
         </span>
       )}
       {file && tab.bytes !== null && (
         <span className="sb-size">{formatBytes(tab.bytes)}</span>
       )}
       {file && tab.encrypted && (
-        <span className={`sb-lock${tab.locked ? " is-locked" : ""}`}>
+        <span className={`sb-lock${tab.locked ? ' is-locked' : ''}`}>
           <IconLock size={11} locked={!!tab.locked} />
-          {t(tab.locked ? "enc.statusLocked" : "enc.statusEncrypted")}
+          {t(tab.locked ? 'enc.statusLocked' : 'enc.statusEncrypted')}
         </span>
       )}
       {counters && tab.dirty && (
-        <span className="sb-dirty is-dirty">{t("status.dirty")}</span>
+        <span className="sb-dirty is-dirty">{t('status.dirty')}</span>
       )}
       {counters && !tab.dirty && (
-        <span className="sb-dirty">{t("status.saved")}</span>
+        <span className="sb-dirty">{t('status.saved')}</span>
       )}
       {comparing && (
         <span className="sb-diff">
@@ -281,7 +281,7 @@ export default function StatusBar({
               {diff.removed > 0 && <span className="del">−{diff.removed}</span>}
             </>
           ) : (
-            t("cmp.identical")
+            t('cmp.identical')
           )}
         </span>
       )}
@@ -295,7 +295,7 @@ export default function StatusBar({
         />
       ) : (
         <span className="sb-cursor">
-          {counters ? t("status.cursor", { line, column }) : ""}
+          {counters ? t('status.cursor', { line, column }) : ''}
         </span>
       )}
       {/* Only the ending itself, in the three letters every editor uses; a tab that is not a
@@ -304,21 +304,21 @@ export default function StatusBar({
         <button
           ref={aiButtonRef}
           type="button"
-          className={`sb-ai${ai.busy ? " is-busy" : ""}${ai.on ? "" : " is-off"}`}
-          title={t(ai.on ? "status.aiHint" : "status.aiOffHint")}
+          className={`sb-ai${ai.busy ? ' is-busy' : ''}${ai.on ? '' : ' is-off'}`}
+          title={t(ai.on ? 'status.aiHint' : 'status.aiOffHint')}
           aria-pressed={ai.on}
           aria-haspopup="menu"
           aria-expanded={!!aiMenu}
           onClick={openAiMenu}
         >
           <span className="sb-ai-dot" />
-          AI:{" "}
+          AI:{' '}
           {t(
             ai.busy
-              ? "status.aiBusy"
+              ? 'status.aiBusy'
               : ai.on
-                ? "status.aiReady"
-                : "status.aiOff"
+                ? 'status.aiReady'
+                : 'status.aiOff'
           )}
         </button>
       )}
@@ -330,7 +330,7 @@ export default function StatusBar({
             style={{
               left: aiMenu.left,
               top: aiMenu.top,
-              transform: "translateY(-100%)"
+              transform: 'translateY(-100%)'
             }}
             onMouseDown={(event) => event.stopPropagation()}
           >
@@ -341,33 +341,33 @@ export default function StatusBar({
                 setAiMenu(null)
               }}
             >
-              {t("status.aiMenuToggle")}
-              <span className="ctx-check">{ai.on ? "✓" : ""}</span>
+              {t('status.aiMenuToggle')}
+              <span className="ctx-check">{ai.on ? '✓' : ''}</span>
             </div>
             <div className="ws-sep" />
-            <div className="ctx-title">{t("settings.aiCompletionLength")}</div>
+            <div className="ctx-title">{t('settings.aiCompletionLength')}</div>
             <div
               className="ctx-item"
               onClick={() => {
-                onAiLength?.("line")
+                onAiLength?.('line')
                 setAiMenu(null)
               }}
             >
-              {t("status.aiLengthLine")}
+              {t('status.aiLengthLine')}
               <span className="ctx-check">
-                {aiLength === "line" ? "✓" : ""}
+                {aiLength === 'line' ? '✓' : ''}
               </span>
             </div>
             <div
               className="ctx-item"
               onClick={() => {
-                onAiLength?.("block")
+                onAiLength?.('block')
                 setAiMenu(null)
               }}
             >
-              {t("status.aiLengthBlock")}
+              {t('status.aiLengthBlock')}
               <span className="ctx-check">
-                {aiLength === "block" ? "✓" : ""}
+                {aiLength === 'block' ? '✓' : ''}
               </span>
             </div>
           </div>,
@@ -378,7 +378,7 @@ export default function StatusBar({
           language, and for an extension it cannot parse that says plaintext rather than what
           is on screen. */}
       <span className="sb-lang">
-        {reader && tab ? drawnLabel(tab.path) : counters ? tab.language : ""}
+        {reader && tab ? drawnLabel(tab.path) : counters ? tab.language : ''}
       </span>
     </div>
   )
