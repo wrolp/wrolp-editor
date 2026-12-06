@@ -787,6 +787,72 @@ export default function GitPage({
     }
   }, [pushMenu])
 
+  /**
+   * The right-click menu on a changed file under an expanded commit: open the working-tree copy
+   * of that path, offered only while the file is actually on disk now — a path a historical
+   * commit deleted, or that a later commit renamed away, is not clickable here.
+   */
+  const [fileMenu, setFileMenu] = useState<{
+    x: number
+    y: number
+    entry: GitLogEntry
+    file: GitCommitFile
+  } | null>(null)
+  const fileMenuRef = useRef<HTMLDivElement>(null)
+  /** Whether the right-clicked file is still present in the working tree; null while probing. */
+  const [fileExists, setFileExists] = useState<boolean | null>(null)
+  const fileMenuFor = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (!fileMenu) return
+    const close = (event: MouseEvent) => {
+      if (
+        fileMenuRef.current &&
+        !fileMenuRef.current.contains(event.target as Node)
+      ) {
+        fileMenuFor.current = null
+        setFileMenu(null)
+        setFileExists(null)
+      }
+    }
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        fileMenuFor.current = null
+        setFileMenu(null)
+        setFileExists(null)
+      }
+    }
+    window.addEventListener('mousedown', close)
+    window.addEventListener('keydown', escape)
+    return () => {
+      window.removeEventListener('mousedown', close)
+      window.removeEventListener('keydown', escape)
+    }
+  }, [fileMenu])
+
+  const openFileMenu = (
+    event: ReactMouseEvent,
+    entry: GitLogEntry,
+    file: GitCommitFile
+  ) => {
+    event.preventDefault()
+    event.stopPropagation()
+    const wanted = `${entry.oid}:${file.path}`
+    fileMenuFor.current = wanted
+    setFileExists(null)
+    setFileMenu({ x: event.clientX, y: event.clientY, entry, file })
+    void api
+      .statFile(file.abs)
+      .then((stat) => {
+        if (fileMenuFor.current === wanted) setFileExists(stat !== null)
+      })
+      .catch(() => {
+        // A stat that cannot run reads as "not there": safer than offering an open that is
+        // about to fail, and `statFile` reserves null for a genuinely missing path.
+        if (fileMenuFor.current === wanted) setFileExists(false)
+      })
+  }
+
   const openPushMenu = (event: ReactMouseEvent<HTMLButtonElement>) => {
     if (pushMenu) {
       setPushMenu(null)
@@ -1358,6 +1424,9 @@ export default function GitPage({
                                       event.stopPropagation()
                                       onOpenCommitFile(entry, file)
                                     }}
+                                    onContextMenu={(event) =>
+                                      openFileMenu(event, entry, file)
+                                    }
                                   >
                                     <span
                                       className={`git-page-file-status ${FILE_TONE[file.status] ?? 'modified'}`}
@@ -1620,6 +1689,29 @@ export default function GitPage({
               </div>
             </>
           )}
+        </div>
+      )}
+
+      {fileMenu && (
+        <div
+          className="ctx-menu"
+          ref={fileMenuRef}
+          style={{ left: fileMenu.x, top: fileMenu.y }}
+        >
+          <div
+            className={`ctx-item${fileExists === false ? ' disabled' : ''}`}
+            onClick={() => {
+              // Disabled while the probe says the working tree has no file at this path.
+              if (fileExists === false) return
+              const file = fileMenu.file
+              fileMenuFor.current = null
+              setFileMenu(null)
+              setFileExists(null)
+              onOpenFile(file.abs)
+            }}
+          >
+            {t('git.open')}
+          </div>
         </div>
       )}
 

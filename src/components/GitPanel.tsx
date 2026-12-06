@@ -373,6 +373,18 @@ export default function GitPanel({
   } | null>(null)
   const commitMenuRef = useRef<HTMLDivElement>(null)
   const commitMenuAt = useMenuPlacement(commitMenu, commitMenuRef)
+  /** A file row under an expanded commit, right-clicked for its own menu. */
+  const [commitFileMenu, setCommitFileMenu] = useState<{
+    entry: GitLogEntry
+    file: GitCommitFile
+    x: number
+    y: number
+  } | null>(null)
+  const commitFileMenuRef = useRef<HTMLDivElement>(null)
+  const commitFileMenuAt = useMenuPlacement(commitFileMenu, commitFileMenuRef)
+  /** Whether the right-clicked commit file is still present in the working tree. */
+  const [commitFileExists, setCommitFileExists] = useState<boolean | null>(null)
+  const commitFileMenuFor = useRef<string | null>(null)
   /** A name badge on a history row, with the branch or tag it stands for already resolved. */
   const [refMenu, setRefMenu] = useState<{
     name: string
@@ -776,6 +788,41 @@ export default function GitPanel({
     setRowLocal(null)
   }, [])
 
+  /**
+   * Open a commit file's small menu. The file's working-tree copy is probed once, when the menu
+   * opens, so "Open file" is only offered for a path that is actually on disk now — a file a
+   * historical commit deleted (or that a later commit renamed away) is not clickable here.
+   */
+  const openCommitFileMenu = (
+    event: ReactMouseEvent<HTMLDivElement>,
+    entry: GitLogEntry,
+    file: GitCommitFile
+  ) => {
+    event.preventDefault()
+    event.stopPropagation()
+    const wanted = `${entry.oid}:${file.path}`
+    commitFileMenuFor.current = wanted
+    setCommitFileExists(null)
+    setCommitFileMenu({ entry, file, x: event.clientX, y: event.clientY })
+    void api
+      .statFile(file.abs)
+      .then((stat) => {
+        if (commitFileMenuFor.current === wanted)
+          setCommitFileExists(stat !== null)
+      })
+      .catch(() => {
+        // A stat that cannot even run reads as "not there": safer than offering an open that
+        // is about to fail, and `statFile`'s own contract reserves null for "missing".
+        if (commitFileMenuFor.current === wanted) setCommitFileExists(false)
+      })
+  }
+
+  const closeCommitFileMenu = useCallback(() => {
+    commitFileMenuFor.current = null
+    setCommitFileMenu(null)
+    setCommitFileExists(null)
+  }, [])
+
   /** Run one local-only action and say what happened; `run` already reports failures. */
   const runRowAction = async (action: () => Promise<boolean>, done: string) => {
     if (await action()) onNotice(done)
@@ -798,6 +845,24 @@ export default function GitPanel({
       window.removeEventListener('keydown', onKey)
     }
   }, [commitMenu])
+
+  useEffect(() => {
+    if (!commitFileMenu) return
+    const close = () => closeCommitFileMenu()
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close()
+    }
+    window.addEventListener('mousedown', close)
+    window.addEventListener('wheel', close, { passive: true })
+    window.addEventListener('blur', close)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('mousedown', close)
+      window.removeEventListener('wheel', close)
+      window.removeEventListener('blur', close)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [commitFileMenu, closeCommitFileMenu])
 
   useEffect(() => {
     if (!refMenu) return
@@ -1181,6 +1246,9 @@ export default function GitPanel({
                   data-tip={basename(file.abs)}
                   data-tip-detail={parentOf(file.abs)}
                   onClick={() => onCommitFileDiff(entry, file, repoRoot)}
+                  onContextMenu={(event) =>
+                    openCommitFileMenu(event, entry, file)
+                  }
                 >
                   <span className={`git-badge ${badgeTone(file.status)}`}>
                     {file.status}
@@ -1197,6 +1265,18 @@ export default function GitPanel({
                     className="git-dir"
                     pinned
                   />
+                  <span className="git-actions">
+                    <button
+                      className="git-action"
+                      title={t('git.open')}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onOpenFile(file.abs)
+                      }}
+                    >
+                      <IconFile size={13} />
+                    </button>
+                  </span>
                 </div>
               )
             })
@@ -2649,6 +2729,37 @@ export default function GitPanel({
               <IconCopy size={14} />
             </span>
             {t('git.log.copyHash')}
+          </div>
+        </div>
+      )}
+
+      {commitFileMenu && (
+        <div
+          className="ctx-menu"
+          ref={commitFileMenuRef}
+          style={{
+            display: 'block',
+            left: commitFileMenuAt.left,
+            top: commitFileMenuAt.top
+          }}
+          onMouseDown={(event) => event.stopPropagation()}
+        >
+          <div
+            className={`ctx-item${
+              commitFileExists === false ? ' disabled' : ''
+            }`}
+            onClick={() => {
+              // Disabled while the probe says the working tree has no file at this path.
+              if (commitFileExists === false) return
+              const file = commitFileMenu.file
+              closeCommitFileMenu()
+              onOpenFile(file.abs)
+            }}
+          >
+            <span className="ctx-icon">
+              <IconFile size={14} />
+            </span>
+            {t('git.open')}
           </div>
         </div>
       )}

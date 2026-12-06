@@ -4286,7 +4286,9 @@ body.tree-dragging * {
   opacity: 0;
 }
 .git-row:hover .git-actions,
-.git-row:focus-within .git-actions {
+.git-row:focus-within .git-actions,
+.git-log-file:hover .git-actions,
+.git-log-file:focus-within .git-actions {
   width: auto;
   opacity: 1;
 }
@@ -4930,6 +4932,7 @@ body.tree-dragging * {
 }
 .git-log-file {
   display: flex;
+  align-items: center;
   gap: 6px;
   padding: 2px 12px 2px 24px;
   font-size: 11.5px;
