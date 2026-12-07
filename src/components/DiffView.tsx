@@ -138,10 +138,18 @@ export default function DiffView({
    * alternative — putting the number into the line — would make it editable content and show
    * up in a copy. The argument is 1-based, and beyond the map there is nothing better to say
    * than the line's own number.
+   *
+   * In the unified view the modified gutter begins exactly where the original one ends, and a
+   * line number is right-aligned in its gutter, so the row's two numbers would touch. The
+   * original column keeps its last 5px free (styled in `app.css`), and one extra character of
+   * gutter width is reserved here as room for that padding — a pixel gap rather than a
+   * character one keeps the spacing the same at every font size. The modified gutter carries
+   * no spare width of its own in this view, so nothing adds to the 5px.
    */
   const applyLineNumbers = (instance: MonacoDiffEditor | null) => {
     if (!instance) return
     const maps = numbersRef.current
+    const unified = layout && !sideBySide
     const sides: ['left' | 'right', number[] | undefined][] = [
       ['left', maps?.left],
       ['right', maps?.right]
@@ -151,17 +159,28 @@ export default function DiffView({
         side === 'left'
           ? instance.getOriginalEditor()
           : instance.getModifiedEditor()
+      const digits =
+        numbers && numbers.length > 0
+          ? String(Math.max(...numbers)).length
+          : String(target.getModel()?.getLineCount() ?? 1).length
+      // Side-by-side gutters stand alone: a folded one contracts to its numbers, an unfolded
+      // one keeps monaco's default. The unified pair is laid out tight; see above.
+      const minChars = unified
+        ? digits + (side === 'left' ? 1 : 0)
+        : Math.max(numbers && numbers.length > 0 ? 3 : 5, digits)
       if (!numbers || numbers.length === 0) {
-        target.updateOptions({ lineNumbers: 'on' })
+        target.updateOptions({
+          lineNumbers: 'on',
+          lineNumbersMinChars: minChars
+        })
         continue
       }
-      const widest = String(Math.max(...numbers)).length
       target.updateOptions({
         lineNumbers: (line: number) =>
           line >= 1 && line <= numbers.length
             ? String(numbers[line - 1])
             : String(line),
-        lineNumbersMinChars: Math.max(3, widest)
+        lineNumbersMinChars: minChars
       })
     }
   }
@@ -218,10 +237,11 @@ export default function DiffView({
   }, [base])
 
   // Re-point both gutters whenever the fold changes. The models are rebuilt with the folded
-  // texts, but `lineNumbers` is an editor option and lives on the editor, not the model.
+  // texts, but `lineNumbers` is an editor option and lives on the editor, not the model. The
+  // split switch matters too: the unified view reserves air between the two number columns.
   useEffect(() => {
     applyLineNumbers(diffRef.current)
-  }, [lineNumbers])
+  }, [lineNumbers, sideBySide])
 
   /**
    * Wrapping is set on the two embedded editors as well as on the diff widget.
@@ -248,7 +268,7 @@ export default function DiffView({
   }, [wordWrap, sideBySide])
 
   return (
-    <div className="diff-view">
+    <div className={`diff-view${layout ? ' diff-layout' : ''}`}>
       <div className="diff-head">
         {(['left', 'right'] as const).map((side) =>
           onOpenSide ? (

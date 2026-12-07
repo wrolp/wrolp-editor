@@ -5495,12 +5495,18 @@ body.tree-dragging * {
   min-height: 0;
 }
 
-/* In the unified view the two gutters sit flush against each other, so a row's pair of
-   numbers reads as one. The original column is dimmed and seamed off, which is what tells
-   the reader which number belongs to which file. Fixed colours because the diff editor is
-   always vs-dark, whatever the app theme is. */
+/* In the unified view the two gutters meet, and a row's pair of numbers would read as one
+   without a gap between them. The gap is taken out of the original column's end — its last
+   5px are kept free of digits, and `DiffView` reserves the extra gutter width that makes
+   room for it — so it stays 5px at every font size instead of growing with a character.
+   The modified side is left alone: its own margin is where the diff's +/- signs sit. The
+   original column keeps the editor's own background, so its dimmer numbers (and, side by
+   side, the seam at its end) are what tell it apart from the newer file. Fixed colours
+   because the diff editor is always vs-dark, whatever the app theme is. */
+.diff-layout .monaco-diff-editor:not(.side-by-side) .editor.original .line-numbers {
+  padding-right: 5px;
+}
 .diff-host .monaco-diff-editor .editor.original .margin {
-  background: rgba(0, 0, 0, 0.18);
   border-right: 1px solid rgba(255, 255, 255, 0.14);
 }
 .diff-host .monaco-diff-editor .editor.original .line-numbers {
