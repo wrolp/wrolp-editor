@@ -306,8 +306,16 @@ export default function StickyBoard({ label }: { label: string }) {
   const tipRef = useRef<HTMLDivElement>(null)
   const tipTimer = useRef<number | null>(null)
   const tipGen = useRef(0)
-  /** The window's size before the preview grew it, in CSS pixels. */
-  const tipSize = useRef<{ width: number; height: number } | null>(null)
+  /** The window's frame before the preview grew it, and the work area it sits in (CSS px). */
+  const tipSize = useRef<{
+    width: number
+    height: number
+    x: number
+    y: number
+    left: number
+    right: number
+    scale: number
+  } | null>(null)
 
   const scheduleIdle = () => {
     if (idleTimer.current) window.clearTimeout(idleTimer.current)
@@ -332,26 +340,47 @@ export default function StickyBoard({ label }: { label: string }) {
     }
   }
 
+  /**
+   * Put the window back around the pill. The pill is aligned to the window's right edge, so
+   * the frame is restored from the edge the user can see, not from the stored left one: a pill
+   * dragged while the preview was open must stay where it was dropped.
+   */
+  const restoreFrame = async (
+    frame: NonNullable<typeof tipSize.current>,
+    gen: number
+  ) => {
+    const win = getCurrentWindow()
+    const [scale, pos, size] = await Promise.all([
+      win.scaleFactor(),
+      win.outerPosition(),
+      win.outerSize()
+    ])
+    // A newer preview has claimed the window in the meantime; it owns the frame now.
+    if (gen !== tipGen.current) return
+    const right = (pos.x + size.width) / scale
+    await invoke('set_window_frame', {
+      x: Math.round(right - frame.width),
+      y: Math.round(pos.y / scale),
+      width: Math.round(frame.width),
+      height: Math.round(frame.height),
+      scale
+    }).catch(() => {})
+  }
+
   /** Close the preview and put the window back around the pill. */
   const closeTip = async (restore: boolean) => {
     cancelTip()
-    tipGen.current += 1
-    const size = tipSize.current
+    const gen = ++tipGen.current
+    const frame = tipSize.current
     tipSize.current = null
     setTip(null)
     setTipReady(false)
-    if (restore && size) {
-      await getCurrentWindow()
-        .setSize(new LogicalSize(size.width, size.height))
-        .catch(() => {})
-    }
+    if (restore && frame) await restoreFrame(frame, gen)
   }
 
   /**
-   * Grow the collapsed window far enough for the preview. It only ever grows down and to the
-   * right: reaching the other sides would mean moving the window, and the pill—anchored to a
-   * moving corner—reads as jumping for the frames before the webview catches up. The panel
-   * gives up width or height instead when the desktop has no room on those two sides.
+   * Grow the collapsed window far enough for the preview. Near a horizontal edge the window
+   * grows leftwards, keeping its right edge — where the pill is anchored — on the same pixels.
    */
   const openTip = () => {
     if (!collapsed || !cards || cards.length === 0) return
@@ -366,26 +395,29 @@ export default function StickyBoard({ label }: { label: string }) {
       ])
       if (gen !== tipGen.current) return
       const area = monitor?.workArea
-      const right = area
-        ? (area.position.x + area.size.width) / scale
-        : pos.x / scale + screen.availWidth
-      const bottom = area
-        ? (area.position.y + area.size.height) / scale
-        : pos.y / scale + screen.availHeight
       const x = pos.x / scale
       const y = pos.y / scale
-      // The panel starts at the window's left edge, so its width is measured from there —
-      // the part of the pill row it sits under is still usable.
-      const rightRoom = right - x
+      const left = area ? area.position.x / scale : x
+      const right = area
+        ? (area.position.x + area.size.width) / scale
+        : left + screen.availWidth
+      const bottom = area
+        ? (area.position.y + area.size.height) / scale
+        : y + screen.availHeight
       const belowRoom = bottom - (y + size.height / scale)
       tipSize.current = {
         width: size.width / scale,
-        height: size.height / scale
+        height: size.height / scale,
+        x,
+        y,
+        left,
+        right,
+        scale
       }
       setTip({
         width: Math.max(
           160,
-          Math.min(TIP_WIDTH, Math.floor(rightRoom) - TIP_PAD * 2 - 4)
+          Math.min(TIP_WIDTH, Math.floor(right - left) - TIP_PAD * 2 - 4)
         ),
         max: Math.max(
           TIP_MIN,
@@ -508,20 +540,23 @@ export default function StickyBoard({ label }: { label: string }) {
     if (!panel || !before) return
     const gen = tipGen.current
     void (async () => {
-      // Size is the whole change: the window's corner stays put, so the pill does too.
-      const width = Math.max(before.width, panel.offsetWidth + TIP_PAD * 2)
+      const width = Math.max(before.width, tip.width + TIP_PAD * 2)
       const height = before.height + TIP_GAP + panel.offsetHeight + TIP_PAD
-      await getCurrentWindow()
-        .setSize(new LogicalSize(Math.round(width), Math.round(height)))
-        .catch(() => {})
+      // The pill is aligned to the window's right edge, so growing leftwards keeps it on the
+      // pixels it already occupied; the window only backs off if it would leave the monitor.
+      const x = Math.max(before.left, Math.min(before.x, before.right - width))
+      // One call for both rectangles: two calls paint a frame between them, and that frame is
+      // the pill jumping sideways.
+      await invoke('set_window_frame', {
+        x: Math.round(x),
+        y: Math.round(before.y),
+        width: Math.round(width),
+        height: Math.round(height),
+        scale: before.scale
+      }).catch(() => {})
       if (gen !== tipGen.current) {
-        // The pointer left while the frame was being sized: put the window back unless a
-        // newer preview has already claimed it.
-        if (!tipSize.current) {
-          await getCurrentWindow()
-            .setSize(new LogicalSize(before.width, before.height))
-            .catch(() => {})
-        }
+        // The pointer left while the frame was being set; the close has already restored it
+        // unless a newer preview claimed the window, so there is nothing else to undo.
         return
       }
       setTipReady(true)
@@ -774,12 +809,15 @@ export default function StickyBoard({ label }: { label: string }) {
       })),
     [cards]
   )
-  /** Where the caret points, under (or over) the middle of the pill. */
+  /** Where the caret points, under the middle of the pill anchored to the window's right edge. */
   const tipPoint = tip
     ? Math.round(
         Math.max(
           16,
-          Math.min((capsuleWidth ?? 120) / 2 - TIP_PAD, tip.width - 16)
+          Math.min(
+            tip.width + TIP_PAD - (capsuleWidth ?? 120) / 2,
+            tip.width - 16
+          )
         )
       )
     : 0
@@ -849,6 +887,9 @@ export default function StickyBoard({ label }: { label: string }) {
             style={
               {
                 ...(capsuleWidth ? { width: capsuleWidth } : {}),
+                // Anchored to the right edge: growing the window leftwards leaves the pill
+                // exactly where it was on the desktop.
+                alignSelf: 'flex-end',
                 '--paper': boardPaper
               } as CSSProperties
             }

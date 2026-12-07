@@ -2541,6 +2541,55 @@ where
     .collect()
 }
 
+/// Move and resize a frameless window in one step.
+///
+/// `setSize` and `setPosition` are two calls, and the frame between them paints the new size
+/// at the old place (or the old size at the new one). The collapsed sticky board grows
+/// sideways from its pill, so that frame is the pill jumping sideways before the desktop
+/// catches up; `SetWindowPos` applies both rectangles at once.
+#[tauri::command(async)]
+pub fn set_window_frame(
+  window: tauri::WebviewWindow,
+  x: f64,
+  y: f64,
+  width: f64,
+  height: f64,
+  scale: f64,
+) -> Result<(), String> {
+  #[cfg(windows)]
+  {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{
+      SetWindowPos, SWP_NOACTIVATE, SWP_NOZORDER,
+    };
+    let hwnd = window.hwnd().map_err(|e| e.to_string())?;
+    unsafe {
+      SetWindowPos(
+        HWND(hwnd.0),
+        None,
+        (x * scale).round() as i32,
+        (y * scale).round() as i32,
+        (width * scale).round() as i32,
+        (height * scale).round() as i32,
+        SWP_NOACTIVATE | SWP_NOZORDER,
+      )
+      .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+  }
+  #[cfg(not(windows))]
+  {
+    use tauri::{LogicalPosition, LogicalSize};
+    window
+      .set_size(LogicalSize::new(width, height))
+      .map_err(|e| e.to_string())?;
+    window
+      .set_position(LogicalPosition::new(x, y))
+      .map_err(|e| e.to_string())?;
+    Ok(())
+  }
+}
+
 /// Undecorated windows still get Windows 11's one-pixel system border. The sticky board is
 /// meant to be just the paper, so DWM is told to draw no border around it.
 #[tauri::command(async)]

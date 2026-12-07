@@ -2297,9 +2297,8 @@ body.resizing .editor-host {
 }
 /* ---------- Capsule hover preview ----------
    A pill shows one truncated name; resting the pointer on it grows the window *downward*
-   for a sheet of the actual writing. Moving the window to reach the sides above or left
-   would leave the pill anchored to a corner that jumps for the frames before the webview
-   catches up, so the window never moves: the sheet narrows or shortens to fit instead. */
+   for a sheet of the actual writing. The pill sits against the window's right edge, so the
+   window grows leftwards when the sheet needs the room and the pill never moves on screen. */
 .sticky-tip {
   position: relative;
   flex: 0 0 auto;

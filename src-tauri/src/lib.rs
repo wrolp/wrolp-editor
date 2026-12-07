@@ -261,6 +261,7 @@ pub fn run() {
       notes::create_note,
       notes::set_note_meta,
       notes::delete_note,
+      commands::set_window_frame,
       commands::remove_window_border,
       commands::sticky_backdrop,
       ai::ai_sessions,
