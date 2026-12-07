@@ -242,6 +242,59 @@ async function settleWordLayout(box: HTMLElement) {
 }
 
 /**
+ * Cut the rows of a table at the bottom of a sheet.
+ *
+ * The rows that fit stay where they are; the rest move into a copy of the table that starts
+ * the next sheet, columns and all. Returns null when the break would fall before the first
+ * row (the whole table belongs on the next sheet) or when nothing would be left to cut.
+ */
+function splitTableRows(table: HTMLElement, limit: number): HTMLElement | null {
+  const rows = [
+    ...table.querySelectorAll<HTMLElement>(':scope > tr, :scope > tbody > tr')
+  ]
+  const firstOver = rows.findIndex(
+    (row) => row.getBoundingClientRect().bottom > limit
+  )
+  if (firstOver <= 0) return null
+  const moved = rows.slice(firstOver)
+  const copy = table.cloneNode(false) as HTMLElement
+  const colgroup = table.querySelector(':scope > colgroup')
+  if (colgroup) copy.appendChild(colgroup.cloneNode(true))
+  const rowParent = moved[0].parentElement
+  const container =
+    rowParent && rowParent !== table
+      ? (rowParent.cloneNode(false) as HTMLElement)
+      : null
+  for (const row of moved) row.remove()
+  if (container) {
+    container.append(...moved)
+    copy.appendChild(container)
+  } else {
+    copy.append(...moved)
+  }
+  return copy
+}
+
+/** A CSS length as the renderer wrote it, in pixels. */
+function cssPixels(value: string): number {
+  const match = /^(-?\d*\.?\d+)(px|pt|cm|mm|in)?$/.exec(value.trim())
+  if (!match) return 0
+  const amount = Number(match[1])
+  switch (match[2]) {
+    case 'pt':
+      return (amount * 96) / 72
+    case 'cm':
+      return (amount * 96) / 2.54
+    case 'mm':
+      return (amount * 96) / 25.4
+    case 'in':
+      return amount * 96
+    default:
+      return amount
+  }
+}
+
+/**
  * Split a sheet the renderer left running on for several pages.
  *
  * The renderer only breaks where the document says it broke — an explicit page break or a
@@ -249,8 +302,10 @@ async function settleWordLayout(box: HTMLElement) {
  * which leaves a whole chapter on one long sheet. Nothing in the file says where those breaks
  * belong, so they are worked out from the layout instead: blocks are stacked until a sheet is
  * full, and the remainder moves to a fresh sheet with the same paper, margins, header and
- * footer. A table taller than a sheet stays whole and overflows it, because splitting one
- * would cut a row in half.
+ * footer. A table that crosses the bottom is cut between two of its rows, the way Word shows
+ * it, rather than being pushed whole onto the next sheet and leaving the first one half empty.
+ * A single block taller than a sheet (an unsplittable row, a picture) cannot fit anywhere and
+ * keeps the sheet it is on.
  */
 function paginateWord(box: HTMLElement) {
   const wrapper = box.querySelector<HTMLElement>('.docx-wrapper')
@@ -261,49 +316,57 @@ function paginateWord(box: HTMLElement) {
   for (const sheet of sheets) {
     const article = sheet.querySelector<HTMLElement>(':scope > article')
     if (!article) continue
-    const blocks = [...article.children] as HTMLElement[]
-    if (blocks.length < 2) continue
+    if (!article.children.length) continue
     const style = getComputedStyle(sheet)
-    // The paper height is the inline minimum the renderer computed from the section
-    // properties; a sheet that has grown past it still reports the minimum here.
-    const sheetHeight = parseFloat(sheet.style.minHeight) || sheet.clientHeight
-    const bottom = parseFloat(style.paddingBottom) || 0
+    // The paper and its margins are the sizes the renderer wrote on the sheet itself. They
+    // are read from the inline style, not from the computed one, because the "no page gaps"
+    // reading mode zeroes a sheet's minimum height and padding on screen while the paper
+    // underneath keeps its size. And they are in points: reading `841.9pt` as 841.9px made a
+    // sheet half a page short, and skipping the minimum when that mode hid it stopped pages
+    // being split at all — which left one sheet running for a whole document, so the page
+    // number had no reason to move.
+    const paperHeight = cssPixels(sheet.style.minHeight) || sheet.clientHeight
+    const padding =
+      (cssPixels(sheet.style.paddingTop) || parseFloat(style.paddingTop) || 0) +
+      (cssPixels(sheet.style.paddingBottom) ||
+        parseFloat(style.paddingBottom) ||
+        0)
     const footer = sheet.querySelector<HTMLElement>(':scope > footer')
-    const room =
-      sheetHeight - bottom - (footer?.offsetHeight ?? 0) - article.offsetTop
+    const room = paperHeight - padding - (footer?.offsetHeight ?? 0)
     if (room <= 0) continue
-    const endOf = (block: HTMLElement) => block.offsetTop + block.offsetHeight
-    if (endOf(blocks[blocks.length - 1]) <= article.offsetTop + room + 1)
-      continue
 
-    // Measured while every block is still in place, so no decision depends on a block that
-    // has already been moved away.
-    const pages: HTMLElement[][] = []
-    let group: HTMLElement[] = []
-    let base = blocks[0].offsetTop
-    for (const block of blocks) {
-      if (group.length > 0 && endOf(block) - base > room + 1) {
-        pages.push(group)
-        group = []
-        base = block.offsetTop
-      }
-      group.push(block)
-    }
-    if (group.length > 0) pages.push(group)
-    if (pages.length < 2) continue
-
-    // The first page keeps its blocks; every later page gets its own sheet, cloned from this
-    // one so it inherits the paper size, the margins and the header and footer.
-    const emptyArticle = article.cloneNode(false) as HTMLElement
+    let current = article
     let anchor = sheet
-    for (const page of pages.slice(1)) {
+    // Fill this sheet, then carry what did not fit onto a fresh one, until it all fits.
+    for (;;) {
+      const limit = current.getBoundingClientRect().top + room + 1
+      const children = [...current.children] as HTMLElement[]
+      const over = children.findIndex(
+        (block) => block.getBoundingClientRect().bottom > limit
+      )
+      if (over < 0) break
+      const culprit = children[over]
+      const carried =
+        culprit.tagName === 'TABLE' ? splitTableRows(culprit, limit) : null
+      let moving: HTMLElement[]
+      if (carried) {
+        moving = [carried, ...children.slice(over + 1)]
+      } else if (over > 0) {
+        moving = children.slice(over)
+      } else if (culprit.getBoundingClientRect().height > room + 1) {
+        moving = children.slice(1)
+        if (!moving.length) break
+      } else {
+        moving = children
+      }
+
       const next = sheet.cloneNode(false) as HTMLElement
       next.removeAttribute('id')
       for (const child of [...sheet.children]) {
         if (child === article) {
-          const body = emptyArticle.cloneNode(false) as HTMLElement
+          const body = article.cloneNode(false) as HTMLElement
           body.removeAttribute('id')
-          body.append(...page)
+          body.append(...moving)
           next.appendChild(body)
         } else {
           const copy = child.cloneNode(true) as HTMLElement
@@ -313,8 +376,215 @@ function paginateWord(box: HTMLElement) {
       }
       anchor.after(next)
       anchor = next
+      current = next.querySelector(':scope > article') as HTMLElement
     }
   }
+}
+
+/** The parsed model docx-preview builds; only the parts this file walks are named. */
+interface WordNode {
+  type?: string
+  break?: string
+  text?: string
+  children?: WordNode[]
+  className?: string
+  pageBreakBefore?: boolean
+  sectionProps?: unknown
+  cssStyle?: Record<string, string>
+}
+
+/** Marks a paragraph fragment whose last line is not the paragraph's last line. */
+const WORD_SPLIT_CLASS = 'docx-fragment'
+
+/** Word's single line height, in multiples of the font size, for the fonts these documents use. */
+const WORD_SINGLE_LINE = 1.3
+
+/** Nodes that draw nothing: they must not read as content when a saved break is placed. */
+const WORD_INERT = new Set([
+  'break',
+  'bookmarkStart',
+  'bookmarkEnd',
+  'commentRangeStart',
+  'commentRangeEnd'
+])
+
+function isSavedPageBreak(node: WordNode | undefined): boolean {
+  return node?.type === 'break' && node.break === 'lastRenderedPageBreak'
+}
+
+/** Rebuild the runs of one stretch of a paragraph after the atoms have been regrouped. */
+function wordRuns(atoms: { run?: WordNode; node: WordNode }[]): WordNode[] {
+  const children: WordNode[] = []
+  let i = 0
+  while (i < atoms.length) {
+    const atom = atoms[i]
+    if (!atom.run) {
+      children.push(atom.node)
+      i += 1
+      continue
+    }
+    const runChildren: WordNode[] = []
+    while (i < atoms.length && atoms[i].run === atom.run) {
+      runChildren.push(atoms[i].node)
+      i += 1
+    }
+    children.push({ ...atom.run, children: runChildren })
+  }
+  return children
+}
+
+/**
+ * Split a paragraph at the page breaks Word saved inside it.
+ *
+ * A paragraph that Word broke across pages is still one paragraph in the document, but the
+ * renderer cuts it in two and gives the second half the paragraph's own first-line indent —
+ * so the line that continues the paragraph starts where its first line did, while Word
+ * continues it at the left margin. The cut is made here instead: the half that opens the new
+ * page is marked as starting a page and loses that indent. A break before any content is only
+ * a page break in front of the paragraph (its first line is a real first line), and a break
+ * with nothing after it is left to the renderer, which closes the page correctly on its own.
+ */
+function splitWordParagraph(paragraph: WordNode): WordNode[] {
+  const atoms: { run?: WordNode; node: WordNode; break: boolean }[] = []
+  for (const child of paragraph.children ?? []) {
+    if (child.type === 'run') {
+      for (const inner of child.children ?? []) {
+        atoms.push({ run: child, node: inner, break: isSavedPageBreak(inner) })
+      }
+    } else {
+      atoms.push({ node: child, break: false })
+    }
+  }
+  const hasContent = (atom: { node: WordNode; break: boolean }) =>
+    !atom.break &&
+    !WORD_INERT.has(atom.node.type ?? '') &&
+    (atom.node.type !== 'text' || (atom.node.text ?? '').length > 0)
+  const splitAt = atoms.flatMap((atom, index) =>
+    atom.break && atoms.slice(index + 1).some(hasContent) ? [index] : []
+  )
+  if (splitAt.length === 0) return [paragraph]
+
+  const groups: typeof atoms[] = []
+  let group: typeof atoms = []
+  atoms.forEach((atom, index) => {
+    if (atom.break && splitAt.includes(index)) {
+      groups.push(group)
+      group = []
+      return
+    }
+    group.push(atom)
+  })
+  groups.push(group)
+
+  // Leading breaks mean the page starts with this paragraph. An empty first part is not a
+  // line of the document, only the break in front of the line that follows it.
+  let lead = 0
+  while (lead < groups.length - 1 && wordRuns(groups[lead]).length === 0) lead += 1
+
+  const { sectionProps, ...rest } = paragraph
+  const parts: WordNode[] = []
+  for (let index = lead; index < groups.length; index += 1) {
+    const children = wordRuns(groups[index])
+    if (children.length === 0) continue
+    const continuation = index > lead
+    let node: WordNode
+    if (index === lead) {
+      paragraph.children = children
+      node = paragraph
+    } else {
+      node = { ...rest, children }
+    }
+    if (continuation || lead > 0) node.pageBreakBefore = true
+    // Inline, because the indent may have come from the paragraph's style rather than from
+    // the paragraph itself, and a style cannot be trimmed per fragment.
+    if (continuation) {
+      node.cssStyle = { ...(node.cssStyle ?? {}), 'text-indent': '0px' }
+    }
+    parts.push(node)
+  }
+  // The paragraph may also end its section; that end belongs to the last fragment.
+  if (parts.length > 1) {
+    delete paragraph.sectionProps
+    parts[parts.length - 1].sectionProps = sectionProps
+    // Every fragment but the last ends at a page break, so its last line is not the end of
+    // the paragraph and Word justifies it like any other line.
+    for (const node of parts.slice(0, -1)) {
+      node.className = node.className
+        ? `${node.className} ${WORD_SPLIT_CLASS}`
+        : WORD_SPLIT_CLASS
+    }
+  }
+  return parts
+}
+
+/** Apply `splitWordParagraph` to every paragraph of the document body. */
+function splitWordPageBreaks(body: WordNode | undefined) {
+  if (!body?.children) return
+  const blocks: WordNode[] = []
+  for (const block of body.children) {
+    if (block.type !== 'paragraph') {
+      blocks.push(block)
+      continue
+    }
+    blocks.push(...splitWordParagraph(block))
+  }
+  body.children = blocks
+}
+
+/**
+ * The renderer writes Word's multiple line spacing as a CSS multiple of the font size, but
+ * Word multiplies the font's single line height, which is about 1.3× the size. Scale the
+ * multiples it produced (a 1.5-line paragraph becomes 1.95, a double-spaced one 2.6) so the
+ * text sits as loosely as it does in Word. Only unitless values come from that rule; spacing
+ * in points (an exact height) is left alone.
+ */
+function alignWordLineSpacing(box: HTMLElement) {
+  for (const style of Array.from(box.querySelectorAll('style'))) {
+    style.textContent = (style.textContent ?? '').replace(
+      /(line-height:\s*)(\d*\.?\d+)(\s*;)/g,
+      (_, head: string, value: string, tail: string) =>
+        `${head}${(Number(value) * WORD_SINGLE_LINE).toFixed(2)}${tail}`
+    )
+  }
+  for (const element of Array.from(
+    box.querySelectorAll<HTMLElement>('[style*="line-height"]')
+  )) {
+    const value = element.style.lineHeight
+    if (/^\d*\.?\d+$/.test(value)) {
+      element.style.lineHeight = (Number(value) * WORD_SINGLE_LINE).toFixed(2)
+    }
+  }
+}
+
+/** Justify the last line of every fragment that a page break cut off before the paragraph ended. */
+function alignWordSplitFragments(box: HTMLElement) {
+  const stretched = Array.from(
+    box.querySelectorAll<HTMLElement>(`p.${WORD_SPLIT_CLASS}`)
+  ).filter((fragment) => getComputedStyle(fragment).textAlign === 'justify')
+  for (const fragment of stretched) fragment.style.textAlignLast = 'justify'
+}
+
+/**
+ * Keep a numbered paragraph's label inside the text area.
+ *
+ * A list level positions its label with a hanging indent: a negative first-line indent against
+ * the indent the level gives the paragraph. A paragraph that overrides that indent with
+ * `left: 0` — the headings of these documents do — keeps the negative part, and the number
+ * drifts out into the left margin while the text stays at the margin, so the heading looks
+ * shifted away from the text under it. Word keeps the label on the text area; the first line
+ * is pulled back to the paragraph's own left edge here.
+ */
+function alignWordListLabels(box: HTMLElement) {
+  const outdented: HTMLElement[] = []
+  for (const paragraph of Array.from(
+    box.querySelectorAll<HTMLElement>('p[class*="docx-num-"]')
+  )) {
+    const style = getComputedStyle(paragraph)
+    const indent = parseFloat(style.textIndent) || 0
+    const margin = parseFloat(style.marginLeft) || 0
+    if (indent < 0 && margin + indent < -0.5) outdented.push(paragraph)
+  }
+  for (const paragraph of outdented) paragraph.style.textIndent = '0px'
 }
 
 interface Props {
@@ -689,11 +959,11 @@ export default function OfficeViewer({
         const raw = await api.readFileRange(path, 0, stat.bytes)
         if (!alive) return
         if (kind === 'word') {
-          const { renderAsync } = await import('docx-preview')
+          const { parseAsync, renderDocument } = await import('docx-preview')
           if (!alive) return
           // `inWrapper` gives the pages their own container, which is what the stylesheet
           // sizes and paints; the renderer owns everything inside it.
-          await renderAsync(raw, box, undefined, {
+          const options = {
             inWrapper: true,
             breakPages: true,
             // The renderer's default is to ignore the page boundaries Word itself recorded
@@ -702,7 +972,21 @@ export default function OfficeViewer({
             ignoreLastRenderedPageBreak: false,
             renderHeaders: true,
             renderFooters: true
-          })
+          }
+          // Parsed and patched before rendering because the renderer applies a paragraph's
+          // first-line indent to every fragment it cuts at a saved page break, and that indent
+          // belongs only to the paragraph's first line. See `splitWordPageBreaks`.
+          const doc = await parseAsync(raw, options)
+          if (!alive) return
+          splitWordPageBreaks(doc.documentPart?.body)
+          const nodes = await renderDocument(doc, options)
+          if (!alive) return
+          box.replaceChildren(...nodes)
+          // Both corrections are about the same thing: the renderer lays text out as a web
+          // page, Word as a sheet, and these put the two back in step.
+          alignWordLineSpacing(box)
+          alignWordSplitFragments(box)
+          alignWordListLabels(box)
           // Pagination is measured, so the fonts and pictures have to be in place first.
           await settleWordLayout(box)
           if (!alive) return
