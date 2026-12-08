@@ -10,7 +10,14 @@ import { t } from '../lib/i18n'
 import { dateFormatFor, looksLikeDate } from '../lib/xlsxDates'
 import { api, errorMessage, type OfficeState } from '../lib/tauri'
 import type { OfficeKind } from '../lib/path'
-import { IconChevron, IconCollapse, IconOutline, IconSliders } from './icons'
+import {
+  IconChevron,
+  IconCollapse,
+  IconCollapseAll,
+  IconExpandAll,
+  IconOutline,
+  IconSliders
+} from './icons'
 import {
   EMU_PER_PX,
   readSheetImages,
@@ -429,6 +436,66 @@ interface WordHeading {
   level: number
   text: string
   element: HTMLElement
+}
+
+/** One node of the contents tree: a heading and whatever sat under it in the document. */
+interface WordTocNode extends WordHeading {
+  items: WordTocNode[]
+}
+
+/**
+ * Nest a flat list of headings by their level.
+ *
+ * A document is free to start at any heading level — the files this viewer opens often start
+ * at four — so the shape is what the document actually draws, not a guess from the numbers:
+ * the shallowest headings are the roots, whatever their level is called.
+ */
+function wordTocTree(headings: WordHeading[]): WordTocNode[] {
+  const roots: WordTocNode[] = []
+  const stack: WordTocNode[] = []
+  for (const heading of headings) {
+    while (stack.length > 0 && stack[stack.length - 1].level >= heading.level)
+      stack.pop()
+    const node: WordTocNode = { ...heading, items: [] }
+    const parent = stack[stack.length - 1]
+    if (parent) parent.items.push(node)
+    else roots.push(node)
+    stack.push(node)
+  }
+  return roots
+}
+
+/**
+ * The branches put away when a document opens: everything below the second displayed level.
+ *
+ * The count is of levels the reader can see, starting at one at the shallowest heading, so a
+ * document that begins at heading 4 still opens with its first two rows of headings showing.
+ * A branch that is itself put away keeps its own children's keys too: opening it then shows
+ * the next level and leaves the one below that folded.
+ */
+function wordTocFolded(
+  items: WordTocNode[],
+  path = '',
+  depth = 1
+): string[] {
+  const out: string[] = []
+  items.forEach((item, index) => {
+    const key = `${path}/${index}`
+    if (item.items.length > 0 && depth >= 2) out.push(key)
+    out.push(...wordTocFolded(item.items, key, depth + 1))
+  })
+  return out
+}
+
+/** Every branch, for "collapse all"; the same keys `wordTocFolded` and the list use. */
+function allWordTocBranches(items: WordTocNode[], path = ''): string[] {
+  const out: string[] = []
+  items.forEach((item, index) => {
+    const key = `${path}/${index}`
+    if (item.items.length > 0) out.push(key)
+    out.push(...allWordTocBranches(item.items, key))
+  })
+  return out
 }
 
 /** Marks a paragraph fragment whose last line is not the paragraph's last line. */
@@ -945,6 +1012,77 @@ function readCsv(text: string): SheetView {
 }
 
 /**
+ * The contents tree.
+ *
+ * The arrow is its own button so folding a branch and going to its heading stay two acts, the
+ * same split the PDF bookmarks use. A leaf gets a blank of the arrow's width so titles below a
+ * branch line up with it rather than starting half a box to the left.
+ */
+function WordTocList({
+  items,
+  path,
+  folded,
+  onGo,
+  onFold
+}: {
+  items: WordTocNode[]
+  path: string
+  folded: ReadonlySet<string>
+  onGo: (heading: WordHeading) => void
+  onFold: (key: string) => void
+}) {
+  return (
+    <ul className="pdf-outline-list">
+      {items.map((item, index) => {
+        const key = `${path}/${index}`
+        const open = !folded.has(key)
+        const hasItems = item.items.length > 0
+        const label = t(open ? 'pdf.outlineCollapse' : 'pdf.outlineExpand', {
+          title: item.text
+        })
+        return (
+          <li key={key}>
+            <div className="pdf-outline-row">
+              {hasItems ? (
+                <button
+                  type="button"
+                  className="pdf-outline-twist"
+                  title={label}
+                  aria-label={label}
+                  aria-expanded={open}
+                  onClick={() => onFold(key)}
+                >
+                  {open ? '−' : '+'}
+                </button>
+              ) : (
+                <span className="word-toc-space" />
+              )}
+              <button
+                type="button"
+                className="pdf-outline-link"
+                title={item.text}
+                onClick={() => onGo(item)}
+              >
+                <span className="pdf-outline-title">{item.text}</span>
+              </button>
+            </div>
+            {hasItems && open && (
+              <WordTocList
+                items={item.items}
+                path={key}
+                folded={folded}
+                onGo={onGo}
+                onFold={onFold}
+              />
+            )}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/**
  * One Word document, spreadsheet or slide deck drawn from its own bytes.
  *
  * The three renderers are loaded on demand: each is larger than the whole editor, and a
@@ -1010,8 +1148,10 @@ export default function OfficeViewer({
   const wordToolsRef = useRef<HTMLDivElement>(null)
   /** The page the reader is on, counted from the pages the renderer laid out. */
   const [wordPage, setWordPage] = useState({ index: 0, total: 0 })
-  /** The headings the document carries; empty when it has none to list. */
-  const [wordToc, setWordToc] = useState<WordHeading[]>([])
+  /** The headings the document carries, nested; empty when it has none to list. */
+  const [wordToc, setWordToc] = useState<WordTocNode[]>([])
+  /** The branches put away; a document opens with everything below the second level folded. */
+  const [wordFolded, setWordFolded] = useState<ReadonlySet<string>>(() => new Set())
   /** Whether the contents column is out. A document with headings opens with it. */
   const [wordTocOpen, setWordTocOpen] = useState(false)
   /** A place to put back after a fit change moved the pages, set by the contents toggle. */
@@ -1087,6 +1227,7 @@ export default function OfficeViewer({
     setWordTools(false)
     setWordPage({ index: 0, total: 0 })
     setWordToc([])
+    setWordFolded(new Set())
     setWordTocOpen(false)
     wordAim.current = null
 
@@ -1209,8 +1350,10 @@ export default function OfficeViewer({
           // Pagination has moved every block into the page it belongs to, so the headings are
           // read after it, in the order the reader will meet them.
           const headings = readWordHeadings(box)
-          setWordToc(headings)
-          setWordTocOpen(headings.length > 0)
+          const tree = wordTocTree(headings)
+          setWordToc(tree)
+          setWordFolded(new Set(wordTocFolded(tree)))
+          setWordTocOpen(tree.length > 0)
         } else if (kind === 'sheet' && stat.bytes > MAX_BYTES) {
           // Too big to hand to a whole-file parser: read the shape now, and one sheet at a
           // time as it is shown. A file this size that is not an OOXML zip has no reader
@@ -2152,6 +2295,16 @@ export default function OfficeViewer({
     trackWordPage()
   }
 
+  /** Fold or open one branch, leaving its siblings as they were. */
+  const toggleWordTocFold = (key: string) => {
+    setWordFolded((previous) => {
+      const next = new Set(previous)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }
+
   return (
     <div
       className={`office-view office-${kind}`}
@@ -2365,26 +2518,43 @@ export default function OfficeViewer({
         >
           <div className="pdf-outline-head">
             <span>{t('office.toc')}</span>
+            {/* One button for the whole tree, the way the PDF bookmarks do it: shut when every
+                branch is open, open when anything is put away. */}
+            <button
+              type="button"
+              className="pdf-outline-all"
+              title={
+                wordFolded.size === 0
+                  ? t('pdf.outlineCollapseAll')
+                  : t('pdf.outlineExpandAll')
+              }
+              aria-label={
+                wordFolded.size === 0
+                  ? t('pdf.outlineCollapseAll')
+                  : t('pdf.outlineExpandAll')
+              }
+              onClick={() =>
+                setWordFolded(
+                  wordFolded.size === 0
+                    ? new Set(allWordTocBranches(wordToc))
+                    : new Set()
+                )
+              }
+            >
+              {wordFolded.size === 0 ? (
+                <IconCollapseAll size={13} />
+              ) : (
+                <IconExpandAll size={13} />
+              )}
+            </button>
           </div>
-          <ul className="pdf-outline-list">
-            {wordToc.map((heading, index) => (
-              <li key={index}>
-                <div className="pdf-outline-row">
-                  <button
-                    type="button"
-                    className="pdf-outline-link"
-                    // One step of indentation per level, so a long document reads as the shape
-                    // its headings give it rather than as a flat list.
-                    style={{ paddingLeft: 6 + (heading.level - 1) * 12 }}
-                    title={heading.text}
-                    onClick={() => goToWordHeading(heading)}
-                  >
-                    <span className="pdf-outline-title">{heading.text}</span>
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
+          <WordTocList
+            items={wordToc}
+            path=""
+            folded={wordFolded}
+            onGo={goToWordHeading}
+            onFold={toggleWordTocFold}
+          />
         </nav>
       )}
       <div

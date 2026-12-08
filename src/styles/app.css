@@ -9375,6 +9375,10 @@ select {
 .office-word-toc {
   flex: 0 0 var(--word-toc-width);
 }
+/* A leaf has no arrow to fold; the blank keeps its title under the same left edge as a branch. */
+.word-toc-space {
+  flex: 0 0 14px;
+}
 /* The PDF viewer stacks its bookmark tab below its own tools tab; the Word pane's tools sit at
    the bottom, so its contents tab can take the top corner on either edge. */
 .office-word .pdf-outline-tab.right {
