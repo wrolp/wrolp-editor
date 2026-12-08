@@ -9363,6 +9363,23 @@ select {
   display: block;
   padding: 0;
 }
+/* The Word pane can hold a contents column beside the pages, so it lays them out as a row; the
+   spreadsheet keeps its sheet bar stacked above the grid and the slides stay a column. The
+   column's width lives in one variable, because the page chip steps over it. */
+.office-view.office-word {
+  --word-toc-width: 232px;
+  flex-direction: row;
+}
+/* The column borrows the bookmark column's look and only takes a width of its own: a Word
+   document is read in the page, so the column is a way into it rather than a place to work. */
+.office-word-toc {
+  flex: 0 0 var(--word-toc-width);
+}
+/* A zoomed page is wider than the pane; the pages give way rather than pushing the column off
+   the edge. */
+.office-word .office-scroll {
+  min-width: 0;
+}
 .office-doc {
   display: flex;
   flex-direction: column;
@@ -9447,6 +9464,10 @@ select {
   font-variant-numeric: tabular-nums;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
   pointer-events: none;
+}
+/* With the contents column out, the chip belongs over the pages rather than over the list. */
+.office-word-page.beside-toc {
+  left: calc(var(--word-toc-width) + 16px);
 }
 /* Pages touch: the renderer draws a 30px strip under each one, and that is the only space
    between them once the wrapper's own padding is already gone. */

@@ -10,7 +10,7 @@ import { t } from '../lib/i18n'
 import { dateFormatFor, looksLikeDate } from '../lib/xlsxDates'
 import { api, errorMessage, type OfficeState } from '../lib/tauri'
 import type { OfficeKind } from '../lib/path'
-import { IconChevron, IconSliders } from './icons'
+import { IconChevron, IconCollapse, IconOutline, IconSliders } from './icons'
 import {
   EMU_PER_PX,
   readSheetImages,
@@ -408,6 +408,27 @@ interface WordNode {
   pageBreakBefore?: boolean
   sectionProps?: unknown
   cssStyle?: Record<string, string>
+  /** The paragraph's own `<w:outlineLvl>`, zero-based, 9 being body text. */
+  outlineLevel?: number
+  /** The paragraph's `<w:pStyle>`, the id the style map is keyed by. */
+  styleName?: string
+}
+
+/** One paragraph style, as far as the contents column needs it. */
+interface WordStyle {
+  id?: string
+  name?: string | null
+  target?: string | null
+  basedOn?: string | null
+  /** `outlineLevel` is what Word's heading styles carry; 0–8, 9 is body text. */
+  paragraphProps?: { outlineLevel?: number }
+}
+
+/** One entry of the contents column: how deep the heading is, its text, and where it sits. */
+interface WordHeading {
+  level: number
+  text: string
+  element: HTMLElement
 }
 
 /** Marks a paragraph fragment whose last line is not the paragraph's last line. */
@@ -551,6 +572,75 @@ function splitWordPageBreaks(body: WordNode | undefined) {
     blocks.push(...splitWordParagraph(block))
   }
   body.children = blocks
+}
+
+/** The class a heading carries into the DOM, by the level it sits at (1 is the top). */
+const WORD_HEAD_CLASS = 'word-head'
+
+/**
+ * Tag the model's headings, so the contents column can be built from the pages that are drawn.
+ *
+ * A heading is a paragraph whose style says so: Word's heading styles carry an outline level
+ * (0–8, 9 being body text), and a document that renamed them keeps the level even when the name
+ * no longer reads "heading 3". The name is the fallback for styles written by other tools, and
+ * the tag is a class on the node because that is the one thing the renderer copies into the DOM
+ * verbatim — the contents column then reads the pages themselves, in the order they were laid
+ * out, rather than a second guess at the document's structure.
+ */
+function markWordHeadings(body: WordNode | undefined, styles: WordStyle[] | undefined) {
+  if (!body) return
+  const byId = new Map<string, WordStyle>()
+  for (const style of styles ?? []) {
+    if (style.id && style.target === 'p') byId.set(style.id, style)
+  }
+  const levelOf = (node: WordNode): number | null => {
+    if (typeof node.outlineLevel === 'number') return node.outlineLevel
+    let id = node.styleName
+    for (let guard = 0; id && guard < 8; guard += 1) {
+      const style = byId.get(id)
+      if (!style) return null
+      const level = style.paragraphProps?.outlineLevel
+      if (typeof level === 'number') return level
+      const named = /^(?:heading|标题|標題)\s*(\d)$/i.exec(style.name ?? '')
+      if (named) return Number(named[1]) - 1
+      id = style.basedOn ?? undefined
+    }
+    return null
+  }
+  const walk = (node: WordNode) => {
+    if (node.type === 'paragraph') {
+      const level = levelOf(node)
+      if (level !== null && level >= 0 && level <= 8) {
+        const tag = `${WORD_HEAD_CLASS}-${level + 1}`
+        node.className = node.className ? `${node.className} ${tag}` : tag
+      }
+    }
+    for (const child of node.children ?? []) walk(child)
+  }
+  walk(body)
+}
+
+/**
+ * The headings the drawn pages carry, in document order.
+ *
+ * A fragment with no text is the rest of a heading that a page break cut, not a heading of its
+ * own: the label alone is drawn by the renderer from the paragraph's numbering, so the text is
+ * what decides whether an entry belongs in the column.
+ */
+function readWordHeadings(box: HTMLElement): WordHeading[] {
+  const found: WordHeading[] = []
+  const tag = new RegExp(`\\b${WORD_HEAD_CLASS}-(\\d)\\b`)
+  const elements = box.querySelectorAll<HTMLElement>(
+    `.docx-wrapper p[class*="${WORD_HEAD_CLASS}-"]`
+  )
+  for (const element of Array.from(elements)) {
+    const match = tag.exec(element.className)
+    if (!match) continue
+    const text = (element.textContent ?? '').replace(/\s+/g, ' ').trim()
+    if (!text) continue
+    found.push({ level: Number(match[1]), text, element })
+  }
+  return found
 }
 
 /**
@@ -917,6 +1007,12 @@ export default function OfficeViewer({
   const wordToolsRef = useRef<HTMLDivElement>(null)
   /** The page the reader is on, counted from the pages the renderer laid out. */
   const [wordPage, setWordPage] = useState({ index: 0, total: 0 })
+  /** The headings the document carries; empty when it has none to list. */
+  const [wordToc, setWordToc] = useState<WordHeading[]>([])
+  /** Whether the contents column is out. A document with headings opens with it. */
+  const [wordTocOpen, setWordTocOpen] = useState(false)
+  /** A place to put back after a fit change moved the pages, set by the contents toggle. */
+  const wordAim = useRef<{ page: number; ratio: number } | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
   /** Scroll fires far more often than a page count can be read; one frame is enough. */
   const pageFrame = useRef(0)
@@ -987,6 +1083,9 @@ export default function OfficeViewer({
     setPaperWidth(0)
     setWordTools(false)
     setWordPage({ index: 0, total: 0 })
+    setWordToc([])
+    setWordTocOpen(false)
+    wordAim.current = null
 
     // The view belongs to the file rather than to the tab: ask what it was before anything is
     // decided. The answer may land before or after the sheet does, which `pendingState` covers.
@@ -1075,6 +1174,9 @@ export default function OfficeViewer({
           // belongs only to the paragraph's first line. See `splitWordPageBreaks`.
           const doc = await parseAsync(raw, options)
           if (!alive) return
+          // The contents column reads the pages, so the headings have to be tagged before the
+          // renderer turns the model into them.
+          markWordHeadings(doc.documentPart?.body, doc.stylesPart?.styles)
           splitWordPageBreaks(doc.documentPart?.body)
           const nodes = await renderDocument(doc, options)
           if (!alive) return
@@ -1101,6 +1203,11 @@ export default function OfficeViewer({
             index: 1,
             total: box.querySelectorAll('.docx-wrapper > section.docx').length
           })
+          // Pagination has moved every block into the page it belongs to, so the headings are
+          // read after it, in the order the reader will meet them.
+          const headings = readWordHeadings(box)
+          setWordToc(headings)
+          setWordTocOpen(headings.length > 0)
         } else if (kind === 'sheet' && stat.bytes > MAX_BYTES) {
           // Too big to hand to a whole-file parser: read the shape now, and one sheet at a
           // time as it is shown. A file this size that is not an OOXML zip has no reader
@@ -1909,6 +2016,13 @@ export default function OfficeViewer({
     target.style.zoom = String(wordZoom === null ? wordFit : wordZoom / 100)
     // Scaling moves every page under the reading mark; re-read once layout has settled.
     trackWordPage()
+    // A fit that changed with the pane — the contents column opening or closing — moves the
+    // reader's line too. The place they were on is put back, so the column does not cost them
+    // their place in the document.
+    if (wordAim.current) {
+      landWordMark(wordAim.current)
+      wordAim.current = null
+    }
   }, [kind, paperWidth, wordFit, wordZoom])
 
   /**
@@ -2003,6 +2117,36 @@ export default function OfficeViewer({
       return
     }
     setWordZoom(wordClamp(parsed))
+  }
+
+  /**
+   * Show or put away the contents column, keeping the reader's line where it was.
+   *
+   * The column costs the pages their width, so fitting shrinks them and every line moves. The
+   * place is taken before the column changes and put back by the layout effect that applies the
+   * new fit. The aim is dropped after a moment: a zoom the reader asks for later must not be
+   * answered with a place from before the toggle.
+   */
+  const toggleWordToc = () => {
+    const place = measureWordPlace()
+    if (place) {
+      wordAim.current = { page: place.page, ratio: place.ratio }
+      window.setTimeout(() => {
+        wordAim.current = null
+      }, 600)
+    }
+    setWordTocOpen((open) => !open)
+  }
+
+  /** Take the reader to a heading: its line goes near the top of the pane. */
+  const goToWordHeading = (heading: WordHeading) => {
+    const scroller = scrollRef.current
+    if (!scroller) return
+    const offset =
+      heading.element.getBoundingClientRect().top -
+      scroller.getBoundingClientRect().top
+    scroller.scrollTop += Math.round(offset - 8)
+    trackWordPage()
   }
 
   return (
@@ -2168,7 +2312,9 @@ export default function OfficeViewer({
       )}
       {kind === 'word' && wordPage.total > 0 && (
         <div
-          className="office-word-page"
+          className={`office-word-page${
+            wordTocOpen && wordToc.length > 0 ? ' beside-toc' : ''
+          }`}
           title={t('office.pageOf', {
             n: wordPage.index,
             total: wordPage.total
@@ -2176,6 +2322,50 @@ export default function OfficeViewer({
         >
           {wordPage.index} / {wordPage.total}
         </div>
+      )}
+      {/* The contents column, and the tab that asks for it: it only exists when the document
+          has headings, and it stays in the corner either way so the way back is where the way
+          in was. */}
+      {kind === 'word' && wordToc.length > 0 && (
+        <button
+          type="button"
+          className="pdf-outline-tab left"
+          title={t(wordTocOpen ? 'office.tocHide' : 'office.tocShow')}
+          aria-label={t(wordTocOpen ? 'office.tocHide' : 'office.tocShow')}
+          aria-expanded={wordTocOpen}
+          onClick={toggleWordToc}
+        >
+          {wordTocOpen ? <IconCollapse edge="left" /> : <IconOutline />}
+        </button>
+      )}
+      {kind === 'word' && wordTocOpen && wordToc.length > 0 && (
+        <nav
+          className="pdf-outline left office-word-toc"
+          aria-label={t('office.toc')}
+        >
+          <div className="pdf-outline-head">
+            <span>{t('office.toc')}</span>
+          </div>
+          <ul className="pdf-outline-list">
+            {wordToc.map((heading, index) => (
+              <li key={index}>
+                <div className="pdf-outline-row">
+                  <button
+                    type="button"
+                    className="pdf-outline-link"
+                    // One step of indentation per level, so a long document reads as the shape
+                    // its headings give it rather than as a flat list.
+                    style={{ paddingLeft: 6 + (heading.level - 1) * 12 }}
+                    title={heading.text}
+                    onClick={() => goToWordHeading(heading)}
+                  >
+                    <span className="pdf-outline-title">{heading.text}</span>
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </nav>
       )}
       <div
         className="office-scroll"
