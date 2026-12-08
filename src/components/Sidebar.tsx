@@ -431,10 +431,10 @@ function FileRow({
       className={`tree-row file${active ? ' ctx-active' : ''}${selected.has(key) ? ' sel' : ''}${
         ignored ? ' ctx-ignored' : ''
       }`}
-      // The row's hover hint: name first, the full path underneath. Drawn by `GlobalTip`,
-      // the same bubble the rest of the app uses for its plain `title`s.
+      // The row's hover hint: name first, the full path and the file's size underneath.
+      // Drawn by `GlobalTip`, the same bubble the rest of the app uses for its plain `title`s.
       data-tip={entry.name}
-      data-tip-detail={entry.path}
+      data-tip-detail={`${entry.path} · ${sizeLabel(entry.bytes)}`}
       // The row's own path: a keyboard cut follows the last row pressed, and this is how
       // that press is turned back into the node it landed in.
       data-path={entry.path}
