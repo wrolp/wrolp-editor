@@ -111,7 +111,9 @@ const DEFAULT_OFFICE_STATE: OfficeState = {
   titleRows: 1,
   labelWidths: [],
   sheet: 0,
-  record: 0
+  record: 0,
+  page: 0,
+  ratio: 0
 }
 
 /** The dragged widths, level by level: the same columns, the same numbers. */
@@ -130,7 +132,9 @@ function sameState(a: OfficeState | null, b: OfficeState | null): boolean {
     left.titleRows === right.titleRows &&
     sameWidths(left.labelWidths, right.labelWidths) &&
     left.sheet === right.sheet &&
-    left.record === right.record
+    left.record === right.record &&
+    left.page === right.page &&
+    left.ratio === right.ratio
   )
 }
 
@@ -171,6 +175,19 @@ const WORD_STEPS = [
 
 const wordClamp = (percent: number) =>
   Math.min(WORD_MAX_ZOOM, Math.max(WORD_MIN_ZOOM, percent))
+
+/**
+ * How far down the pane the reading mark sits, as a fraction of its height: a third of the way,
+ * so the page chip changes when the next page really has the eye rather than when its edge
+ * appears at the bottom. The place a file is remembered at and the landing use the same line, so
+ * the page the chip names is the page a reopened document opens on.
+ */
+const WORD_READ_MARK = 0.35
+/** A scroll fires every frame; the place is written once the reader has stopped moving. */
+const WORD_SAVE_DELAY = 600
+/** A pane still being sized reports no height to measure against, so the landing retries. */
+const WORD_LAND_ATTEMPTS = 60
+const WORD_LAND_STEP_MS = 50
 
 /**
  * The colours a Word page can take. The same sheet colours the PDF reader offers, named with
@@ -921,6 +938,21 @@ export default function OfficeViewer({
   /** What the store already holds for this file, so an unchanged view writes nothing. */
   const storedState = useRef<OfficeState | null>(null)
 
+  /**
+   * A Word file's place, and the machinery that puts it back.
+   *
+   * `wordAsked` is the store's answer having arrived — until then there is nothing to restore
+   * and no place to write over. `wordPlace` is where the pane stands now, measured from the
+   * reading mark; `wordStored` is what the store already says, so an unchanged place writes
+   * nothing. `wordDirty` is a write still owed when the pane goes away.
+   */
+  const wordRestore = useRef<{ page: number; ratio: number } | null>(null)
+  const wordAsked = useRef(false)
+  const wordLanded = useRef(false)
+  const wordPlace = useRef({ page: 0, ratio: 0 })
+  const wordStored = useRef({ page: 0, ratio: 0 })
+  const wordDirty = useRef(false)
+
   /** Write the view back at once, when a debounced write is still owed. */
   const flushState = () => {
     if (!saveDirty.current) return
@@ -962,8 +994,14 @@ export default function OfficeViewer({
     hydrated.current = false
     saveDirty.current = false
     storedState.current = null
+    wordRestore.current = null
+    wordAsked.current = false
+    wordLanded.current = false
+    wordPlace.current = { page: 0, ratio: 0 }
+    wordStored.current = { page: 0, ratio: 0 }
+    wordDirty.current = false
     window.clearTimeout(saveTimer.current)
-    if (kind === 'sheet') {
+    if (kind === 'sheet' || kind === 'word') {
       void api
         .getOfficeState(path)
         .catch(() => null)
@@ -971,7 +1009,15 @@ export default function OfficeViewer({
           if (!alive) return
           hydrated.current = true
           storedState.current = stored
-          if (!stored) return
+          wordAsked.current = true
+          // A Word file's place is not a view of a sheet: it is put back once the pages exist,
+          // which the landing effect waits for.
+          if (kind === 'word' && stored && stored.page > 0) {
+            wordRestore.current = { page: stored.page, ratio: stored.ratio }
+            wordStored.current = { page: stored.page, ratio: stored.ratio }
+          }
+          setRestoreTick((n) => n + 1)
+          if (kind !== 'sheet' || !stored) return
           setMode(stored.records ? 'records' : 'grid')
           setShowTitles(stored.showTitles)
           setTitleRow(stored.titleRow)
@@ -979,7 +1025,6 @@ export default function OfficeViewer({
           setLabelWidths(stored.labelWidths ?? [])
           pendingState.current = stored
           setActive(stored.sheet)
-          setRestoreTick((n) => n + 1)
         })
     } else {
       hydrated.current = true
@@ -1152,7 +1197,9 @@ export default function OfficeViewer({
       titleRows,
       labelWidths,
       sheet: active,
-      record
+      record,
+      page: 0,
+      ratio: 0
     })
     // Applying the remembered view is not a change: it is what the store already says.
     if (sameState(next, storedState.current)) return
@@ -1703,24 +1750,22 @@ export default function OfficeViewer({
   }, [pictures, drawnRow, drawn.cols, gridSpans, mode])
 
   /**
-   * The page under the reading mark — a third of the way down the pane, so the indicator
-   * changes when the next page really has the eye, not when its edge appears at the bottom.
+   * The page under the reading mark, and how far down it the mark sits.
+   *
+   * The mark is a third of the way down the pane, so the indicator changes when the next page
+   * really has the eye rather than when its edge appears at the bottom — and the fraction is
+   * measured against the same line, which is what makes "page 12, a third of the way down" mean
+   * the same read at any pane width or zoom.
    */
-  const readWordPage = () => {
+  const measureWordPlace = () => {
     const scroller = scrollRef.current
-    if (!scroller) return
-    const pages = scroller.querySelectorAll<HTMLElement>(
+    const pages = scroller?.querySelectorAll<HTMLElement>(
       '.docx-wrapper > section.docx'
     )
-    const total = pages.length
-    if (total === 0) {
-      setWordPage((current) =>
-        current.total === 0 ? current : { index: 0, total: 0 }
-      )
-      return
-    }
+    const total = pages?.length ?? 0
+    if (!scroller || !pages || total === 0) return null
     const mark =
-      scroller.getBoundingClientRect().top + scroller.clientHeight * 0.35
+      scroller.getBoundingClientRect().top + scroller.clientHeight * WORD_READ_MARK
     let index = total
     for (let i = 0; i < total; i += 1) {
       if (pages[i].getBoundingClientRect().bottom > mark) {
@@ -1728,10 +1773,33 @@ export default function OfficeViewer({
         break
       }
     }
+    const rect = pages[index - 1].getBoundingClientRect()
+    const ratio =
+      rect.height > 0 ? (mark - rect.top) / rect.height : 0
+    return {
+      index,
+      total,
+      page: index,
+      // The same rounding the PDF reader stores with: enough to put the mark back on its line,
+      // coarse enough that a pixel of scroll does not read as a change of place.
+      ratio: Math.min(1, Math.max(0, Math.round(ratio * 1000) / 1000))
+    }
+  }
+
+  /** Show the page the reading mark is on, and remember the place it is on. */
+  const readWordPage = () => {
+    const found = measureWordPlace()
+    if (!found) {
+      setWordPage((current) =>
+        current.total === 0 ? current : { index: 0, total: 0 }
+      )
+      return
+    }
+    wordPlace.current = { page: found.page, ratio: found.ratio }
     setWordPage((current) =>
-      current.index === index && current.total === total
+      current.index === found.index && current.total === found.total
         ? current
-        : { index, total }
+        : { index: found.index, total: found.total }
     )
   }
 
@@ -1745,6 +1813,39 @@ export default function OfficeViewer({
   }
 
   useEffect(() => () => window.cancelAnimationFrame(pageFrame.current), [])
+
+  /**
+   * How far the pane has to move for the reading mark to sit where a place says it did.
+   *
+   * Measured against the pages as they are drawn now — zoomed, fitted, paginated — so the same
+   * page and fraction land on the same line whatever happened to the pixels in between. Null
+   * when the pane has no height to measure, which the callers answer by waiting.
+   */
+  const aimWordMark = (place: { page: number; ratio: number }): number | null => {
+    const scroller = scrollRef.current
+    const pages = scroller?.querySelectorAll<HTMLElement>(
+      '.docx-wrapper > section.docx'
+    )
+    if (!scroller || !pages?.length || scroller.clientHeight === 0) return null
+    const index = Math.min(Math.max(place.page, 1), pages.length) - 1
+    const rect = pages[index].getBoundingClientRect()
+    const box = scroller.getBoundingClientRect()
+    return (
+      rect.top +
+      place.ratio * rect.height -
+      (box.top + scroller.clientHeight * WORD_READ_MARK)
+    )
+  }
+
+  /** Put the mark on that line now; false when the pane cannot be measured yet. */
+  const landWordMark = (place: { page: number; ratio: number }): boolean => {
+    const scroller = scrollRef.current
+    const target = aimWordMark(place)
+    if (!scroller || target === null) return false
+    if (Math.abs(target) > 1) scroller.scrollTop += Math.round(target)
+    trackWordPage()
+    return true
+  }
 
   /**
    * The page width that fills the pane.
@@ -1809,6 +1910,82 @@ export default function OfficeViewer({
     // Scaling moves every page under the reading mark; re-read once layout has settled.
     trackWordPage()
   }, [kind, paperWidth, wordFit, wordZoom])
+
+  /**
+   * Land on the page the reader left this document on.
+   *
+   * The place is measured from the reading mark, so the mark is what is put back: the same line
+   * of the same page, whatever the pane's width or the zoom has done to the pixels since. The
+   * pages are measured after they are drawn, and a pane still being sized reports no height at
+   * all, so the landing retries for a moment and then leaves the document at the top rather than
+   * holding the reader hostage to a scroll that cannot be made.
+   */
+  useEffect(() => {
+    if (kind !== 'word' || wordPage.total === 0) return
+    if (!wordAsked.current || wordLanded.current) return
+    const stored = wordRestore.current
+    if (!stored) {
+      wordLanded.current = true
+      return
+    }
+    let timer = 0
+    const land = (attempt: number) => {
+      if (landWordMark(stored)) {
+        wordLanded.current = true
+        return
+      }
+      if (attempt < WORD_LAND_ATTEMPTS)
+        timer = window.setTimeout(() => land(attempt + 1), WORD_LAND_STEP_MS)
+    }
+    land(0)
+    return () => window.clearTimeout(timer)
+  }, [kind, path, wordPage.total, restoreTick])
+
+  /**
+   * Remember where the Word pane is.
+   *
+   * A scroll fires every frame and a write is a file write, so the place is written once the
+   * reader has stopped moving. A write still owed when the pane goes away is flushed by the
+   * cleanup, which is what keeps the last page when a tab is closed right after scrolling.
+   */
+  useEffect(() => {
+    if (kind !== 'word') return
+    const scroller = scrollRef.current
+    if (!scroller) return
+    let timer = 0
+    const write = () => {
+      window.clearTimeout(timer)
+      if (!wordDirty.current) return
+      wordDirty.current = false
+      if (!wordAsked.current) return
+      const place = measureWordPlace() ?? wordPlace.current
+      if (place.page === 0) return
+      if (
+        place.page === wordStored.current.page &&
+        place.ratio === wordStored.current.ratio
+      )
+        return
+      wordStored.current = { page: place.page, ratio: place.ratio }
+      void api
+        .saveOfficeState(path, {
+          ...DEFAULT_OFFICE_STATE,
+          page: place.page,
+          ratio: place.ratio
+        })
+        .catch(() => {})
+    }
+    const onScroll = () => {
+      if (!wordAsked.current) return
+      wordDirty.current = true
+      window.clearTimeout(timer)
+      timer = window.setTimeout(write, WORD_SAVE_DELAY)
+    }
+    scroller.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      scroller.removeEventListener('scroll', onScroll)
+      write()
+    }
+  }, [kind, path])
 
   /** Walk the steps; from a fit size the first click lands on the next step either way. */
   const stepWordZoom = (delta: number) => {

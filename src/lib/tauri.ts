@@ -1076,8 +1076,9 @@ export interface PdfPosition {
 
 /**
  * Where an Office document was left: the sheet on screen and the item within it, plus the
- * settings of the records view that shows them. Unlike a PDF there is no fraction — one row is
- * one record, so the place is the record itself.
+ * settings of the records view that shows them. A spreadsheet has no fraction — one row is one
+ * record, so the place is the record itself — while a Word document, which its renderer paginates
+ * the way a PDF is paginated, keeps the page and how far down it the reader sat.
  */
 export interface OfficeState {
   /** Records view rather than the grid. */
@@ -1091,6 +1092,10 @@ export interface OfficeState {
   /** Zero-based, as the viewer counts them. */
   sheet: number
   record: number
+  /** A Word document's page, one-based; `0` is a document with no place of its own. */
+  page: number
+  /** `0` is the top of that page, `1` its bottom. */
+  ratio: number
 }
 
 /** Where the window was left, in physical pixels. `maximized` is the state to enter with. */

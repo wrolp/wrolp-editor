@@ -2,7 +2,9 @@
 //! item it was showing.
 //!
 //! A spreadsheet is read rather than edited, so "where it was left" is not a text offset: it is
-//! a sheet and a record within it, plus the settings of the record view that shows them. Keyed
+//! a sheet and a record within it, plus the settings of the record view that shows them. A Word
+//! document is paginated by its own renderer, so its place is a page and how far down that page
+//! the reader sat — the same pair the PDF reader keeps, for the same reason. Keyed
 //! by the same normalized path as drafts, versions and `pdf-positions.json`, so one file means
 //! one thing wherever it is opened: the place belongs to the document, not to the tab that
 //! happened to show it.
@@ -37,6 +39,11 @@ pub struct OfficeState {
   /// The sheet on screen and the item within it, zero-based as the viewer counts them.
   pub sheet: u32,
   pub record: u32,
+  /// A Word document's place: the page on screen, one-based, and how far down that page the
+  /// reader was sitting. A page of zero is a document with no place of its own — every
+  /// spreadsheet, and a Word file that has never been scrolled.
+  pub page: u32,
+  pub ratio: f64,
 }
 
 impl Default for OfficeState {
@@ -51,6 +58,8 @@ impl Default for OfficeState {
       label_widths: Vec::new(),
       sheet: 0,
       record: 0,
+      page: 0,
+      ratio: 0.0,
     }
   }
 }
@@ -61,11 +70,18 @@ impl OfficeState {
   /// Out-of-range numbers are clamped rather than rejected: a remembered view that no longer
   /// fits the document should open at the nearest place that does, not be thrown away. The
   /// record is left as written — only the viewer knows how many rows the sheet has, and it
-  /// clamps while drawing.
+  /// clamps while drawing — and so is the page, for the same reason.
   fn cleaned(self) -> Option<Self> {
     let cleaned = Self {
       title_row: self.title_row.clamp(1, MAX_TITLE_ROW),
       title_rows: self.title_rows.min(MAX_TITLE_ROW),
+      // A fraction outside the page is a hand-edited number, and one that is not a number at
+      // all would ride along into the file; both become the top of the page.
+      ratio: if self.ratio.is_finite() {
+        self.ratio.clamp(0.0, 1.0)
+      } else {
+        0.0
+      },
       // A width the viewer cannot use is dropped, not clamped to a made-up one: `0` already
       // means "not dragged", so the column keeps its measured width.
       label_widths: self
@@ -260,6 +276,33 @@ mod tests {
       ..state(0, 0)
     };
     assert!(broken.cleaned().unwrap().label_widths.is_empty());
+  }
+
+  /// A Word document's place is a page and a fraction of it; a fraction that is not one is not.
+  #[test]
+  fn a_word_place_is_a_page_and_a_fraction() {
+    let place = OfficeState {
+      page: 12,
+      ratio: 0.3756,
+      ..OfficeState::default()
+    };
+    let cleaned = place.cleaned().expect("a page is a place worth keeping");
+    assert_eq!(cleaned.page, 12);
+    assert!((cleaned.ratio - 0.3756).abs() < 1e-9);
+
+    let past = OfficeState {
+      page: 1,
+      ratio: 9.0,
+      ..OfficeState::default()
+    };
+    assert_eq!(past.cleaned().map(|s| s.ratio), Some(1.0));
+
+    let broken = OfficeState {
+      page: 1,
+      ratio: f64::NAN,
+      ..OfficeState::default()
+    };
+    assert_eq!(broken.cleaned().map(|s| s.ratio), Some(0.0));
   }
 
   /// The keys are the same normalized paths the drafts and the PDF positions use.
