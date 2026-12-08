@@ -1031,9 +1031,19 @@ export function useEditorTabs({
    *
    * `key` (the side's oid) keeps two versions of one name apart; opening the same snapshot
    * twice lands on the buffer already holding it.
+   *
+   * `readOnly` is for a version a reader is only meant to look at, such as a commit's copy of
+   * a file: the editor refuses edits over it. The compare pane's own snapshots stay editable,
+   * so a reader who wants to keep one can save the text somewhere else.
    */
   const openSnapshotView = useCallback(
-    async (name: string, language: string, content: string, key: string) => {
+    async (
+      name: string,
+      language: string,
+      content: string,
+      key: string,
+      options?: { readOnly?: boolean }
+    ) => {
       const path = `untitled://${name} · ${key}`
       const existing = tabsRef.current.find((t) => t.path === path)
       if (existing) {
@@ -1050,6 +1060,7 @@ export function useEditorTabs({
         original: '',
         dirty: false,
         initialValue: content,
+        readonly: options?.readOnly,
         encoding: 'UTF-8',
         bom: false,
         bytes: null,
@@ -1480,10 +1491,14 @@ export function useEditorTabs({
     // that called it unreadable.
     // A hex tab is a look at the bytes, not a document the session should stage again: it has
     // no buffer to restore, and opening the path next time should produce the ordinary view.
+    // A read-only version view is the same kind of thing: its text belongs to a commit that a
+    // later session has no way back to, and staging the copy would bring it back as an ordinary
+    // buffer nobody asked for.
     const live = tabsRef.current.filter(
       (t) =>
         isFileTab(t) &&
         !t.hex &&
+        !t.readonly &&
         (!t.unopenable || isDrawnDoc(t.path)) &&
         !t.archiveSource
     )
@@ -2304,6 +2319,12 @@ export function useEditorTabs({
       // "Export to…" is the way such a file is taken out and made savable.
       if (tab.archiveSource) {
         toast(t('tab.archiveReadOnly'))
+        return false
+      }
+      // A read-only view is a moment in a repository rather than a document: there is no file
+      // it belongs to, and "Save as…" would answer a save the reader did not ask to make a copy.
+      if (tab.readonly) {
+        toast(t('tab.readOnlyView'))
         return false
       }
       // An encrypted file with no key behind it cannot be written: the backend refuses it, and

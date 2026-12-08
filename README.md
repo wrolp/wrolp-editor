@@ -26,7 +26,7 @@ A small local text editor for Windows: tabs, Markdown preview, PDF and Office do
 | Files | Batch rename by pattern or regular expression, side-by-side comparison of any two contents, and configuration backup snapshots |
 | Notes | A sidebar view over ordinary markdown files in one folder: pin, tags and a due date in a small front-matter header drive the order and the colour, and a note opens as a normal tab. Scratch tabs can be saved as notes, and the folder may live on a sync drive |
 | Version history | Off by default. Once on, every save by hand records the file, and any two versions — or a version and what is open — can be compared or brought back |
-| Source control | A real Git view: staged and unstaged changes, diffs, commits and history, branches, a three-way merge editor, and fetch / pull / push over HTTPS or SSH |
+| Source control | A real Git view: staged and unstaged changes, diffs, commits and history, branches, a three-way merge editor, a version read back from any commit into a read-only tab, and fetch / pull / push over HTTPS or SSH |
 | Encryption | A self-describing AES-256-GCM container keyed from a password, with an idle lock; drafts are sealed with the same key |
 | Window | Size, position, maximised state and the interface language (中文 or English) come back the way they were left |
 

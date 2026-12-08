@@ -97,6 +97,12 @@ interface Props {
     file: GitCommitFile,
     root: string | null
   ) => void
+  /** Read one changed file as the commit holds it, read-only, without its parent beside it. */
+  onCommitFileVersion: (
+    commit: GitLogEntry,
+    file: GitCommitFile,
+    root: string | null
+  ) => void
   /** Open the three-way merge editor for one conflicted path. */
   onMergeConflict: (file: GitStatusEntry) => void
   onError: (message: string) => void
@@ -271,6 +277,7 @@ export default function GitPanel({
   onOpenFile,
   onDiff,
   onCommitFileDiff,
+  onCommitFileVersion,
   onMergeConflict,
   onError,
   onNotice,
@@ -2760,6 +2767,21 @@ export default function GitPanel({
               <IconFile size={14} />
             </span>
             {t('git.open')}
+          </div>
+          {/* The commit's own copy, whether or not the path is in the working tree today: a
+              file a later commit deleted is exactly what this is for. */}
+          <div
+            className="ctx-item"
+            onClick={() => {
+              const { entry, file } = commitFileMenu
+              closeCommitFileMenu()
+              onCommitFileVersion(entry, file, repoRoot)
+            }}
+          >
+            <span className="ctx-icon">
+              <IconFile size={14} />
+            </span>
+            {t('git.openVersion')}
           </div>
         </div>
       )}

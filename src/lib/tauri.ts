@@ -654,6 +654,21 @@ export interface GitDiffText {
   encrypted: boolean
 }
 
+/** One file as one commit holds it: the diff's right-hand side, on its own. */
+export interface GitFileAt {
+  /** The file's absolute path in the working tree, which names and colours the tab. */
+  path: string
+  name: string
+  text: string
+  oid: string | null
+  /** The commit does not hold this path — a commit that deleted the file answers this. */
+  missing: boolean
+  binary: boolean
+  tooLarge: boolean
+  submodule: boolean
+  encrypted: boolean
+}
+
 export interface GitBranchInfo {
   name: string
   remote: boolean
@@ -1611,6 +1626,9 @@ export const api = {
       scope,
       rev: rev ?? null
     }),
+  /** One file's text as one commit holds it, for reading a history file on its own. */
+  gitFileAt: (root: string, path: string, rev: string) =>
+    invoke<GitFileAt>('git_file_at', { root, path, rev }),
   gitStage: (root: string, paths: string[]) =>
     invoke<void>('git_stage', { root, paths }),
   gitUnstage: (root: string, paths: string[]) =>

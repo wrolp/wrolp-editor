@@ -6,7 +6,7 @@
 
 use super::auth::{ssh_keys_in, AuthStore};
 use super::branch::{branches_of, create_branch, delete_branch, switch_branch};
-use super::diff::{diff_of, promisor_remote};
+use super::diff::{diff_of, file_at_of, promisor_remote};
 use super::history::{commit_files, head_commit, log_page, log_page_filtered};
 use super::hooks::list as hooks_list;
 use super::index::{amend_commit, commit, discard, stage, unstage};
@@ -470,6 +470,34 @@ fn empty_message_and_nothing_staged_are_refused() {
     commit(&root(&fixture), "again", None, &locks()).unwrap_err(),
     "git_nothing_staged"
   );
+}
+
+#[test]
+fn a_file_reads_as_the_commit_holds_it() {
+  let fixture = fixture("file-at-commit");
+  let _repo = init(&fixture);
+  let file = write(&fixture, "docs/a.md", "first\n");
+  stage(&root(&fixture), &[file.clone()], &locks()).unwrap();
+  let first = commit(&root(&fixture), "first", None, &locks()).unwrap();
+
+  // The working tree moves on; the commit's version must not.
+  write(&fixture, "docs/a.md", "second\n");
+  stage(&root(&fixture), &[file.clone()], &locks()).unwrap();
+  commit(&root(&fixture), "second", None, &locks()).unwrap();
+
+  let old = file_at_of(&root(&fixture), &file, &first.oid, "auto").unwrap();
+  assert_eq!(old.text, "first\n");
+  assert_eq!(old.name, "a.md");
+  assert!(!old.missing);
+  assert!(!old.binary);
+
+  // A path a later commit added is missing from the earlier one, not an empty file.
+  let later = write(&fixture, "docs/b.md", "later\n");
+  stage(&root(&fixture), &[later.clone()], &locks()).unwrap();
+  commit(&root(&fixture), "third", None, &locks()).unwrap();
+  let absent = file_at_of(&root(&fixture), &later, &first.oid, "auto").unwrap();
+  assert!(absent.missing);
+  assert_eq!(absent.text, "");
 }
 
 #[test]

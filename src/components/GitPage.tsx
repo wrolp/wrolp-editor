@@ -155,6 +155,8 @@ interface Props {
   onOpenCommit: (entry: GitLogEntry) => void
   /** Open one changed file's diff against the commit. */
   onOpenCommitFile: (entry: GitLogEntry, file: GitCommitFile) => void
+  /** Read one changed file as the commit holds it, read-only. */
+  onOpenCommitFileVersion: (entry: GitLogEntry, file: GitCommitFile) => void
   onOpenLocalSettings: (root: string) => void
   /** Open the script behind a hook name, the same way a file row opens it. */
   onOpenFile: (path: string) => void
@@ -186,6 +188,7 @@ export default function GitPage({
   repoName,
   onOpenCommit,
   onOpenCommitFile,
+  onOpenCommitFileVersion,
   onOpenLocalSettings,
   onOpenFile,
   onOpenSourcePanel,
@@ -1711,6 +1714,19 @@ export default function GitPage({
             }}
           >
             {t('git.open')}
+          </div>
+          {/* The commit's own copy: a path a later commit changed or deleted still reads. */}
+          <div
+            className="ctx-item"
+            onClick={() => {
+              const { entry, file } = fileMenu
+              fileMenuFor.current = null
+              setFileMenu(null)
+              setFileExists(null)
+              onOpenCommitFileVersion(entry, file)
+            }}
+          >
+            {t('git.openVersion')}
           </div>
         </div>
       )}

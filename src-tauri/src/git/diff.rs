@@ -36,6 +36,41 @@ pub struct DiffText {
   pub encrypted: bool,
 }
 
+/// One file as a single commit holds it, for the history's "open this version".
+///
+/// The same text the diff's right-hand side carries, on its own: a reader who wants to read a
+/// file a later commit changed or deleted should not have to do it through a comparison. The
+/// flags are the diff's own answers — a binary, encrypted, oversized or submodule entry has no
+/// text to show, and the panel says which one it is rather than drawing an empty buffer.
+#[derive(Serialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct FileAt {
+  /// The file's absolute path in the working tree, which names and colours the tab.
+  pub path: String,
+  pub name: String,
+  pub text: String,
+  pub oid: Option<String>,
+  pub missing: bool,
+  pub binary: bool,
+  pub too_large: bool,
+  pub submodule: bool,
+  pub encrypted: bool,
+}
+
+/// One file's text at one commit. Nothing is written, and the working tree is not consulted:
+/// the version that comes back is the one the commit recorded, even when the file is gone.
+#[tauri::command(async)]
+pub fn git_file_at(
+  app: AppHandle,
+  root: String,
+  path: String,
+  rev: String,
+) -> Result<FileAt, String> {
+  let normalized = crate::draft::normalize_path(&path);
+  let preference = file_settings::encoding_for(&app, &normalized, &commands::stored_encoding(&app));
+  file_at_of(&root, &path, &rev, &preference)
+}
+
 /// `scope` is `workdir` (index → working tree), `index` (HEAD → index) or `commit` (first parent
 /// → that commit, with `rev` naming the commit). `old_path` is the repository path a rename came
 /// from, used only for the left-hand lookup; it is never written to.
@@ -130,6 +165,52 @@ pub(crate) fn diff_of(
       oid: right_oid,
       missing: right_missing,
     },
+    binary,
+    too_large,
+    submodule,
+    encrypted,
+  })
+}
+
+/// The text one commit holds for one path, cleaned the same way a diff's side is.
+pub(crate) fn file_at_of(
+  root: &str,
+  path: &str,
+  rev: &str,
+  preference: &str,
+) -> Result<FileAt, String> {
+  let opened = discover(root)?;
+  let rel = rel_of(&opened.workdir, path)?;
+  let rel_text = git_path(&rel);
+  let rel_path = Path::new(&rel_text);
+  let abs = abs_of(&opened, &rel);
+  let name = rel_path
+    .file_name()
+    .map(|n| n.to_string_lossy().into_owned())
+    .unwrap_or_else(|| rel_text.clone());
+
+  let commit = find_commit(&opened.repo, Some(rev))?;
+  let tree = commit.tree().map_err(|e| fail("tree", e))?;
+  let (bytes, oid, missing, submodule) = tree_side(&opened.repo, &tree, rel_path)?;
+
+  let encrypted = bytes.as_deref().map(crypto::is_container).unwrap_or(false);
+  let too_large = bytes
+    .as_ref()
+    .map(|b| b.len() > MAX_DIFF_BYTES)
+    .unwrap_or(false);
+  let binary = !submodule && !encrypted && bytes.as_deref().map(looks_binary).unwrap_or(false);
+  let text = if submodule || encrypted || binary || too_large {
+    String::new()
+  } else {
+    decode(bytes, preference)?
+  };
+
+  Ok(FileAt {
+    path: abs,
+    name,
+    text,
+    oid,
+    missing,
     binary,
     too_large,
     submodule,

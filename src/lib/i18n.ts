@@ -829,6 +829,8 @@ const EN: Table = {
   'git.stageAll': 'Stage all',
   'git.unstageAll': 'Unstage all',
   'git.open': 'Open file',
+  'git.openVersion': 'Open this version (read-only)',
+  'git.fileGoneInCommit': 'This commit no longer holds that file',
   'git.unsaved': 'This file has unsaved edits; git sees the version on disk.',
   'git.commitPlaceholder': 'Commit message (Ctrl+Enter to commit)',
   'git.commit': 'Commit',
@@ -1260,6 +1262,8 @@ const EN: Table = {
   'side.exported': '{name} was exported',
   'tab.archiveReadOnly':
     'This file is a copy inside an archive: export it to a folder first, then save there',
+  'tab.readOnlyView':
+    'This tab is a read-only view of one version; it has no file to save to',
   'side.archiveNote': '{name} · {count} files · {size}',
   'side.archiveReveal': 'Show the archive',
   'side.archiveClose': 'Close and clean up',
@@ -2025,6 +2029,8 @@ const ZH: Table = {
   'git.stageAll': '全部暂存',
   'git.unstageAll': '全部取消暂存',
   'git.open': '打开文件',
+  'git.openVersion': '只读打开此版本',
+  'git.fileGoneInCommit': '该提交里已没有这个文件',
   'git.unsaved': '此文件有未保存的修改；git 看到的是磁盘上的版本。',
   'git.commitPlaceholder': '提交信息（Ctrl+Enter 提交）',
   'git.commit': '提交',
@@ -3055,6 +3061,7 @@ const ZH: Table = {
   'side.exported': '{name} 已导出',
   'tab.archiveReadOnly':
     '这是压缩包内的副本，请先导出到目录，再在导出后的文件上保存',
+  'tab.readOnlyView': '这是某一版本的只读视图，没有可以写回的文件',
   'side.archiveNote': '{name} · {count} 个文件 · {size}',
   'side.archiveReveal': '显示压缩包',
   'side.archiveClose': '关闭并清理',

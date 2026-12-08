@@ -808,9 +808,10 @@ export default function Editor({
           // A locked encrypted file is read-only rather than merely covered: text decrypted
           // earlier in the session stays on screen and stays readable, but edits typed after
           // the key was dropped could neither be saved nor drafted, so accepting them would be
-          // accepting work this app cannot keep.
-          readOnly: !!tab.locked,
-          domReadOnly: !!tab.locked,
+          // accepting work this app cannot keep. A commit's copy of a file is read-only for a
+          // plainer reason: it is a moment, not a document, and there is nothing to write back.
+          readOnly: !!tab.locked || !!tab.readonly,
+          domReadOnly: !!tab.locked || !!tab.readonly,
           // The app draws its own menu (below): Monaco's has no "copy the current line" and
           // builds its labels when the bundle loads, so they cannot follow a language switch.
           // Paste is still Monaco's command, redirected to the Tauri clipboard in

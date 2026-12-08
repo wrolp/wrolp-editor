@@ -166,7 +166,6 @@ import {
   type FileSettings,
   type FolderHistoryEntry,
   type GitCommitFile,
-  type GitDiffText,
   type GitLogEntry,
   type GitStatusEntry,
   type GitStatusView,
@@ -3699,7 +3698,12 @@ export default function App() {
   )
 
   /** Why a diff cannot be shown as text, or null when it can. */
-  const diffBlocked = (diff: GitDiffText): string | null => {
+  const diffBlocked = (diff: {
+    binary: boolean
+    tooLarge: boolean
+    submodule: boolean
+    encrypted: boolean
+  }): string | null => {
     if (diff.binary) return 'git.diffBinary'
     if (diff.tooLarge) return 'git.diffTooLarge'
     if (diff.submodule) return 'git.diffSubmodule'
@@ -3847,6 +3851,45 @@ export default function App() {
             kind: 'git',
             oid: `${commit.oid}:r:${diff.right.oid ?? 'missing'}`
           }
+        )
+      } catch (e) {
+        toast(errorMessage(e), 'error')
+      }
+    },
+    [tabs, toast]
+  )
+
+  /**
+   * Read one file as one commit holds it, on its own.
+   *
+   * The diff puts a commit's copy beside its parent's; this shows the copy alone, which is what
+   * a reader wants when the file has since been rewritten or deleted. The buffer it opens is
+   * read-only: the version is a moment in the repository, and nothing there writes back.
+   */
+  const openGitFileAt = useCallback(
+    async (
+      commit: GitLogEntry,
+      file: GitCommitFile,
+      repoRoot: string | null
+    ) => {
+      if (!repoRoot) return
+      try {
+        const at = await api.gitFileAt(repoRoot, file.abs, commit.oid)
+        if (at.missing) {
+          toast(t('git.fileGoneInCommit'))
+          return
+        }
+        const blocked = diffBlocked(at)
+        if (blocked) {
+          toast(t(blocked))
+          return
+        }
+        await tabs.openSnapshotView(
+          `${basename(file.abs)} · ${commit.short}`,
+          langOf(file.abs, at.text),
+          at.text,
+          `${commit.oid}:${file.path}`,
+          { readOnly: true }
         )
       } catch (e) {
         toast(errorMessage(e), 'error')
@@ -4542,6 +4585,9 @@ export default function App() {
               onCommitFileDiff={(commit, file, root) =>
                 void openGitCommitDiff(commit, file, root)
               }
+              onCommitFileVersion={(commit, file, root) =>
+                void openGitFileAt(commit, file, root)
+              }
               onOpenCommitTab={(entry, root) => {
                 if (root) void tabs.openCommitTab({ root, entry })
               }}
@@ -4887,6 +4933,9 @@ export default function App() {
                 }}
                 onOpenCommitFile={(entry, file) =>
                   void openGitCommitDiff(entry, file, selectedRepo)
+                }
+                onOpenCommitFileVersion={(entry, file) =>
+                  void openGitFileAt(entry, file, selectedRepo)
                 }
                 onOpenLocalSettings={setLocalSettingsRoot}
                 onOpenFile={(path) => void tabs.openPath(path)}

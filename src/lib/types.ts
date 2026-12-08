@@ -48,6 +48,12 @@ export interface Tab {
    */
   archiveSource?: { archive: string; entry: string }
   /**
+   * Text that is a view of a moment rather than a document of its own: a commit's copy of a
+   * file. The editor is read-only over it, and nothing here is saved, drafted or versioned —
+   * the way to keep a copy is to save the text somewhere as a new file.
+   */
+  readonly?: boolean
+  /**
    * A read-only side-by-side diff. The text is a snapshot taken when the comparison was
    * started: the pair has no model of its own, so it is never dirty and never carries a draft.
    */
