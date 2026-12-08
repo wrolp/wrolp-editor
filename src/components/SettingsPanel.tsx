@@ -1123,6 +1123,22 @@ export default function SettingsPanel({
                 onChange={(v) => onSaveSettings({ pdfOutlineOpen: v })}
                 description={t('settings.pdfOutlineOpenDesc')}
               />
+              <SettingField label={t('settings.wordTocSide')}>
+                <select
+                  className="select"
+                  value={settings.wordTocSide}
+                  onChange={(e) =>
+                    onSaveSettings({ wordTocSide: e.target.value })
+                  }
+                >
+                  {TOC_SIDES.map((side) => (
+                    <option key={side} value={side}>
+                      {t(`settings.tocSide.${side}`)}
+                    </option>
+                  ))}
+                </select>
+              </SettingField>
+              <p className="muted">{t('settings.wordTocSideDesc')}</p>
               <SettingField label={t('settings.galleryInterval')}>
                 <select
                   className="select"

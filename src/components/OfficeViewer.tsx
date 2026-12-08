@@ -757,6 +757,8 @@ interface Props {
   /** The colour of the paper a Word page is drawn on, kept in settings with the PDF's. */
   paper: string
   onSavePaper: (value: string) => void
+  /** The edge the contents column opens from, set in Settings like the PDF bookmarks'. */
+  tocSide: 'left' | 'right'
 }
 
 /**
@@ -956,7 +958,8 @@ export default function OfficeViewer({
   kind,
   csvText,
   paper,
-  onSavePaper
+  onSavePaper,
+  tocSide
 }: Props) {
   const host = useRef<HTMLDivElement>(null)
   /** The deck's previewer, which owns DOM outside React's knowledge and has to be torn down. */
@@ -2221,7 +2224,14 @@ export default function OfficeViewer({
         </div>
       )}
       {kind === 'word' && !loading && !error && (
-        <div className="office-word-tools" ref={wordToolsRef}>
+        <div
+          className={`office-word-tools${
+            tocSide === 'right' && wordTocOpen && wordToc.length > 0
+              ? ' beside-toc'
+              : ''
+          }`}
+          ref={wordToolsRef}
+        >
           {wordTools && (
             <div
               className="office-word-panel"
@@ -2313,7 +2323,9 @@ export default function OfficeViewer({
       {kind === 'word' && wordPage.total > 0 && (
         <div
           className={`office-word-page${
-            wordTocOpen && wordToc.length > 0 ? ' beside-toc' : ''
+            tocSide === 'left' && wordTocOpen && wordToc.length > 0
+              ? ' beside-toc'
+              : ''
           }`}
           title={t('office.pageOf', {
             n: wordPage.index,
@@ -2329,19 +2341,27 @@ export default function OfficeViewer({
       {kind === 'word' && wordToc.length > 0 && (
         <button
           type="button"
-          className="pdf-outline-tab left"
+          className={`pdf-outline-tab ${tocSide}`}
           title={t(wordTocOpen ? 'office.tocHide' : 'office.tocShow')}
           aria-label={t(wordTocOpen ? 'office.tocHide' : 'office.tocShow')}
           aria-expanded={wordTocOpen}
           onClick={toggleWordToc}
         >
-          {wordTocOpen ? <IconCollapse edge="left" /> : <IconOutline />}
+          {wordTocOpen ? (
+            <IconCollapse edge={tocSide} />
+          ) : (
+            <IconOutline />
+          )}
         </button>
       )}
       {kind === 'word' && wordTocOpen && wordToc.length > 0 && (
         <nav
-          className="pdf-outline left office-word-toc"
+          className={`pdf-outline ${tocSide} office-word-toc`}
           aria-label={t('office.toc')}
+          // Order rather than two render sites: the pages keep their DOM slot, so changing the
+          // side never re-mounts the document. The column is before the pages in the markup, so
+          // the right edge is order 1 while the left one pulls ahead with -1.
+          style={{ order: tocSide === 'left' ? -1 : 1 }}
         >
           <div className="pdf-outline-head">
             <span>{t('office.toc')}</span>

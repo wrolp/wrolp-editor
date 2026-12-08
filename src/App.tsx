@@ -330,6 +330,8 @@ const DEFAULT_SETTINGS: Settings = {
   pdfOutlineSide: 'right',
   pdfOutlineOpen: false,
   pdfOutlineWidth: 220,
+  // Where a Word document's contents column sits: left, where it first appeared.
+  wordTocSide: 'left',
   // A slideshow's pace and whether it starts over: five seconds is long enough to look and
   // short enough to feel like a show, and looping is what a slideshow is expected to do.
   galleryInterval: 5,
@@ -4870,6 +4872,7 @@ export default function App() {
                     onSavePaper={(value) =>
                       void saveSettings({ wordPaper: value })
                     }
+                    tocSide={settings.wordTocSide === 'left' ? 'left' : 'right'}
                   />
                 </Suspense>
               </PaneErrorBoundary>

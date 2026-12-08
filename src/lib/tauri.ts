@@ -381,6 +381,11 @@ export interface Settings {
   pdfOutlineOpen: boolean
   /** Width of the PDF's bookmark column, in CSS pixels (140 to 560, default 220). */
   pdfOutlineWidth: number
+  /**
+   * Which side a Word document's contents column takes: `left` | `right`. Left by default,
+   * where the first version of the column was; the Explorer is not always on that side.
+   */
+  wordTocSide: string
   /** Seconds a gallery slideshow keeps one picture on screen, 1 to 60. */
   galleryInterval: number
   /** After the last picture, the slideshow starts over instead of stopping. */

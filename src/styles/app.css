@@ -9375,6 +9375,15 @@ select {
 .office-word-toc {
   flex: 0 0 var(--word-toc-width);
 }
+/* The PDF viewer stacks its bookmark tab below its own tools tab; the Word pane's tools sit at
+   the bottom, so its contents tab can take the top corner on either edge. */
+.office-word .pdf-outline-tab.right {
+  top: 8px;
+}
+/* With the column on the right the page options stay over the pages, not over the list. */
+.office-word-tools.beside-toc {
+  right: calc(var(--word-toc-width) + 16px);
+}
 /* A zoomed page is wider than the pane; the pages give way rather than pushing the column off
    the edge. */
 .office-word .office-scroll {

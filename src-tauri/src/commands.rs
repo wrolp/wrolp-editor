@@ -325,6 +325,10 @@ pub struct Settings {
   /// width, because a reader who has drawn the column out to fit long headings does not want
   /// to redraw it on every document.
   pub pdf_outline_width: f64,
+  /// Which side the Word contents column takes: left | right. Left by default, where the
+  /// column first appeared; the PDF bookmarks have their own side for the same reason they
+  /// have their own view.
+  pub word_toc_side: String,
   /// Colour scheme: system | dark | light. `system` follows the OS preference at runtime,
   /// so a machine that switches at dusk does not need the app restarted.
   pub theme: String,
@@ -534,6 +538,7 @@ impl Default for Settings {
       pdf_outline_side: "right".into(),
       pdf_outline_open: false,
       pdf_outline_width: 220.0,
+      word_toc_side: "left".into(),
       theme: "system".into(),
       dot_theme: "auto".into(),
       encrypt_idle_minutes: ENCRYPT_IDLE_DEFAULT_MINUTES,
@@ -927,6 +932,11 @@ impl Settings {
         220.0
       } else {
         self.pdf_outline_width.clamp(140.0, 560.0)
+      },
+      word_toc_side: if SIDES.contains(&self.word_toc_side.as_str()) {
+        self.word_toc_side.clone()
+      } else {
+        "left".into()
       },
       // Same reasoning as the layout above: an unknown theme would leave the frontend with
       // no palette to apply, and an app with no palette is worse than one that ignores it.
@@ -3525,15 +3535,19 @@ mod tests {
     );
   }
 
-  /// A column that cannot be placed would sit nowhere. Both sides default to the right, the edge
-  /// away from the Explorer, and anything but the two known words reads as that default.
+  /// A column that cannot be placed would sit nowhere. The markdown and PDF columns default to
+  /// the right, the edge away from the Explorer; Word's contents first appeared on the left and
+  /// keeps it. Anything but the two known words reads as that column's default.
   #[test]
   fn outline_sides_keep_only_known_edges() {
     assert_eq!(Settings::default().toc_side, "right");
     assert_eq!(Settings::default().pdf_outline_side, "right");
+    assert_eq!(Settings::default().word_toc_side, "left");
     let partial: Settings =
       serde_json::from_str("{\"fontSize\":16.0}").expect("parse partial settings");
-    assert_eq!(partial.filled().pdf_outline_side, "right");
+    let filled = partial.filled();
+    assert_eq!(filled.pdf_outline_side, "right");
+    assert_eq!(filled.word_toc_side, "left");
     assert_eq!(
       Settings {
         pdf_outline_side: "left".into(),
@@ -3553,7 +3567,25 @@ mod tests {
         .pdf_outline_side,
         "right"
       );
+      assert_eq!(
+        Settings {
+          word_toc_side: bad.into(),
+          ..Default::default()
+        }
+        .filled()
+        .word_toc_side,
+        "left"
+      );
     }
+    assert_eq!(
+      Settings {
+        word_toc_side: "right".into(),
+        ..Default::default()
+      }
+      .filled()
+      .word_toc_side,
+      "right"
+    );
   }
 
   /// Both columns stay folded until they are asked for: a settings file that never mentioned

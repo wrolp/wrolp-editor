@@ -603,6 +603,9 @@ const EN: Table = {
   'settings.pdfOutlineOpen': 'Open PDF bookmarks by default',
   'settings.pdfOutlineOpenDesc':
     'Show the bookmark column as soon as a PDF with bookmarks is opened, instead of leaving it behind the tab. Applies to documents opened after the change; the tab still folds it away.',
+  'settings.wordTocSide': 'Word contents side',
+  'settings.wordTocSideDesc':
+    'Which edge the Word contents column opens from. Applies to documents opened after the change; the tab in the corner still shows or hides it.',
   'settings.galleryInterval': 'Slideshow pace',
   'settings.galleryIntervalDesc':
     'Seconds each picture stays on screen. A change takes effect on the next picture.',
@@ -2852,6 +2855,9 @@ const ZH: Table = {
   'settings.pdfOutlineOpen': '默认展开 PDF 书签',
   'settings.pdfOutlineOpenDesc':
     '打开带书签的 PDF 时就把书签列展开，而不是先收在角落里。对改动之后打开的文档生效；角落的按钮仍然可以把它收起来。',
+  'settings.wordTocSide': 'Word 目录位置',
+  'settings.wordTocSideDesc':
+    'Word 的目录列从哪一侧展开。对改动之后打开的文档生效；角落的按钮仍然可以显示或隐藏它。',
   'settings.galleryInterval': '轮播间隔',
   'settings.galleryIntervalDesc':
     '每张图片停留的秒数，切换后从下一张开始生效。',
