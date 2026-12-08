@@ -477,9 +477,14 @@ function splitWordParagraph(paragraph: WordNode): WordNode[] {
   groups.push(group)
 
   // Leading breaks mean the page starts with this paragraph. An empty first part is not a
-  // line of the document, only the break in front of the line that follows it.
+  // line of the document, only the break in front of the line that follows it — and a part
+  // holding nothing but that break is still a paragraph the renderer draws, list label and
+  // all. A numbered heading whose saved break sits at its very start came out twice: once as
+  // its label alone, then again with its text, so the label advanced the counter it had
+  // already used and every number after it was one too high.
+  const blank = (group: typeof atoms) => !group.some(hasContent)
   let lead = 0
-  while (lead < groups.length - 1 && wordRuns(groups[lead]).length === 0) lead += 1
+  while (lead < groups.length - 1 && blank(groups[lead])) lead += 1
 
   const { sectionProps, ...rest } = paragraph
   const parts: WordNode[] = []
@@ -585,6 +590,53 @@ function alignWordListLabels(box: HTMLElement) {
     if (indent < 0 && margin + indent < -0.5) outdented.push(paragraph)
   }
   for (const paragraph of outdented) paragraph.style.textIndent = '0px'
+}
+
+/** One numbering level as the renderer read it out of `numbering.xml`. */
+interface WordNumberingLevel {
+  /** The `numId` the level belongs to. */
+  id: string
+  level: number
+  start: number
+}
+
+/**
+ * Show a level's start value where the document never uses that level.
+ *
+ * Numbers are drawn with CSS counters, and the renderer opens each one at `start - 1` so that a
+ * level's first paragraph reads `start` once its own increment has run. A level that no
+ * paragraph ever uses never runs that increment, and a counter nobody touched is read as `0` —
+ * so a heading whose own level is deeper than any level in use printed `0.0.0.1.1.3.` where
+ * Word prints `1.1.1.1.1.3.`. Word shows the start value of every level above the one in use.
+ * Re-opening only the untouched counters at `start` corrects those, and leaves the used ones at
+ * `start - 1`, which is what makes their own first number come out right.
+ */
+function alignWordNumbering(
+  box: HTMLElement,
+  doc: { numberingPart?: { domNumberings?: WordNumberingLevel[] } }
+) {
+  const levels = doc.numberingPart?.domNumberings
+  if (!levels?.length) return
+  const used = new Set<string>()
+  for (const element of Array.from(
+    box.querySelectorAll<HTMLElement>('[class*="docx-num-"]')
+  )) {
+    for (const name of Array.from(element.classList)) {
+      if (name.startsWith('docx-num-')) used.add(name.slice('docx-num-'.length))
+    }
+  }
+  const resets: string[] = []
+  for (const level of levels) {
+    if (!Number.isFinite(level.start)) continue
+    const key = `${level.id}-${level.level}`
+    resets.push(`docx-num-${key} ${used.has(key) ? level.start - 1 : level.start}`)
+  }
+  if (resets.length === 0) return
+  const style = box.ownerDocument.createElement('style')
+  // The wrapper is the renderer's own root selector for its counter reset, and this element
+  // comes after the renderer's stylesheet, so at equal specificity it replaces that list.
+  style.textContent = `.docx-wrapper { counter-reset: ${resets.join(' ')} }`
+  box.append(style)
 }
 
 interface Props {
@@ -982,9 +1034,10 @@ export default function OfficeViewer({
           const nodes = await renderDocument(doc, options)
           if (!alive) return
           box.replaceChildren(...nodes)
-          // Both corrections are about the same thing: the renderer lays text out as a web
+          // These corrections are about the same thing: the renderer lays text out as a web
           // page, Word as a sheet, and these put the two back in step.
           alignWordLineSpacing(box)
+          alignWordNumbering(box, doc)
           alignWordSplitFragments(box)
           alignWordListLabels(box)
           // Pagination is measured, so the fonts and pictures have to be in place first.
