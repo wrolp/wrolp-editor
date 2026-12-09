@@ -1,18 +1,22 @@
-import { marked } from 'marked'
 import {
+  AlignmentType,
   BorderStyle,
   Document,
   HeadingLevel,
   ImageRun,
+  ImportedXmlComponent,
   Packer,
   Paragraph,
   Table,
   TableCell,
   TableRow,
   TextRun,
-  WidthType
+  WidthType,
+  type ParagraphChild
 } from 'docx'
+import { mml2omml } from 'mathml2omml'
 import { dirOf, resolveLocalAsset } from './markdownAsset'
+import { markdown as markdownParser, mathML, withMathRendering } from './markdownMath'
 import { api } from './tauri'
 
 /** Formats Word can place in a document. Anything else is named in the warning instead. */
@@ -25,7 +29,7 @@ const CONTENT_WIDTH = 600
 const CODE_SIZE = 18
 
 /** One inline piece of a paragraph, before it becomes a `docx` run. */
-type Inline = TextRun | ImageRun
+type Inline = ParagraphChild
 
 interface RunStyle {
   bold?: boolean
@@ -90,6 +94,52 @@ async function imageRun(
     return new ImageRun({ data, transformation: { width, height }, type: kind })
   } catch {
     missing.push(abs)
+    return null
+  }
+}
+
+/**
+ * One XML element and its subtree as a `docx` component.
+ *
+ * `ImportedXmlComponent.fromXmlString` expects a fragment but `docx`'s parser returns a document
+ * object, so the call wraps the real root in an empty `<undefined>` element. Building the tree
+ * here avoids that path: the OMML already comes from a converter, so all this needs to do is
+ * copy names, attributes and text. Namespace declarations are dropped because the document root
+ * already declares `m:` and `w:`, and repeating them on every formula is pure noise.
+ */
+function xmlComponent(element: Element): ImportedXmlComponent {
+  const attributes: Record<string, string> = {}
+  for (const attribute of Array.from(element.attributes)) {
+    if (attribute.name === 'xmlns' || attribute.name.startsWith('xmlns:')) continue
+    attributes[attribute.name] = attribute.value
+  }
+  const component = new ImportedXmlComponent(element.nodeName, attributes)
+  for (const child of Array.from(element.childNodes)) {
+    if (child.nodeType === Node.ELEMENT_NODE) {
+      component.push(xmlComponent(child as Element))
+    } else if (child.nodeType === Node.TEXT_NODE && child.nodeValue) {
+      component.push(child.nodeValue)
+    }
+  }
+  return component
+}
+
+/**
+ * A formula as an equation Word can edit.
+ *
+ * The TeX is not parsed again: KaTeX already has a parser, so it produces MathML and
+ * `mathml2omml` turns that into OMML. `docx`'s paragraph child type does not name an imported
+ * XML component even though the writer accepts one, which is the single cast below.
+ */
+function mathComponent(tex: string, display: boolean): ParagraphChild | null {
+  const mml = mathML(tex, display)
+  if (!mml) return null
+  try {
+    const parsed = new DOMParser().parseFromString(mml2omml(mml), 'application/xml')
+    if (parsed.querySelector('parsererror')) return null
+    return xmlComponent(parsed.documentElement) as unknown as ParagraphChild
+  } catch {
+    // An unsupported construct keeps its TeX source in the fallback run rather than vanishing.
     return null
   }
 }
@@ -167,6 +217,18 @@ async function inlineRuns(
           })
         )
         break
+      case 'mathInline': {
+        const math = mathComponent(token.text, false)
+        out.push(
+          math ??
+            new TextRun({
+              text: token.raw ?? token.text,
+              bold: style.bold,
+              italics: style.italics
+            })
+        )
+        break
+      }
       case 'link':
         out.push(
           ...(await inlineRuns(
@@ -240,6 +302,20 @@ async function blockOf(
       return runs.length > 0
         ? [new Paragraph({ spacing: { after: 120 }, children: runs })]
         : []
+    }
+    case 'mathBlock': {
+      const math = mathComponent(token.text, true)
+      // A formula that could not be converted stays visible as its source rather than as a
+      // blank line, the same bargain the preview's error placeholder strikes.
+      return [
+        new Paragraph({
+          alignment: AlignmentType.CENTER,
+          spacing: { before: 120, after: 120 },
+          children: math
+            ? [math]
+            : [new TextRun({ text: token.raw ?? token.text, font: 'Consolas' })]
+        })
+      ]
     }
     case 'code': {
       // A paragraph per line, so Word keeps the block together and can break a long one.
@@ -359,9 +435,15 @@ async function blockOf(
  */
 export async function renderDocx(
   markdown: string,
-  docPath: string
+  docPath: string,
+  mathRendering = false
 ): Promise<DocxResult> {
-  const tokens = marked.lexer(markdown, { gfm: true, breaks: true })
+  const tokens = withMathRendering(mathRendering, () =>
+    markdownParser.lexer(markdown, {
+      gfm: true,
+      breaks: true
+    })
+  )
   const base = dirOf(docPath)
   const missing: string[] = []
   const children: (Paragraph | Table)[] = []
