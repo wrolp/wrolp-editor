@@ -8376,6 +8376,9 @@ select {
 .md-toc,
 .md-preview,
 .md-body pre,
+/* A diagram's stage pans and scrolls once it is zoomed or taller than its cap, and the
+   platform bar was the one heavy gutter inside an otherwise hairline markdown page. */
+.md-diagram-stage,
 /* The PDF reader's two scrolling panes — the pages and the bookmark column — are read the
    same way a markdown preview is, so they get the same bar rather than the platform's. */
 .pdf-scroll,
@@ -8421,6 +8424,7 @@ select {
 .md-toc::-webkit-scrollbar,
 .md-preview::-webkit-scrollbar,
 .md-body pre::-webkit-scrollbar,
+.md-diagram-stage::-webkit-scrollbar,
 .pdf-scroll::-webkit-scrollbar,
 .pdf-outline::-webkit-scrollbar,
 .office-scroll::-webkit-scrollbar,
@@ -8455,6 +8459,10 @@ select {
 .md-preview::-webkit-scrollbar-track,
 .md-body pre::-webkit-scrollbar-track,
 .md-body pre::-webkit-scrollbar-corner,
+/* The stage scrolls both ways once a zoomed drawing overflows, so the corner where the
+   bars meet needs the same transparent treatment as the other two-axis panes. */
+.md-diagram-stage::-webkit-scrollbar-track,
+.md-diagram-stage::-webkit-scrollbar-corner,
 .pdf-scroll::-webkit-scrollbar-track,
 .pdf-outline::-webkit-scrollbar-track,
 .office-scroll::-webkit-scrollbar-track,
@@ -8497,6 +8505,7 @@ select {
 .md-toc::-webkit-scrollbar-thumb,
 .md-preview::-webkit-scrollbar-thumb,
 .md-body pre::-webkit-scrollbar-thumb,
+.md-diagram-stage::-webkit-scrollbar-thumb,
 .pdf-scroll::-webkit-scrollbar-thumb,
 .pdf-outline::-webkit-scrollbar-thumb,
 .office-scroll::-webkit-scrollbar-thumb,
@@ -8534,6 +8543,7 @@ select {
 .md-toc:hover::-webkit-scrollbar-thumb,
 .md-preview:hover::-webkit-scrollbar-thumb,
 .md-body pre:hover::-webkit-scrollbar-thumb,
+.md-diagram-stage:hover::-webkit-scrollbar-thumb,
 .pdf-scroll:hover::-webkit-scrollbar-thumb,
 .pdf-outline:hover::-webkit-scrollbar-thumb,
 .office-scroll:hover::-webkit-scrollbar-thumb,
