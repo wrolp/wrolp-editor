@@ -1542,9 +1542,25 @@ function rewriteAssetSources(html: string, markdownPath: string): string {
     doc.body.querySelectorAll(LOCAL_ASSET_SELECTOR)
   )) {
     for (const name of ['src', 'poster']) {
-      const abs = resolveLocalAsset(el.getAttribute(name), base)
+      const raw = el.getAttribute(name)
+      const abs = resolveLocalAsset(raw, base)
       if (abs) el.setAttribute(name, convertFileSrc(abs))
+      // An `<img>` that draws an SVG is tagged so the dark theme can give it the white
+      // paper its author designed it on; a local file is known by the path behind the
+      // asset URL, anything else by its own spelling.
+      if (el.tagName === 'IMG' && name === 'src' && raw && isSvgSource(raw, abs))
+        el.setAttribute('data-svg', '')
     }
   }
   return doc.body.innerHTML
+}
+
+const SVG_REF = /\.svg$/i
+
+/** Whether a picture reference draws an SVG, resolved local path included. */
+function isSvgSource(src: string, abs: string | null): boolean {
+  if (abs) return SVG_REF.test(abs)
+  const path = src.split(/[?#]/)[0]
+  if (/^data:/i.test(path)) return /^data:image\/svg\+xml/i.test(path)
+  return /^(?:https?:)?\/\//i.test(path) && SVG_REF.test(path)
 }

@@ -9245,6 +9245,12 @@ select {
   border-radius: 4px;
   background: var(--sunken);
 }
+/* A drawing assumes the paper its author designed it on — nearly always white — so an SVG
+   image keeps that paper in the dark theme rather than the dark plate, or a diagram whose
+   labels default to black would vanish into the background. */
+:root[data-theme="dark"] .md-body img[data-svg] {
+  background: #fff;
+}
 /* A path the asset scope does not cover should read as missing, not as a broken icon. */
 .md-body img[data-missing] {
   min-width: 120px;
