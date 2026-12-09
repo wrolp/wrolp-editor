@@ -1,0 +1,8 @@
+# libssh2's build hardwires Windows SSH without ECDH key exchange, and GitHub now only offers
+# the ECDH/curve25519 family — so every push or fetch over `git@github.com` dies at the
+# handshake ("Unable to exchange encryption keys"). The define turns ECDH back on; BCrypt has
+# had what it needs since Windows 10, which this app's WebView2 floor already implies. Other C
+# builds ignore the unused macro. `force` keeps an inherited CFLAGS from silently dropping it;
+# fold any real flags into this value when adding them.
+[env]
+CFLAGS = { value = "-DLIBSSH2_ECDSA_WINCNG", force = true }
