@@ -14,6 +14,7 @@ import { marked } from 'marked'
 import { convertFileSrc } from '@tauri-apps/api/core'
 import { writeText } from '@tauri-apps/plugin-clipboard-manager'
 import monaco from '../lib/monaco'
+import { markdown, withMathRendering } from '../lib/markdownMath'
 import { t } from '../lib/i18n'
 import {
   INLINE_SVG_SANITIZE,
@@ -79,6 +80,10 @@ interface Props {
   onError: (message: string) => void
   /** Called when the user scrolls the preview, to drive the editor instead. */
   onScrollRatio: (ratio: number) => void
+  /** Whether this file's formulas are rendered, after its per-file override. */
+  mathRendering: boolean
+  /** Flips the per-file formula choice from the preview's context menu. */
+  onToggleMath: () => void
 }
 
 /**
@@ -115,7 +120,9 @@ export default function MarkdownPreview({
   tocWidth: tocWidthProp,
   onSaveTocWidth,
   onOpenPath,
-  onError
+  onError,
+  mathRendering,
+  onToggleMath
 }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const bodyRef = useRef<HTMLDivElement>(null)
@@ -183,21 +190,23 @@ export default function MarkdownPreview({
       text: string
       diagram: DiagramKind | null
     }[] = []
-    for (const token of marked.lexer(displayText)) {
-      if (token.type !== 'code') continue
-      const lang = fenceLang(token.lang)
-      const source = token.text
-      const kind =
-        (DIAGRAM_KINDS as Record<string, DiagramKind | undefined>)[lang] ?? null
-      found.push({
-        key: fenceKey(lang, source),
-        lang,
-        text: source,
-        diagram: kind
-      })
-    }
+    withMathRendering(mathRendering, () => {
+      for (const token of markdown.lexer(displayText)) {
+        if (token.type !== 'code') continue
+        const lang = fenceLang(token.lang)
+        const source = token.text
+        const kind =
+          (DIAGRAM_KINDS as Record<string, DiagramKind | undefined>)[lang] ?? null
+        found.push({
+          key: fenceKey(lang, source),
+          lang,
+          text: source,
+          diagram: kind
+        })
+      }
+    })
     return found
-  }, [displayText])
+  }, [displayText, mathRendering])
 
   /**
    * The asynchronous pass. Highlighting and diagram rendering both cost something — one
@@ -303,12 +312,14 @@ export default function MarkdownPreview({
       return `<pre><code${cls}>${escapeHtml(source)}</code></pre>\n`
     }
     // `async: false` keeps this a plain string; marked would otherwise hand back a promise.
-    const raw = marked.parse(displayText, {
-      async: false,
-      gfm: true,
-      breaks: true,
-      renderer
-    }) as string
+    const raw = withMathRendering(mathRendering, () =>
+      markdown.parse(displayText, {
+        async: false,
+        gfm: true,
+        breaks: true,
+        renderer
+      })
+    ) as string
     // A hand-written `<svg>` cannot go through the pass below — its allow-list has no SVG in it,
     // which is why the drawing used to arrive as an empty paragraph — so each one is set aside
     // here and put back by the effect after the sanitized HTML is in the DOM, through
@@ -325,7 +336,7 @@ export default function MarkdownPreview({
     })
     inlineSvgRef.current = found
     return DOMPurify.sanitize(withHoles, SANITIZE)
-  }, [displayText, resolved, theme])
+  }, [displayText, resolved, theme, mathRendering])
 
   /**
    * Folders the document points embedded assets into, resolved to absolute paths. `..` is allowed
@@ -1035,6 +1046,17 @@ export default function MarkdownPreview({
               {t('preview.copyLink')}
             </div>
           )}
+          <div className="ws-sep" />
+          <div
+            className="ctx-item"
+            onClick={() => {
+              setMenu(null)
+              onToggleMath()
+            }}
+          >
+            <span className="ctx-check">{mathRendering ? '✓' : ''}</span>
+            {t('preview.mathRendering')}
+          </div>
           <div className="ws-sep" />
           <div className="ctx-item" onClick={() => runPreviewMenu('selectAll')}>
             {t('editor.selectAll')}

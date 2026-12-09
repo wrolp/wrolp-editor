@@ -591,6 +591,10 @@ const EN: Table = {
   'settings.previewWidth': 'Markdown preview width',
   'settings.previewWidthDesc':
     'How wide the rendered text sits inside the preview pane. HTML and image previews keep the width their own document asks for.',
+  'settings.mathRendering': 'Render LaTeX formulas by default',
+  'settings.mathRenderingDesc':
+    'Whether files without their own choice render formulas. On by default. Right-click a Markdown preview to enable or disable formulas for that file; the choice also applies to its print/PDF and Word export, and to AI answers about it.',
+  'preview.mathRendering': 'Render LaTeX formulas (this file)',
   'settings.tocSide': 'Markdown contents side',
   'settings.tocSideDesc':
     'Where the outline column sits when a Markdown file is in preview-only mode. Right keeps it away from the Explorer.',
@@ -2843,6 +2847,10 @@ const ZH: Table = {
   'settings.previewWidth': 'Markdown 预览宽度',
   'settings.previewWidthDesc':
     '预览面板内正文的宽度。HTML 与图片预览仍由各自的文档决定宽度。',
+  'settings.mathRendering': '默认渲染 LaTeX 公式',
+  'settings.mathRenderingDesc':
+    '未单独设置的文档是否渲染公式，默认开启。可在 Markdown 预览中右键单独为当前文件开启或关闭；该选择同时用于该文件的打印/PDF、Word 导出，以及针对它的 AI 回答。',
+  'preview.mathRendering': '渲染 LaTeX 公式（当前文件）',
   'settings.tocSide': 'Markdown 目录位置',
   'settings.tocSideDesc':
     'Markdown 以「只显示预览」打开时，目录列显示在哪一侧。默认靠右，不与左侧边栏并排。',

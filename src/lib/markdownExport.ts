@@ -1,5 +1,5 @@
 import DOMPurify from 'dompurify'
-import { marked } from 'marked'
+import { markdown as markdownParser, withMathRendering } from './markdownMath'
 import { SANITIZE } from './markdownHtml'
 import {
   IMAGE_EXT,
@@ -25,6 +25,8 @@ export interface ExportOptions {
   onProgress?: (done: number, total: number) => void
   /** Called when the render is done and the print dialog is about to open. */
   onStage?: (stage: 'render' | 'print') => void
+  /** Whether this file's formulas are rendered; the caller resolves its per-file choice. */
+  mathRendering?: boolean
 }
 
 /** The error an aborted export throws, recognisable by name like any other `AbortError`. */
@@ -155,11 +157,13 @@ export async function renderForExport(
   docPath: string,
   opts?: ExportOptions
 ): Promise<ExportResult> {
-  const raw = marked.parse(markdown, {
-    async: false,
-    gfm: true,
-    breaks: true
-  }) as string
+  const raw = withMathRendering(opts?.mathRendering === true, () =>
+    markdownParser.parse(markdown, {
+      async: false,
+      gfm: true,
+      breaks: true
+    })
+  ) as string
   const clean = DOMPurify.sanitize(raw, SANITIZE)
   const doc = new DOMParser().parseFromString(
     `<body>${clean}</body>`,

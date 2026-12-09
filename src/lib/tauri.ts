@@ -352,6 +352,18 @@ export interface Settings {
    */
   previewWidth: string
   /**
+   * The default formula rendering for files without their own choice. On by default; a file can
+   * opt out from the preview's context menu. Applies to print/PDF, AI answers, sticky notes and
+   * Word export.
+   */
+  mathRenderingDefault: boolean
+  /**
+   * Per-file formula rendering overrides, keyed by absolute path. A missing key follows
+   * `mathRenderingDefault`. Untitled buffers stay in memory for the session but are not written
+   * here.
+   */
+  mathFiles: Record<string, boolean>
+  /**
    * Layout each previewable file was last left in, keyed by absolute path: `text` | `split` |
    * `preview`. A missing key means the file follows `previewLayout`; the backend drops values
    * it does not recognise, so this map only ever carries explicit choices.

@@ -13,9 +13,12 @@ import { MarkdownAnswer } from './AiChatPanel'
  * replacement — or, in answer mode, the streamed answer, which is only read.
  */
 export default function AiInlineEditPanel({
-  edit
+  edit,
+  mathRendering
 }: {
   edit: AiInlineEditController
+  /** The app-wide formula default, since an inline answer belongs to no file of its own. */
+  mathRendering: boolean
 }) {
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -222,7 +225,10 @@ export default function AiInlineEditPanel({
               }
             >
               {edit.preview ? (
-                <MarkdownAnswer text={edit.preview} />
+                <MarkdownAnswer
+                  text={edit.preview}
+                  mathRendering={mathRendering}
+                />
               ) : (
                 t(
                   edit.phase === 'generating'

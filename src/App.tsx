@@ -315,6 +315,9 @@ const DEFAULT_SETTINGS: Settings = {
   // A capped line length is the readable default; the other two are for readers who want
   // the text to use the room they gave it.
   previewWidth: 'narrow',
+  // Formulas are on by default; a file can opt out from the preview's context menu.
+  mathRenderingDefault: true,
+  mathFiles: {},
   // Empty until a file is put in a layout by hand: every file then follows the global choice.
   previewModes: {},
   // Right by default: the Explorer is on the left, and a contents column beside it would read
@@ -448,6 +451,23 @@ function storedPreviewModes(
   for (const [path, mode] of Object.entries(map ?? {})) {
     if (mode === 'text' || mode === 'split' || mode === 'preview')
       out[path] = mode
+  }
+  return out
+}
+
+/**
+ * The persisted per-file formula choices, reduced to the ones this build can use.
+ *
+ * The map comes from settings.json, which an older build or a hand edit may have filled with
+ * anything. Only booleans are kept, and an untitled buffer's key is dropped: its path means
+ * nothing after this session.
+ */
+function storedMathFiles(
+  map: Record<string, boolean> | undefined
+): Record<string, boolean> {
+  const out: Record<string, boolean> = {}
+  for (const [path, enabled] of Object.entries(map ?? {})) {
+    if (typeof enabled === 'boolean' && !isUntitled(path)) out[path] = enabled
   }
   return out
 }
@@ -719,6 +739,18 @@ export default function App() {
   )
   const previewPrefRef = useRef(previewPref)
   previewPrefRef.current = previewPref
+  /**
+   * Formula rendering per file. A missing key follows `settings.mathRenderingDefault`, which is
+   * on by default; an entry records a choice the reader made from the preview's context menu.
+   */
+  const [mathFiles, setMathFiles] = useState<Record<string, boolean>>({})
+  const mathFilesRef = useRef(mathFiles)
+  mathFilesRef.current = mathFiles
+  /** The effective formula choice for a file: its own entry, or the app default. */
+  const mathRenderingOf = (path: string | null | undefined): boolean =>
+    path
+      ? (mathFiles[path] ?? settings.mathRenderingDefault)
+      : settings.mathRenderingDefault
   /** Files whose "open as text" hint the reader closed; the next file still gets told. */
   const [hintClosed, setHintClosed] = useState<ReadonlySet<string>>(
     () => new Set()
@@ -1415,6 +1447,7 @@ export default function App() {
       setLang(loadedSettings.language)
       setSettings(loadedSettings)
       setPreviewPref(storedPreviewModes(loadedSettings.previewModes))
+      setMathFiles(storedMathFiles(loadedSettings.mathFiles))
       setSidebarVisible(loadedSettings.sidebarVisible)
       setAiOpen(loadedSettings.aiOpen)
       setAiWidth(loadedSettings.aiWidth)
@@ -2029,6 +2062,18 @@ export default function App() {
     []
   )
 
+  /** Replace the per-file formula choices and write the persistable ones back. */
+  const commitMathFiles = useCallback((next: Record<string, boolean>) => {
+    mathFilesRef.current = next
+    setMathFiles(next)
+    // An untitled buffer's path is not stable across sessions, so it stays on screen only.
+    const persistable: Record<string, boolean> = {}
+    for (const [path, enabled] of Object.entries(next)) {
+      if (!isUntitled(path)) persistable[path] = enabled
+    }
+    saveSettingsRef.current({ mathFiles: persistable })
+  }, [])
+
   /**
    * Move the Explorer to another folder. The folder belongs to the group on screen, so
    * switching away and back brings it back; it does not open or switch a group.
@@ -2237,9 +2282,14 @@ export default function App() {
         rekeyedModes[mapPath(key)] = mode
       }
       commitPreviewModes(rekeyedModes)
+      const rekeyedMathFiles: Record<string, boolean> = {}
+      for (const [key, enabled] of Object.entries(mathFilesRef.current)) {
+        rekeyedMathFiles[mapPath(key)] = enabled
+      }
+      commitMathFiles(rekeyedMathFiles)
       setFileSettingsPath((prev) => (prev === null ? prev : mapPath(prev)))
     },
-    [commitPreviewModes, tabs]
+    [commitMathFiles, commitPreviewModes, tabs]
   )
 
   /**
@@ -2841,6 +2891,9 @@ export default function App() {
       try {
         const missing = await printMarkdown(text, tab.path, {
           signal: controller.signal,
+          mathRendering:
+            mathFilesRef.current[tab.path] ??
+            settingsRef.current.mathRenderingDefault,
           onProgress: (done, total) =>
             setExportJob({ stage: 'render', done, total }),
           onStage: (stage) =>
@@ -2871,7 +2924,12 @@ export default function App() {
       if (!isMarkdown(tab.path)) return
       const text = tabs.tabText(tab.id) ?? tab.original
       try {
-        const { blob, missing } = await renderDocx(text, tab.path)
+        const { blob, missing } = await renderDocx(
+          text,
+          tab.path,
+          mathFilesRef.current[tab.path] ??
+          settingsRef.current.mathRenderingDefault
+        )
         if (blob.size > 10 * 1024 * 1024) {
           toast(t('export.tooLarge'), 'warn')
           return
@@ -5085,6 +5143,22 @@ export default function App() {
                 }
                 onOpenPath={(path) => void tabs.openPath(path)}
                 onError={(message) => toast(message)}
+                mathRendering={mathRenderingOf(editorTab.path)}
+                onToggleMath={() => {
+                  const current =
+                    mathFilesRef.current[editorTab.path] ??
+                    settingsRef.current.mathRenderingDefault
+                  const next = !current
+                  const map = { ...mathFilesRef.current }
+                  // A choice equal to the app default is recorded by absence, so changing the
+                  // default later still moves files the reader never decided on.
+                  if (next === settingsRef.current.mathRenderingDefault) {
+                    delete map[editorTab.path]
+                  } else {
+                    map[editorTab.path] = next
+                  }
+                  commitMathFiles(map)
+                }}
               />
             )}
 
@@ -5184,6 +5258,7 @@ export default function App() {
                 void saveSettings({ aiFilesEnabled: !settings.aiFilesEnabled })
               }
               handoff={chatHandoff}
+              mathRendering={mathRenderingOf(editorTab?.path)}
             />
           </aside>
         )}
@@ -6117,7 +6192,13 @@ export default function App() {
       {/* The inline-edit panel lives in a Monaco content widget; the portal is what puts
           React's markup inside the editor's own DOM node. */}
       {inlineEdit.node &&
-        createPortal(<AiInlineEditPanel edit={inlineEdit} />, inlineEdit.node)}
+        createPortal(
+          <AiInlineEditPanel
+            edit={inlineEdit}
+            mathRendering={mathRenderingOf(editorTab?.path)}
+          />,
+          inlineEdit.node
+        )}
 
       {/* The one hover bubble for the whole app: takes over every `title`, so no OS-drawn
           tooltip draws itself in the middle of the dark UI. */}

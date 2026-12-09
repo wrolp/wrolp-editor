@@ -3,6 +3,7 @@ import { getCurrentWindow } from '@tauri-apps/api/window'
 import App from './App'
 import StickyBoard from './components/StickyBoard'
 import { SelectOverlay } from './components/SelectOverlay'
+import 'katex/dist/katex.min.css'
 import './styles/app.css'
 
 /**

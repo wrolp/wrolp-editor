@@ -1067,6 +1067,12 @@ export default function SettingsPanel({
                 </select>
               </SettingField>
               <p className="muted">{t('settings.previewWidthDesc')}</p>
+              <SettingCheck
+                label={t('settings.mathRendering')}
+                checked={settings.mathRenderingDefault}
+                onChange={(v) => onSaveSettings({ mathRenderingDefault: v })}
+              />
+              <p className="muted">{t('settings.mathRenderingDesc')}</p>
               <SettingField label={t('settings.dotTheme')}>
                 <select
                   className="select"

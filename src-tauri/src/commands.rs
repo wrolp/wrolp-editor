@@ -270,6 +270,13 @@ pub struct Settings {
   /// runs the text the width of the pane. A line length is worth capping because a
   /// paragraph that spans a wide window is hard to track back to its next line.
   pub preview_width: String,
+  /// Render LaTeX formulas in Markdown — `$...$`, `$$...$$`, `\(...\)`, `\[...\]` and `math`
+  /// fences — for files without their own choice. On by default; a file can opt out from the
+  /// preview's context menu. Applies to print/PDF, AI answers, sticky notes and Word export.
+  pub math_rendering_default: bool,
+  /// Per-file formula rendering overrides, keyed by absolute path. A missing key follows
+  /// `math_rendering_default`.
+  pub math_files: HashMap<String, bool>,
   /// The layout each previewable file was last left in, keyed by absolute path:
   /// text | split | preview. A file with no entry follows `preview_layout`, so only explicit
   /// choices are stored. A rename rewrites the key; an entry for a file since deleted is
@@ -524,6 +531,8 @@ impl Default for Settings {
       scroll_beyond_last_line: true,
       preview_layout: "text".into(),
       preview_width: "narrow".into(),
+      math_rendering_default: true,
+      math_files: HashMap::new(),
       preview_modes: HashMap::new(),
       toc_side: "right".into(),
       toc_open: false,
@@ -877,6 +886,8 @@ impl Settings {
       } else {
         "narrow".into()
       },
+      math_rendering_default: self.math_rendering_default,
+      math_files: self.math_files,
       gallery_interval: self.gallery_interval.clamp(1, GALLERY_INTERVAL_MAX_SECONDS),
       gallery_loop: self.gallery_loop,
       gallery_mode: if GALLERY_MODES.contains(&self.gallery_mode.as_str()) {
@@ -3793,6 +3804,9 @@ mod tests {
     // A draft mode nobody offered is a hand-edited key, and the safer half of the mistake
     // is to load the draft rather than to risk a dialog that gets dismissed by reflex.
     assert_eq!(s.draft_restore, "auto");
+    // Formulas are on by default; a file can opt out.
+    assert!(s.math_rendering_default);
+    assert!(s.math_files.is_empty());
     // A line ending the save path cannot write falls back to the one a new buffer starts on.
     assert_eq!(
       Settings {

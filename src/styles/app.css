@@ -9086,6 +9086,26 @@ select {
   padding: 0;
   background: none;
 }
+/* ---------- Math ----------
+   KaTeX supplies the glyphs, spacing and fonts; these rules only decide how a formula sits in
+   the document. A display formula can be wider than the reading column, so its wrapper scrolls
+   rather than pushing the page sideways. `output: "html"` means the formula is spans, no MathML,
+   and the `data-katex` marker is what exempts its classes from the document prefix. */
+.md-body div[data-katex],
+.sticky-note-text div[data-katex] {
+  margin: 0 0 1em;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.md-body div[data-katex] .katex-display,
+.sticky-note-text div[data-katex] .katex-display {
+  margin: 0;
+}
+/* KaTeX sets its own line box; without this a formula inside prose lifts the line it is on. */
+.md-body span[data-katex],
+.sticky-note-text span[data-katex] {
+  line-height: normal;
+}
 /* ---------- Diagrams ----------
    A drawn diagram sits on the same ground as a code block and is centred in it, with the
    source still underneath: a tool that is not installed, or a diagram that will not parse,
@@ -9975,6 +9995,12 @@ select {
   }
   .print-root p {
     margin: 0.6em 0;
+  }
+  /* Paper has no scrollbar: a wide formula is allowed to run over the margin rather than be
+     clipped, and a formula that would split across pages is kept on one. */
+  .print-root div[data-katex] {
+    overflow: visible;
+    break-inside: avoid;
   }
   .print-root img {
     max-width: 100%;

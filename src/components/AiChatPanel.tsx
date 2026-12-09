@@ -17,6 +17,7 @@ import {
   type AiStoredMessage
 } from '../lib/tauri'
 import { SANITIZE } from '../lib/markdownHtml'
+import { markdown, withMathRendering } from '../lib/markdownMath'
 import { IconPencil, IconStop, IconTrash } from './icons'
 
 /**
@@ -60,6 +61,8 @@ interface Props {
   onToggleFiles: () => void
   /** The editor's "Send to chat": the text goes into the composer, the caret follows it. */
   handoff?: ChatHandoff
+  /** The app-wide formula default, since an answer has no file of its own to inherit from. */
+  mathRendering: boolean
 }
 
 /** One read or edit waiting for the reader's answer. */
@@ -128,9 +131,11 @@ function sessionTitle(session: AiSession): string {
  */
 export function MarkdownAnswer({
   text,
+  mathRendering,
   onInsert
 }: {
   text: string
+  mathRendering: boolean
   onInsert?: (text: string) => void
 }) {
   const hostRef = useRef<HTMLDivElement>(null)
@@ -141,14 +146,16 @@ export function MarkdownAnswer({
       const cls = info ? ` class="language-${escapeHtml(info)}"` : ''
       return `<pre><code${cls}>${escapeHtml(source)}</code></pre>\n`
     }
-    const raw = marked.parse(text, {
-      async: false,
-      gfm: true,
-      breaks: true,
-      renderer
-    }) as string
+    const raw = withMathRendering(mathRendering, () =>
+      markdown.parse(text, {
+        async: false,
+        gfm: true,
+        breaks: true,
+        renderer
+      })
+    ) as string
     return DOMPurify.sanitize(raw, AI_SANITIZE)
-  }, [text])
+  }, [text, mathRendering])
 
   useEffect(() => {
     const host = hostRef.current
@@ -208,10 +215,12 @@ export function MarkdownAnswer({
 function Bubble({
   message,
   streaming,
+  mathRendering,
   onInsert
 }: {
   message: AiStoredMessage
   streaming: boolean
+  mathRendering: boolean
   onInsert: (text: string) => void
 }) {
   if (message.role === 'user') {
@@ -225,7 +234,11 @@ function Bubble({
     <div className="ai-msg assistant">
       <div className="ai-bubble ai-answer">
         {message.content ? (
-          <MarkdownAnswer text={message.content} onInsert={onInsert} />
+          <MarkdownAnswer
+            text={message.content}
+            mathRendering={mathRendering}
+            onInsert={onInsert}
+          />
         ) : (
           <span className="ai-thinking">{t('ai.thinking')}</span>
         )}
@@ -248,7 +261,8 @@ export default function AiChatPanel({
   onOpenSettings,
   filesEnabled,
   onToggleFiles,
-  handoff
+  handoff,
+  mathRendering
 }: Props) {
   const [draft, setDraft] = useState('')
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -531,6 +545,7 @@ export default function AiChatPanel({
                 message.role === 'assistant'
               }
               onInsert={onInsert}
+              mathRendering={mathRendering}
             />
           ))
         )}
@@ -539,6 +554,7 @@ export default function AiChatPanel({
             message={{ role: 'assistant', content: chat.turnText, at: 'turn' }}
             streaming={false}
             onInsert={onInsert}
+            mathRendering={mathRendering}
           />
         )}
         {chat.fileTurn && chat.busy && !chat.turnText && !chat.toolCard && (

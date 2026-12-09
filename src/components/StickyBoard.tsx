@@ -13,7 +13,6 @@ import { invoke } from '@tauri-apps/api/core'
 import { currentMonitor, getCurrentWindow } from '@tauri-apps/api/window'
 import { LogicalSize } from '@tauri-apps/api/dpi'
 import DOMPurify from 'dompurify'
-import { marked } from 'marked'
 import {
   api,
   copyText,
@@ -21,6 +20,7 @@ import {
   openUrl,
   revealItemInDir
 } from '../lib/tauri'
+import { markdown, withMathRendering } from '../lib/markdownMath'
 import { splitNote } from '../lib/noteText'
 import { SANITIZE } from '../lib/markdownHtml'
 import { noteInk, rgbOf, type BackdropSample, type Rgb } from '../lib/stickyInk'
@@ -86,12 +86,14 @@ function estimateWidth(body: string): number {
   return Math.min(520, Math.max(240, widest + 36))
 }
 
-function htmlOf(body: string): string {
-  const raw = marked.parse(body, {
-    async: false,
-    gfm: true,
-    breaks: true
-  }) as string
+function htmlOf(body: string, mathRendering: boolean): string {
+  const raw = withMathRendering(mathRendering, () =>
+    markdown.parse(body, {
+      async: false,
+      gfm: true,
+      breaks: true
+    })
+  ) as string
   return DOMPurify.sanitize(raw, SANITIZE)
 }
 
@@ -128,7 +130,8 @@ function StickyCard({
   onMenu,
   requestEdit,
   onEditHandled,
-  onSaved
+  onSaved,
+  mathRendering
 }: {
   note: CardData
   /** The note's background, picked from the group in Settings → Notes. */
@@ -137,6 +140,8 @@ function StickyCard({
   requestEdit: boolean
   onEditHandled: () => void
   onSaved: (path: string, body: string) => void
+  /** Whether this note's formulas render, after its per-file choice. */
+  mathRendering: boolean
 }) {
   const [body, setBody] = useState(note.body)
   const [editing, setEditing] = useState(false)
@@ -150,7 +155,10 @@ function StickyCard({
     setBody(note.body)
   }, [note.body])
 
-  const html = useMemo(() => (body === null ? '' : htmlOf(body)), [body])
+  const html = useMemo(
+    () => (body === null ? '' : htmlOf(body, mathRendering)),
+    [body, mathRendering]
+  )
 
   const startEdit = () => {
     if (body === null || saving) return
@@ -453,6 +461,9 @@ export default function StickyBoard({ label }: { label: string }) {
     x: number
     y: number
   } | null>(null)
+  /** Formula rendering: the app-wide default plus each note's own override. */
+  const [mathDefault, setMathDefault] = useState(false)
+  const [mathFiles, setMathFiles] = useState<Record<string, boolean>>({})
   const menuRef = useRef<HTMLDivElement>(null)
   const menuAt = useMenuPlacement(menu, menuRef)
   /** Set once the fit has run: from then on a resize distributes space to the papers. */
@@ -469,6 +480,12 @@ export default function StickyBoard({ label }: { label: string }) {
         .getSettings()
         .then((settings) => {
           if (!live) return
+          setMathDefault(settings.mathRenderingDefault === true)
+          const files: Record<string, boolean> = {}
+          for (const [path, enabled] of Object.entries(settings.mathFiles ?? {})) {
+            if (typeof enabled === 'boolean') files[path] = enabled
+          }
+          setMathFiles(files)
           const value = Number(settings.stickyIdleOpacity)
           setIdleOpacity(
             Number.isFinite(value) ? Math.min(100, Math.max(0, value)) : 100
@@ -805,9 +822,12 @@ export default function StickyBoard({ label }: { label: string }) {
       (cards ?? []).map((card) => ({
         path: card.path,
         failed: card.failed,
-        html: card.body === null ? null : htmlOf(card.body)
+        html:
+          card.body === null
+            ? null
+            : htmlOf(card.body, mathFiles[card.path] ?? mathDefault)
       })),
-    [cards]
+    [cards, mathDefault, mathFiles]
   )
   /** Where the caret points, under the middle of the pill anchored to the window's right edge. */
   const tipPoint = tip
@@ -998,6 +1018,7 @@ export default function StickyBoard({ label }: { label: string }) {
                         : prev
                     )
                   }
+                  mathRendering={mathFiles[note.path] ?? mathDefault}
                 />
               ))
             )}

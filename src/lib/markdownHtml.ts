@@ -266,6 +266,15 @@ DOMPurify.addHook('uponSanitizeAttribute', (node, event) => {
     return
   }
   if (event.attrName !== 'class') return
+  // KaTeX's class names are a contract with its stylesheet (`katex`, `mord`, `vlist`, …), so a
+  // prefix would leave every formula as unstyled boxes. The marker is the same one the math
+  // renderer puts on its output. The exemption is CSS-only: a document that sets the marker could
+  // keep its own class names unscoped, which reaches as far as the inline `style` policy above
+  // already does, and no further.
+  if ((node as Element).closest('[data-katex]')) {
+    event.forceKeepAttr = true
+    return
+  }
   // `closest` matches the element itself, so this covers `<code class="language-x">` as well as
   // the token spans inside it — the highlighter's classes are the app's own output and stay
   // verbatim, because `app.css` colours code through them.
