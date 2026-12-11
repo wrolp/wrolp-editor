@@ -733,6 +733,12 @@ export default function GitPage({
     )
   }
 
+  const copyMessage = (entry: GitLogEntry) => {
+    void copyText((entry.message || entry.summary).trim()).then((ok) =>
+      onNotice(ok ? t('git.pageMessageCopied') : t('side.copyFailed'))
+    )
+  }
+
   /**
    * The right-click menu on a history row: on a ref badge it acts on that branch or tag; on the
    * row itself it offers resetting the current branch to the commit.
@@ -1689,6 +1695,15 @@ export default function GitPage({
                 }}
               >
                 {t('git.pageCopySha')}
+              </div>
+              <div
+                className="ctx-item"
+                onClick={() => {
+                  setRowMenu(null)
+                  copyMessage(rowMenu.entry)
+                }}
+              >
+                {t('git.pageCopyMessage')}
               </div>
             </>
           )}

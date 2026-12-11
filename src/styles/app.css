@@ -5595,6 +5595,8 @@ body.tree-dragging * {
   color: var(--text-dim);
   white-space: pre-wrap;
   word-break: break-word;
+  user-select: text;
+  cursor: text;
 }
 .commit-toolbar {
   flex: 0 0 auto;
@@ -10453,6 +10455,11 @@ body.col-resizing * {
   color: var(--text-dim);
   font-size: 12px;
   line-height: 1.55;
+  /* The app disables selection for a native feel; a commit message is read to be quoted, so
+     this block opts back in. The row that holds it has no click handler, so a drag here
+     cannot toggle the commit. */
+  user-select: text;
+  cursor: text;
 }
 .git-page-commit-meta {
   display: flex;
