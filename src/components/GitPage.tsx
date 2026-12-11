@@ -242,6 +242,8 @@ export default function GitPage({
   const rowSeq = useRef(0)
   /** The HEAD the rows were read against; `undefined` until a status has arrived. */
   const seenHead = useRef<string | null | undefined>(undefined)
+  /** The controller's ref-move count the rows were read against; `undefined` until seen once. */
+  const seenEpoch = useRef<number | undefined>(undefined)
 
   /**
    * One pass over the whole list, not per row: the lanes are a property of the order the
@@ -538,6 +540,7 @@ export default function GitPage({
     setSearch((current) => (current === '' ? current : ''))
     setSearchInput((current) => (current === '' ? current : ''))
     seenHead.current = undefined
+    seenEpoch.current = undefined
   }, [repoRoot])
 
   // A commit, a checkout or a reset moves HEAD; the rows were read against the old one. This is
@@ -553,6 +556,22 @@ export default function GitPage({
     seenHead.current = headOid
     void loadRows()
   }, [git.status, headOid, loadRows])
+
+  /**
+   * A push, a fetch or a branch or tag change leaves HEAD where it was, so the status watch
+   * above never fires — yet the ref chips on these rows are what it moved. The controller
+   * counts those moves; the first count seen is the baseline, exactly like `seenHead`.
+   */
+  const refsEpoch = git.refsEpoch
+  useEffect(() => {
+    if (seenEpoch.current === undefined) {
+      seenEpoch.current = refsEpoch
+      return
+    }
+    if (seenEpoch.current === refsEpoch) return
+    seenEpoch.current = refsEpoch
+    void loadRows()
+  }, [refsEpoch, loadRows])
 
   useEffect(() => {
     if (!repoRoot || !expanded || files[expanded] !== undefined) return
@@ -707,8 +726,6 @@ export default function GitPage({
       const result = await git.deleteBranch(name, force)
       if (result.ok) {
         setConfirm(null)
-        // The branch's chip may be on a row that is still on screen.
-        void loadRows()
       } else if (result.unmerged && !force)
         setConfirm({ kind: 'branch', name, unmerged: true })
       else setConfirm(null)
@@ -873,7 +890,7 @@ export default function GitPage({
 
   const runPush = (options: { tags?: boolean; force?: boolean }) => {
     setPushMenu(null)
-    void git.pushRemote(null, options).then(() => void loadRows())
+    void git.pushRemote(null, options)
   }
 
   const openRowMenu = (
@@ -922,8 +939,8 @@ export default function GitPage({
       runPush({ force: true, tags: forcePushTags })
     } else if (action.kind === 'tag') {
       setConfirm(null)
-      // The tag name is one of the chips on a row; the branch list has no tag column.
-      void git.deleteTag(action.name).then(() => void loadRows())
+      // The chip this removes is on a row; the controller's ref count re-reads them.
+      void git.deleteTag(action.name)
     } else {
       setConfirm(null)
       // A reset moves HEAD, which reloads on its own; the explicit call also covers the case
@@ -953,8 +970,6 @@ export default function GitPage({
     setCreate(null)
     if (create.kind === 'branch') await git.createBranch(name, createCheckout, from)
     else await git.createTag(name, createMessage.trim() || null, from)
-    // A new ref is a chip on a row; the rows the page holds predate it.
-    void loadRows()
   }
 
   return (
@@ -973,15 +988,13 @@ export default function GitPage({
           <span className="git-page-state">{git.status.repo.state}</span>
         )}
         <span className="git-page-spacer" />
-        {/* Each network operation moves a remote-tracking ref, and those refs are labels on the
-            rows. The controller refreshes its own log, but this page pages its own history, so
-            the read has to be asked for here — otherwise a fetch or push leaves the list as it
-            was, which reads as "the push did not happen". */}
+        {/* A fetch or push moves a remote-tracking ref; `refsEpoch` above is what re-reads the
+            rows, so a push from the sidebar and one from here land the same way. */}
         <button
           type="button"
           className="git-page-action"
           disabled={!repoRoot || !!git.busy}
-          onClick={() => void git.fetchRemote(null).then(() => void loadRows())}
+          onClick={() => void git.fetchRemote(null)}
         >
           {t('git.fetch')}
         </button>
@@ -989,7 +1002,7 @@ export default function GitPage({
           type="button"
           className="git-page-action"
           disabled={!repoRoot || !!git.busy}
-          onClick={() => void git.pullRemote(null).then(() => void loadRows())}
+          onClick={() => void git.pullRemote(null)}
         >
           {t('git.pull')}
         </button>

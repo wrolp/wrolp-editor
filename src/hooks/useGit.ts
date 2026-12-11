@@ -65,6 +65,12 @@ export interface GitController {
   error: string | null
   /** The operation in flight, for disabling buttons; null when idle. */
   busy: string | null
+  /**
+   * Bumped whenever a ref other than HEAD moved — a fetch, a push, a branch or tag created or
+   * deleted. HEAD moves are visible through `status`; this covers everything one page's own
+   * polling cannot see, so a view that pages its own history knows to re-read its rows.
+   */
+  refsEpoch: number
   remotes: GitRemote[]
   /** The last progress event while a network operation runs; null otherwise. */
   progress: GitProgress | null
@@ -154,6 +160,8 @@ export function useGit({
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
+  const [refsEpoch, setRefsEpoch] = useState(0)
+  const bumpRefs = useCallback(() => setRefsEpoch((epoch) => epoch + 1), [])
   const [remotes, setRemotes] = useState<GitRemote[]>([])
   const [progress, setProgress] = useState<GitProgress | null>(null)
   const [auth, setAuth] = useState<GitAuthView | null>(null)
@@ -336,6 +344,8 @@ export function useGit({
       if (!root) return false
       try {
         setRemotes(await api.gitRemoteRemove(root, name))
+        // Its remote-tracking refs are gone, and they label history rows.
+        bumpRefs()
         void loadBranches()
         void loadLog()
         return true
@@ -344,7 +354,7 @@ export function useGit({
         return false
       }
     },
-    [loadBranches, loadLog]
+    [loadBranches, loadLog, bumpRefs]
   )
 
   /**
@@ -590,12 +600,13 @@ export function useGit({
         'branch',
         async () => {
           await api.gitCreateBranch(root, name, checkout, at)
+          bumpRefs()
           await loadBranches()
         },
         { filesChanged: checkout }
       )
     },
-    [run, loadBranches]
+    [run, loadBranches, bumpRefs]
   )
 
   const switchBranch = useCallback(
@@ -656,11 +667,12 @@ export function useGit({
       if (!root) return Promise.resolve(false)
       return run('delete-tag', async () => {
         await api.gitDeleteTag(root, name)
+        bumpRefs()
         await loadBranches()
         await refresh()
       })
     },
-    [run, loadBranches, refresh]
+    [run, loadBranches, refresh, bumpRefs]
   )
 
   const createTag = useCallback(
@@ -669,12 +681,13 @@ export function useGit({
       if (!root) return Promise.resolve(false)
       return run('create-tag', async () => {
         await api.gitCreateTag(root, name, message, oid)
+        bumpRefs()
         await loadBranches()
         await refresh()
         setLog([])
       })
     },
-    [run, loadBranches, refresh]
+    [run, loadBranches, refresh, bumpRefs]
   )
 
   const deleteBranch = useCallback(
@@ -687,6 +700,7 @@ export function useGit({
       setBusy('delete-branch')
       try {
         await api.gitDeleteBranch(root, name, force)
+        bumpRefs()
         await loadBranches()
         await refresh()
         return { ok: true, unmerged: false }
@@ -703,7 +717,7 @@ export function useGit({
         setBusy(null)
       }
     },
-    [refresh, loadBranches]
+    [refresh, loadBranches, bumpRefs]
   )
 
   const init = useCallback(async () => {
@@ -816,6 +830,9 @@ export function useGit({
         void loadRemotes()
         // A fetch or push moves a remote-tracking ref, and the log rows carry those labels.
         void loadLog()
+        // HEAD did not move, so `refresh` above cannot show this; the epoch is what tells a
+        // view paging its own history that the labels on its rows are stale.
+        bumpRefs()
         return result
       } catch (e) {
         const raw = typeof e === 'string' ? e : errorMessage(e)
@@ -827,7 +844,7 @@ export function useGit({
         setProgress(null)
       }
     },
-    [refresh, loadBranches, loadRemotes, loadLog, handleAuthError]
+    [refresh, loadBranches, loadRemotes, loadLog, handleAuthError, bumpRefs]
   )
 
   const fetchRemote = useCallback(
@@ -1021,6 +1038,7 @@ export function useGit({
     loading,
     error,
     busy,
+    refsEpoch,
     refresh,
     loadBranches,
     loadLog,
