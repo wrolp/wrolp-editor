@@ -1703,6 +1703,9 @@ export const api = {
   /** Change counts for a page of commits; one tree diff per entry, so ask only for rows shown. */
   gitCommitStats: (root: string, oids: string[]) =>
     invoke<CommitStats[]>('git_commit_stats', { root, oids }),
+  /** One patch holding the named commits, in the order given, for saving as a file. */
+  gitCommitPatch: (root: string, oids: string[]) =>
+    invoke<string>('git_commit_patch', { root, oids }),
   /** Which hooks a repository has; a commit with any of them goes through the system git. */
   gitHooks: (root: string) => invoke<GitHooksInfo>('git_hooks', { root }),
   /** The user's first `~/.ssh/id_*`, for prefilling the private-key dialog. */

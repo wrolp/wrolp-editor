@@ -196,6 +196,7 @@ pub fn run() {
       git::repos::git_scan_repos,
       git::diff::git_diff,
       git::diff::git_file_at,
+      git::diff::git_commit_patch,
       git::index::git_stage,
       git::index::git_unstage,
       git::index::git_discard,

@@ -499,3 +499,55 @@ pub(crate) fn staged_patch(root: &str) -> Result<String, String> {
     .map_err(|e| fail("diff", e))?;
   String::from_utf8(out).map_err(|e| format!("git_diff:{e}"))
 }
+
+/// One patch holding the named commits, for saving as a `.patch` file.
+///
+/// Each commit is diffed against its first parent — a root commit against the empty tree — and
+/// the pieces are concatenated in the order they were given (the table's own order). A line
+/// starting with `#` names the commit; `git apply` skips anything before the first diff header,
+/// so the file is both readable and applicable.
+#[tauri::command(async)]
+pub async fn git_commit_patch(root: String, oids: Vec<String>) -> Result<String, String> {
+  super::blocking("commit-patch", move || commit_patch_of(&root, &oids)).await
+}
+
+pub(crate) fn commit_patch_of(root: &str, oids: &[String]) -> Result<String, String> {
+  let opened = discover(root)?;
+  let repo = &opened.repo;
+  let mut out = String::new();
+  for oid in oids {
+    let oid = Oid::from_str(oid).map_err(|_| "git_rev_missing".to_string())?;
+    let commit = repo
+      .find_commit(oid)
+      .map_err(|_| "git_rev_missing".to_string())?;
+    let tree = commit.tree().map_err(|e| fail("tree", e))?;
+    let parent = match commit.parent(0) {
+      Ok(parent) => Some(parent.tree().map_err(|e| fail("tree", e))?),
+      // A root commit has no parent, which is the empty tree — `diff_tree_to_tree` reads that
+      // as "everything was added".
+      Err(_) => None,
+    };
+    let summary = commit.summary().ok().flatten().unwrap_or("").trim().to_string();
+    out.push_str(&format!("# {oid} {summary}\n\n"));
+    let diff = repo
+      .diff_tree_to_tree(parent.as_ref(), Some(&tree), None)
+      .map_err(|e| fail("diff", e))?;
+    diff
+      .print(git2::DiffFormat::Patch, |_delta, _hunk, line| {
+        // libgit2 hands the origin character separately from the line, so a patch file has to
+        // put it back: without the leading +, - and space, `git apply` has nothing to apply.
+        // File and hunk headers carry their own text and no marker.
+        match line.origin() {
+          '+' | '-' | ' ' => out.push(line.origin()),
+          _ => {}
+        }
+        // Lossy on purpose: a binary delta's content is not UTF-8, and losing one byte in a
+        // patch nobody can apply is better than failing the whole export.
+        out.push_str(&String::from_utf8_lossy(line.content()));
+        true
+      })
+      .map_err(|e| fail("diff", e))?;
+    out.push('\n');
+  }
+  Ok(out)
+}

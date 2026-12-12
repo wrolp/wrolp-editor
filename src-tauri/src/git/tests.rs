@@ -6,7 +6,7 @@
 
 use super::auth::{ssh_keys_in, AuthStore};
 use super::branch::{branches_of, create_branch, delete_branch, switch_branch};
-use super::diff::{diff_of, file_at_of, promisor_remote};
+use super::diff::{commit_patch_of, diff_of, file_at_of, promisor_remote};
 use super::history::{commit_files, head_commit, log_page, log_page_filtered};
 use super::hooks::list as hooks_list;
 use super::index::{amend_commit, commit, discard, stage, unstage};
@@ -1011,6 +1011,22 @@ fn a_missing_blob_without_a_promisor_remote_keeps_the_plain_error() {
   .err()
   .expect("the blob object is gone, so the read must fail");
   assert!(error.starts_with("git_blob:"), "unexpected error: {error}");
+}
+
+/// A commit's patch names the commit and holds the lines it changed.
+#[test]
+fn a_commit_patch_holds_its_diff() {
+  let fixture = fixture("commit-patch");
+  let _repo = init(&fixture);
+  let a = write(&fixture, "a.txt", "one\n");
+  stage(&root(&fixture), &[a], &locks()).unwrap();
+  commit(&root(&fixture), "first", None, &locks()).unwrap();
+  let oid = head_commit(&root(&fixture)).unwrap().expect("head commit").oid;
+
+  let patch = commit_patch_of(&root(&fixture), std::slice::from_ref(&oid)).unwrap();
+  assert!(patch.contains(&oid), "the patch names the commit");
+  assert!(patch.contains("a.txt"), "the patch names the file");
+  assert!(patch.contains("+one"), "the added line is in the patch");
 }
 
 #[test]

@@ -15,6 +15,7 @@ import {
   api,
   copyText,
   errorMessage,
+  pickSaveAs,
   type CommitStats,
   type GitCommitFile,
   type GitHooksInfo,
@@ -550,6 +551,36 @@ export default function GitPage({
       for (let index = first; index <= last; index += 1) next.add(rows[index].oid)
       return next
     })
+  }
+
+  /** The picked commits, in the order the table shows them rather than the click order. */
+  const selectedOids = () =>
+    rows.filter((entry) => selected.has(entry.oid)).map((entry) => entry.oid)
+
+  /** Save one `.patch` holding every picked commit, as a plain unified diff. */
+  const exportPatch = async () => {
+    if (!repoRoot) return
+    const oids = selectedOids()
+    if (oids.length === 0) return
+    try {
+      const patch = await api.gitCommitPatch(repoRoot, oids)
+      const target = await pickSaveAs('history.patch')
+      if (!target) return
+      await api.saveFile(target, patch)
+      onNotice(t('git.pagePatchSaved', { name: target }))
+    } catch (e) {
+      onError(errorMessage(e))
+    }
+  }
+
+  const copySelectedShas = () => {
+    const oids = selectedOids()
+    if (oids.length === 0) return
+    void copyText(oids.join('\n')).then((ok) =>
+      onNotice(
+        ok ? t('git.pageShasCopied', { n: String(oids.length) }) : t('side.copyFailed')
+      )
+    )
   }
 
   /**
@@ -1352,6 +1383,9 @@ export default function GitPage({
                               selectRange(entry.oid)
                               return
                             }
+                            // A plain click is "read this one", so it drops a selection built
+                            // with the modifiers instead of leaving old picks highlighted.
+                            if (selected.size > 0) setSelected(new Set())
                             selectAnchor.current = entry.oid
                             setExpanded(isOpen ? null : entry.oid)
                           }}
@@ -1587,13 +1621,27 @@ export default function GitPage({
                   <span className="git-page-note">{t('git.logCapped')}</span>
                 )}
                 {selected.size > 0 && (
-                  <button
-                    type="button"
-                    className="git-page-more"
-                    onClick={() => setSelected(new Set())}
-                  >
-                    {t('git.pageClearSelection')}
-                  </button>
+                  <>
+                    {/* What a multi-row pick is for: take the commits somewhere else. */}
+                    <button
+                      type="button"
+                      className="git-page-more"
+                      title={t('git.pageExportPatchHint')}
+                      onClick={() => void exportPatch()}
+                    >
+                      {t('git.pageExportPatch')}
+                    </button>
+                    <button type="button" className="git-page-more" onClick={copySelectedShas}>
+                      {t('git.pageCopyShas')}
+                    </button>
+                    <button
+                      type="button"
+                      className="git-page-more"
+                      onClick={() => setSelected(new Set())}
+                    >
+                      {t('git.pageClearSelection')}
+                    </button>
+                  </>
                 )}
               </div>
             )}
