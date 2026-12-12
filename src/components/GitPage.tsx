@@ -517,6 +517,42 @@ export default function GitPage({
   }, [widths, graphWidth, resized, wrapWidth])
 
   /**
+   * Rows picked with Ctrl/Cmd or Shift. A selection is per-repository, like the open commit:
+   * the oids mean nothing in another history, so switching repositories clears it.
+   */
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  /** Where a Shift+click range starts: the last row the reader clicked. */
+  const selectAnchor = useRef<string | null>(null)
+
+  const toggleSelected = (oid: string) => {
+    setSelected((previous) => {
+      const next = new Set(previous)
+      if (next.has(oid)) next.delete(oid)
+      else next.add(oid)
+      return next
+    })
+    selectAnchor.current = oid
+  }
+
+  /** Every row between the anchor and this one, in the order they are drawn. */
+  const selectRange = (to: string) => {
+    const from = selectAnchor.current
+    if (!from) {
+      toggleSelected(to)
+      return
+    }
+    const start = rows.findIndex((entry) => entry.oid === from)
+    const end = rows.findIndex((entry) => entry.oid === to)
+    if (start < 0 || end < 0) return
+    const [first, last] = start <= end ? [start, end] : [end, start]
+    setSelected((previous) => {
+      const next = new Set(previous)
+      for (let index = first; index <= last; index += 1) next.add(rows[index].oid)
+      return next
+    })
+  }
+
+  /**
    * A different repository is a different history: counts, the open commit and the scroll
    * position all belong to the repository that produced them. The widths are the page's own
    * shape, so they come along unchanged.
@@ -525,6 +561,8 @@ export default function GitPage({
     const saved = readStore().repos?.[repoRoot ?? '']
     setStats({})
     setFiles({})
+    setSelected(new Set())
+    selectAnchor.current = null
     setExpanded(saved?.expanded ?? null)
     setWidths({ ...COLUMN_START, ...storedWidths() })
     pendingScroll.current = saved?.scrollTop ?? 0
@@ -1300,8 +1338,23 @@ export default function GitPage({
                         key={`${entry.oid}:${index}`}
                       >
                         <tr
-                          className={`${isHead ? 'current ' : ''}${isOpen ? 'expanded' : ''}`.trim()}
-                          onClick={() => setExpanded(isOpen ? null : entry.oid)}
+                          className={`${isHead ? 'current ' : ''}${isOpen ? 'expanded ' : ''}${
+                            selected.has(entry.oid) ? 'selected' : ''
+                          }`.trim()}
+                          onClick={(event) => {
+                            // Ctrl/Cmd picks rows, Shift extends the range; a plain click keeps
+                            // toggling the file list, which is the gesture the table already had.
+                            if (event.ctrlKey || event.metaKey) {
+                              toggleSelected(entry.oid)
+                              return
+                            }
+                            if (event.shiftKey) {
+                              selectRange(entry.oid)
+                              return
+                            }
+                            selectAnchor.current = entry.oid
+                            setExpanded(isOpen ? null : entry.oid)
+                          }}
                           onDoubleClick={() => onOpenCommit(entry)}
                           onContextMenu={(event) =>
                             openRowMenu(event, entry, null)
@@ -1533,6 +1586,15 @@ export default function GitPage({
                 {rowsCapped && (
                   <span className="git-page-note">{t('git.logCapped')}</span>
                 )}
+                {selected.size > 0 && (
+                  <button
+                    type="button"
+                    className="git-page-more"
+                    onClick={() => setSelected(new Set())}
+                  >
+                    {t('git.pageClearSelection')}
+                  </button>
+                )}
               </div>
             )}
 
@@ -1634,6 +1696,14 @@ export default function GitPage({
         </span>
         <span className="git-page-status-counts">
           {t('git.pageLoaded', { n: String(rows.length) })}
+          {selected.size > 0 && (
+            <>
+              <span className="git-page-status-sep">·</span>
+              <span className="git-page-selected">
+                {t('git.pageSelected', { n: String(selected.size) })}
+              </span>
+            </>
+          )}
           {expandedTotals &&
             (expandedTotals.added > 0 || expandedTotals.deleted > 0) && (
               <>

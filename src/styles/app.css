@@ -10342,6 +10342,18 @@ select {
 .git-page-table tbody tr.current {
   color: var(--text-strong);
 }
+/* Rows picked with Ctrl/Cmd or Shift: a tint that reads against both the hover and the
+   expanded-row colours, so a picked row is not confused with the one being read. */
+.git-page-table tbody tr.selected {
+  background: color-mix(in srgb, var(--accent-soft) 16%, transparent);
+}
+.git-page-table tbody tr.selected:hover {
+  background: color-mix(in srgb, var(--accent-soft) 24%, transparent);
+}
+/* The count sits in the status line, beside the loaded total. */
+.git-page-selected {
+  color: var(--accent-soft);
+}
 /* No per-row rule: the graph's lanes are drawn edge to edge, and a 1 px border under every
    row would push each one apart by exactly enough to break the lines. */
 .git-page-table td {

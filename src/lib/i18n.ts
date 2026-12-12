@@ -794,6 +794,8 @@ const EN: Table = {
   'git.pageChangedFiles': '{n} changed files',
   'git.pageFileLines': '{added} added, {deleted} deleted',
   'git.pageLoaded': '{n} commits loaded',
+  'git.pageSelected': '{n} selected',
+  'git.pageClearSelection': 'Clear selection',
   'git.pageParents': 'Parents',
   'git.hooksActive':
     'Git hooks are active; the operations that need them run through the system git',
@@ -1998,6 +2000,8 @@ const ZH: Table = {
   'git.pageChangedFiles': '{n} 个文件改动',
   'git.pageFileLines': '新增 {added} 行，删除 {deleted} 行',
   'git.pageLoaded': '已加载 {n} 条提交',
+  'git.pageSelected': '已选 {n} 条',
+  'git.pageClearSelection': '清除选择',
   'git.pageParents': '父提交',
   'git.hooksActive': '已检测到 git hook，需要它们的操作将由系统 git 执行',
   'git.hookOpen': '在编辑器中打开该 hook 脚本',
