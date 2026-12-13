@@ -71,6 +71,28 @@ const UNOPENABLE_CODES = new Set([
 ])
 
 /**
+ * The editor stays mounted on `lastFileTabRef` alone while Settings, a comparison or a
+ * gallery hides it. Once that tab is among the ones being closed the reference is a dangling
+ * copy: with no file tabs left the editor would keep painting a file that is no longer open.
+ * Park it on the nearest surviving file tab, or release it when none is left.
+ */
+function reparkLastFileTab(
+  ref: { current: Tab | null },
+  remaining: Tab[],
+  around: number
+) {
+  const last = ref.current
+  if (!last || remaining.some((tab) => tab.id === last.id)) return
+  ref.current =
+    remaining
+      .slice(0, Math.max(0, around))
+      .reverse()
+      .find(isFileTab) ??
+    remaining.slice(Math.max(0, around)).find(isFileTab) ??
+    null
+}
+
+/**
  * A file the app draws from its own bytes, as a real tab.
  *
  * The readers draw a PDF, a Word document, a spreadsheet and a slide deck from the file
@@ -2040,6 +2062,7 @@ export function useEditorTabs({
       const focus = isActive
         ? (remaining[Math.max(0, index - 1)] ?? null)
         : null
+      reparkLastFileTab(lastFileTabRef, remaining, index)
 
       if (isActive) setActiveId(focus ? focus.id : null)
       if (isFileTab(tab) && !tab.hex) {
@@ -2100,6 +2123,7 @@ export function useEditorTabs({
 
       const remaining = list.filter((tab) => !doomed.has(tab.id))
       const index = list.findIndex((tab) => doomed.has(tab.id))
+      reparkLastFileTab(lastFileTabRef, remaining, index)
       if (activeRef.current !== null && doomed.has(activeRef.current)) {
         // The nearest tab that is staying, preferring the one before the first closed tab.
         const focus =
@@ -3415,6 +3439,11 @@ export function useEditorTabs({
   // A comparison tab has no buffer of its own, so it must not become the fallback the
   // editor keeps showing behind the Settings tab.
   if (activeTab && isFileTab(activeTab)) lastFileTabRef.current = activeTab
+  // Closing the parked tab repoints the ref, but validating it against the live list means
+  // even a copy that slipped through can never keep painting a file the tab set no longer has.
+  const parkedId = lastFileTabRef.current?.id ?? null
+  const parkedFileTab =
+    parkedId === null ? null : (tabs.find((t) => t.id === parkedId) ?? null)
 
   // Memoized as a whole: App.tsx keeps this controller in refs and effect dependencies, and a
   // fresh object literal on every render would re-run those effects on every keystroke.
@@ -3428,14 +3457,14 @@ export function useEditorTabs({
       editorTab:
         activeTab && !activeTab.isSettings && !activeTab.gallery
           ? activeTab
-          : lastFileTabRef.current,
+          : parkedFileTab,
       /**
        * The last real file tab. Editor must stay mounted on this one even while a
        * comparison is on screen: @monaco-editor/react disposes a model when its editor
        * unmounts, and that model is the only place a file's unsaved edits and undo stack
        * live. So a comparison is shown *beside* the hidden editor, never in place of it.
        */
-      fileTab: lastFileTabRef.current,
+      fileTab: parkedFileTab,
       restoreQueue,
       /** Conflict prompts, one at a time, in the order the files were found changed. */
       stale,
@@ -3516,6 +3545,7 @@ export function useEditorTabs({
       tabs,
       activeId,
       activeTab,
+      parkedFileTab,
       cursorRev,
       restoreQueue,
       stale,
