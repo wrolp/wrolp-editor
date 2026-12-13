@@ -24,6 +24,25 @@ mod window;
 
 use tauri::{DragDropEvent, Emitter, Manager, WindowEvent};
 
+/// A child process that cannot show a console window.
+///
+/// Release builds are GUI-subsystem executables with no console of their own, so Windows gives
+/// every console-subsystem child (`git`, Graphviz, PlantUML) a fresh console — and shows its
+/// window. `CREATE_NO_WINDOW` still allocates that console, so the child and its own children
+/// (hooks, ssh, askpass) run normally, but no window ever appears.
+pub(crate) fn hidden_command(program: &str) -> std::process::Command {
+  let command = std::process::Command::new(program);
+  #[cfg(windows)]
+  let command = {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let mut command = command;
+    command.creation_flags(CREATE_NO_WINDOW);
+    command
+  };
+  command
+}
+
 /// What the window saw when files were dropped on it, handed to the page under our own name.
 ///
 /// The JS `onDragDropEvent` listens on the window's event target; announcing the same drop

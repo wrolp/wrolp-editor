@@ -378,7 +378,7 @@ fn fetch_blob_with_git(repo: &Repository, oid: Oid) -> Result<Vec<u8>, String> {
 const BLOB_FETCH_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 
 fn run_cat_file(workdir: &Path, oid: Oid, content: &Path, errors: &Path) -> Result<(), String> {
-  let mut command = std::process::Command::new("git");
+  let mut command = crate::hidden_command("git");
   // `-C` rather than a changed current directory: the folder may sit on another drive, and this
   // process's own working directory is not ours to move.
   command

@@ -1894,7 +1894,7 @@ fn run_diagram(
   // UTF-8 with no BOM: PlantUML rejects a byte order mark outright.
   std::fs::write(&input, source.as_bytes()).map_err(|e| format!("diagram_write:{e}"))?;
 
-  let mut command = std::process::Command::new(program);
+  let mut command = crate::hidden_command(program);
   command.args(args).arg("-o").arg(&output).arg(&input);
   // Files rather than pipes: the tool writes the SVG itself, so there is no pipe buffer to
   // fill and deadlock on, and stderr goes to a file for the same reason.

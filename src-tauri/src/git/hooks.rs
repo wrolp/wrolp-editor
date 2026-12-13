@@ -12,7 +12,7 @@ use git2::Repository;
 use serde::Serialize;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
@@ -92,7 +92,7 @@ pub(crate) fn has_named(repo: &Repository, name: &str) -> bool {
 /// swallowed on purpose: the checkout or merge has already happened, and a hook that refuses or
 /// an older git without the subcommand must not turn a finished operation into an error.
 pub(crate) fn run(workdir: &Path, name: &str, args: &[&str]) {
-  let mut command = Command::new("git");
+  let mut command = crate::hidden_command("git");
   command
     .current_dir(workdir)
     .arg("hook")
@@ -189,7 +189,7 @@ pub(crate) fn push(
   cancel: &AtomicBool,
   sink: &Sink,
 ) -> Result<(), String> {
-  let mut command = Command::new("git");
+  let mut command = crate::hidden_command("git");
   command
     .current_dir(workdir)
     .arg("push")
@@ -297,7 +297,7 @@ pub(crate) fn push(
 /// argument-length question, and the shell never sees it. `--cleanup=whitespace` trims the way
 /// the panel's own commit box does while keeping lines that start with `#`.
 pub(crate) fn commit(workdir: &Path, message: &str, amend: bool) -> Result<(), String> {
-  let mut command = Command::new("git");
+  let mut command = crate::hidden_command("git");
   command
     .current_dir(workdir)
     .arg("commit")
