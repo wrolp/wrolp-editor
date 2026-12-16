@@ -7750,6 +7750,12 @@ select {
   outline: none;
   border-color: var(--accent);
 }
+/* The stacked gallery's place is a count, not a caret; the bar names the picture on screen
+   without taking a typed number. */
+.statusbar .sb-gallery {
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
 
 /* ---------- Modal ---------- */
 /* No dim behind a dialog. The panel is an opaque surface of its own with a shadow around it,

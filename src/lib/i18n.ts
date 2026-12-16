@@ -223,6 +223,7 @@ const EN: Table = {
   'status.totalChars': '{n} chars',
   'status.pdfPage': 'Page',
   'status.pdfGoto': 'Type a page and press Enter',
+  'status.galleryPosition': 'Picture {current} of {total}',
 
   'menu.saved': 'Saved {name}',
   'menu.reloaded': 'Reloaded {name}',
@@ -2519,6 +2520,7 @@ const ZH: Table = {
   'status.totalChars': '共 {n} 个字符',
   'status.pdfPage': '页码',
   'status.pdfGoto': '输入页码后按回车',
+  'status.galleryPosition': '第 {current} 张，共 {total} 张',
 
   'menu.saved': '已保存 {name}',
   'menu.reloaded': '已重新加载 {name}',

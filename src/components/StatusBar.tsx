@@ -48,6 +48,8 @@ interface Props {
   pdf: { page: number; total: number } | null
   /** Take the PDF reader to a page the user typed. */
   onPdfGo?: (page: number) => void
+  /** The stacked gallery's place; null when no stacked gallery is on screen. */
+  gallery?: { current: number; total: number } | null
 }
 
 /**
@@ -142,7 +144,8 @@ export default function StatusBar({
   aiLength = 'line',
   onAiLength,
   pdf,
-  onPdfGo
+  onPdfGo,
+  gallery
 }: Props) {
   // The bar is one row tall and clipped, so the AI menu lives in a portal above it. It sits
   // at the item's right edge, which keeps it on screen wherever the bar has pushed that item.
@@ -286,8 +289,19 @@ export default function StatusBar({
         </span>
       )}
       {/* A PDF has no caret to report, so the page box takes the cursor's place rather than
-          sitting beside an empty slot. */}
-      {pdf ? (
+          sitting beside an empty slot. The stacked gallery's count takes that slot the same
+          way, staying in view after its toolbar has slid away. */}
+      {gallery ? (
+        <span
+          className="sb-gallery"
+          title={t('status.galleryPosition', {
+            current: gallery.current,
+            total: gallery.total
+          })}
+        >
+          {gallery.current} / {gallery.total}
+        </span>
+      ) : pdf ? (
         <PdfPageControl
           page={pdf.page}
           total={pdf.total}

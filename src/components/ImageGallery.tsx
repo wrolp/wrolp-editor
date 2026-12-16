@@ -107,6 +107,8 @@ interface Props {
   onNotice?: (message: string) => void
   /** Recognize a picture as soon as it is shown; off, Extract text starts it. */
   ocrAuto?: boolean
+  /** The stacked view's current picture and total, for the status bar; null when another view is on. */
+  onStackPosition?: (position: { current: number; total: number } | null) => void
 }
 
 /* ---------- lazy images ----------
@@ -862,7 +864,8 @@ export default function ImageGallery({
   backdrop,
   onSaveSettings,
   onNotice,
-  ocrAuto = false
+  ocrAuto = false,
+  onStackPosition
 }: Props) {
   /** The zip the pictures come from; null when they are a folder's. */
   const archive = sourceArchive(source)
@@ -1015,6 +1018,17 @@ export default function ImageGallery({
   }, [])
 
   const last = items.length - 1
+
+  // The stacked column keeps its place in the status bar, where the count stays visible after
+  // the toolbar has slid away. Every other view leaves that slot to the caret.
+  const stackCurrent = mode === 'stack' && items.length > 0 ? index + 1 : 0
+  const stackTotal = mode === 'stack' && items.length > 0 ? items.length : 0
+  useEffect(() => {
+    onStackPosition?.(
+      stackTotal > 0 ? { current: stackCurrent, total: stackTotal } : null
+    )
+  }, [onStackPosition, stackCurrent, stackTotal])
+  useEffect(() => () => onStackPosition?.(null), [onStackPosition])
 
   const jumpTo = useCallback(
     (target: number) => {

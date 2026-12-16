@@ -788,6 +788,15 @@ export default function App() {
   } | null>(null)
   /** The reader's handle, so the status bar's page box can take it somewhere. */
   const pdfRef = useRef<PdfViewerHandle | null>(null)
+  /**
+   * Where the stacked gallery on screen stands, reported by the gallery itself. Keyed by tab
+   * so a count left over from another gallery cannot be shown against the active one.
+   */
+  const [galleryStack, setGalleryStack] = useState<{
+    tabId: number
+    current: number
+    total: number
+  } | null>(null)
   const [menuBusy, setMenuBusy] = useState(false)
   const [fileSettingsPath, setFileSettingsPath] = useState<string | null>(null)
   const [tabMenu, setTabMenu] = useState<{
@@ -4254,6 +4263,33 @@ export default function App() {
     },
     [pdfPath]
   )
+  const galleryStackTabId =
+    tabs.activeTab?.gallery !== undefined ? tabs.activeTab.id : null
+  const onGalleryStack = useCallback(
+    (position: { current: number; total: number } | null) => {
+      if (galleryStackTabId === null) return
+      setGalleryStack((previous) => {
+        if (position === null) {
+          return previous && previous.tabId === galleryStackTabId
+            ? null
+            : previous
+        }
+        if (
+          previous &&
+          previous.tabId === galleryStackTabId &&
+          previous.current === position.current &&
+          previous.total === position.total
+        )
+          return previous
+        return {
+          tabId: galleryStackTabId,
+          current: position.current,
+          total: position.total
+        }
+      })
+    },
+    [galleryStackTabId]
+  )
   const onPdfGo = useCallback(
     (page: number) => pdfRef.current?.goToPage(page),
     []
@@ -5209,6 +5245,7 @@ export default function App() {
               ocrAuto={settings.ocrAuto}
               onSaveSettings={saveSettings}
               onNotice={toast}
+              onStackPosition={onGalleryStack}
             />
           )}
 
@@ -5303,6 +5340,11 @@ export default function App() {
               : null
           }
           onPdfGo={onPdfGo}
+          gallery={
+            tabs.activeTab?.gallery && galleryStack?.tabId === tabs.activeTab.id
+              ? { current: galleryStack.current, total: galleryStack.total }
+              : null
+          }
         />
       )}
 
