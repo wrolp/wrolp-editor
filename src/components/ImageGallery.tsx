@@ -29,6 +29,12 @@ import {
   type GallerySource
 } from '../lib/gallerySource'
 import { extOf, isSvg } from '../lib/path'
+import { sampleEdgeTone, type EdgeTone } from '../lib/imageEdge'
+import {
+  stackLabelForm,
+  stackLabelPlaceOf,
+  type StackLabelPlace
+} from '../lib/stackLabel'
 import { pathKey } from '../lib/types'
 import { useMenuPlacement } from '../hooks/useMenuPlacement'
 import { IconCollapse, IconReload, IconSliders } from './icons'
@@ -108,6 +114,10 @@ interface Props {
   initialMode?: string
   interval: number
   loop: boolean
+  /** Whether the stacked view labels each picture with its number and name. */
+  stackLabel: boolean
+  /** Where that label sits; see `lib/stackLabel.ts`. Anything unknown reads as the default. */
+  stackLabelPlace: string
   /** What sits behind a transparent picture, passed to the single view's own toolbar. */
   backdrop: string
   onSaveSettings: (patch: Partial<Settings>) => void | Promise<unknown>
@@ -209,11 +219,12 @@ function LazyProvider({
 function GalleryImage({
   src,
   alt,
-  onLoaded
+  onLoad
 }: {
   src: string
   alt: string
-  onLoaded?: (width: number, height: number) => void
+  /** After the picture decoded: the element is handed over so its edge can be read. */
+  onLoad?: (img: HTMLImageElement) => void
 }) {
   const register = useContext(LazyContext)
   const hostRef = useRef<HTMLDivElement>(null)
@@ -252,8 +263,11 @@ function GalleryImage({
         />
       )}
       {shown && !failed && (
+        // `crossOrigin` comes before `src`: the request has to be a CORS one, or the canvas that
+        // reads the picture's edge colour back would be tainted. Both picture protocols allow it.
         <img
           className={loaded ? 'loaded' : undefined}
+          crossOrigin="anonymous"
           src={src}
           alt={alt}
           loading="eager"
@@ -262,7 +276,7 @@ function GalleryImage({
             const img = e.currentTarget
             setLoaded(true)
             setMeasured(img.offsetHeight)
-            onLoaded?.(img.naturalWidth, img.naturalHeight)
+            onLoad?.(img)
           }}
           onError={() => setFailed(true)}
         />
@@ -378,6 +392,9 @@ function StackItem({
   item,
   index,
   archive,
+  label,
+  tone,
+  onPictureLoad,
   onMenu,
   onExport,
   refCallback
@@ -385,34 +402,65 @@ function StackItem({
   item: ImageEntry
   index: number
   archive: string | null
+  /** Where this picture's number and name go; null when the column shows neither. */
+  label: StackLabelPlace | null
+  /** The colour the caption continues from the picture's edge; null until the picture loads. */
+  tone: EdgeTone | null
+  onPictureLoad: (path: string, img: HTMLImageElement) => void
   onMenu: (event: ReactMouseEvent<HTMLElement>, index: number) => void
   onExport?: (item: ImageEntry) => void
   refCallback: (el: HTMLElement | null) => void
 }) {
   const src = itemUrl(archive, item)
+  const form = label === null ? null : stackLabelForm(label)
+  // The same words in both forms: a tooltip riding on the paper while the pointer is over it,
+  // or a caption line that is part of the column, above or below the paper as the reader asked.
+  // A caption draws on the picture's own edge colour once it has been read, so it carries the
+  // text colour that stays readable on it.
+  const tag =
+    label !== null && form !== null ? (
+      <figcaption
+        className={`gal-item-tag ${form.tooltip ? 'is-tip' : 'is-caption'} ${label}`}
+        style={
+          tone
+            ? { background: tone.background, color: tone.foreground }
+            : undefined
+        }
+      >
+        <span className="gal-item-index">{index + 1}</span>
+        <span className="gal-item-name">{item.name}</span>
+      </figcaption>
+    ) : null
+  // A caption above the picture is read before it, so it comes first in the column. The tooltip
+  // is positioned over the paper, where its DOM place makes no difference.
+  const above = form !== null && !form.tooltip && form.above
+  // A caption line belongs to the picture's block: the slot takes the sheet's surface and shadow
+  // so the line and the picture meet without a seam, while the picture keeps its square corners.
+  const captioned = form !== null && !form.tooltip
   return (
     <figure
-      className="gal-item"
+      className={`gal-item${captioned ? ' has-caption' : ''}`}
       data-index={index}
       ref={refCallback}
       onContextMenu={(event) => onMenu(event, index)}
     >
-      {/* The number and name follow the pointer instead of occupying a bar above every
-          picture: stacked reads as a run of pages, not a list of titled cards. The counter in
-          the toolbar names the page that is on screen while nothing is hovered. */}
-      <figcaption className="gal-item-tag">
-        <span className="gal-item-index">{index + 1}</span>
-        <span className="gal-item-name">{item.name}</span>
-      </figcaption>
-      {isUndrawable(item.name) ? (
-        <Undrawable item={item} onExport={onExport} />
-      ) : src ? (
-        <GalleryImage src={src} alt={item.name} />
-      ) : (
-        <div className="gal-lazy">
-          <span className="gal-placeholder" aria-hidden="true" />
-        </div>
-      )}
+      {above && tag}
+      <div className="gal-item-paper">
+        {isUndrawable(item.name) ? (
+          <Undrawable item={item} onExport={onExport} />
+        ) : src ? (
+          <GalleryImage
+            src={src}
+            alt={item.name}
+            onLoad={(img) => onPictureLoad(item.path, img)}
+          />
+        ) : (
+          <div className="gal-lazy">
+            <span className="gal-placeholder" aria-hidden="true" />
+          </div>
+        )}
+      </div>
+      {!above && tag}
     </figure>
   )
 }
@@ -420,6 +468,7 @@ function StackItem({
 function StackView({
   items,
   archive,
+  label,
   autoScroll,
   speed,
   onIndexChange,
@@ -432,6 +481,8 @@ function StackView({
 }: {
   items: ImageEntry[]
   archive: string | null
+  /** Where each picture's number and name go; null when the column shows neither. */
+  label: StackLabelPlace | null
   autoScroll: boolean
   speed: number
   onIndexChange: (index: number) => void
@@ -452,6 +503,54 @@ function StackView({
   } | null>(null)
   const menuRef = useRef<HTMLDivElement>(null)
   const menuAt = useMenuPlacement(menu, menuRef)
+  /** Which edge of the picture a caption continues from; null when no caption line is shown. */
+  const captionForm = label === null ? null : stackLabelForm(label)
+  const captionEdge =
+    captionForm !== null && !captionForm.tooltip
+      ? captionForm.above
+        ? 'top'
+        : 'bottom'
+      : null
+  /**
+   * The colour each caption continues from its picture's edge, keyed by picture and edge. The
+   * strip can only be read once the picture is mounted and decoded, so a caption starts on the
+   * sheet's own colour and takes its picture's edge as soon as that has been sampled.
+   */
+  const [tones, setTones] = useState<Record<string, EdgeTone>>({})
+  /** The pictures mounted right now, so a caption moved to the other edge can be re-read at once. */
+  const pictures = useRef(new Map<string, HTMLImageElement>())
+  const readEdge = useCallback(
+    (path: string, img: HTMLImageElement) => {
+      // Drop pictures that have since been unmounted: the map stays the size of what is on screen.
+      for (const [other, el] of pictures.current) {
+        if (!el.isConnected) pictures.current.delete(other)
+      }
+      pictures.current.set(path, img)
+      if (captionEdge === null) return
+      const tone = sampleEdgeTone(img, captionEdge)
+      if (!tone) return
+      const key = `${path}|${captionEdge}`
+      setTones((previous) => {
+        const known = previous[key]
+        if (
+          known !== undefined &&
+          known.background === tone.background &&
+          known.foreground === tone.foreground
+        )
+          return previous
+        return { ...previous, [key]: tone }
+      })
+    },
+    [captionEdge]
+  )
+  // The caption moved to the other side of the pictures: what is on screen has already loaded,
+  // so its other edge is read now rather than after a scroll away and back.
+  useEffect(() => {
+    if (captionEdge === null) return
+    for (const [path, img] of pictures.current) {
+      if (img.isConnected) readEdge(path, img)
+    }
+  }, [captionEdge, readEdge])
 
   useEffect(() => {
     if (!menu) return
@@ -559,6 +658,13 @@ function StackView({
               item={item}
               index={i}
               archive={archive}
+              label={label}
+              tone={
+                captionEdge === null
+                  ? null
+                  : (tones[`${item.path}|${captionEdge}`] ?? null)
+              }
+              onPictureLoad={readEdge}
               onMenu={(event, at) => {
                 // A click is reading, not opening; going to one-by-one is a menu row.
                 event.preventDefault()
@@ -871,6 +977,8 @@ export default function ImageGallery({
   initialMode,
   interval,
   loop,
+  stackLabel,
+  stackLabelPlace,
   backdrop,
   onSaveSettings,
   onNotice,
@@ -878,6 +986,8 @@ export default function ImageGallery({
   onStackPosition,
   ref
 }: Props) {
+  /** Where the stacked column labels its pictures; null when the reader turned labels off. */
+  const labelPlace = stackLabel ? stackLabelPlaceOf(stackLabelPlace) : null
   /** The zip the pictures come from; null when they are a folder's. */
   const archive = sourceArchive(source)
   /**
@@ -1570,6 +1680,7 @@ export default function ImageGallery({
           ref={stackRef}
           items={items}
           archive={archive}
+          label={labelPlace}
           autoScroll={autoScroll}
           speed={scrollSpeed}
           onIndexChange={setIndex}

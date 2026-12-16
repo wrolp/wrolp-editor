@@ -303,6 +303,13 @@ pub struct Settings {
   /// Remembered so browsing a folder again opens in the view that was left, instead of always
   /// starting from the stack.
   pub gallery_mode: String,
+  /// Whether the stacked view labels each picture with its number and name. On by default:
+  /// the column is a long run of pictures, and the reader has to know which one they are on.
+  pub gallery_stack_label: bool,
+  /// Where that label sits: `tooltip-tl`/`tr`/`bl`/`br` show it on hover in a corner of the
+  /// picture, `above-left`/`center`/`right` and `below-*` keep it as a caption line on the
+  /// column. The settings file carries these names, so a stale one falls back to the default.
+  pub gallery_stack_label_place: String,
   /// What sits behind a picture's transparent pixels: `checker` for the theme's checkerboard,
   /// or a `#rrggbb` colour picked by hand. Only the frontend draws it — this decides which
   /// values are worth handing on, since an unusable one would leave the picture on nothing.
@@ -540,6 +547,8 @@ impl Default for Settings {
       gallery_interval: GALLERY_INTERVAL_DEFAULT_SECONDS,
       gallery_loop: true,
       gallery_mode: GALLERY_MODE_DEFAULT.into(),
+      gallery_stack_label: true,
+      gallery_stack_label_place: STACK_LABEL_PLACE_DEFAULT.into(),
       image_backdrop: IMAGE_BACKDROP_CHECKER.into(),
       ocr_auto: false,
       pdf_paper: PDF_PAPER_WHITE.into(),
@@ -656,6 +665,24 @@ const GALLERY_INTERVAL_MAX_SECONDS: u32 = 60;
 /// rather than leaving the gallery in a mode name the frontend does not render.
 const GALLERY_MODES: [&str; 4] = ["stack", "single", "slideshow", "grid"];
 const GALLERY_MODE_DEFAULT: &str = "stack";
+/// Where the stacked view may put a picture's number and name: a tooltip at one of the four
+/// corners of the picture, or a caption line above or below it, aligned to one of three edges.
+/// The names are what the settings file stores, so they do not change with the wording.
+const STACK_LABEL_PLACES: [&str; 10] = [
+  "tooltip-tl",
+  "tooltip-tr",
+  "tooltip-bl",
+  "tooltip-br",
+  "above-left",
+  "above-center",
+  "above-right",
+  "below-left",
+  "below-center",
+  "below-right",
+];
+/// The default place, and where a value this build does not know lands: a caption line above
+/// the picture, lined up with its left edge.
+const STACK_LABEL_PLACE_DEFAULT: &str = "above-left";
 /// The picture backdrop that comes from the theme instead of a colour.
 const IMAGE_BACKDROP_CHECKER: &str = "checker";
 /// White paper: the sheet a PDF is written for, and what "no tint" comes to.
@@ -894,6 +921,16 @@ impl Settings {
         self.gallery_mode.clone()
       } else {
         GALLERY_MODE_DEFAULT.into()
+      },
+      gallery_stack_label: self.gallery_stack_label,
+      // A place the frontend cannot draw would leave the label nowhere or in a corner nobody
+      // asked for; anything unknown reads as the corner it has always used.
+      gallery_stack_label_place: if STACK_LABEL_PLACES
+        .contains(&self.gallery_stack_label_place.as_str())
+      {
+        self.gallery_stack_label_place.clone()
+      } else {
+        STACK_LABEL_PLACE_DEFAULT.into()
       },
       // The checkerboard or a colour. Anything else is a stale or hand-edited key, and a value
       // the stylesheet cannot use would leave a transparent picture on no backdrop at all.
@@ -3834,6 +3871,58 @@ mod tests {
       .filled()
       .draft_restore,
       "ask"
+    );
+  }
+
+  /// The stacked view labels each picture by default, as a caption line above it on the left. A
+  /// hand-edited or stale place the frontend cannot draw falls back to that place instead of
+  /// leaving the label nowhere.
+  #[test]
+  fn the_stack_label_defaults_to_above_left_and_keeps_known_places() {
+    let defaults = Settings::default();
+    assert!(defaults.gallery_stack_label);
+    assert_eq!(defaults.gallery_stack_label_place, "above-left");
+    let partial: Settings =
+      serde_json::from_str("{\"fontSize\":16.0}").expect("parse partial settings");
+    let filled = partial.filled();
+    assert!(filled.gallery_stack_label);
+    assert_eq!(filled.gallery_stack_label_place, "above-left");
+    for place in STACK_LABEL_PLACES {
+      assert_eq!(
+        Settings {
+          gallery_stack_label_place: place.into(),
+          ..Default::default()
+        }
+        .filled()
+        .gallery_stack_label_place,
+        place
+      );
+    }
+    for bad in [
+      "",
+      "left",
+      "Above-Left",
+      "above-middle",
+      "tooltip",
+      "at-left",
+    ] {
+      assert_eq!(
+        Settings {
+          gallery_stack_label_place: bad.into(),
+          ..Default::default()
+        }
+        .filled()
+        .gallery_stack_label_place,
+        "above-left"
+      );
+    }
+    assert!(
+      !Settings {
+        gallery_stack_label: false,
+        ..Default::default()
+      }
+      .filled()
+      .gallery_stack_label
     );
   }
 

@@ -1614,6 +1614,9 @@ pub fn serve_archive_image(
     tauri::http::Response::builder()
       .status(status)
       .header("Content-Type", "text/plain; charset=utf-8")
+      // Kept on the error replies too, so a picture that failed to load is a clean refusal the
+      // page can see rather than an opaque CORS failure.
+      .header("Access-Control-Allow-Origin", "*")
       .body(message.as_bytes().to_vec())
       .unwrap_or_default()
   };
@@ -1662,6 +1665,9 @@ pub fn serve_archive_image(
   tauri::http::Response::builder()
     .status(200)
     .header("Content-Type", content_type)
+    // The same header the asset protocol sends: the gallery reads a picture's edge colour back
+    // through a canvas, and a canvas may only be read when the picture came from a CORS reply.
+    .header("Access-Control-Allow-Origin", "*")
     // A password-protected archive is not allowed to leave its pictures in the webview's
     // cache either, which is disk on this machine.
     .header(

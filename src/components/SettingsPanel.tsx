@@ -5,6 +5,7 @@ import logoUrl from '../../branding/logo.svg'
 import { formatWhen, LANGUAGES, t } from '../lib/i18n'
 import ArchivePasswordSettings from './ArchivePasswordSettings'
 import { parseExtensionList } from '../lib/path'
+import { STACK_LABEL_GROUPS } from '../lib/stackLabel'
 import { DEFAULT_STICKY_COLORS, STICKY_COLORS_MAX } from '../lib/stickyColors'
 import { loadOcrLanguages } from '../lib/ocrSupport'
 import { IconClose, IconPlus } from './icons'
@@ -1169,6 +1170,38 @@ export default function SettingsPanel({
                 onChange={(v) => onSaveSettings({ galleryLoop: v })}
                 description={t('settings.galleryLoopDesc')}
               />
+              <SettingCheck
+                label={t('settings.galleryStackLabel')}
+                checked={settings.galleryStackLabel}
+                onChange={(v) => onSaveSettings({ galleryStackLabel: v })}
+                description={t('settings.galleryStackLabelDesc')}
+              />
+              <SettingField label={t('settings.galleryStackLabelPlace')}>
+                <select
+                  className="select"
+                  value={settings.galleryStackLabelPlace}
+                  disabled={!settings.galleryStackLabel}
+                  onChange={(e) =>
+                    onSaveSettings({ galleryStackLabelPlace: e.target.value })
+                  }
+                >
+                  {STACK_LABEL_GROUPS.map((group) => (
+                    <optgroup
+                      key={group.key}
+                      label={t(`settings.stackLabelGroup.${group.key}`)}
+                    >
+                      {group.places.map((place) => (
+                        <option key={place} value={place}>
+                          {t(`settings.stackLabel.${place}`)}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+              </SettingField>
+              <p className="muted">
+                {t('settings.galleryStackLabelPlaceDesc')}
+              </p>
               <SettingField label={t('settings.imageBackdrop')}>
                 <BackdropPicker
                   value={settings.imageBackdrop}

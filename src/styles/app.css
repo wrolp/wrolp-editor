@@ -6743,49 +6743,133 @@ button.pdf-outline-twist:hover {
   padding: 6px 8px 8px;
   background: var(--sunken);
 }
+/* One slot of the column: the picture's sheet and, when the reader pinned it there, its caption
+   line. Without a caption the slot is only the sheet, with nothing around it. */
 .gal-item {
   position: relative;
   margin: 0 auto 6px;
+}
+/* The sheet itself, kept apart from the slot so a caption can belong to the block around both:
+   choosing a caption line hands the surface and shadow to the slot (`.has-caption`), while a
+   tooltip rides on the sheet alone. */
+.gal-item-paper {
+  position: relative;
   overflow: hidden;
   background: var(--surface);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.32);
 }
-/* Number and name ride on the page and appear only while the pointer is over it, so the
-   reading column is pictures and gaps rather than a stack of captions. */
+/* A caption line sits flush with the picture and continues it with the picture's own edge
+   colour, which the element carries once the image has been read; square corners, so the
+   picture is still the picture. The slot keeps the sheet's surface and shadow for the moment
+   before that colour arrives (and for pictures that cannot be read back), and the paper's own
+   copy of the two is dropped so the caption and the picture meet without a seam. */
+.gal-item.has-caption {
+  background: var(--surface);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.32);
+}
+.gal-item.has-caption .gal-item-paper {
+  background: transparent;
+  box-shadow: none;
+}
+/* The number and name: the same words in both forms. A tooltip riding on the picture at the
+   chosen corner while the pointer is over it, or a caption line that stays on the column,
+   above or below the picture, aligned to the chosen edge. */
 .gal-item-tag {
-  position: absolute;
-  /* Above the picture: the lazy host is positioned too and comes later in the DOM, so without
-     a z-index the sheet is painted over the tag and a white picture hides its own name. */
-  z-index: 2;
-  top: 8px;
-  left: 8px;
   display: flex;
   align-items: center;
   gap: 7px;
-  max-width: calc(100% - 16px);
-  padding: 3px 8px;
-  border-radius: 5px;
-  /* Dark enough to read white text on, even where it sits over a white photograph. */
-  background: rgba(8, 9, 11, 0.8);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
-  color: #ffffff;
+  min-width: 0;
   font-size: 11px;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.12s ease-out;
-}
-.gal-item:hover .gal-item-tag {
-  opacity: 1;
 }
 .gal-item-index {
-  color: #ffffff;
   font-variant-numeric: tabular-nums;
 }
 .gal-item-name {
   overflow: hidden;
-  color: #ffffff;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* Tooltip: hidden until the pointer is over the picture, so the column reads as pictures and
+   gaps. Dark enough to read white text on, even over a white photograph; the z-index puts it
+   above the sheet, whose lazy host comes later in the DOM and is positioned too. */
+.gal-item-tag.is-tip {
+  position: absolute;
+  z-index: 2;
+  max-width: calc(100% - 16px);
+  padding: 3px 8px;
+  border-radius: 5px;
+  background: rgba(8, 9, 11, 0.8);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  color: #ffffff;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease-out;
+}
+.gal-item-tag.is-tip .gal-item-index,
+.gal-item-tag.is-tip .gal-item-name {
+  color: #ffffff;
+}
+.gal-item:hover .gal-item-tag.is-tip {
+  opacity: 1;
+}
+.gal-item-tag.tooltip-tl {
+  top: 8px;
+  left: 8px;
+}
+.gal-item-tag.tooltip-tr {
+  top: 8px;
+  right: 8px;
+}
+.gal-item-tag.tooltip-bl {
+  bottom: 8px;
+  left: 8px;
+}
+.gal-item-tag.tooltip-br {
+  bottom: 8px;
+  right: 8px;
+}
+/* Caption: quiet text on a band above or below the picture, flush with it. Once the picture
+   has been read the element carries its edge colour and a matching text colour as inline
+   styles; until then — and for a picture that cannot be read back — the band sits on the
+   sheet's surface in the theme's muted colours. The padding is the room around the words, not
+   a gap to the picture. The edge the line lines up with follows the place the reader picked. */
+.gal-item-tag.is-caption {
+  max-width: 100%;
+  padding: 4px 10px;
+  background: var(--surface);
+  color: var(--text-dim);
+  line-height: 1.45;
+}
+/* Only the band's side facing away from the picture is rounded: the picture keeps its square
+   corners, and the side touching it stays flush so the two still meet without a seam. */
+.gal-item-tag.above-left,
+.gal-item-tag.above-center,
+.gal-item-tag.above-right {
+  border-radius: 6px 6px 0 0;
+}
+.gal-item-tag.below-left,
+.gal-item-tag.below-center,
+.gal-item-tag.below-right {
+  border-radius: 0 0 6px 6px;
+}
+.gal-item-tag.is-caption .gal-item-index {
+  color: inherit;
+  opacity: 0.72;
+}
+.gal-item-tag.is-caption .gal-item-name {
+  color: inherit;
+}
+.gal-item-tag.above-left,
+.gal-item-tag.below-left {
+  justify-content: flex-start;
+}
+.gal-item-tag.above-center,
+.gal-item-tag.below-center {
+  justify-content: center;
+}
+.gal-item-tag.above-right,
+.gal-item-tag.below-right {
+  justify-content: flex-end;
 }
 /* The host is what stays behind when the image is removed: its measured height keeps the
    list from closing the gap and pulling the scroll position upwards. */

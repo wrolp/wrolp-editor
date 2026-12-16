@@ -404,6 +404,13 @@ export interface Settings {
   galleryLoop: boolean
   /** The gallery layout last picked in the toolbar: `stack`, `single`, `slideshow` or `grid`. */
   galleryMode: string
+  /** Whether the stacked view labels each picture with its number and name. */
+  galleryStackLabel: boolean
+  /**
+   * Where that label sits: a hover tooltip at one of the picture's corners, or a caption line
+   * above or below it. The values are the ones `lib/stackLabel.ts` lists.
+   */
+  galleryStackLabelPlace: string
   /**
    * How long an archive unpacked for browsing survives: 0 deletes it together with its
    * thumbnails when the app closes (the default), any other value keeps it that many days and

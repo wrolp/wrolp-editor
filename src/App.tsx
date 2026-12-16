@@ -342,6 +342,11 @@ const DEFAULT_SETTINGS: Settings = {
   // The stack until somebody picks another layout; from then on the toolbar's choice is what
   // the next gallery opens in.
   galleryMode: 'stack',
+  // The number and name sit as a caption line above each picture, lined up with its left edge.
+  // The settings can pin the line below the picture instead, move it to the other edge, or show
+  // it as a hover tooltip at a corner, or hide it altogether.
+  galleryStackLabel: true,
+  galleryStackLabelPlace: 'above-left',
   // Unpacked archives and the thumbnails made from them are deleted when the app closes: an
   // archive that asked for a password must not leave readable copies on disk after the fact.
   // A positive number keeps them that many days instead, swept on the next unpack.
@@ -5249,6 +5254,8 @@ export default function App() {
               interval={settings.galleryInterval}
               loop={settings.galleryLoop}
               initialMode={settings.galleryMode}
+              stackLabel={settings.galleryStackLabel}
+              stackLabelPlace={settings.galleryStackLabelPlace}
               backdrop={settings.imageBackdrop}
               ocrAuto={settings.ocrAuto}
               onSaveSettings={saveSettings}
