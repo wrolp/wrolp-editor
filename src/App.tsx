@@ -12,7 +12,7 @@ import {
 } from 'react'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import ImagePreview from './components/ImagePreview'
-import ImageGallery from './components/ImageGallery'
+import ImageGallery, { type ImageGalleryHandle } from './components/ImageGallery'
 import HtmlPreview from './components/HtmlPreview'
 import Editor from './components/Editor'
 import ComparePane from './components/ComparePane'
@@ -788,6 +788,8 @@ export default function App() {
   } | null>(null)
   /** The reader's handle, so the status bar's page box can take it somewhere. */
   const pdfRef = useRef<PdfViewerHandle | null>(null)
+  /** The gallery's handle, so the status bar's page box can take the column somewhere. */
+  const galleryRef = useRef<ImageGalleryHandle | null>(null)
   /**
    * Where the stacked gallery on screen stands, reported by the gallery itself. Keyed by tab
    * so a count left over from another gallery cannot be shown against the active one.
@@ -4294,6 +4296,11 @@ export default function App() {
     (page: number) => pdfRef.current?.goToPage(page),
     []
   )
+  /** The status bar's page box asks the gallery for a picture by the number it shows. */
+  const onGalleryGo = useCallback(
+    (page: number) => galleryRef.current?.goToPage(page),
+    []
+  )
   /**
    * A picture that is being shown as text, and the editor is not what should be on screen.
    * Reachable by switching the layout — which used to be a silent no-op from the user's
@@ -5235,6 +5242,7 @@ export default function App() {
           {showGallery && tabs.activeTab?.gallery && (
             <ImageGallery
               key={`${tabs.activeTab.id}:${tabs.activeTab.gallery.startPath ?? ''}`}
+              ref={galleryRef}
               source={gallerySource}
               startPath={tabs.activeTab.gallery.startPath}
               initialRecursive={tabs.activeTab.gallery.recursive}
@@ -5345,6 +5353,7 @@ export default function App() {
               ? { current: galleryStack.current, total: galleryStack.total }
               : null
           }
+          onGalleryGo={onGalleryGo}
         />
       )}
 

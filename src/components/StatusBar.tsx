@@ -50,6 +50,8 @@ interface Props {
   onPdfGo?: (page: number) => void
   /** The stacked gallery's place; null when no stacked gallery is on screen. */
   gallery?: { current: number; total: number } | null
+  /** Take the stacked gallery to a picture the user typed. */
+  onGalleryGo?: (page: number) => void
 }
 
 /**
@@ -69,50 +71,60 @@ function formatBytes(bytes: number): string {
 }
 
 /**
- * The page the reader is on, and the way to another one.
+ * The place a reader is at, and the way to another one.
  *
  * A reader's place is a number they think in, so the bar both says it and takes one: the same
  * box reports where the document is and jumps when a page is typed into it. Committed on Enter
  * or on leaving the box, like the reader's own size box, so a half-typed number is not a jump.
+ *
+ * The PDF's pages and the stacked gallery's pictures are the same thought in different words,
+ * so they share this one box: it says what the number is of, takes a number, and lands on the
+ * nearest place there is.
  */
-function PdfPageControl({
-  page,
+function PlaceControl({
+  label,
+  place,
   total,
+  hint,
   onGo
 }: {
-  page: number
+  /** What the number is of, written before the box; empty when the bar needs no word for it. */
+  label?: string
+  place: number
   total: number
-  onGo: (page: number) => void
+  /** The box's tooltip: what typing a number into it does. */
+  hint: string
+  onGo: (place: number) => void
 }) {
-  const [draft, setDraft] = useState(String(page))
+  const [draft, setDraft] = useState(String(place))
   /** While the box has focus the reader is typing, and a scroll must not overwrite that. */
   const typing = useRef(false)
   useEffect(() => {
-    if (!typing.current) setDraft(String(page))
-  }, [page])
+    if (!typing.current) setDraft(String(place))
+  }, [place])
 
   const commit = () => {
     const parsed = Number.parseInt(draft.trim(), 10)
     if (Number.isNaN(parsed)) {
-      setDraft(String(page))
+      setDraft(String(place))
       return
     }
     // The reader's own range: a zero or a page past the end lands on the nearest page there is.
     const next = Math.min(total, Math.max(1, parsed))
     setDraft(String(next))
-    if (next !== page) onGo(next)
+    if (next !== place) onGo(next)
   }
 
   return (
-    <span className="sb-pdf">
-      <span>{t('status.pdfPage')}</span>
+    <span className="sb-place">
+      {label && <span>{label}</span>}
       <input
-        className="sb-pdf-input"
+        className="sb-place-input"
         type="text"
         inputMode="numeric"
         value={draft}
-        title={t('status.pdfGoto')}
-        aria-label={t('status.pdfPage')}
+        title={hint}
+        aria-label={label ?? hint}
         onChange={(event) => setDraft(event.target.value)}
         onFocus={() => {
           typing.current = true
@@ -145,7 +157,8 @@ export default function StatusBar({
   onAiLength,
   pdf,
   onPdfGo,
-  gallery
+  gallery,
+  onGalleryGo
 }: Props) {
   // The bar is one row tall and clipped, so the AI menu lives in a portal above it. It sits
   // at the item's right edge, which keeps it on screen wherever the bar has pushed that item.
@@ -290,21 +303,22 @@ export default function StatusBar({
       )}
       {/* A PDF has no caret to report, so the page box takes the cursor's place rather than
           sitting beside an empty slot. The stacked gallery's count takes that slot the same
-          way, staying in view after its toolbar has slid away. */}
+          way, staying in view after its toolbar has slid away, and its number is a page the
+          reader can ask for. */}
       {gallery ? (
-        <span
-          className="sb-gallery"
-          title={t('status.galleryPosition', {
-            current: gallery.current,
-            total: gallery.total
-          })}
-        >
-          {gallery.current} / {gallery.total}
-        </span>
+        <PlaceControl
+          label={t('status.galleryPage')}
+          place={gallery.current}
+          total={gallery.total}
+          hint={t('status.galleryGoto')}
+          onGo={(page) => onGalleryGo?.(page)}
+        />
       ) : pdf ? (
-        <PdfPageControl
-          page={pdf.page}
+        <PlaceControl
+          label={t('status.pdfPage')}
+          place={pdf.page}
           total={pdf.total}
+          hint={t('status.pdfGoto')}
           onGo={(page) => onPdfGo?.(page)}
         />
       ) : (

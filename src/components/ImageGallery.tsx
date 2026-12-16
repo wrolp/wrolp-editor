@@ -85,6 +85,14 @@ function formatBytes(bytes: number): string {
   return `${bytes} B`
 }
 
+/**
+ * What the status bar can ask of the gallery: take the stacked column to a picture it names.
+ * The number is the one the bar shows, so it counts from one.
+ */
+export interface ImageGalleryHandle {
+  goToPage(page: number): void
+}
+
 interface Props {
   /** The folder, or the zip and folder inside it, the pictures come from. */
   source: GallerySource
@@ -109,6 +117,8 @@ interface Props {
   ocrAuto?: boolean
   /** The stacked view's current picture and total, for the status bar; null when another view is on. */
   onStackPosition?: (position: { current: number; total: number } | null) => void
+  /** The status bar's page box finds its way back here through this handle. */
+  ref?: Ref<ImageGalleryHandle>
 }
 
 /* ---------- lazy images ----------
@@ -865,7 +875,8 @@ export default function ImageGallery({
   onSaveSettings,
   onNotice,
   ocrAuto = false,
-  onStackPosition
+  onStackPosition,
+  ref
 }: Props) {
   /** The zip the pictures come from; null when they are a folder's. */
   const archive = sourceArchive(source)
@@ -1039,6 +1050,20 @@ export default function ImageGallery({
       if (mode === 'grid') gridRef.current?.scrollToIndex(next)
     },
     [items.length, mode]
+  )
+
+  /**
+   * The status bar's page box asks for a picture by the number it shows. The number counts
+   * from one, so the bar's own figure is the one that is used here.
+   */
+  useImperativeHandle(
+    ref,
+    () => ({
+      goToPage(page: number) {
+        jumpTo(page - 1)
+      }
+    }),
+    [jumpTo]
   )
 
   const step = useCallback(

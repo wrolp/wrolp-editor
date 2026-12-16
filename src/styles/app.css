@@ -7723,15 +7723,16 @@ select {
 .statusbar .sb-diff .del {
   color: var(--del);
 }
-/* A PDF's place is a number, so the bar both reports it and takes one. The box is the reader's
-   own kind of box, sized for the bar's height rather than the tool row's. */
-.statusbar .sb-pdf {
+/* A reader's place is a number, so the bar both reports it and takes one: the PDF's page and
+   the stacked gallery's picture are the same box. The box is the reader's own kind of box,
+   sized for the bar's height rather than the tool row's. */
+.statusbar .sb-place {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   color: var(--muted);
 }
-.statusbar .sb-pdf-input {
+.statusbar .sb-place-input {
   width: 44px;
   height: 18px;
   padding: 0 4px;
@@ -7743,18 +7744,12 @@ select {
   font-size: 11px;
   text-align: right;
 }
-.statusbar .sb-pdf-input:hover {
+.statusbar .sb-place-input:hover {
   border-color: var(--border-strong);
 }
-.statusbar .sb-pdf-input:focus {
+.statusbar .sb-place-input:focus {
   outline: none;
   border-color: var(--accent);
-}
-/* The stacked gallery's place is a count, not a caret; the bar names the picture on screen
-   without taking a typed number. */
-.statusbar .sb-gallery {
-  color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- Modal ---------- */
