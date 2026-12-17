@@ -52,6 +52,7 @@ import CloseConfirmDialog from './components/CloseConfirmDialog'
 import ReloadConfirmDialog from './components/ReloadConfirmDialog'
 import DeletedFileDialog from './components/DeletedFileDialog'
 import StaleChangeDialog from './components/StaleChangeDialog'
+import AdminPermissionDialog from './components/AdminPermissionDialog'
 import ConflictCompareModal from './components/ConflictCompareModal'
 import VersionDiffModal from './components/VersionDiffModal'
 import VersionNoteDialog from './components/VersionNoteDialog'
@@ -3594,6 +3595,35 @@ export default function App() {
    * showing the password that was just typed for a different file.
    */
   const passwordAsk = tabs.passwordAsk[0] ?? null
+  /** A save refused for lack of permission, waiting for "reopen as administrator" or cancel. */
+  const permissionAsk = tabs.permissionAsk
+  /**
+   * Restart elevated and reopen the file: everything pending is written first so the elevated
+   * window restores the same session and drafts, then this window closes to make room for it.
+   * A refused UAC prompt leaves this window open and says why.
+   */
+  const reopenAsAdmin = useCallback(async () => {
+    if (!permissionAsk) return
+    // Take the live buffer into the group first: an untitled scratch has no draft, so this
+    // snapshot is the only copy the elevated window will restore.
+    commitLive()
+    try {
+      await flushEverything()
+    } catch {
+      // A state file that will not write is still no reason to refuse the restart.
+    }
+    try {
+      await api.reopenAsAdmin(permissionAsk.path)
+    } catch (e) {
+      toast(errorMessage(e), 'error')
+      tabs.dismissPermission(permissionAsk.tabId)
+      return
+    }
+    // The state is already flushed above; make way for the elevated window without the close
+    // handler repeating that work.
+    closeApproved.current = true
+    await getCurrentWindow().destroy()
+  }, [commitLive, flushEverything, permissionAsk, tabs, toast])
   /**
    * The encrypted file the editor is sitting on with no text to show. It gets a lock over the
    * pane rather than an empty document: an empty buffer reads as "this file has nothing in
@@ -3704,6 +3734,7 @@ export default function App() {
    */
   const modalOpen = Boolean(
     passwordAsk ||
+      permissionAsk ||
       (conflictView && conflictTab) ||
       closeAskTab ||
       reloadAskTab ||
@@ -6015,6 +6046,15 @@ export default function App() {
           defaultName={imageSaveAsk.defaultName}
           onSave={imageSaveAsk.save}
           onClose={imageSaveAsk.settle}
+        />
+      )}
+
+      {permissionAsk && (
+        <AdminPermissionDialog
+          name={permissionAsk.name}
+          detail={translateError(permissionAsk.error)}
+          onReopen={() => void reopenAsAdmin()}
+          onCancel={() => tabs.dismissPermission(permissionAsk.tabId)}
         />
       )}
 

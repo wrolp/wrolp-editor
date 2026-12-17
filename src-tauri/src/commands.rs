@@ -1131,7 +1131,47 @@ pub(crate) fn read_json<T: for<'de> Deserialize<'de>>(
 /// Nothing is deleted on the way. `rename` replaces an existing file on Windows (std passes
 /// `MOVEFILE_REPLACE_EXISTING`), so removing the target first would only open a window in
 /// which the file does not exist at all.
+///
+/// The failing step and its I/O error stay structured rather than only as text, so a save can
+/// tell a refused permission from any other failure and offer to restart elevated.
+#[derive(Debug)]
+pub(crate) enum AtomicWriteError {
+  TmpWrite(std::io::Error),
+  TmpSync(std::io::Error),
+  TmpReplace(std::io::Error),
+}
+
+impl AtomicWriteError {
+  fn io(&self) -> &std::io::Error {
+    match self {
+      AtomicWriteError::TmpWrite(e)
+      | AtomicWriteError::TmpSync(e)
+      | AtomicWriteError::TmpReplace(e) => e,
+    }
+  }
+
+  pub(crate) fn is_permission_denied(&self) -> bool {
+    self.io().kind() == std::io::ErrorKind::PermissionDenied
+  }
+}
+
+impl std::fmt::Display for AtomicWriteError {
+  fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+    match self {
+      AtomicWriteError::TmpWrite(e) => write!(f, "tmp_write:{e}"),
+      AtomicWriteError::TmpSync(e) => write!(f, "tmp_sync:{e}"),
+      AtomicWriteError::TmpReplace(e) => write!(f, "tmp_replace:{e}"),
+    }
+  }
+}
+
 pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
+  write_atomic_io(path, bytes).map_err(|e| e.to_string())
+}
+
+/// The same replace as [`write_atomic`], keeping the failing step and I/O error structured for
+/// callers that need to tell a permission refusal apart from any other write failure.
+fn write_atomic_io(path: &Path, bytes: &[u8]) -> Result<(), AtomicWriteError> {
   // `.tmp` is appended rather than swapped in for the extension: `with_extension` would turn
   // `notes.md` and `notes.txt` into the same temp file in the same directory.
   let tmp = path.with_file_name(format!(
@@ -1144,23 +1184,41 @@ pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> Result<(), String> {
   {
     // The same `tmp_write` prefix a failed write uses: the caller only needs "the temp file
     // could not be produced", and the historical error code stays recognizable.
-    let mut file = std::fs::File::create(&tmp).map_err(|e| format!("tmp_write:{e}"))?;
+    let mut file = std::fs::File::create(&tmp).map_err(AtomicWriteError::TmpWrite)?;
     if let Err(e) = file.write_all(bytes) {
       drop(file);
       let _ = std::fs::remove_file(&tmp);
-      return Err(format!("tmp_write:{e}"));
+      return Err(AtomicWriteError::TmpWrite(e));
     }
     if let Err(e) = file.sync_all() {
       drop(file);
       let _ = std::fs::remove_file(&tmp);
-      return Err(format!("tmp_sync:{e}"));
+      return Err(AtomicWriteError::TmpSync(e));
     }
   }
   if let Err(e) = std::fs::rename(&tmp, path) {
     let _ = std::fs::remove_file(&tmp);
-    return Err(format!("tmp_replace:{e}"));
+    return Err(AtomicWriteError::TmpReplace(e));
   }
   Ok(())
+}
+
+/// A save error with the "needs administrator" refusal kept as its own code, so the window can
+/// offer to restart elevated instead of only printing the OS message.
+fn save_write_error(error: AtomicWriteError) -> String {
+  if error.is_permission_denied() {
+    format!("save_permission:{}", error.io())
+  } else {
+    error.to_string()
+  }
+}
+
+fn save_io_error(prefix: &str, error: std::io::Error) -> String {
+  if error.kind() == std::io::ErrorKind::PermissionDenied {
+    format!("save_permission:{error}")
+  } else {
+    format!("{prefix}:{error}")
+  }
 }
 
 pub(crate) fn write_json<T: Serialize>(
@@ -1660,7 +1718,7 @@ pub fn save_file(
   // directory those are two different files, and the identity one would be a new one.
   let file = PathBuf::from(draft::io_path(&path));
   if let Some(parent) = file.parent() {
-    std::fs::create_dir_all(parent).map_err(|e| format!("dir_create:{e}"))?;
+    std::fs::create_dir_all(parent).map_err(|e| save_io_error("dir_create", e))?;
   }
   // Whether this save is encrypted is settled by the file on disk, not by anything the
   // caller says: writing ciphertext over a plain file, or plaintext over a container, would
@@ -1678,7 +1736,7 @@ pub fn save_file(
   }
   // Same strategy as a container: a cut-short plain file is recoverable, but there is no
   // reason to expose the window at all when an atomic replace costs only a temp file.
-  write_atomic(&file, &written)?;
+  write_atomic_io(&file, &written).map_err(save_write_error)?;
   let mtime = std::fs::metadata(&file).map(|m| mtime_ms(&m)).unwrap_or(0);
   push_history_entry(&app, &normalized)?;
   Ok(SavedFile {
@@ -1721,7 +1779,7 @@ fn save_container(
   // `normalized` is the key the cached key is filed under; the file itself is opened and
   // replaced at the spelling the filesystem reported.
   let file = PathBuf::from(draft::io_path(normalized));
-  write_atomic(&file, &written)?;
+  write_atomic_io(&file, &written).map_err(save_write_error)?;
   let mtime = std::fs::metadata(&file).map(|m| mtime_ms(&m)).unwrap_or(0);
   push_history_entry(app, normalized)?;
   Ok(SavedFile {
@@ -1877,6 +1935,74 @@ pub fn write_export(path: String, data: String) -> Result<(), String> {
     }
   }
   write_atomic(file, &bytes).map_err(|e| format!("export_write:{e}"))
+}
+
+/// Relaunch this app elevated (UAC on Windows), opening `path` again once the current window is
+/// gone. An untitled buffer has no path to reopen: its text comes back through the session's
+/// restored group instead.
+///
+/// The new copy is told the current process id so it can wait for this one to finish closing
+/// before the single-instance plugin claims its slot; otherwise the elevated copy would hand its
+/// file straight back to the window that is on its way out.
+#[tauri::command(async)]
+pub fn reopen_as_admin(path: Option<String>) -> Result<(), String> {
+  #[cfg(windows)]
+  {
+    use std::os::windows::ffi::OsStrExt;
+    use windows::core::PCWSTR;
+    use windows::Win32::Foundation::GetLastError;
+    use windows::Win32::UI::Shell::ShellExecuteW;
+    use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
+    const ERROR_CANCELLED: u32 = 1223;
+
+    let exe = std::env::current_exe().map_err(|e| format!("elevate:{e}"))?;
+    let mut params = format!("--wait-pid={}", std::process::id());
+    if let Some(raw) = path
+      .as_deref()
+      .map(str::trim)
+      .filter(|value| !value.is_empty())
+    {
+      // The caller holds the identity path; the elevated window should open the file at the
+      // spelling it really has on disk. Quotes can never be part of a Windows path, and are
+      // stripped here so the argument cannot break out of its quoting.
+      let target = draft::strip_verbatim(&draft::io_path(raw));
+      if !target.is_empty() {
+        params.push_str(&format!(" \"{}\"", target.replace('"', "")));
+      }
+    }
+    let verb: Vec<u16> = "runas".encode_utf16().chain(std::iter::once(0)).collect();
+    let file: Vec<u16> = exe
+      .as_os_str()
+      .encode_wide()
+      .chain(std::iter::once(0))
+      .collect();
+    let args: Vec<u16> = params.encode_utf16().chain(std::iter::once(0)).collect();
+    let result = unsafe {
+      ShellExecuteW(
+        None,
+        PCWSTR(verb.as_ptr()),
+        PCWSTR(file.as_ptr()),
+        PCWSTR(args.as_ptr()),
+        PCWSTR::null(),
+        SW_SHOWNORMAL,
+      )
+    };
+    // ShellExecuteW reports success as anything above 32; the rest is an error code.
+    if result.0 as isize <= 32 {
+      let code = unsafe { GetLastError() }.0;
+      return Err(if code == ERROR_CANCELLED {
+        "elevate_cancelled".into()
+      } else {
+        format!("elevate:{code}")
+      });
+    }
+    Ok(())
+  }
+  #[cfg(not(windows))]
+  {
+    let _ = path;
+    Err("elevate_unsupported".into())
+  }
 }
 
 /// Renders a diagram with a locally installed program, returning SVG.

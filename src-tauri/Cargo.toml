@@ -82,7 +82,9 @@ windows = { version = "0.62.2", features = [
   "Storage_Streams",
   "Win32_Graphics_Dwm",
   "Win32_Graphics_Gdi",
+  "Win32_System_Threading",
   "Win32_System_WinRT",
+  "Win32_UI_Shell",
   "Win32_UI_WindowsAndMessaging",
 ] }
 winreg = "0.52"

@@ -291,6 +291,12 @@ const EN: Table = {
   'gone.close': 'Close the tab',
   'gone.kept': 'Kept {name}',
 
+  'adminSave.title': 'Administrator permission required',
+  'adminSave.body': 'Saving "{name}" needs administrator permission.',
+  'adminSave.note':
+    'Reopening restarts this window as administrator and opens the file again. Unsaved edits are kept as drafts, so they can be saved after the restart.',
+  'adminSave.reopen': 'Reopen as administrator',
+
   'settings.nav': 'Settings',
   'settings.catContext': 'Context menu',
   'settings.catGeneral': 'General',
@@ -1748,6 +1754,10 @@ const EN: Table = {
   'err.file_not_utf8': 'Only UTF-8 text files are supported',
   'err.file_write': 'Write failed: {detail}',
   'err.dir_create': 'Cannot create the directory: {detail}',
+  'err.save_permission': 'Saving this file needs administrator permission: {detail}',
+  'err.elevate': 'Could not restart as administrator: {detail}',
+  'err.elevate_cancelled': 'Administrator permission was not granted',
+  'err.elevate_unsupported': 'Running as administrator is supported on Windows only',
   'err.dir_read': 'Cannot read the directory: {detail}',
   'err.not_a_directory': 'Not a directory',
   'err.archive_encrypted':
@@ -2603,6 +2613,12 @@ const ZH: Table = {
   'gone.keep': '保留这些文本',
   'gone.close': '关闭标签',
   'gone.kept': '已保留 {name}',
+
+  'adminSave.title': '需要管理员权限',
+  'adminSave.body': '保存「{name}」需要管理员权限。',
+  'adminSave.note':
+    '重新打开会以管理员身份重启本窗口并再次打开这个文件。未保存的编辑会保留为草稿，重启后可以继续保存。',
+  'adminSave.reopen': '以管理员权限重新打开',
 
   'settings.nav': '设置',
   'settings.catContext': '右键菜单',
@@ -3562,6 +3578,10 @@ const ZH: Table = {
   'err.file_not_utf8': '仅支持 UTF-8 文本文件',
   'err.file_write': '写入失败：{detail}',
   'err.dir_create': '创建目录失败：{detail}',
+  'err.save_permission': '保存此文件需要管理员权限：{detail}',
+  'err.elevate': '以管理员身份重启失败：{detail}',
+  'err.elevate_cancelled': '未授予管理员权限',
+  'err.elevate_unsupported': '仅 Windows 支持以管理员身份运行',
   'err.dir_read': '读取目录失败：{detail}',
   'err.not_a_directory': '目标不是目录',
   'err.archive_encrypted': '压缩包已加密，本版本无法打开',

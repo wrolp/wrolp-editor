@@ -1302,6 +1302,12 @@ export const api = {
       bom: bom ?? null
     }),
   /**
+   * Relaunch the app elevated (UAC on Windows), reopening `path` in the new window. Called only
+   * after this window has flushed its state; the caller closes it once this resolves.
+   */
+  reopenAsAdmin: (path: string | null) =>
+    invoke<void>('reopen_as_admin', { path }),
+  /**
    * Rename a file or a folder on disk, and re-home every piece of state keyed by the old
    * path. `name` is a bare name: the backend refuses one carrying a separator, because
    * moving an entry between folders is a different action from renaming it.

@@ -161,6 +161,18 @@ interface GoneAsk {
 }
 
 /**
+ * A save the filesystem refused with a permission error, waiting for the user to either restart
+ * the window elevated or dismiss the prompt. `path` is null for an untitled buffer: it has no
+ * file to reopen, and the elevated window brings its text back through the restored session.
+ */
+interface PermissionAsk {
+  tabId: number
+  path: string | null
+  name: string
+  error: string
+}
+
+/**
  * What a password was asked for, to be run once it has been accepted.
  *
  * The ask is not only "let me read this file": saving and reloading both end up needing the
@@ -384,6 +396,14 @@ export function useEditorTabs({
   const [gone, setGone] = useState<GoneAsk[]>([])
   const goneRef = useRef(gone)
   goneRef.current = gone
+  /** A save refused for lack of permission, awaiting "reopen as administrator" or dismissal. */
+  const [permissionAsk, setPermissionAsk] = useState<PermissionAsk | null>(null)
+  /**
+   * Tabs whose save was refused for lack of permission. Automatic save stops retrying them: a
+   * timer cannot answer a UAC prompt, and repeating the refusal every few seconds would only
+   * reopen the same prompt over a file nobody touched.
+   */
+  const permissionBlocked = useRef(new Set<number>())
   /** Encrypted files waiting for a password, one dialog at a time, in the order asked. */
   const [passwordAsk, setPasswordAsk] = useState<PasswordAsk[]>([])
   const passwordRef = useRef(passwordAsk)
@@ -2393,6 +2413,9 @@ export function useEditorTabs({
       // the write because that is the point the text is taken from the model.
       const generation = (saveGen.current.get(tab.id) ?? 0) + 1
       saveGen.current.set(tab.id, generation)
+      // The path a permission refusal belongs to: the tab's own file, or the name chosen in the
+      // Save as dialog for a scratch buffer, so the prompt names the file that could not be written.
+      let writePath = tab.path
       try {
         // The cleanups happen once the save is committed to happening: turning down the "changed on
         // disk" question above should not leave the text tidied as a side effect of not saving.
@@ -2401,6 +2424,7 @@ export function useEditorTabs({
         if (isUntitled(tab.path)) {
           const target = await pickSaveAs(tab.name)
           if (!target) return false
+          writePath = target
           // A new file has no encoding of its own yet, and "auto" is a way of reading one,
           // not a way of writing one: the preference decides only when it names a codec,
           // and UTF-8 is the contract for a file that was just created.
@@ -2414,6 +2438,7 @@ export function useEditorTabs({
             chosenEncoding,
             false
           )
+          permissionBlocked.current.delete(tab.id)
           draft.forget(tab.path)
           // Per-file choices made on the scratch buffer were session-only; the new name is what
           // they can be kept under. Only an actual override is written — a buffer nobody
@@ -2478,6 +2503,7 @@ export function useEditorTabs({
           tab.encoding,
           tab.bom
         )
+        permissionBlocked.current.delete(tab.id)
         // A newer save has already taken over this tab: it holds the text and the answers, so
         // whatever this older write says about mtime and dirtiness must not replace its state.
         if (saveGen.current.get(tab.id) !== generation) return true
@@ -2544,7 +2570,31 @@ export function useEditorTabs({
       } catch (e) {
         // A save that was superseded has no business reporting: the newer one owns the tab and
         // will say what happened to it.
-        if (saveGen.current.get(tab.id) === generation) toast(errorMessage(e))
+        if (saveGen.current.get(tab.id) === generation) {
+          const raw =
+            typeof e === 'string'
+              ? e
+              : e instanceof Error
+                ? e.message
+                : String(e)
+          if (raw.split(':', 1)[0] === 'save_permission') {
+            permissionBlocked.current.add(tab.id)
+            setPermissionAsk({
+              tabId: tab.id,
+              // An untitled buffer has no file yet: the elevated window brings its text back
+              // through the restored session rather than by reopening a path that does not exist.
+              path: isUntitled(tab.path) ? null : writePath,
+              name: isUntitled(tab.path)
+                ? isUntitled(writePath)
+                  ? tab.name
+                  : basename(writePath)
+                : tab.name,
+              error: raw
+            })
+          } else {
+            toast(errorMessage(e))
+          }
+        }
         return false
       }
     },
@@ -2585,6 +2635,7 @@ export function useEditorTabs({
     // question in front of the user. Answering it by writing is their call, not a timer's — and
     // raising that question from the background would put a dialog over a file nobody is touching.
     if (staleRef.current.some((ask) => ask.tabId === tab.id)) return true
+    if (permissionBlocked.current.has(tab.id)) return true
     return goneRef.current.some((ask) => ask.tabId === tab.id)
   }, [])
 
@@ -3415,6 +3466,11 @@ export function useEditorTabs({
 
   const hideConflict = useCallback(() => setConflict(null), [])
 
+  /** Dismiss the "needs administrator" prompt without restarting; the text stays unsaved. */
+  const dismissPermission = useCallback((id: number) => {
+    setPermissionAsk((ask) => (ask && ask.tabId === id ? null : ask))
+  }, [])
+
   const resolveRestore = useCallback(
     async (mode: 'restore' | 'discard') => {
       const req = queueRef.current[0]
@@ -3471,6 +3527,9 @@ export function useEditorTabs({
       /** Files found to be gone from the disk, one prompt at a time. */
       gone,
       answerGone,
+      /** A save refused for lack of permission, waiting for the user's answer. */
+      permissionAsk,
+      dismissPermission,
       /** Encrypted files waiting for a password, one dialog at a time. */
       passwordAsk,
       /** Which dialog the head of that queue needs. */
@@ -3551,6 +3610,8 @@ export function useEditorTabs({
       stale,
       gone,
       answerGone,
+      permissionAsk,
+      dismissPermission,
       passwordAsk,
       passwordError,
       passwordBusy,

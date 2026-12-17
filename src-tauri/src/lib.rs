@@ -71,8 +71,36 @@ fn drag_phase(phase: &str, position: &tauri::PhysicalPosition<f64>) -> FileDragP
   }
 }
 
+/// Wait for the window that relaunched this copy elevated to finish closing.
+///
+/// "Reopen as administrator" starts this process while the old one is still shutting down.
+/// The single-instance plugin below claims its mutex at startup, so without this wait the new
+/// copy would find the old one still holding it, hand the file back and exit instead of
+/// becoming the window. The pid arrives as one `--wait-pid=` argument, which
+/// `paths_from_args` already ignores.
+#[cfg(windows)]
+fn wait_for_previous_instance() {
+  use windows::Win32::Foundation::CloseHandle;
+  use windows::Win32::System::Threading::{OpenProcess, WaitForSingleObject, PROCESS_SYNCHRONIZE};
+  let Some(pid) = std::env::args().find_map(|arg| {
+    arg
+      .strip_prefix("--wait-pid=")
+      .and_then(|value| value.parse::<u32>().ok())
+  }) else {
+    return;
+  };
+  unsafe {
+    if let Ok(handle) = OpenProcess(PROCESS_SYNCHRONIZE, false, pid) {
+      let _ = WaitForSingleObject(handle, 10_000);
+      let _ = CloseHandle(handle);
+    }
+  }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+  #[cfg(windows)]
+  wait_for_previous_instance();
   let mut builder = tauri::Builder::default()
     .plugin(tauri_plugin_dialog::init())
     .plugin(tauri_plugin_opener::init())
@@ -121,6 +149,7 @@ pub fn run() {
       commands::stat_file,
       commands::stat_files,
       commands::save_file,
+      commands::reopen_as_admin,
       rename::rename_path,
       rename::rename_entries,
       entry::create_file_command,
