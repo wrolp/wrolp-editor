@@ -340,6 +340,9 @@ const DEFAULT_SETTINGS: Settings = {
   // short enough to feel like a show, and looping is what a slideshow is expected to do.
   galleryInterval: 5,
   galleryLoop: true,
+  // The stack stops at its first and last pictures until the reader asks the toolbar for the
+  // wrap-around loop.
+  galleryStackLoop: false,
   // The stack until somebody picks another layout; from then on the toolbar's choice is what
   // the next gallery opens in.
   galleryMode: 'stack',
@@ -5284,6 +5287,7 @@ export default function App() {
               initialRecursive={tabs.activeTab.gallery.recursive}
               interval={settings.galleryInterval}
               loop={settings.galleryLoop}
+              stackLoop={settings.galleryStackLoop}
               initialMode={settings.galleryMode}
               stackLabel={settings.galleryStackLabel}
               stackLabelPlace={settings.galleryStackLabelPlace}

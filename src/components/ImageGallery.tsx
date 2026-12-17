@@ -31,6 +31,7 @@ import {
 import { extOf, isSvg } from '../lib/path'
 import { sampleEdgeTone, type EdgeTone } from '../lib/imageEdge'
 import {
+  STACK_LABEL_GROUPS,
   stackLabelForm,
   stackLabelPlaceOf,
   type StackLabelPlace
@@ -114,6 +115,8 @@ interface Props {
   initialMode?: string
   interval: number
   loop: boolean
+  /** Whether the stacked view wraps from the first picture up to the last and back down. */
+  stackLoop: boolean
   /** Whether the stacked view labels each picture with its number and name. */
   stackLabel: boolean
   /** Where that label sits; see `lib/stackLabel.ts`. Anything unknown reads as the default. */
@@ -219,21 +222,41 @@ function LazyProvider({
 function GalleryImage({
   src,
   alt,
-  onLoad
+  onLoad,
+  sharedHeight,
+  eager
 }: {
   src: string
   alt: string
   /** After the picture decoded: the element is handed over so its edge can be read. */
   onLoad?: (img: HTMLImageElement) => void
+  /**
+   * The height another copy of this picture already measured. A looping column repeats the
+   * same pictures in every copy, and copies whose heights differed — one loaded, one still at
+   * the placeholder height — would make the cycle length wrong and wrap early.
+   */
+  sharedHeight?: number | null
+  /**
+   * Keep the picture decoded regardless of where the scroll is. The looping column needs the
+   * last and first pictures ready in every copy: they are the two sides of the seam, so a copy
+   * that only mounted its picture after the wrap would show a placeholder where the reader
+   * expected the next picture to have already scrolled in.
+   */
+  eager?: boolean
 }) {
   const register = useContext(LazyContext)
   const hostRef = useRef<HTMLDivElement>(null)
-  const [shown, setShown] = useState(false)
+  const [shown, setShown] = useState(eager === true)
   const [loaded, setLoaded] = useState(false)
   const [failed, setFailed] = useState(false)
   const [measured, setMeasured] = useState<number | null>(null)
+  const height = sharedHeight ?? measured
 
   useEffect(() => {
+    if (eager) {
+      setShown(true)
+      return
+    }
     const el = hostRef.current
     if (!el || !register) return
     return register(
@@ -246,13 +269,13 @@ function GalleryImage({
         setLoaded(false)
       }
     )
-  }, [register])
+  }, [register, eager])
 
   return (
     <div
       ref={hostRef}
       className="gal-lazy"
-      style={measured === null ? undefined : { minHeight: measured }}
+      style={height === null ? undefined : { minHeight: height }}
     >
       {/* A mounted picture that has not decoded yet keeps its space and shows a shimmer;
           an unmounted one keeps the measured space with a flat placeholder. */}
@@ -394,6 +417,8 @@ function StackItem({
   archive,
   label,
   tone,
+  sharedHeight,
+  eager,
   onPictureLoad,
   onMenu,
   onExport,
@@ -406,6 +431,10 @@ function StackItem({
   label: StackLabelPlace | null
   /** The colour the caption continues from the picture's edge; null until the picture loads. */
   tone: EdgeTone | null
+  /** The height shared by every copy of this picture, so the repeated column stays periodic. */
+  sharedHeight: number | null
+  /** Keep this picture decoded for the seam between the last and the first page. */
+  eager: boolean
   onPictureLoad: (path: string, img: HTMLImageElement) => void
   onMenu: (event: ReactMouseEvent<HTMLElement>, index: number) => void
   onExport?: (item: ImageEntry) => void
@@ -452,6 +481,8 @@ function StackItem({
           <GalleryImage
             src={src}
             alt={item.name}
+            sharedHeight={sharedHeight}
+            eager={eager}
             onLoad={(img) => onPictureLoad(item.path, img)}
           />
         ) : (
@@ -469,6 +500,8 @@ function StackView({
   items,
   archive,
   label,
+  loop,
+  activeIndex,
   autoScroll,
   speed,
   onIndexChange,
@@ -483,6 +516,10 @@ function StackView({
   archive: string | null
   /** Where each picture's number and name go; null when the column shows neither. */
   label: StackLabelPlace | null
+  /** Wrap from the top to the last picture and from the bottom back to the first. */
+  loop: boolean
+  /** The picture the counter currently names, so toggling the loop can stay on it. */
+  activeIndex: number
   autoScroll: boolean
   speed: number
   onIndexChange: (index: number) => void
@@ -494,7 +531,90 @@ function StackView({
   ref: Ref<StackHandle>
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
-  const itemEls = useRef(new Map<number, HTMLElement>())
+  /**
+   * Each rendered slot: one copy when not looping, three copies when looping. The three copies
+   * let a wheel travel through the end of one cycle into the next without a visible jump; the
+   * scroll listener below silently re-centres into the middle copy whenever it enters an outer
+   * one, where the pixels are identical because the layout repeats every cycle.
+   */
+  const slotEls = useRef(new Map<number, HTMLElement>())
+  /** The custom bar replaces the native one while looping, because the native bar would show
+   *  the middle of three repeated copies rather than the reader's place in the real list. */
+  const barRef = useRef<HTMLDivElement>(null)
+  const thumbRef = useRef<HTMLDivElement>(null)
+  const dragRef = useRef<{ pointerId: number; offset: number | null } | null>(
+    null
+  )
+  const countRef = useRef(items.length)
+  countRef.current = items.length
+  const activeRef = useRef(activeIndex)
+  activeRef.current = activeIndex
+  const wrapped = loop && items.length > 1
+  /** Enough copies below the middle one that a full cycle can scroll before the list ends. */
+  const [copies, setCopies] = useState(3)
+  /** Distance between the starts of copy 0 and copy 1, in pixels; 0 until laid out. */
+  const cycleSpan = useCallback(() => {
+    const count = countRef.current
+    const first = slotEls.current.get(0)
+    const next = slotEls.current.get(count)
+    if (!first || !next) return 0
+    return next.getBoundingClientRect().top - first.getBoundingClientRect().top
+  }, [])
+  /**
+   * Place the custom thumb the way a native bar for one copy of the list would sit: its length
+   * is the viewport's share of the single copy, and its travel follows the scroll position
+   * inside that copy. Beyond the real end (while the first page starts entering after the
+   * last) the thumb rests at the bottom, then returns to the top when the wrap completes.
+   */
+  const updateThumb = useCallback(() => {
+    const el = scrollRef.current
+    const bar = barRef.current
+    const thumb = thumbRef.current
+    if (!el || !bar || !thumb) return
+    const span = cycleSpan()
+    if (span <= 0) return
+    const view = el.clientHeight
+    const contentHeight = span + 14
+    if (contentHeight <= view) {
+      bar.style.display = 'none'
+      return
+    }
+    bar.style.display = ''
+    const track = bar.clientHeight
+    const thumbHeight = Math.min(
+      track,
+      Math.max(24, (track * view) / contentHeight)
+    )
+    const maxTop = Math.max(0, track - thumbHeight)
+    const maxScroll = Math.max(1, contentHeight - view)
+    const progress = Math.min(1, Math.max(0, (el.scrollTop - span) / maxScroll))
+    thumb.style.height = `${thumbHeight}px`
+    thumb.style.transform = `translateY(${maxTop * progress}px)`
+  }, [cycleSpan])
+
+  const seekToPointer = useCallback(
+    (bar: HTMLElement, clientY: number, offset: number | null) => {
+      const el = scrollRef.current
+      const thumb = thumbRef.current
+      if (!el || !thumb) return
+      const span = cycleSpan()
+      if (span <= 0) return
+      const contentHeight = span + 14
+      const view = el.clientHeight
+      const maxScroll = contentHeight - view
+      if (maxScroll <= 1) return
+      const barRect = bar.getBoundingClientRect()
+      const track = bar.clientHeight
+      const thumbHeight = thumb.getBoundingClientRect().height
+      const maxTop = Math.max(0, track - thumbHeight)
+      if (maxTop <= 0) return
+      const y = clientY - barRect.top - (offset ?? thumbHeight / 2)
+      const progress = Math.min(1, Math.max(0, y / maxTop))
+      el.scrollTop = Math.min(span * 2 - 1, span + progress * maxScroll)
+      updateThumb()
+    },
+    [cycleSpan, updateThumb]
+  )
   /** The page menu: where it opened, and which page it is about. */
   const [menu, setMenu] = useState<{
     x: number
@@ -517,6 +637,12 @@ function StackView({
    * sheet's own colour and takes its picture's edge as soon as that has been sampled.
    */
   const [tones, setTones] = useState<Record<string, EdgeTone>>({})
+  /**
+   * The height each picture decoded to, shared across the looping copies. Without it a loaded
+   * copy and an unloaded copy of the same picture have different heights, so one cycle is not
+   * the same length as the next and re-centring lands on the wrong picture.
+   */
+  const [heights, setHeights] = useState<Record<string, number>>({})
   /** The pictures mounted right now, so a caption moved to the other edge can be re-read at once. */
   const pictures = useRef(new Map<string, HTMLImageElement>())
   const readEdge = useCallback(
@@ -526,6 +652,16 @@ function StackView({
         if (!el.isConnected) pictures.current.delete(other)
       }
       pictures.current.set(path, img)
+      // Fractional height: offsetHeight rounds, and a rounded placeholder would make an
+      // unloaded copy shorter than the loaded one, adding up until the wrap comes early.
+      const height = img.getBoundingClientRect().height
+      if (height > 0) {
+        setHeights((previous) =>
+          previous[path] === height
+            ? previous
+            : { ...previous, [path]: height }
+        )
+      }
       if (captionEdge === null) return
       const tone = sampleEdgeTone(img, captionEdge)
       if (!tone) return
@@ -552,6 +688,36 @@ function StackView({
     }
   }, [captionEdge, readEdge])
 
+  // A narrower pane makes the loaded pictures shorter. Re-measure the ones on screen so every
+  // copy keeps the same height and the loop's cycle stays exact after a resize.
+  useEffect(() => {
+    const root = scrollRef.current
+    if (!root) return
+    let frame = 0
+    const measure = () => {
+      frame = 0
+      setHeights((previous) => {
+        let next = previous
+        for (const [path, img] of pictures.current) {
+          if (!img.isConnected) continue
+          const height = img.getBoundingClientRect().height
+          if (height <= 0 || next[path] === height) continue
+          if (next === previous) next = { ...previous }
+          next[path] = height
+        }
+        return next
+      })
+    }
+    const observer = new ResizeObserver(() => {
+      if (frame === 0) frame = requestAnimationFrame(measure)
+    })
+    observer.observe(root)
+    return () => {
+      observer.disconnect()
+      if (frame !== 0) cancelAnimationFrame(frame)
+    }
+  }, [])
+
   useEffect(() => {
     if (!menu) return
     const close = () => setMenu(null)
@@ -572,8 +738,9 @@ function StackView({
 
   /**
    * The automatic scroll. Each frame moves the column by `speed` pixels per second of elapsed
-   * time, so a slow machine does not slow the reading down, and it stops at the last page
-   * instead of letting the reader watch a column that cannot move any further.
+   * time, so a slow machine does not slow the reading down. With the loop on, the repeated
+   * copies keep it moving past the last picture into the first; without it the run stops at the
+   * last page instead of watching a column that cannot move any further.
    */
   useEffect(() => {
     if (!autoScroll) return
@@ -596,11 +763,82 @@ function StackView({
     return () => cancelAnimationFrame(frame)
   }, [autoScroll, speed, onAutoScrollEnd])
 
+  /**
+   * Keep enough repeated copies that the loop has room to travel below the middle one. A cycle
+   * shorter than the viewport would otherwise run out of list before reaching the next seam.
+   */
+  useEffect(() => {
+    if (!wrapped) return
+    const el = scrollRef.current
+    if (!el) return
+    const fit = () => {
+      const span = cycleSpan()
+      if (span <= 0) return
+      const need = Math.max(3, 2 + Math.ceil(el.clientHeight / span))
+      setCopies((previous) => (previous === need ? previous : need))
+    }
+    fit()
+    updateThumb()
+    const observer = new ResizeObserver(() => {
+      fit()
+      updateThumb()
+    })
+    observer.observe(el)
+    const first = slotEls.current.get(0)
+    if (first) observer.observe(first)
+    return () => observer.disconnect()
+  }, [wrapped, cycleSpan, items.length, updateThumb])
+
+  // The pictures loading changes the cycle length, so the thumb's length and place are
+  // recomputed after every height update as well.
+  useEffect(() => {
+    if (!wrapped) return
+    updateThumb()
+  }, [wrapped, items, heights, copies, updateThumb])
+
+  /**
+   * Keep the view in the middle copy while the loop is on.
+   *
+   * Repeated copies of the list make the layout repeat every cycle, so a position one cycle above
+   * or below its neighbour draws exactly the same pixels. A scroll that enters an outer copy is
+   * shifted by one cycle in the scroll handler before the browser paints again: the picture under
+   * the viewport does not move, but the column now has a full cycle ahead in both directions.
+   * Native wheel, trackpad and keyboard scrolling therefore cross the seam smoothly.
+   */
+  useEffect(() => {
+    if (!wrapped) return
+    const el = scrollRef.current
+    if (!el) return
+    const normalize = () => {
+      const span = cycleSpan()
+      if (span <= 0) return
+      const top = el.scrollTop
+      // Fold into [span, 2 * span) without an unbounded loop.
+      const next = span + ((((top - span) % span) + span) % span)
+      if (Math.abs(next - top) > 0.5) el.scrollTop = next
+      updateThumb()
+    }
+    // Land on the picture the counter names in whichever layout just mounted: the middle copy
+    // when looping (so there is a whole cycle above for an upward scroll), the only copy when
+    // not. This also keeps the reader's place while the loop is toggled in the toolbar.
+    const target = wrapped ? items.length + activeRef.current : activeRef.current
+    const anchor = slotEls.current.get(target)
+    if (anchor) anchor.scrollIntoView({ block: 'start' })
+    else {
+      const span = cycleSpan()
+      if (span > 0 && el.scrollTop < span) el.scrollTop = span
+    }
+    updateThumb()
+    el.addEventListener('scroll', normalize, { passive: true })
+    return () => el.removeEventListener('scroll', normalize)
+  }, [wrapped, cycleSpan, items.length, updateThumb])
+
   useImperativeHandle(
     ref,
     () => ({
       scrollToIndex(i: number) {
-        itemEls.current.get(i)?.scrollIntoView({ block: 'start' })
+        const slot = wrapped ? items.length + i : i
+        slotEls.current.get(slot)?.scrollIntoView({ block: 'start' })
       },
       scrollBy(delta: number) {
         scrollRef.current?.scrollBy({ top: delta })
@@ -610,7 +848,7 @@ function StackView({
         if (el) el.scrollBy({ top: direction * el.clientHeight * 0.9 })
       }
     }),
-    []
+    [wrapped, items.length]
   )
 
   // The picture at the top of the viewport is the one the counter names and the one the
@@ -637,46 +875,110 @@ function StackView({
       },
       { root }
     )
-    for (const el of itemEls.current.values()) observer.observe(el)
+    // Only the middle copy is observed: its pictures run 0..last in order, so the smallest
+    // intersecting index is the topmost one the reader is on. The outer copies are off-screen
+    // the moment the scroll handler re-centres.
+    const start = wrapped ? items.length : 0
+    for (let slot = start; slot < start + items.length; slot++) {
+      const el = slotEls.current.get(slot)
+      if (el) observer.observe(el)
+    }
     return () => observer.disconnect()
-  }, [items, onIndexChange])
+  }, [items, onIndexChange, wrapped])
 
   return (
     <>
       <LazyProvider rootRef={scrollRef}>
-        <div
-          className="gal-stack"
-          ref={scrollRef}
-          // A wheel or a double click means the reader has taken over: the automatic scroll
-          // steps aside rather than fighting the hand that is already moving the column.
-          onWheel={onHandScroll}
-          onDoubleClick={onHandScroll}
-        >
-          {items.map((item, i) => (
-            <StackItem
-              key={item.path}
-              item={item}
-              index={i}
-              archive={archive}
-              label={label}
-              tone={
-                captionEdge === null
-                  ? null
-                  : (tones[`${item.path}|${captionEdge}`] ?? null)
-              }
-              onPictureLoad={readEdge}
-              onMenu={(event, at) => {
-                // A click is reading, not opening; going to one-by-one is a menu row.
-                event.preventDefault()
-                setMenu({ x: event.clientX, y: event.clientY, index: at })
-              }}
-              onExport={onExport}
-              refCallback={(el) => {
-                if (el) itemEls.current.set(i, el)
-                else itemEls.current.delete(i)
-              }}
-            />
+        <div className="gal-stack-frame">
+          <div
+            className={`gal-stack${wrapped ? ' gal-stack-loop' : ''}`}
+            ref={scrollRef}
+            // A wheel or a double click means the reader has taken over: the automatic scroll
+            // steps aside rather than fighting the hand that is already moving the column.
+            onWheel={onHandScroll}
+            onDoubleClick={onHandScroll}
+          >
+          {(wrapped
+            ? Array.from({ length: copies }, (_, copy) => copy)
+            : [0]
+          ).map((copy) => (
+            <Fragment key={copy}>
+              {items.map((item, i) => {
+                const slot = copy * items.length + i
+                return (
+                  <StackItem
+                    key={wrapped ? `${copy}:${item.path}` : item.path}
+                    item={item}
+                    index={i}
+                    archive={archive}
+                    label={label}
+                    tone={
+                      captionEdge === null
+                        ? null
+                        : (tones[`${item.path}|${captionEdge}`] ?? null)
+                    }
+                    sharedHeight={heights[item.path] ?? null}
+                    eager={wrapped && (i === 0 || i === items.length - 1)}
+                    onPictureLoad={readEdge}
+                    onMenu={(event, at) => {
+                      // A click is reading, not opening; going to one-by-one is a menu row.
+                      event.preventDefault()
+                      setMenu({ x: event.clientX, y: event.clientY, index: at })
+                    }}
+                    onExport={onExport}
+                    refCallback={(el) => {
+                      if (el) slotEls.current.set(slot, el)
+                      else slotEls.current.delete(slot)
+                    }}
+                  />
+                )
+              })}
+            </Fragment>
           ))}
+          </div>
+          {wrapped && (
+            <div
+              className="gal-loop-bar"
+              ref={barRef}
+              onPointerDown={(event) => {
+                if (event.button !== 0) return
+                event.preventDefault()
+                event.stopPropagation()
+                const bar = event.currentTarget
+                const thumbRect = thumbRef.current?.getBoundingClientRect()
+                const onThumb =
+                  thumbRect !== undefined &&
+                  event.clientY >= thumbRect.top &&
+                  event.clientY <= thumbRect.bottom
+                dragRef.current = {
+                  pointerId: event.pointerId,
+                  offset: onThumb ? event.clientY - thumbRect.top : null
+                }
+                bar.setPointerCapture(event.pointerId)
+                seekToPointer(bar, event.clientY, dragRef.current.offset)
+              }}
+              onPointerMove={(event) => {
+                if (dragRef.current?.pointerId !== event.pointerId) return
+                seekToPointer(event.currentTarget, event.clientY, dragRef.current.offset)
+              }}
+              onPointerUp={(event) => {
+                if (dragRef.current?.pointerId !== event.pointerId) return
+                dragRef.current = null
+                if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+                  event.currentTarget.releasePointerCapture(event.pointerId)
+                }
+              }}
+              onPointerCancel={(event) => {
+                if (dragRef.current?.pointerId !== event.pointerId) return
+                dragRef.current = null
+                if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+                  event.currentTarget.releasePointerCapture(event.pointerId)
+                }
+              }}
+            >
+              <div className="gal-loop-thumb" ref={thumbRef} />
+            </div>
+          )}
         </div>
       </LazyProvider>
       {menu && (
@@ -977,6 +1279,7 @@ export default function ImageGallery({
   initialMode,
   interval,
   loop,
+  stackLoop,
   stackLabel,
   stackLabelPlace,
   backdrop,
@@ -1181,14 +1484,15 @@ export default function ImageGallery({
       if (items.length === 0) return
       let target = index + delta
       // A looping slideshow wraps both when the timer advances and when an arrow asks for the
-      // picture after the last one. One-by-one and stacked stop at the ends.
-      if (mode === 'slideshow' && loop) {
+      // picture after the last one; the stacked column does the same when its own loop is on.
+      // One-by-one stops at the ends.
+      if ((mode === 'slideshow' && loop) || (mode === 'stack' && stackLoop)) {
         if (target > last) target = 0
         else if (target < 0) target = last
       }
       jumpTo(target)
     },
-    [items.length, index, mode, loop, last, jumpTo]
+    [items.length, index, mode, loop, stackLoop, last, jumpTo]
   )
 
   // Mode changes carry the index across: opening a picture from the stack must land on that
@@ -1481,7 +1785,11 @@ export default function ImageGallery({
               className="gal-tool"
               type="button"
               title={t('gal.prev')}
-              disabled={!(mode === 'slideshow' && loop) && index <= 0}
+              disabled={
+                !(mode === 'slideshow' && loop) &&
+                !(mode === 'stack' && stackLoop) &&
+                index <= 0
+              }
               onClick={() => step(-1)}
             >
               ‹
@@ -1493,7 +1801,11 @@ export default function ImageGallery({
               className="gal-tool"
               type="button"
               title={t('gal.next')}
-              disabled={!(mode === 'slideshow' && loop) && index >= last}
+              disabled={
+                !(mode === 'slideshow' && loop) &&
+                !(mode === 'stack' && stackLoop) &&
+                index >= last
+              }
               onClick={() => step(1)}
             >
               ›
@@ -1502,7 +1814,7 @@ export default function ImageGallery({
         )}
 
         {mode === 'stack' && (
-          <div className="gal-slideshow-tools">
+          <div className="gal-slideshow-tools gal-stack-tools">
             <button
               className={`gal-tool${autoScroll ? ' active' : ''}`}
               type="button"
@@ -1553,6 +1865,55 @@ export default function ImageGallery({
                 +
               </button>
             </span>
+            <label className="gal-check" title={t('gal.stackLoopDesc')}>
+              <input
+                type="checkbox"
+                checked={stackLoop}
+                onChange={(e) =>
+                  void onSaveSettings({
+                    galleryStackLoop: e.target.checked
+                  })
+                }
+              />
+              {t('gal.stackLoop')}
+            </label>
+            <label className="gal-check">
+              <input
+                type="checkbox"
+                checked={stackLabel}
+                onChange={(e) =>
+                  void onSaveSettings({
+                    galleryStackLabel: e.target.checked
+                  })
+                }
+              />
+              {t('gal.stackLabel')}
+            </label>
+            <select
+              className="select gal-select gal-stack-place"
+              value={stackLabelPlaceOf(stackLabelPlace)}
+              disabled={!stackLabel}
+              title={t('gal.stackLabelPlace')}
+              aria-label={t('gal.stackLabelPlace')}
+              onChange={(e) =>
+                void onSaveSettings({
+                  galleryStackLabelPlace: e.target.value
+                })
+              }
+            >
+              {STACK_LABEL_GROUPS.map((group) => (
+                <optgroup
+                  key={group.key}
+                  label={t(`settings.stackLabelGroup.${group.key}`)}
+                >
+                  {group.places.map((place) => (
+                    <option key={place} value={place}>
+                      {t(`settings.stackLabel.${place}`)}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
           </div>
         )}
 
@@ -1681,6 +2042,8 @@ export default function ImageGallery({
           items={items}
           archive={archive}
           label={labelPlace}
+          loop={stackLoop}
+          activeIndex={index}
           autoScroll={autoScroll}
           speed={scrollSpeed}
           onIndexChange={setIndex}

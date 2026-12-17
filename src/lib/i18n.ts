@@ -1485,6 +1485,11 @@ const EN: Table = {
   'gal.scrollSpeed': 'Scroll speed',
   'gal.slower': 'Slower',
   'gal.faster': 'Faster',
+  'gal.stackLoop': 'Wrap at ends',
+  'gal.stackLoopDesc':
+    'Scrolling up on the first picture shows the last, scrolling down on the last shows the first',
+  'gal.stackLabel': 'Show names',
+  'gal.stackLabelPlace': 'Name position',
   'office.noSheets': 'This workbook has no sheets',
   'office.truncated': 'Showing the first {rows} rows and {cols} columns',
   'office.picturesHidden': '{n} picture(s) in this sheet are not shown',
@@ -3327,6 +3332,11 @@ const ZH: Table = {
   'gal.scrollSpeed': '滚动速度',
   'gal.slower': '更慢',
   'gal.faster': '更快',
+  'gal.stackLoop': '首尾循环滚动',
+  'gal.stackLoopDesc':
+    '在第一张时向上滚动可查看最后一张，在最后一张时向下滚动可查看第一张',
+  'gal.stackLabel': '显示文件名',
+  'gal.stackLabelPlace': '文件名位置',
   'office.noSheets': '这个工作簿里没有工作表',
   'office.truncated': '只显示前 {rows} 行、{cols} 列',
   'office.picturesHidden': '此工作表有 {n} 张图片未显示',

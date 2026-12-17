@@ -402,6 +402,11 @@ export interface Settings {
   galleryInterval: number
   /** After the last picture, the slideshow starts over instead of stopping. */
   galleryLoop: boolean
+  /**
+   * Whether the stacked view wraps at its ends: scrolling up on the first picture shows the
+   * last one, scrolling down on the last shows the first. Off by default.
+   */
+  galleryStackLoop: boolean
   /** The gallery layout last picked in the toolbar: `stack`, `single`, `slideshow` or `grid`. */
   galleryMode: string
   /** Whether the stacked view labels each picture with its number and name. */

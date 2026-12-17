@@ -299,6 +299,10 @@ pub struct Settings {
   pub gallery_interval: u32,
   /// Start the gallery slideshow over after the last picture instead of stopping on it.
   pub gallery_loop: bool,
+  /// Whether the stacked gallery wraps vertically at its ends: scrolling up on the first
+  /// picture shows the last, and scrolling down on the last shows the first. Off by default,
+  /// so an ordinary column still stops at its ends until the reader asks for the loop.
+  pub gallery_stack_loop: bool,
   /// The gallery layout last picked in the toolbar: `stack`, `single`, `slideshow` or `grid`.
   /// Remembered so browsing a folder again opens in the view that was left, instead of always
   /// starting from the stack.
@@ -546,6 +550,7 @@ impl Default for Settings {
       toc_width: 216.0,
       gallery_interval: GALLERY_INTERVAL_DEFAULT_SECONDS,
       gallery_loop: true,
+      gallery_stack_loop: false,
       gallery_mode: GALLERY_MODE_DEFAULT.into(),
       gallery_stack_label: true,
       gallery_stack_label_place: STACK_LABEL_PLACE_DEFAULT.into(),
@@ -917,6 +922,7 @@ impl Settings {
       math_files: self.math_files,
       gallery_interval: self.gallery_interval.clamp(1, GALLERY_INTERVAL_MAX_SECONDS),
       gallery_loop: self.gallery_loop,
+      gallery_stack_loop: self.gallery_stack_loop,
       gallery_mode: if GALLERY_MODES.contains(&self.gallery_mode.as_str()) {
         self.gallery_mode.clone()
       } else {
@@ -4049,6 +4055,24 @@ mod tests {
       }
       .filled()
       .gallery_stack_label
+    );
+  }
+
+  /// The stacked column stops at its ends until the reader turns the wrap on, and a missing
+  /// field in an older settings file reads as that same off rather than as a surprise loop.
+  #[test]
+  fn the_stack_loop_defaults_off_and_round_trips() {
+    assert!(!Settings::default().gallery_stack_loop);
+    let partial: Settings =
+      serde_json::from_str("{\"fontSize\":16.0}").expect("parse partial settings");
+    assert!(!partial.filled().gallery_stack_loop);
+    assert!(
+      Settings {
+        gallery_stack_loop: true,
+        ..Default::default()
+      }
+      .filled()
+      .gallery_stack_loop
     );
   }
 
