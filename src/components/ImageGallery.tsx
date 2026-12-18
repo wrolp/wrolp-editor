@@ -5,6 +5,7 @@
   useContext,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -132,6 +133,41 @@ interface Props {
   onStackPosition?: (position: { current: number; total: number } | null) => void
   /** The status bar's page box finds its way back here through this handle. */
   ref?: Ref<ImageGalleryHandle>
+  /** Where this tab's viewing state is remembered between tab switches. */
+  stateKey?: string
+}
+
+/** Where the stacked column was left: the picture it was reading and how far into it. */
+export interface StackScrollPosition {
+  index: number
+  offset: number
+}
+
+interface GalleryViewState {
+  mode: GalleryMode
+  index: number
+  path?: string
+  recursive: boolean
+  inner: string
+  playing: boolean
+  largeCells: boolean
+  autoScroll: boolean
+  scrollSpeed: number
+  stackPosition: StackScrollPosition | null
+  gridScrollTop?: number
+}
+
+/** Per-tab viewing state, kept while the tab is inactive rather than in the component. */
+const galleryViewStates = new Map<string, GalleryViewState>()
+const MAX_GALLERY_STATES = 32
+
+function rememberGalleryState(key: string, state: GalleryViewState) {
+  galleryViewStates.delete(key)
+  galleryViewStates.set(key, state)
+  if (galleryViewStates.size > MAX_GALLERY_STATES) {
+    const oldest = galleryViewStates.keys().next().value
+    if (oldest !== undefined) galleryViewStates.delete(oldest)
+  }
 }
 
 /* ---------- lazy images ----------
@@ -510,6 +546,9 @@ function StackView({
   onAutoScrollEnd,
   onHandScroll,
   onExport,
+  initialPosition,
+  onInitialPositionConsumed,
+  onScrollPosition,
   ref
 }: {
   items: ImageEntry[]
@@ -528,6 +567,12 @@ function StackView({
   onAutoScrollEnd: () => void
   onHandScroll: () => void
   onExport?: (item: ImageEntry) => void
+  /** A position restored from the tab's remembered state, applied once the column is laid out. */
+  initialPosition?: StackScrollPosition | null
+  /** Called once the remembered position has been put back. */
+  onInitialPositionConsumed?: () => void
+  /** Reports the current picture and offset for remembering when the tab is switched away. */
+  onScrollPosition?: (position: StackScrollPosition) => void
   ref: Ref<StackHandle>
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -549,6 +594,7 @@ function StackView({
   countRef.current = items.length
   const activeRef = useRef(activeIndex)
   activeRef.current = activeIndex
+  const initialPositionRef = useRef(initialPosition ?? null)
   const wrapped = loop && items.length > 1
   /** Enough copies below the middle one that a full cycle can scroll before the list ends. */
   const [copies, setCopies] = useState(3)
@@ -821,17 +867,49 @@ function StackView({
     // Land on the picture the counter names in whichever layout just mounted: the middle copy
     // when looping (so there is a whole cycle above for an upward scroll), the only copy when
     // not. This also keeps the reader's place while the loop is toggled in the toolbar.
-    const target = wrapped ? items.length + activeRef.current : activeRef.current
+    const saved = initialPositionRef.current
+    const anchorIndex =
+      saved && saved.index >= 0 && saved.index < items.length
+        ? saved.index
+        : activeRef.current
+    const target = wrapped ? items.length + anchorIndex : anchorIndex
     const anchor = slotEls.current.get(target)
-    if (anchor) anchor.scrollIntoView({ block: 'start' })
-    else {
+    if (anchor) {
+      anchor.scrollIntoView({ block: 'start' })
+      if (saved) {
+        el.scrollTop += saved.offset
+        initialPositionRef.current = null
+        onInitialPositionConsumed?.()
+      }
+    } else {
       const span = cycleSpan()
       if (span > 0 && el.scrollTop < span) el.scrollTop = span
     }
     updateThumb()
     el.addEventListener('scroll', normalize, { passive: true })
     return () => el.removeEventListener('scroll', normalize)
-  }, [wrapped, cycleSpan, items.length, updateThumb])
+  }, [wrapped, cycleSpan, items.length, updateThumb, onInitialPositionConsumed])
+
+  // Report the current picture and the distance scrolled into it so a tab switch can put the
+  // column back at exactly the same line rather than snapping to a picture's top edge.
+  useEffect(() => {
+    if (!onScrollPosition) return
+    const el = scrollRef.current
+    if (!el) return
+    const report = () => {
+      const at = activeRef.current
+      const slot = wrapped ? items.length + at : at
+      const item = slotEls.current.get(slot)
+      if (!item) return
+      onScrollPosition({
+        index: at,
+        offset: el.getBoundingClientRect().top - item.getBoundingClientRect().top
+      })
+    }
+    report()
+    el.addEventListener('scroll', report, { passive: true })
+    return () => el.removeEventListener('scroll', report)
+  }, [onScrollPosition, wrapped, items.length])
 
   useImperativeHandle(
     ref,
@@ -1062,6 +1140,9 @@ function GridView({
   archive,
   inner,
   onOpen,
+  initialScrollTop,
+  onScrollPosition,
+  onScrollRestored,
   ref
 }: {
   items: ImageEntry[]
@@ -1071,10 +1152,15 @@ function GridView({
   /** The folder inside the archive the listing started from, for the section headings. */
   inner: string
   onOpen: (index: number) => void
+  initialScrollTop?: number
+  onScrollPosition?: (scrollTop: number) => void
+  onScrollRestored?: () => void
   ref: Ref<ViewHandle>
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const cellEls = useRef(new Map<number, HTMLElement>())
+  const initialScrollRef = useRef(initialScrollTop)
+  const restoredRef = useRef(false)
 
   useImperativeHandle(
     ref,
@@ -1085,6 +1171,18 @@ function GridView({
     }),
     []
   )
+
+  // Put the grid back at the row it was left on, once its cells have actually been laid out.
+  useLayoutEffect(() => {
+    if (restoredRef.current) return
+    restoredRef.current = true
+    const el = scrollRef.current
+    const saved = initialScrollRef.current
+    if (!el || saved === undefined) return
+    el.scrollTop = saved
+    onScrollPosition?.(el.scrollTop)
+    onScrollRestored?.()
+  }, [items, onScrollPosition, onScrollRestored])
 
   // The listing already orders by (folder, name), so one pass turns it into sections. A single
   // folder keeps the flat grid it always had: a heading over every cell would only add noise.
@@ -1106,7 +1204,11 @@ function GridView({
 
   return (
     <LazyProvider rootRef={scrollRef}>
-      <div className={`gal-grid${large ? ' large' : ''}`} ref={scrollRef}>
+      <div
+        className={`gal-grid${large ? ' large' : ''}`}
+        ref={scrollRef}
+        onScroll={(event) => onScrollPosition?.(event.currentTarget.scrollTop)}
+      >
         {groups.map((group) => (
           <Fragment key={group.folder || '\u0000root'}>
             {sectioned && group.folder !== '' && (
@@ -1287,8 +1389,12 @@ export default function ImageGallery({
   onNotice,
   ocrAuto = false,
   onStackPosition,
+  stateKey,
   ref
 }: Props) {
+  const restored = useRef(
+    stateKey ? galleryViewStates.get(stateKey) : undefined
+  ).current
   /** Where the stacked column labels its pictures; null when the reader turned labels off. */
   const labelPlace = stackLabel ? stackLabelPlaceOf(stackLabelPlace) : null
   /** The zip the pictures come from; null when they are a folder's. */
@@ -1298,11 +1404,18 @@ export default function ImageGallery({
    * breadcrumb moves within the archive from there, and going back to another tab starts over.
    */
   const [inner, setInner] = useState(
-    source.kind === 'archive' ? source.inner : ''
+    source.kind === 'archive' ? (restored?.inner ?? source.inner) : ''
   )
+  const sourceSig =
+    source.kind === 'archive'
+      ? `archive:${source.archive}:${source.inner}`
+      : `dir:${source.dir}`
+  const sourceSigRef = useRef(sourceSig)
   useEffect(() => {
+    if (sourceSigRef.current === sourceSig) return
+    sourceSigRef.current = sourceSig
     setInner(source.kind === 'archive' ? source.inner : '')
-  }, [source])
+  }, [source, sourceSig])
   const effectiveSource = useMemo<GallerySource>(
     () =>
       source.kind === 'archive'
@@ -1311,27 +1424,51 @@ export default function ImageGallery({
     [source, inner]
   )
   const openingMode: GalleryMode =
-    asMode(initialMode) ?? (startPath ? 'single' : 'stack')
+    restored?.mode ?? asMode(initialMode) ?? (startPath ? 'single' : 'stack')
   const [mode, setMode] = useState<GalleryMode>(openingMode)
   const [items, setItems] = useState<ImageEntry[]>([])
-  const [index, setIndex] = useState(0)
-  const [recursive, setRecursive] = useState(initialRecursive ?? false)
+  const [index, setIndex] = useState(restored?.index ?? 0)
+  const [recursive, setRecursive] = useState(
+    restored?.recursive ?? initialRecursive ?? false
+  )
   const [refreshKey, setRefreshKey] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [truncated, setTruncated] = useState(false)
   const [scanned, setScanned] = useState(0)
   // A remembered slideshow starts playing, because that is the mode that was left.
-  const [playing, setPlaying] = useState(openingMode === 'slideshow')
+  const [playing, setPlaying] = useState(
+    restored?.playing ?? openingMode === 'slideshow'
+  )
   const [hover, setHover] = useState(false)
   const [focused, setFocused] = useState(() => document.hasFocus())
   const [documentVisible, setDocumentVisible] = useState(() => !document.hidden)
-  const [largeCells, setLargeCells] = useState(false)
+  const [largeCells, setLargeCells] = useState(restored?.largeCells ?? false)
   /** The stacked view's automatic scroll, and the pace it moves at. */
-  const [autoScroll, setAutoScroll] = useState(false)
-  const [scrollSpeed, setScrollSpeed] = useState(SCROLL_SPEED_DEFAULT)
+  const [autoScroll, setAutoScroll] = useState(restored?.autoScroll ?? false)
+  const [scrollSpeed, setScrollSpeed] = useState(
+    restored?.scrollSpeed ?? SCROLL_SPEED_DEFAULT
+  )
   /** The speed while it is being typed; committed on Enter or on leaving the box. */
-  const [speedDraft, setSpeedDraft] = useState(String(SCROLL_SPEED_DEFAULT))
+  const [speedDraft, setSpeedDraft] = useState(
+    String(restored?.scrollSpeed ?? SCROLL_SPEED_DEFAULT)
+  )
+  /** Last known scroll positions of the scrolling views, for restoring after a tab switch. */
+  const stackPositionRef = useRef<StackScrollPosition | null>(
+    restored?.stackPosition ?? null
+  )
+  const gridScrollRef = useRef<number | undefined>(restored?.gridScrollTop)
+  const gridRestoreRef = useRef<number | undefined>(
+    restored?.mode === 'grid' ? restored?.gridScrollTop : undefined
+  )
+  const stackRestoreRef = useRef<StackScrollPosition | null>(
+    restored?.mode === 'stack' ? (restored?.stackPosition ?? null) : null
+  )
+  const restoreListRef = useRef(
+    restored
+      ? { path: restored.path, index: restored.index }
+      : null
+  )
   /** The controls take no room unless they are in use; the tab in the corner brings them back. */
   const [toolsOpen, setToolsOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -1366,7 +1503,9 @@ export default function ImageGallery({
    * listing effect depend on the index. A deleted or renamed picture is simply gone and the
    * list starts over.
    */
-  const currentPathRef = useRef<string | undefined>(startPath)
+  const currentPathRef = useRef<string | undefined>(
+    restored?.path ?? startPath
+  )
   if (items[index]) currentPathRef.current = items[index].path
 
   useEffect(() => {
@@ -1385,13 +1524,27 @@ export default function ImageGallery({
         setItems(list.items)
         setTruncated(list.truncated)
         setScanned(list.scanned)
-        const wanted = startPath ?? currentPathRef.current
-        const at =
-          wanted === undefined
-            ? -1
-            : list.items.findIndex(
-                (item) => pathKey(item.path) === pathKey(wanted)
-              )
+        const restore = restoreListRef.current
+        restoreListRef.current = null
+        let at = -1
+        if (restore) {
+          if (restore.path !== undefined) {
+            at = list.items.findIndex(
+              (item) => pathKey(item.path) === pathKey(restore.path!)
+            )
+          }
+          if (at < 0 && list.items.length > 0) {
+            at = Math.min(Math.max(0, restore.index), list.items.length - 1)
+          }
+        } else {
+          const wanted = startPath ?? currentPathRef.current
+          at =
+            wanted === undefined
+              ? -1
+              : list.items.findIndex(
+                  (item) => pathKey(item.path) === pathKey(wanted)
+                )
+        }
         setIndex(at >= 0 ? at : 0)
       })
       .catch((e) => {
@@ -1727,6 +1880,60 @@ export default function ImageGallery({
   const totalBytes = items.reduce((sum, item) => sum + item.bytes, 0)
   const sizeText = formatBytes(totalBytes)
 
+  const rememberStackPosition = useCallback(
+    (position: StackScrollPosition) => {
+      stackPositionRef.current = position
+    },
+    []
+  )
+  const rememberGridScroll = useCallback((top: number) => {
+    gridScrollRef.current = top
+  }, [])
+  const clearGridRestore = useCallback(() => {
+    gridRestoreRef.current = undefined
+  }, [])
+  const clearStackRestore = useCallback(() => {
+    stackRestoreRef.current = null
+  }, [])
+
+  const galleryStateRef = useRef<GalleryViewState>({
+    mode,
+    index,
+    path: items[index]?.path ?? currentPathRef.current,
+    recursive,
+    inner,
+    playing,
+    largeCells,
+    autoScroll,
+    scrollSpeed,
+    stackPosition: stackPositionRef.current,
+    gridScrollTop: gridScrollRef.current
+  })
+  galleryStateRef.current = {
+    mode,
+    index,
+    path: items[index]?.path ?? currentPathRef.current,
+    recursive,
+    inner,
+    playing,
+    largeCells,
+    autoScroll,
+    scrollSpeed,
+    stackPosition: stackPositionRef.current,
+    gridScrollTop: gridScrollRef.current
+  }
+  useEffect(() => {
+    if (!stateKey) return
+    const key = stateKey
+    return () => {
+      rememberGalleryState(key, {
+        ...galleryStateRef.current,
+        stackPosition: stackPositionRef.current,
+        gridScrollTop: gridScrollRef.current
+      })
+    }
+  }, [stateKey])
+
   return (
     <div
       className="image-gallery"
@@ -2052,6 +2259,9 @@ export default function ImageGallery({
           onAutoScrollEnd={stopAutoScroll}
           onHandScroll={stopAutoScroll}
           onExport={archive === null ? undefined : exportPicture}
+          initialPosition={stackRestoreRef.current}
+          onInitialPositionConsumed={clearStackRestore}
+          onScrollPosition={rememberStackPosition}
         />
       ) : mode === 'grid' ? (
         <GridView
@@ -2062,6 +2272,9 @@ export default function ImageGallery({
           archive={archive}
           inner={source.kind === 'archive' ? inner : ''}
           onOpen={openAt}
+          initialScrollTop={gridRestoreRef.current}
+          onScrollPosition={rememberGridScroll}
+          onScrollRestored={clearGridRestore}
         />
       ) : (
         <div
@@ -2077,6 +2290,14 @@ export default function ImageGallery({
               />
             ) : current ? (
               <ImagePreview
+                key={
+                  stateKey
+                    ? `${stateKey}:${current.path}`
+                    : `gallery:${current.path}`
+                }
+                stateKey={
+                  stateKey ? `${stateKey}:${current.path}` : undefined
+                }
                 path={current.path}
                 src={currentSrc}
                 external={archive !== null}

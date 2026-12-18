@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState
+} from 'react'
 import { convertFileSrc } from '@tauri-apps/api/core'
 import { t } from '../lib/i18n'
 import {
@@ -57,6 +63,35 @@ interface Props {
   ocrAuto?: boolean
   /** A sentence for the app's toast row (recognition failure, copied characters). */
   onNotice?: (message: string) => void
+  /**
+   * Where this picture's viewing state is remembered between tab switches. Absent for a pane
+   * whose state should start fresh every time it mounts.
+   */
+  stateKey?: string
+}
+
+interface PreviewViewState {
+  zoom: 'fit' | 'width' | number
+  toolsOpen: boolean
+  ocrLanguage: string
+  ocrState: 'idle' | 'running' | 'ready' | 'empty'
+  ocr: OcrImage | null
+  ocrShown: boolean
+  scrollLeft: number
+  scrollTop: number
+}
+
+/** Per-tab viewing state, kept while the tab is inactive rather than in the component. */
+const previewViewStates = new Map<string, PreviewViewState>()
+const MAX_PREVIEW_STATES = 64
+
+function rememberPreviewState(key: string, state: PreviewViewState) {
+  previewViewStates.delete(key)
+  previewViewStates.set(key, state)
+  if (previewViewStates.size > MAX_PREVIEW_STATES) {
+    const oldest = previewViewStates.keys().next().value
+    if (oldest !== undefined) previewViewStates.delete(oldest)
+  }
 }
 
 /** Zoom levels the buttons walk, as a percentage of the picture's own pixels. */
@@ -142,12 +177,18 @@ export default function ImagePreview({
   onBrowseFolder,
   ocrSource,
   ocrAuto = false,
-  onNotice
+  onNotice,
+  stateKey
 }: Props) {
+  const restored = useRef(
+    stateKey ? previewViewStates.get(stateKey) : undefined
+  ).current
   const [src, setSrc] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
   /** How the picture is scaled: both sides to the pane, width only, or a pinned percentage. */
-  const [zoom, setZoom] = useState<'fit' | 'width' | number>('fit')
+  const [zoom, setZoom] = useState<'fit' | 'width' | number>(
+    restored?.zoom ?? 'fit'
+  )
   const [dims, setDims] = useState({ width: 0, height: 0 })
   /** The room the picture is fitted into, watched rather than assumed. */
   const stageRef = useRef<HTMLDivElement>(null)
@@ -155,16 +196,34 @@ export default function ImagePreview({
   /** The text in the size box while it is being typed; committed on Enter or on leaving it. */
   const [zoomDraft, setZoomDraft] = useState('')
   /** The tools take no room unless they are in use; the tab in the corner brings them back. */
-  const [toolsOpen, setToolsOpen] = useState(false)
+  const [toolsOpen, setToolsOpen] = useState(restored?.toolsOpen ?? false)
   /** The installed recognizers, and whether the engine can run at all. */
   const [ocrLanguages, setOcrLanguages] = useState<OcrLanguage[]>([])
   const [ocrAvailable, setOcrAvailable] = useState(false)
-  const [ocrLanguage, setOcrLanguage] = useState('')
+  const [ocrLanguage, setOcrLanguage] = useState(restored?.ocrLanguage ?? '')
   const [ocrState, setOcrState] = useState<
     'idle' | 'running' | 'ready' | 'empty'
-  >('idle')
-  const [ocr, setOcr] = useState<OcrImage | null>(null)
-  const [ocrShown, setOcrShown] = useState(true)
+  >(restored?.ocrState === 'ready' || restored?.ocrState === 'empty'
+    ? restored.ocrState
+    : 'idle')
+  const [ocr, setOcr] = useState<OcrImage | null>(
+    restored?.ocrState === 'ready' || restored?.ocrState === 'empty'
+      ? (restored?.ocr ?? null)
+      : null
+  )
+  const [ocrShown, setOcrShown] = useState(restored?.ocrShown ?? true)
+  /** Skip the first reset of zoom/OCR so a state restored from the store survives mounting. */
+  const keepZoomRef = useRef(restored !== undefined)
+  const keepOcrRef = useRef(restored !== undefined)
+  const scrollPosRef = useRef({
+    left: restored?.scrollLeft ?? 0,
+    top: restored?.scrollTop ?? 0
+  })
+  const pendingScrollRef = useRef(
+    restored && (restored.scrollLeft !== 0 || restored.scrollTop !== 0)
+      ? { left: restored.scrollLeft, top: restored.scrollTop }
+      : null
+  )
   const [ocrMenu, setOcrMenu] = useState<{
     x: number
     y: number
@@ -328,7 +387,8 @@ export default function ImagePreview({
   useEffect(() => {
     let live = true
     setFailed(false)
-    setZoom('fit')
+    if (keepZoomRef.current) keepZoomRef.current = false
+    else setZoom('fit')
     setDims({ width: 0, height: 0 })
     setViaAsset(false)
     if (external) {
@@ -390,14 +450,18 @@ export default function ImagePreview({
   }, [ocrId])
 
   // A new picture starts without the last one's words; the chosen language is a session
-  // preference and stays.
+  // preference and stays. A state restored from the store keeps its words on mounting.
   useEffect(() => {
     ocrRequest.current += 1
     autoOcrFor.current = ''
+    setOcrMenu(null)
+    if (keepOcrRef.current) {
+      keepOcrRef.current = false
+      return
+    }
     setOcrState('idle')
     setOcr(null)
     setOcrShown(true)
-    setOcrMenu(null)
   }, [path])
 
   useEffect(() => {
@@ -525,6 +589,58 @@ export default function ImagePreview({
     ocr && ocr.width > 0 && pictureWidth > 0 ? pictureWidth / ocr.width : 0
   const ocrScaleY =
     ocr && ocr.height > 0 && pictureHeight > 0 ? pictureHeight / ocr.height : 0
+
+  /** Save the whole viewing state when the tab goes away; tab switches unmount this pane. */
+  const viewStateRef = useRef<PreviewViewState>({
+    zoom,
+    toolsOpen,
+    ocrLanguage,
+    ocrState: ocrState === 'running' ? 'idle' : ocrState,
+    ocr,
+    ocrShown,
+    scrollLeft: scrollPosRef.current.left,
+    scrollTop: scrollPosRef.current.top
+  })
+  viewStateRef.current = {
+    zoom,
+    toolsOpen,
+    ocrLanguage,
+    ocrState: ocrState === 'running' ? 'idle' : ocrState,
+    ocr: ocrState === 'running' ? null : ocr,
+    ocrShown,
+    scrollLeft: scrollPosRef.current.left,
+    scrollTop: scrollPosRef.current.top
+  }
+  useEffect(() => {
+    if (!stateKey) return
+    const key = stateKey
+    return () => {
+      rememberPreviewState(key, {
+        ...viewStateRef.current,
+        scrollLeft: scrollPosRef.current.left,
+        scrollTop: scrollPosRef.current.top
+      })
+    }
+  }, [stateKey])
+
+  // Once the restored zoom has actually given the picture its size, put the stage back at the
+  // same scroll offset. Waiting for the picture's dimensions avoids clamping against a stage
+  // that is still empty.
+  useLayoutEffect(() => {
+    const pending = pendingScrollRef.current
+    const el = stageRef.current
+    if (!pending || !el || pictureWidth <= 0 || pictureHeight <= 0) return
+    pendingScrollRef.current = null
+    el.scrollLeft = Math.max(
+      0,
+      Math.min(pending.left, el.scrollWidth - el.clientWidth)
+    )
+    el.scrollTop = Math.max(
+      0,
+      Math.min(pending.top, el.scrollHeight - el.clientHeight)
+    )
+    scrollPosRef.current = { left: el.scrollLeft, top: el.scrollTop }
+  }, [pictureWidth, pictureHeight, dims.width, dims.height, src])
 
   return (
     <div className="img-preview">
@@ -683,6 +799,10 @@ export default function ImagePreview({
       <div
         className="img-stage"
         ref={stageRef}
+        onScroll={(event) => {
+          const el = event.currentTarget
+          scrollPosRef.current = { left: el.scrollLeft, top: el.scrollTop }
+        }}
         // Reaching for the picture is a decision, not a hand passing over: the tools go at once
         // and the picture gets the whole pane.
         onPointerDown={() => {

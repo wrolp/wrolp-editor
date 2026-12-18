@@ -5196,6 +5196,8 @@ export default function App() {
             editorTab &&
             previewKind === 'image' && (
               <ImagePreview
+                key={`image-tab:${editorTab.id}`}
+                stateKey={`image-tab:${editorTab.id}`}
                 path={editorTab.path}
                 text={isSvg(editorTab.path) ? docText : null}
                 backdrop={settings.imageBackdrop}
@@ -5323,6 +5325,7 @@ export default function App() {
           {showGallery && tabs.activeTab?.gallery && (
             <ImageGallery
               key={`${tabs.activeTab.id}:${tabs.activeTab.gallery.startPath ?? ''}`}
+              stateKey={`gallery:${tabs.activeTab.id}`}
               ref={galleryRef}
               source={gallerySource}
               startPath={tabs.activeTab.gallery.startPath}
