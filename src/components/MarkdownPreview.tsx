@@ -178,6 +178,8 @@ export default function MarkdownPreview({
    * effect that puts the drawings in.
    */
   const inlineSvgRef = useRef(new Map<string, string>())
+  /** The same for `svg` fenced blocks: their picture is rebuilt from the fence source. */
+  const svgBlockRef = useRef(new Map<string, string>())
   /** Bumped when the cache gains something, so the synchronous pass re-runs. */
   const [resolved, setResolved] = useState(0)
 
@@ -289,9 +291,16 @@ export default function MarkdownPreview({
     // A renderer built per call rather than registered globally with `marked.use()`: this is
     // the only place that overrides code rendering, and a global registration would leak
     // into every other consumer of the singleton.
+    const svgBlocks = new Map<string, string>()
+    let svgBlockCount = 0
     const renderer = new marked.Renderer()
     renderer.code = ({ text: source, lang }) => {
       const info = fenceLang(lang)
+      if (info === 'svg') {
+        const blockKey = `svgf${svgBlockCount++}`
+        svgBlocks.set(blockKey, source)
+        return `<div data-svg-block="${blockKey}"></div>\n`
+      }
       const key = fenceKey(info, source)
       const kind =
         (DIAGRAM_KINDS as Record<string, DiagramKind | undefined>)[info] ?? null
@@ -335,6 +344,7 @@ export default function MarkdownPreview({
       return `<div data-inline-svg="${key}"></div>`
     })
     inlineSvgRef.current = found
+    svgBlockRef.current = svgBlocks
     return DOMPurify.sanitize(withHoles, SANITIZE)
   }, [displayText, resolved, theme, mathRendering])
 
@@ -667,23 +677,72 @@ export default function MarkdownPreview({
   }, [html, bodyGeneration])
 
   /**
-   * Puts the document's own `<svg>` drawings back.
+   * Puts the document's own `<svg>` drawings back as pictures.
    *
    * The markup was lifted out of the rendered HTML by the synchronous pass, because that pass
    * has no SVG in its allow-list and would have left an empty paragraph where a drawing belongs.
-   * It comes back through `INLINE_SVG_SANITIZE` — the diagram profile, with the one thing a
-   * document is not trusted for taken out — and only after the sanitized HTML is in the DOM, so
-   * nothing here reaches the page unfiltered.
+   * It is sanitized through `INLINE_SVG_SANITIZE` and then turned into an `<img>` with a blob
+   * URL, so the preview treats it like every other picture: it scales inside the reading
+   * column, keeps its aspect ratio, and gets the image styling instead of becoming part of the
+   * document's own DOM.
    */
   useLayoutEffect(() => {
     const body = bodyRef.current
     if (!body) return
+    const urls: string[] = []
+    const renderPicture = (holder: HTMLElement, markup: string) => {
+      const clean = DOMPurify.sanitize(markup, INLINE_SVG_SANITIZE)
+      const staging = document.createElement('div')
+      staging.innerHTML = clean
+      const drawing = staging.querySelector('svg')
+      if (!drawing) return false
+      drawing.setAttribute('xmlns', 'http://www.w3.org/2000/svg')
+      const xml = new XMLSerializer().serializeToString(drawing)
+      const url = URL.createObjectURL(
+        new Blob([xml], { type: 'image/svg+xml' })
+      )
+      urls.push(url)
+      const img = document.createElement('img')
+      img.src = url
+      img.setAttribute('data-svg', '')
+      img.alt =
+        drawing.getAttribute('aria-label') ??
+        drawing.querySelector('title')?.textContent ??
+        ''
+      // Only a concrete pixel size is carried over; a percentage width belongs to the inline
+      // drawing's old layout, while the picture should fit the reading column through CSS.
+      const numeric = (value: string | null) =>
+        value && /^\s*\d+(?:\.\d+)?(?:px)?\s*$/i.test(value) ? value.trim() : null
+      const width = numeric(drawing.getAttribute('width'))
+      const height = numeric(drawing.getAttribute('height'))
+      if (width) img.setAttribute('width', width)
+      if (height) img.setAttribute('height', height)
+      holder.replaceChildren(img)
+      return true
+    }
     for (const holder of Array.from(
       body.querySelectorAll<HTMLElement>('div[data-inline-svg]')
     )) {
       const svg = inlineSvgRef.current.get(holder.dataset.inlineSvg ?? '')
-      if (!svg) continue
-      holder.innerHTML = DOMPurify.sanitize(svg, INLINE_SVG_SANITIZE)
+      if (svg) renderPicture(holder, svg)
+    }
+    for (const holder of Array.from(
+      body.querySelectorAll<HTMLElement>('div[data-svg-block]')
+    )) {
+      const source = svgBlockRef.current.get(holder.dataset.svgBlock ?? '')
+      if (!source) continue
+      if (renderPicture(holder, source)) continue
+      // Something in the fence was not a drawing after all: show the source rather than an
+      // empty block.
+      const pre = document.createElement('pre')
+      const code = document.createElement('code')
+      code.className = 'language-svg'
+      code.textContent = source
+      pre.replaceChildren(code)
+      holder.replaceChildren(pre)
+    }
+    return () => {
+      for (const url of urls) URL.revokeObjectURL(url)
     }
   }, [html, bodyGeneration])
 
