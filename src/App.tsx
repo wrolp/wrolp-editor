@@ -2632,12 +2632,12 @@ export default function App() {
   )
 
   const openFiles = useCallback(async () => {
-    const paths = await pickFiles().catch((e) => {
+    const paths = await pickFiles(rootDir || undefined).catch((e) => {
       toast(errorMessage(e), 'error')
       return []
     })
     for (const path of paths) await tabs.openPath(path)
-  }, [tabs, toast])
+  }, [rootDir, tabs, toast])
 
   /**
    * Open tabs that can be the other side of a comparison against `left`: every text
@@ -2733,12 +2733,12 @@ export default function App() {
   )
 
   const pickRootFolder = useCallback(async () => {
-    const dir = await pickFolder().catch((e) => {
+    const dir = await pickFolder(rootDir || undefined).catch((e) => {
       toast(errorMessage(e), 'error')
       return null
     })
     if (dir) setSidebarRoot(dir)
-  }, [setSidebarRoot, toast])
+  }, [rootDir, setSidebarRoot, toast])
 
   const setMenu = useCallback(
     async (installed: boolean) => {

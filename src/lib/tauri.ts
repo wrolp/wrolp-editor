@@ -1979,9 +1979,9 @@ export { invoke, listen, open, save, revealItemInDir, openUrl, openPath }
 
 const fileFilters = () => [{ name: t('dialog.allFiles'), extensions: ['*'] }]
 
-export function pickFiles(): Promise<string[]> {
-  return open({ multiple: true, filters: fileFilters() }).then((r) =>
-    Array.isArray(r) ? r : r ? [r] : []
+export function pickFiles(defaultPath?: string): Promise<string[]> {
+  return open({ multiple: true, filters: fileFilters(), defaultPath }).then(
+    (r) => (Array.isArray(r) ? r : r ? [r] : [])
   )
 }
 
