@@ -57,6 +57,13 @@ export function dirtyRanges(
 
   const rows = savedEnd - head
   const cols = currentEnd - head
+  // Removing whole lines leaves no buffer line behind to tint; mark the seam where the lines
+  // vanished so a file whose only edits were deletions still says where they were.
+  if (rows > 0 && cols === 0) {
+    if (lineCount === 0) return []
+    const at = head < lineCount ? head + 1 : Math.max(1, head)
+    return [{ from: at, to: at, added: false }]
+  }
   if (rows > EXACT_LIMIT || cols > EXACT_LIMIT) {
     // Too wide to line up. Called a replacement unless the saved side was empty there, in which
     // case the buffer really did grow.
@@ -66,7 +73,14 @@ export function dirtyRanges(
   const before: string[] = saved.slice(head, savedEnd)
   const after: string[] = []
   for (let j = head; j < currentEnd; j++) after.push(lineAt(j))
-  return changedRuns(head, before, after)
+  const runs = changedRuns(head, before, after)
+  if (runs.length === 0 && rows > 0 && cols > 0) {
+    // Every remaining line in this block is unchanged — the change was a deletion between
+    // them. Tint the first line at the seam rather than reporting a dirty tab with no mark.
+    const at = head + 1
+    return [{ from: at, to: at, added: false }]
+  }
+  return runs
 }
 
 /**
