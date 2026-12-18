@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { api, errorMessage } from '../lib/tauri'
 import { isUntitled } from '../lib/path'
+import { sameDocumentText } from '../lib/types'
 
 const DEBOUNCE_MS = 500
 
@@ -51,7 +52,10 @@ export function useDraft(onError: (message: string) => void): DraftWriter {
         .catch(() => undefined)
         .then(async () => {
           try {
-            if (isUntitled(path) || entry.content === entry.original) {
+            if (
+              isUntitled(path) ||
+              sameDocumentText(entry.content, entry.original)
+            ) {
               await api.clearDraft(path)
             } else {
               await api.saveDraft(path, entry.content, entry.cursor)

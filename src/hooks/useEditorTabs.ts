@@ -36,6 +36,7 @@ import {
   eolSequence,
   lineEndingFor,
   pathKey,
+  sameDocumentText,
   isFileTab,
   isLockedBlank,
   sideKey,
@@ -1709,7 +1710,7 @@ export function useEditorTabs({
       for (const e of extras) {
         if (!e.draft) continue
         const tab = tabsBuilt.find((t) => t.id === e.id)
-        if (tab && e.draft.content !== tab.original) {
+        if (tab && !sameDocumentText(e.draft.content, tab.original)) {
           queued.push({
             tabId: e.id,
             path: tab.path,
@@ -2088,7 +2089,10 @@ export function useEditorTabs({
       if (isFileTab(tab) && !tab.hex) {
         if (isActive && !isUntitled(tab.path)) {
           const content = editorRef.current?.editor.getValue()
-          if (content !== undefined && content !== tab.original) {
+          if (
+            content !== undefined &&
+            !sameDocumentText(content, tab.original)
+          ) {
             draft.schedule(tab.path, {
               content,
               cursor: currentOffset(),
@@ -2160,7 +2164,10 @@ export function useEditorTabs({
         !isUntitled(active.path)
       ) {
         const content = editorRef.current?.editor.getValue()
-        if (content !== undefined && content !== active.original) {
+        if (
+          content !== undefined &&
+          !sameDocumentText(content, active.original)
+        ) {
           draft.schedule(active.path, {
             content,
             cursor: currentOffset(),
@@ -2242,7 +2249,7 @@ export function useEditorTabs({
       if (mutating.current) return
       const tab = tabsRef.current.find((t) => t.id === activeRef.current)
       if (!tab || !isFileTab(tab)) return
-      const dirty = value !== tab.original
+      const dirty = !sameDocumentText(value, tab.original)
       if (dirty !== tab.dirty) {
         setTabs((prev) =>
           prev.map((t) => (t.id === tab.id ? { ...t, dirty } : t))
@@ -2282,7 +2289,7 @@ export function useEditorTabs({
       // Compare against the disk baseline instead of tab.dirty: the dirty flag comes from
       // a React state update, so a caret move that follows the first edit can arrive before
       // the tab is known to be dirty, and the draft would keep the caret at 0.
-      if (content === undefined || content === tab.original) return
+      if (content === undefined || sameDocumentText(content, tab.original)) return
       draft.schedule(tab.path, {
         content,
         cursor: offset,

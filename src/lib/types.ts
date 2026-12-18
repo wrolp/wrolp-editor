@@ -288,6 +288,16 @@ export interface CommitTabData {
  * The line ending a text came with, in the spelling the settings use: its first break. Empty
  * when the text has no break in it at all.
  */
+/**
+ * Whether two texts are the same document. Monaco gives every model one line ending and
+ * normalizes a file with mixed breaks when it loads; a file that came with mixed breaks would
+ * otherwise look edited forever even though every line is unchanged.
+ */
+export function sameDocumentText(a: string, b: string): boolean {
+  if (a === b) return true
+  return a.replace(/\r\n?/g, '\n') === b.replace(/\r\n?/g, '\n')
+}
+
 export function firstEolOf(text: string): string {
   for (let i = 0; i < text.length; i++) {
     if (text[i] === '\r') return text[i + 1] === '\n' ? 'crlf' : 'cr'
