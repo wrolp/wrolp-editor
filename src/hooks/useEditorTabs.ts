@@ -1090,6 +1090,15 @@ export function useEditorTabs({
       const path = `untitled://${name} · ${key}`
       const existing = tabsRef.current.find((t) => t.path === path)
       if (existing) {
+        // A version that is asked to open read-only must not stay editable because an
+        // earlier click opened the same snapshot as a scratch buffer.
+        if (options?.readOnly && !existing.readonly) {
+          setTabs((prev) =>
+            prev.map((t) =>
+              t.id === existing.id ? { ...t, readonly: true } : t
+            )
+          )
+        }
         await activate(existing.id)
         return
       }

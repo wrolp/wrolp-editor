@@ -144,6 +144,7 @@ import {
   type AiEnhanceAction,
   type AiSelection,
   type CompareRef,
+  type CompareSide,
   type DiffStats,
   type GitMark,
   type GitMarkTone,
@@ -814,7 +815,7 @@ export default function App() {
     tabId: number
     x: number
     y: number
-    panel: 'root' | 'move' | 'copy' | 'moveAll'
+    panel: 'root' | 'open' | 'move' | 'copy' | 'moveAll'
   } | null>(null)
   const tabMenuRef = useRef<HTMLDivElement>(null)
   const tabMenuAt = useMenuPlacement(tabMenu, tabMenuRef)
@@ -2770,6 +2771,47 @@ export default function App() {
     if (!tabMenu) return null
     return tabs.tabs.find((tab) => tab.id === tabMenu.tabId)?.path ?? null
   }, [tabMenu, tabs.tabs])
+
+  /**
+   * Open one side of a comparison as a file of its own.
+   *
+   * A file or buffer side is a document the user already has: it opens (or comes back to)
+   * that tab. A snapshot side — a recorded version or a git revision — has no file on disk
+   * holding that text, so it opens as a read-only scratch buffer.
+   */
+  const openCompareSide = (side: CompareSide) => {
+    if (side.kind === 'disk') {
+      void tabs.openPath(side.path)
+      return
+    }
+    if (side.kind === 'buffer') {
+      const live = tabs.tabs.find(
+        (tab) => isFileTab(tab) && pathKey(tab.path) === pathKey(side.path)
+      )
+      if (live) {
+        void tabs.selectTab(live.id)
+        return
+      }
+      if (!isUntitled(side.path)) {
+        void tabs.openPath(side.path)
+        return
+      }
+      void tabs.openSnapshotView(
+        side.name,
+        side.language,
+        side.content,
+        side.path
+      )
+      return
+    }
+    void tabs.openSnapshotView(
+      side.name,
+      side.language,
+      side.content,
+      side.oid ?? side.path,
+      { readOnly: true }
+    )
+  }
 
   useEffect(() => {
     // A flyout belongs to the menu that raised it: once that is gone there is nothing left
@@ -5429,6 +5471,18 @@ export default function App() {
                   {t('cmp.swap')}
                 </div>
               )}
+              {menuTab?.compare && (
+                <div
+                  className="ctx-item"
+                  onClick={() => setTabMenu({ ...tabMenu, panel: 'open' })}
+                >
+                  <span className="ctx-icon">
+                    <IconFile size={14} />
+                  </span>
+                  {t('cmp.openFile')}
+                  <span className="ctx-sub">›</span>
+                </div>
+              )}
               {menuTab && moveMenuItems(menuTab.id)}
               {menuTab && closeMenuItems(menuTab.id)}
             </>
@@ -5889,6 +5943,47 @@ export default function App() {
               ))}
               {moveMenuItems(tabMenu.tabId)}
               {closeMenuItems(tabMenu.tabId)}
+            </>
+          ) : tabMenu.panel === 'open' ? (
+            <>
+              <div
+                className="ctx-item"
+                onClick={() => setTabMenu({ ...tabMenu, panel: 'root' })}
+              >
+                <span className="ctx-icon">←</span>
+                {t('grp.back')}
+              </div>
+              <div className="ws-sep" />
+              {menuTab?.compare &&
+                (['left', 'right'] as const).map((side) => {
+                  const target = menuTab.compare?.[side]
+                  if (!target) return null
+                  const snapshot =
+                    target.kind === 'version' || target.kind === 'git'
+                  const label = snapshot
+                    ? side === 'left'
+                      ? 'cmp.openLeftVersion'
+                      : 'cmp.openRightVersion'
+                    : side === 'left'
+                      ? 'cmp.openLeftFile'
+                      : 'cmp.openRightFile'
+                  return (
+                    <div
+                      key={side}
+                      className="ctx-item"
+                      title={target.path}
+                      onClick={() => {
+                        openCompareSide(target)
+                        setTabMenu(null)
+                      }}
+                    >
+                      <span className="ctx-icon">
+                        <IconFile size={14} />
+                      </span>
+                      {t(label)}
+                    </div>
+                  )
+                })}
             </>
           ) : (
             <>
