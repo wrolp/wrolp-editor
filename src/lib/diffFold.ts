@@ -105,8 +105,12 @@ export function foldPair(
   changes: readonly FoldChange[],
   context = FOLD_CONTEXT
 ): FoldedPair {
-  const leftLines = left.length === 0 ? [] : left.split('\n')
-  const rightLines = right.length === 0 ? [] : right.split('\n')
+  // Split on every line terminator Monaco itself recognises (`\r\n`, `\r`, `\n`). Splitting on
+  // `\n` alone left the `\r` of a CRLF file glued to each line; when the cut stopped on such a
+  // line the folded text ended in a bare `\r`, which Monaco counts as one more line than the
+  // map has entries for — the extra line then fell back to the folded model's own number.
+  const leftLines = left.length === 0 ? [] : left.split(/\r\n|\r|\n/)
+  const rightLines = right.length === 0 ? [] : right.split(/\r\n|\r|\n/)
   const groups: { left: Window; right: Window }[] = []
   for (const change of changes) {
     // `sideOf` yields the raw pair; `windowOf` widens and clamps it, and answers null for a side
