@@ -4,6 +4,39 @@
 
 ---
 
+## v0.0.6 — 2026-12-19
+
+The sixth release: LaTeX formulas render across every Markdown view and export to Word as native equations, the Word preview gains a contents column and remembers where it was left, Git grows multi-commit selection, patches and read-only version snapshots, and the stacked gallery's label, place and scrolling become configurable.
+
+### Features
+
+- **Formulas** — LaTeX formulas (`$...$`, `$$...$$`, `\(...\)` and `\[...\]`) render with KaTeX in the Markdown preview, print and PDF export, AI answers and sticky notes; a global default can be overridden per file from the preview's context menu and the choice is saved. Exporting to Word turns them into native equations through MathML and OMML instead of TeX source.
+- **Word preview** — a contents column lists the document's headings read from the paginated pages, indented by level and clickable to jump, folding to two levels by default and opening from either side; the reading place is remembered by page and ratio; pagination follows Word's saved page breaks, line spacing, tables and paper size; heading numbers follow Word's own numbering.
+- **Git** — several history rows can be selected and counted, then exported together as one `.patch` file or copied as full hashes; commit messages are selectable and can be copied whole from the row menu; a file under an expanded commit opens read-only as its own snapshot tab from either git surface; a commit's changed files can be opened from the file lists; branches can be created from the chosen commit; push opens a menu for the branch alone, with all tags, or forced through a confirmation that offers to force tags too; the Git page refreshes its history when refs move elsewhere.
+- **Gallery** — the stacked view's picture label can be switched off or placed as a tooltip in any corner, or as a caption above or below the picture aligned to an edge, with the caption's colour continued from the picture's own edge; the status bar shows the stacked view's place and jumps to a chosen picture through the page box shared with the PDF reader; stacked scrolling wraps seamlessly under a loop setting; image preview and gallery view state are remembered per tab.
+- **Editor and compare** — either side of a comparison opens as its own tab; open dialogs start at the current workspace folder; a save without permission offers reopening as administrator; fenced `svg` blocks render as images in the Markdown preview; a file's version from a commit opens read-only.
+- **Smaller additions** — the Explorer hover hint shows a file's size; the sticky board's hover preview grows leftward at the right edge without moving the pill; SVG pictures stay on white paper in the dark preview; the Markdown diagram stages use the app's thin scrollbar.
+
+### Fixes
+
+- Comparisons ignore line-ending normalization.
+- Dirty diff ranges mark their deletion seams, and diff lines split on all line endings so folded line maps stay aligned.
+- The unified diff's two row numbers no longer read as one, and code fences paint for the theme they are shown in.
+- A failed commit-message stream is reported as an event.
+- The hidden editor is repointed to a surviving file tab when its tab closes.
+- Git confirm bar buttons are right-aligned.
+- ECDH is re-enabled in libssh2's Windows build.
+- The updater's notes carry only the current release.
+- Git, hook and diagram tools no longer open console windows on Windows.
+
+### Internal
+
+- Version bumped to 0.0.6
+- KaTeX and MathML-to-OMML are new dependencies
+- Remaining Rust warnings cleared
+
+---
+
 ## v0.0.5 — 2026-12-05
 
 The fifth release: AI moves into the editor itself, notes get sticky boards of their own, and Source Control grows a full page for history, branches, tags and hooks.
