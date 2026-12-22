@@ -289,6 +289,7 @@ pub fn run() {
       git::remote::git_merge_abort,
       git::local::git_local_ignore,
       git::local::git_repo_ignore,
+      git::local::git_local_add_ignore,
       git::local::git_local_unignore,
       git::local::git_assume_unchanged,
       git::local::git_local_view,

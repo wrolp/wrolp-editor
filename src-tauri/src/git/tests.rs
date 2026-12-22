@@ -11,7 +11,8 @@ use super::history::{commit_files, head_commit, log_page, log_page_filtered};
 use super::hooks::list as hooks_list;
 use super::index::{amend_commit, commit, discard, stage, unstage};
 use super::local::{
-  assume_unchanged, local_ignore, local_state, local_unignore, local_view, repo_ignore,
+  assume_unchanged, local_add_ignore, local_ignore, local_state, local_unignore, local_view,
+  repo_ignore,
 };
 use super::remote::{
   clone_core, conflict_sides_of, delete_resolution, fetch_core, merge_abort, pull_core, push_core,
@@ -2048,6 +2049,26 @@ fn local_ignore_separates_its_line_from_an_unterminated_file() {
   local_ignore(&file, &locks()).unwrap();
   assert!(exclude_text(&fixture).contains("\n/a.txt\n"));
   assert_eq!(status_of(&root(&fixture)).unwrap().untracked, 0);
+}
+
+#[test]
+fn local_add_ignore_appends_patterns_once_and_rejects_invalid_lines() {
+  let fixture = fixture("local-add-ignore");
+  let _repo = init(&fixture);
+  fs::create_dir_all(fixture.dir.join(".git").join("info")).unwrap();
+  fs::write(exclude_file(&fixture), "# keep without a newline").unwrap();
+
+  local_add_ignore(&root(&fixture), "  /dist-check/  ", &locks()).unwrap();
+  local_add_ignore(&root(&fixture), "/dist-check/", &locks()).unwrap();
+  assert_eq!(exclude_text(&fixture), "# keep without a newline\n/dist-check/\n");
+
+  for bad in ["", "   ", "/a\n/b", "/a\r/b", "# comment"] {
+    assert_eq!(
+      local_add_ignore(&root(&fixture), bad, &locks()).unwrap_err(),
+      "git_pattern_invalid"
+    );
+  }
+  assert_eq!(exclude_text(&fixture), "# keep without a newline\n/dist-check/\n");
 }
 
 #[test]

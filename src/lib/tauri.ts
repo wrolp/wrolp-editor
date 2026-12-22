@@ -1676,6 +1676,8 @@ export const api = {
   gitLocalIgnore: (path: string) => invoke<void>('git_local_ignore', { path }),
   /** Append the path to the repository's tracked `.gitignore` instead of `info/exclude`. */
   gitRepoIgnore: (path: string) => invoke<void>('git_repo_ignore', { path }),
+  gitLocalAddIgnore: (root: string, pattern: string) =>
+    invoke<void>('git_local_add_ignore', { root, pattern }),
   gitLocalUnignore: (root: string, pattern: string) =>
     invoke<void>('git_local_unignore', { root, pattern }),
   gitAssumeUnchanged: (root: string, paths: string[], enabled: boolean) =>

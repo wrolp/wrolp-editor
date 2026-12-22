@@ -38,6 +38,7 @@ export default function GitLocalSettingsDialog({
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [newPattern, setNewPattern] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -95,6 +96,23 @@ export default function GitLocalSettingsDialog({
     }
   }
 
+  const addIgnore = async () => {
+    if (busy) return
+    const pattern = newPattern.trim()
+    if (!pattern) return
+    setBusy(true)
+    try {
+      await api.gitLocalAddIgnore(root, pattern)
+      setNewPattern('')
+      await load()
+      onChanged()
+    } catch (e) {
+      onError(errorMessage(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <div className="modal-overlay">
       <div className="modal local-git" ref={drag.ref}>
@@ -137,6 +155,31 @@ export default function GitLocalSettingsDialog({
                   {t('git.local.openExclude')}
                 </button>
               </div>
+              <form
+                className="local-git-add"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  void addIgnore()
+                }}
+              >
+                <input
+                  className="settings-text"
+                  type="text"
+                  spellCheck={false}
+                  disabled={busy}
+                  aria-label={t('git.local.addPlaceholder')}
+                  placeholder={t('git.local.addPlaceholder')}
+                  value={newPattern}
+                  onChange={(event) => setNewPattern(event.target.value)}
+                />
+                <button
+                  className="btn small primary"
+                  type="submit"
+                  disabled={busy || !newPattern.trim()}
+                >
+                  {t('git.local.add')}
+                </button>
+              </form>
               {view.ignores.length === 0 ? (
                 <p className="muted">{t('git.local.ignoresEmpty')}</p>
               ) : (

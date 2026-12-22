@@ -74,6 +74,15 @@ pub fn git_repo_ignore(path: String, locks: State<'_, GitLocks>) -> Result<(), S
 }
 
 #[tauri::command(async)]
+pub fn git_local_add_ignore(
+  root: String,
+  pattern: String,
+  locks: State<'_, GitLocks>,
+) -> Result<(), String> {
+  local_add_ignore(&root, &pattern, &locks)
+}
+
+#[tauri::command(async)]
 pub fn git_local_unignore(
   root: String,
   pattern: String,
@@ -351,6 +360,30 @@ pub(crate) fn repo_ignore(path: &str, locks: &GitLocks) -> Result<(), String> {
     return Ok(());
   }
   append_pattern(&file, &bytes, &pattern)
+}
+
+/// Append a hand-written pattern to `info/exclude` from the local settings dialog. Existing
+/// lines and comments are left untouched; adding a line that is already present is a no-op.
+pub(crate) fn local_add_ignore(
+  root: &str,
+  pattern: &str,
+  locks: &GitLocks,
+) -> Result<(), String> {
+  let pattern = pattern.trim();
+  if pattern.is_empty()
+    || pattern.starts_with('#')
+    || pattern.contains(['\n', '\r', '\0'])
+  {
+    return Err("git_pattern_invalid".into());
+  }
+  let opened = discover(root)?;
+  let _guard = locks.acquire(&opened.workdir)?;
+  let file = exclude_path(&opened);
+  let bytes = read_exclude(&file)?;
+  if has_line(&bytes, pattern) {
+    return Ok(());
+  }
+  append_pattern(&file, &bytes, pattern)
 }
 
 pub(crate) fn local_unignore(root: &str, pattern: &str, locks: &GitLocks) -> Result<(), String> {
