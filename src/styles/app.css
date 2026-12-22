@@ -10921,6 +10921,52 @@ body.col-resizing * {
   background: var(--surface-hover);
   color: var(--text-strong);
 }
+/* The file whose history is on screen: a chip beside the search box rather than a second input,
+   because it is set by the Explorer and read as a fact about the list. */
+.git-page-path-filter {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 280px;
+  padding: 2px 4px 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--sunken);
+  color: var(--text-dim);
+  font-size: 12px;
+}
+.git-page-path-label {
+  flex: 0 0 auto;
+  color: var(--muted);
+}
+.git-page-path-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+  font-family: Consolas, "Cascadia Mono", "Courier New", monospace;
+  font-size: 11px;
+}
+.git-page-path-clear {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+.git-page-path-clear:hover {
+  background: var(--surface-hover);
+  color: var(--text-strong);
+}
 .git-page-filters .git-page-note {
   padding: 0;
 }

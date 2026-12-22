@@ -945,6 +945,8 @@ interface Props
   onGitLocalChanged: (repoRoot: string) => void
   /** Open the local Git settings dialog for a repository. */
   onOpenLocalSettings: (repoRoot: string) => void
+  /** Show the git history of one tracked file in the Git page. */
+  onShowHistory: (repoRoot: string, relPath: string) => void
   /**
    * The Source Control panel, mounted here so it shares the sidebar's width and scroll area.
    * It is passed as a node rather than as a dozen props: every one of its decisions is the
@@ -1006,7 +1008,8 @@ export default function Sidebar(props: Props) {
     onCompareVersion,
     onRestoreVersion,
     onGitLocalChanged,
-    onOpenLocalSettings
+    onOpenLocalSettings,
+    onShowHistory
   } = props
   /**
    * The files with history that are not the one on screen. Compared by `pathKey` rather than by
@@ -3361,6 +3364,21 @@ export default function Sidebar(props: Props) {
               {localGit && (
                 <>
                   <div className="ctx-title">{t('menu.group.git')}</div>
+                  {!menu.isDir && localGit.tracked && (
+                    <div
+                      className="ctx-item"
+                      onClick={() => {
+                        const target = localGit
+                        setMenu(null)
+                        onShowHistory(target.repoRoot, target.relPath)
+                      }}
+                    >
+                      <span className="ctx-icon">
+                        <IconVersions size={14} />
+                      </span>
+                      {t('side.menuHistory')}
+                    </div>
+                  )}
                   {localGitActions?.ignore && (
                     <div
                       className="ctx-item"

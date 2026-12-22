@@ -798,10 +798,12 @@ const EN: Table = {
   'git.pageScopeBranches': 'Local branches',
   'git.pageScopeRemote': 'Remote branches',
   'git.pageSearchPlaceholder': 'Filter by message, author or hash',
+  'git.pagePathFilter': 'File',
+  'git.pageClearPath': 'Clear the file filter',
   'git.pageClearFilters': 'Clear',
   'git.pageNoMatch': 'No commits match the filter',
   'git.pageFilteredNoGraph':
-    'The graph is hidden while a text filter is active',
+    'The graph is hidden while a filter is active',
   'git.pageScanCapped':
     'The search stopped early — narrow the filter to read further',
   'git.pageLoading': 'Reading…',
@@ -1346,6 +1348,7 @@ const EN: Table = {
   'side.menuAssume': 'Assume unchanged',
   'side.menuUnassume': 'Stop assuming unchanged',
   'side.menuLocalSettings': 'Local Git Settings…',
+  'side.menuHistory': 'Show history',
   'side.localIgnoreDone':
     'Added "{name}" to .git/info/exclude — this machine only',
   'side.localUnignoreDone': 'Removed "{name}" from .git/info/exclude',
@@ -2028,9 +2031,11 @@ const ZH: Table = {
   'git.pageScopeBranches': '本地分支',
   'git.pageScopeRemote': '远程分支',
   'git.pageSearchPlaceholder': '按消息、作者或哈希过滤',
+  'git.pagePathFilter': '文件',
+  'git.pageClearPath': '清除文件过滤',
   'git.pageClearFilters': '清除',
   'git.pageNoMatch': '没有匹配的提交',
-  'git.pageFilteredNoGraph': '文本过滤时隐藏提交图',
+  'git.pageFilteredNoGraph': '过滤时隐藏提交图',
   'git.pageScanCapped': '搜索提前停止，缩小过滤范围可继续查看',
   'git.pageLoading': '读取中…',
   'git.pageReadOnlyNote': '本页只读仓库；改动请在源码管理里做。',
@@ -3203,6 +3208,7 @@ const ZH: Table = {
   'side.menuAssume': '假设未修改',
   'side.menuUnassume': '取消假设未修改',
   'side.menuLocalSettings': '本地 Git 设置…',
+  'side.menuHistory': '显示历史',
   'side.localIgnoreDone':
     '已将「{name}」加入 .git/info/exclude（只在本机生效）',
   'side.localUnignoreDone': '已从 .git/info/exclude 移除「{name}」',

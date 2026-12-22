@@ -89,6 +89,11 @@ export interface Tab {
    */
   gitPage?: boolean
   /**
+   * The file whose history the Git page was opened to show, and the repository it belongs to.
+   * The filter only applies while the page's selected repository is the same one.
+   */
+  gitPageFilter?: { root: string; path: string }
+  /**
    * Encoding the file on disk turned out to be, and whether it carried a BOM. A save
    * must write the same encoding back or a legacy file comes out mangled.
    */

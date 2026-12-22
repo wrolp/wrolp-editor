@@ -6,9 +6,9 @@
 use git2::{Commit, Delta, Oid, ReferenceType, Repository, Revwalk, Sort};
 use serde::Serialize;
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
 
-use super::{abs_of, discover, fail, git_path, iso_time, short_oid, MAX_STATUS_ENTRIES};
+use super::{abs_of, discover, fail, git_path, iso_time, rel_of, short_oid, MAX_STATUS_ENTRIES};
 
 /// A name pointing at a commit, so a graph can label its tips.
 #[derive(Serialize, Clone, Debug)]
@@ -88,12 +88,13 @@ pub struct LogPage {
 /// walking a hundred thousand commits on a keystroke.
 pub(crate) const MAX_SCAN: u32 = 20_000;
 
-/// A page of history narrowed by scope and text.
+/// A page of history narrowed by scope, text and one path.
 ///
 /// `scope` is `all`, `head`, or `ref:<name>`; `text` matches the message, the author's name or
-/// email, or the start of the commit hash. Filtering happens inside the walk, so `skip` counts
-/// matches rather than raw commits: the page that asks for the next batch must not count the
-/// rows the filter rejected.
+/// email, or the start of the commit hash; `path` keeps only the commits that changed that one
+/// file (repository-relative or an absolute path inside the work tree). Filtering happens inside
+/// the walk, so `skip` counts matches rather than raw commits: the page that asks for the next
+/// batch must not count the rows the filter rejected.
 #[tauri::command]
 pub async fn git_log_page(
   root: String,
@@ -101,9 +102,17 @@ pub async fn git_log_page(
   skip: Option<u32>,
   scope: Option<String>,
   text: Option<String>,
+  path: Option<String>,
 ) -> Result<LogPage, String> {
   super::blocking("log", move || {
-    log_page_filtered(&root, limit, skip, scope.as_deref(), text.as_deref())
+    log_page_filtered(
+      &root,
+      limit,
+      skip,
+      scope.as_deref(),
+      text.as_deref(),
+      path.as_deref(),
+    )
   })
   .await
 }
@@ -114,12 +123,17 @@ pub(crate) fn log_page_filtered(
   skip: Option<u32>,
   scope: Option<&str>,
   text: Option<&str>,
+  path: Option<&str>,
 ) -> Result<LogPage, String> {
   let opened = discover(root)?;
   let limit = limit.unwrap_or(50).clamp(1, 200) as usize;
   let skip = skip.unwrap_or(0) as usize;
   let needle = text.unwrap_or_default().trim().to_lowercase();
   let scope = scope.map(str::trim).filter(|value| !value.is_empty()).unwrap_or("all");
+  let path_filter = path
+    .map(|value| repo_filter_path(&opened.workdir, value))
+    .transpose()?
+    .flatten();
 
   let mut walk = opened.repo.revwalk().map_err(|e| fail("log", e))?;
   if !push_scope(&opened.repo, &mut walk, scope)? {
@@ -156,6 +170,11 @@ pub(crate) fn log_page_filtered(
     if !matches_text(&commit, &needle) {
       continue;
     }
+    if let Some(rel) = path_filter.as_deref() {
+      if !commit_touches_path(&commit, rel) {
+        continue;
+      }
+    }
     if matched < skip {
       matched += 1;
       continue;
@@ -176,6 +195,53 @@ pub(crate) fn log_page_filtered(
     reached_end,
     scan_capped,
   })
+}
+
+/// The repository-relative path a history filter names. A path the caller already has relative
+/// to the work tree is accepted as-is (with either separator); an absolute path is resolved the
+/// same way a diff or status call resolves it, so it can never escape the work tree.
+fn repo_filter_path(workdir: &Path, raw: &str) -> Result<Option<PathBuf>, String> {
+  let trimmed = raw.trim();
+  if trimmed.is_empty() {
+    return Ok(None);
+  }
+  let candidate = Path::new(trimmed);
+  if candidate.is_absolute() {
+    return rel_of(workdir, trimmed).map(Some);
+  }
+  let cleaned = trimmed.replace('\\', "/");
+  let mut out = PathBuf::new();
+  for component in Path::new(&cleaned).components() {
+    match component {
+      Component::Normal(part) => out.push(part),
+      _ => return Err("git_path_outside".into()),
+    }
+  }
+  if out.as_os_str().is_empty() {
+    Ok(None)
+  } else {
+    Ok(Some(out))
+  }
+}
+
+/// Whether one commit changed the named path against its first parent. Comparing the tree entry
+/// is enough for a single path and costs one tree lookup per side instead of a full diff; a root
+/// commit counts the path as changed when its tree holds it. Renames are not followed: the commit
+/// that introduced the current name matches, earlier commits under the old name do not.
+fn commit_touches_path(commit: &Commit<'_>, rel: &Path) -> bool {
+  let Ok(tree) = commit.tree() else {
+    return false;
+  };
+  let current = tree.get_path(rel).ok();
+  let parent_tree = commit.parent(0).ok().and_then(|parent| parent.tree().ok());
+  let previous = parent_tree.as_ref().and_then(|tree| tree.get_path(rel).ok());
+  match (previous, current) {
+    (None, None) => false,
+    (None, Some(_)) | (Some(_), None) => true,
+    (Some(before), Some(after)) => {
+      before.id() != after.id() || before.filemode() != after.filemode()
+    }
+  }
 }
 
 /// Push the walk's starting points for a scope. `ref:<name>` accepts a local branch, a

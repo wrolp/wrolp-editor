@@ -152,6 +152,9 @@ interface Props {
   /** The repository the group has selected; the page follows it rather than holding its own. */
   repoRoot: string | null
   repoName: string
+  /** Repository-relative path of one file whose history is being shown, or null for all. */
+  pathFilter: string | null
+  onClearPathFilter: () => void
   /** Open one commit's changed files as a tab, the same view the sidebar opens. */
   onOpenCommit: (entry: GitLogEntry) => void
   /** Open one changed file's diff against the commit. */
@@ -187,6 +190,8 @@ export default function GitPage({
   git,
   repoRoot,
   repoName,
+  pathFilter,
+  onClearPathFilter,
   onOpenCommit,
   onOpenCommitFile,
   onOpenCommitFileVersion,
@@ -251,7 +256,7 @@ export default function GitPage({
    * commits arrived in, and recomputing them per row would open a branch per row instead of
    * continuing the line the previous row left waiting.
    */
-  const filtered = search !== ''
+  const filtered = search !== '' || pathFilter !== null
   const layout = useMemo(() => buildGraph(rows), [rows])
   /** Enough for the widest row, so the column does not resize as merges come into view. */
   const graphWidth = useMemo(
@@ -281,7 +286,8 @@ export default function GitPage({
           pageSize,
           more ? rowsRef.current.length : 0,
           scope,
-          search || null
+          search || null,
+          pathFilter
         )
         // A slow answer from an older query must not replace the rows of a newer one.
         if (mine !== rowSeq.current) return
@@ -296,7 +302,7 @@ export default function GitPage({
         if (mine === rowSeq.current) setRowsLoading(false)
       }
     },
-    [repoRoot, pageSize, scope, search]
+    [repoRoot, pageSize, scope, search, pathFilter]
   )
 
   /** Walk the rest of the filtered history in one go, collecting pages before painting once. */
@@ -314,7 +320,8 @@ export default function GitPage({
           ALL_PAGE,
           collected.length,
           scope,
-          search || null
+          search || null,
+          pathFilter
         )
         if (mine !== rowSeq.current) return
         collected = [...collected, ...page.entries]
@@ -335,7 +342,7 @@ export default function GitPage({
     } finally {
       if (mine === rowSeq.current) setRowsLoading(false)
     }
-  }, [repoRoot, scope, search])
+  }, [repoRoot, scope, search, pathFilter])
 
   // The box follows the typing; the request follows the box. 300 ms is long enough to finish a
   // word and short enough that the list feels tied to the field.
@@ -1250,7 +1257,26 @@ export default function GitPage({
                   aria-label={t('git.pageSearchPlaceholder')}
                   onChange={(event) => setSearchInput(event.target.value)}
                 />
-                {(searchInput !== '' || scope !== 'all') && (
+                {pathFilter !== null && (
+                  <span className="git-page-path-filter" title={pathFilter}>
+                    <span className="git-page-path-label">
+                      {t('git.pagePathFilter')}
+                    </span>
+                    <span className="git-page-path-text">{pathFilter}</span>
+                    <button
+                      type="button"
+                      className="git-page-path-clear"
+                      title={t('git.pageClearPath')}
+                      aria-label={t('git.pageClearPath')}
+                      onClick={onClearPathFilter}
+                    >
+                      ×
+                    </button>
+                  </span>
+                )}
+                {(searchInput !== '' ||
+                  scope !== 'all' ||
+                  pathFilter !== null) && (
                   <button
                     type="button"
                     className="git-page-filter-clear"
@@ -1258,6 +1284,7 @@ export default function GitPage({
                       setSearchInput('')
                       setSearch('')
                       setScope('all')
+                      if (pathFilter !== null) onClearPathFilter()
                     }}
                   >
                     {t('git.pageClearFilters')}

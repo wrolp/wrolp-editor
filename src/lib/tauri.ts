@@ -767,6 +767,8 @@ export interface GitCommitFile {
 /** One path's local-only git state, for the Explorer's context menu. */
 export interface GitLocalPathState {
   repoRoot: string
+  /** Path relative to the repository root, with forward slashes. */
+  relPath: string
   /** An index entry exists at some stage, so ignore rules cannot hide it. */
   tracked: boolean
   /** The stage-0 entry carries assume-unchanged. */
@@ -1702,21 +1704,24 @@ export const api = {
     }),
   /**
    * One page of history for the management page. `scope` is `all`, `head` or `ref:<name>`;
-   * `text` matches the message, the author's name or email, or the start of the hash.
+   * `text` matches the message, the author's name or email, or the start of the hash; `path`
+   * keeps only the commits that changed that one file.
    */
   gitLogPage: (
     root: string,
     limit?: number,
     skip?: number,
     scope?: string | null,
-    text?: string | null
+    text?: string | null,
+    path?: string | null
   ) =>
     invoke<GitLogPage>('git_log_page', {
       root,
       limit: limit ?? null,
       skip: skip ?? null,
       scope: scope ?? null,
-      text: text ?? null
+      text: text ?? null,
+      path: path ?? null
     }),
   gitCommitFiles: (root: string, rev: string) =>
     invoke<GitCommitFile[]>('git_commit_files', { root, rev }),

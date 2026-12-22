@@ -1837,32 +1837,61 @@ export function useEditorTabs({
   )
 
   /**
+   * Set or clear the file-history filter on the Git page. Kept on the tab so switching to a file
+   * and back leaves the page reading the same file's history.
+   */
+  const setGitPageFilter = useCallback(
+    (filter: { root: string; path: string } | null) => {
+      setTabs((prev) =>
+        prev.map((tab) =>
+          tab.gitPage ? { ...tab, gitPageFilter: filter ?? undefined } : tab
+        )
+      )
+    },
+    []
+  )
+
+  /**
    * Open the full-width Git management page. One per group: the page follows the group's
    * selected repository, so a second tab would be a second answer to the same question.
+   *
+   * A `filter` opens the page narrowed to one file's history (the Explorer's "Show history");
+   * opening the page without one clears any file filter it was carrying.
    */
-  const openGitPage = useCallback(async () => {
-    const existing = tabsRef.current.find((t) => t.gitPage)
-    if (existing) {
-      await activate(existing.id)
-      return
-    }
-    const tab: Tab = {
-      id: nextId(),
-      // A key, never a path: `isFileTab` keeps the page out of every file lookup.
-      path: 'git://page',
-      name: t('git.page'),
-      language: 'plaintext',
-      original: '',
-      dirty: false,
-      gitPage: true,
-      encoding: 'UTF-8',
-      bom: false,
-      bytes: null,
-      fileSettings: EMPTY_FILE_SETTINGS
-    }
-    setTabs((prev) => [...prev, tab])
-    await activate(tab.id)
-  }, [activate])
+  const openGitPage = useCallback(
+    async (filter?: { root: string; path: string }) => {
+      const existing = tabsRef.current.find((t) => t.gitPage)
+      if (existing) {
+        setTabs((prev) =>
+          prev.map((tab) =>
+            tab.id === existing.id
+              ? { ...tab, gitPageFilter: filter ?? undefined }
+              : tab
+          )
+        )
+        await activate(existing.id)
+        return
+      }
+      const tab: Tab = {
+        id: nextId(),
+        // A key, never a path: `isFileTab` keeps the page out of every file lookup.
+        path: 'git://page',
+        name: t('git.page'),
+        language: 'plaintext',
+        original: '',
+        dirty: false,
+        gitPage: true,
+        gitPageFilter: filter,
+        encoding: 'UTF-8',
+        bom: false,
+        bytes: null,
+        fileSettings: EMPTY_FILE_SETTINGS
+      }
+      setTabs((prev) => [...prev, tab])
+      await activate(tab.id)
+    },
+    [activate]
+  )
 
   const openSettings = useCallback(async () => {
     const existing = tabsRef.current.find((t) => t.isSettings)
@@ -3587,6 +3616,7 @@ export function useEditorTabs({
       openSnapshotView,
       openSettings,
       openGitPage,
+      setGitPageFilter,
       openGallery,
       openGalleryArchive,
       openMerge,
@@ -3655,6 +3685,7 @@ export function useEditorTabs({
       openSnapshotView,
       openSettings,
       openGitPage,
+      setGitPageFilter,
       openGallery,
       openGalleryArchive,
       openMerge,

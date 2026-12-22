@@ -753,14 +753,14 @@ fn a_filtered_page_honours_scope_text_and_pages() {
   let root = root(&fixture);
 
   // Every ref: three commits, all of them read, and the walk knows it reached the end.
-  let all = log_page_filtered(&root, None, None, Some("all"), None).unwrap();
+  let all = log_page_filtered(&root, None, None, Some("all"), None, None).unwrap();
   assert_eq!(all.entries.len(), 3);
   assert_eq!(all.scanned, 3);
   assert!(all.reached_end);
   assert!(!all.scan_capped);
 
   // HEAD alone: the other branch's tip is not in the list.
-  let head = log_page_filtered(&root, None, None, Some("head"), None).unwrap();
+  let head = log_page_filtered(&root, None, None, Some("head"), None, None).unwrap();
   let summaries: Vec<&str> = head
     .entries
     .iter()
@@ -769,7 +769,7 @@ fn a_filtered_page_honours_scope_text_and_pages() {
   assert_eq!(summaries, vec!["main work", "first work"]);
 
   // A named branch is its own history, including the shared ancestor.
-  let side = log_page_filtered(&root, None, None, Some("ref:side"), None).unwrap();
+  let side = log_page_filtered(&root, None, None, Some("ref:side"), None, None).unwrap();
   let summaries: Vec<&str> = side
     .entries
     .iter()
@@ -778,33 +778,98 @@ fn a_filtered_page_honours_scope_text_and_pages() {
   assert_eq!(summaries, vec!["side work", "first work"]);
 
   // Text is case-insensitive and searches the whole message.
-  let text = log_page_filtered(&root, None, None, Some("all"), Some("MAIN")).unwrap();
+  let text = log_page_filtered(&root, None, None, Some("all"), Some("MAIN"), None).unwrap();
   assert_eq!(text.entries.len(), 1);
   assert_eq!(text.entries[0].summary, "main work");
   assert_eq!(text.scanned, 3);
 
   // The author's email is part of the quick search.
-  let mail = log_page_filtered(&root, None, None, Some("all"), Some("example.com")).unwrap();
+  let mail = log_page_filtered(&root, None, None, Some("all"), Some("example.com"), None).unwrap();
   assert_eq!(mail.entries.len(), 3);
 
   // A hash prefix finds exactly the commit it names.
   let prefix = &main.to_string()[..8];
-  let by_hash = log_page_filtered(&root, None, None, Some("all"), Some(prefix)).unwrap();
+  let by_hash = log_page_filtered(&root, None, None, Some("all"), Some(prefix), None).unwrap();
   assert_eq!(by_hash.entries.len(), 1);
   assert_eq!(by_hash.entries[0].oid, main.to_string());
 
   // Pages: `skip` counts matches, and the commit after a full page is what proves more exist.
-  let page1 = log_page_filtered(&root, Some(2), None, Some("all"), None).unwrap();
+  let page1 = log_page_filtered(&root, Some(2), None, Some("all"), None, None).unwrap();
   assert_eq!(page1.entries.len(), 2);
   assert!(!page1.reached_end);
-  let page2 = log_page_filtered(&root, Some(2), Some(2), Some("all"), None).unwrap();
+  let page2 = log_page_filtered(&root, Some(2), Some(2), Some("all"), None, None).unwrap();
   assert_eq!(page2.entries.len(), 1);
   assert!(page2.reached_end);
 
   // A scope that names nothing is an error the page can report, not an empty history.
-  match log_page_filtered(&root, None, None, Some("ref:missing"), None) {
+  match log_page_filtered(&root, None, None, Some("ref:missing"), None, None) {
     Err(code) => assert_eq!(code, "git_rev_missing"),
     Ok(_) => panic!("an unknown ref must not read as an empty history"),
+  }
+}
+
+/// A file's history: only the commits that changed that path, from the first commit that held it
+/// to the last edit, with the path accepted relative or absolute and combined with the text box.
+#[test]
+fn a_filtered_page_narrows_history_to_one_path() {
+  let fixture = fixture("log-page-path");
+  let repo = init(&fixture);
+  write(&fixture, "src/a.txt", "one\n");
+  write(&fixture, "src/b.txt", "one\n");
+  commit_all(&repo, "both files");
+  write(&fixture, "src/a.txt", "two\n");
+  commit_all(&repo, "change a");
+  write(&fixture, "src/b.txt", "two\n");
+  commit_all(&repo, "change b");
+  write(&fixture, "src/a.txt", "three\n");
+  write(&fixture, "src/b.txt", "three\n");
+  commit_all(&repo, "both again");
+  let root = root(&fixture);
+
+  let a = log_page_filtered(&root, None, None, Some("all"), None, Some("src/a.txt")).unwrap();
+  let summaries: Vec<&str> = a
+    .entries
+    .iter()
+    .map(|entry| entry.summary.as_str())
+    .collect();
+  assert_eq!(summaries, vec!["both again", "change a", "both files"]);
+  assert_eq!(a.scanned, 4);
+  assert!(a.reached_end);
+  assert!(!a.scan_capped);
+
+  // Backslashes are accepted for a path typed on Windows.
+  let b = log_page_filtered(&root, None, None, Some("all"), None, Some("src\\b.txt")).unwrap();
+  let summaries: Vec<&str> = b
+    .entries
+    .iter()
+    .map(|entry| entry.summary.as_str())
+    .collect();
+  assert_eq!(summaries, vec!["both again", "change b", "both files"]);
+
+  // An absolute path inside the work tree names the same file.
+  let abs = fixture.dir.join("src").join("a.txt");
+  let abs_text = abs.to_string_lossy().into_owned();
+  let absolute =
+    log_page_filtered(&root, None, None, Some("all"), None, Some(&abs_text)).unwrap();
+  assert_eq!(absolute.entries.len(), 3);
+
+  // The path narrows alongside the text filter rather than replacing it.
+  let combined =
+    log_page_filtered(&root, None, None, Some("all"), Some("change"), Some("src/a.txt"))
+      .unwrap();
+  assert_eq!(combined.entries.len(), 1);
+  assert_eq!(combined.entries[0].summary, "change a");
+
+  // A path no commit holds is an empty history, not an error.
+  let missing =
+    log_page_filtered(&root, None, None, Some("all"), None, Some("src/missing.txt")).unwrap();
+  assert!(missing.entries.is_empty());
+  assert!(missing.reached_end);
+
+  // A path trying to escape the repository is refused.
+  match log_page_filtered(&root, None, None, Some("all"), None, Some("../outside.txt")) {
+    Err(code) => assert_eq!(code, "git_path_outside"),
+    Ok(_) => panic!("a path outside the work tree must not read as a history"),
   }
 }
 
@@ -2195,6 +2260,7 @@ fn local_view_and_state_describe_both_kinds_of_local_state() {
   assert!(!view.truncated);
 
   let state = local_state(&tracked).unwrap();
+  assert_eq!(state.rel_path, "kept.txt");
   assert!(state.tracked);
   assert!(state.assumed);
   assert!(!state.ignored);

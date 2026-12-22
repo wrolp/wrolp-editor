@@ -1332,6 +1332,32 @@ export default function App() {
       toast(errorMessage(e), 'error')
     }
   }, [groups, manualRoots, repos, toast])
+  /**
+   * Show one tracked file's git history in the Git page. The repository is selected first so the
+   * page is reading the repository the file belongs to; one that is not in the scanned list (a
+   * nested repository below the scan depth) is added as a manual repository, because the page
+   * only reads the selected one.
+   */
+  const showFileHistory = useCallback(
+    (repoRoot: string, relPath: string) => {
+      const known = repos.rows.some(
+        (row) => pathKey(row.root) === pathKey(repoRoot)
+      )
+      if (
+        !known &&
+        !manualRoots.some((root) => pathKey(root) === pathKey(repoRoot))
+      ) {
+        if (manualRoots.length >= 20) {
+          toast(t('git.repos.tooMany'), 'warn')
+          return
+        }
+        groups.setGitRoots(groups.store.active, [...manualRoots, repoRoot])
+      }
+      repos.select(repoRoot)
+      void tabs.openGitPage({ root: repoRoot, path: relPath })
+    },
+    [groups, manualRoots, repos, tabs, toast]
+  )
 
   const removeGitRepository = useCallback(
     (root: string) => {
@@ -3568,6 +3594,26 @@ export default function App() {
 
   const showSettings = tabs.activeTab?.isSettings === true
   const showGitPage = tabs.activeTab?.gitPage === true
+  /**
+   * The file whose history the Git page is showing, if the page's repository is the selected one.
+   * The tab keeps the filter so leaving for a file and coming back restores the same view.
+   */
+  const gitPageFilter =
+    tabs.activeTab?.gitPageFilter &&
+    selectedRepo &&
+    pathKey(tabs.activeTab.gitPageFilter.root) === pathKey(selectedRepo)
+      ? tabs.activeTab.gitPageFilter.path
+      : null
+  const gitPageFilterRoot =
+    tabs.tabs.find((tab) => tab.gitPage)?.gitPageFilter?.root ?? null
+  // Switching the selected repository leaves a file filter from the old one behind; drop it so
+  // the page does not resurrect it when the user switches back.
+  useEffect(() => {
+    if (!gitPageFilterRoot || !selectedRepo) return
+    if (pathKey(gitPageFilterRoot) !== pathKey(selectedRepo)) {
+      tabs.setGitPageFilter(null)
+    }
+  }, [gitPageFilterRoot, selectedRepo, tabs.setGitPageFilter])
   const showGallery = tabs.activeTab?.gallery !== undefined
   /**
    * Where the gallery's pictures come from. Memoized on the tab so the gallery's listing
@@ -4741,6 +4787,7 @@ export default function App() {
           gitDirs={gitDirs}
           onGitLocalChanged={refreshGitLocal}
           onOpenLocalSettings={setLocalSettingsRoot}
+          onShowHistory={showFileHistory}
           gitPanel={
             <GitPanel
               workspaceRoot={rootDir}
@@ -5112,6 +5159,8 @@ export default function App() {
                   repos.rows.find((row) => row.root === selectedRepo)?.name ??
                   (selectedRepo ? basename(selectedRepo) : '')
                 }
+                pathFilter={gitPageFilter}
+                onClearPathFilter={() => tabs.setGitPageFilter(null)}
                 onOpenCommit={(entry) => {
                   if (selectedRepo)
                     void tabs.openCommitTab({ root: selectedRepo, entry })

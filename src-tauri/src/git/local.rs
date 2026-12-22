@@ -49,6 +49,9 @@ pub struct LocalView {
 #[serde(rename_all = "camelCase")]
 pub struct LocalPathState {
   pub repo_root: String,
+  /// The path relative to the repository root, with forward slashes. This is the spelling git
+  /// history filters and tree lookups use.
+  pub rel_path: String,
   /// The path has an index entry at some stage, so ignore rules cannot make it disappear.
   pub tracked: bool,
   /// The stage-0 entry carries assume-unchanged.
@@ -469,6 +472,7 @@ pub(crate) fn local_state(path: &str) -> Result<LocalPathState, String> {
   let bytes = read_exclude(&file)?;
   Ok(LocalPathState {
     repo_root: opened.display_root.clone(),
+    rel_path: rel_text.clone(),
     tracked: entry.is_some(),
     assumed: entry.as_ref().map(is_assumed).unwrap_or(false),
     skip_worktree: entry.as_ref().map(is_skip_worktree).unwrap_or(false),
