@@ -28,6 +28,59 @@ const SUMMARY_CONCURRENCY = 3
  */
 const SUMMARY_UNREAD_PER_TICK = 6
 
+/** Whether two repository summaries carry the same reading. */
+function sameSummary(a: GitRepoSummary, b: GitRepoSummary): boolean {
+  if (
+    a.staged !== b.staged ||
+    a.changed !== b.changed ||
+    a.untracked !== b.untracked ||
+    a.conflicted !== b.conflicted ||
+    a.files !== b.files
+  )
+    return false
+  const ra = a.repo
+  const rb = b.repo
+  if (
+    ra.root !== rb.root ||
+    ra.gitDir !== rb.gitDir ||
+    ra.requested !== rb.requested ||
+    ra.state !== rb.state
+  )
+    return false
+  const ha = ra.head
+  const hb = rb.head
+  return (
+    ha.branch === hb.branch &&
+    ha.oid === hb.oid &&
+    ha.short === hb.short &&
+    ha.detached === hb.detached &&
+    ha.unborn === hb.unborn &&
+    ha.upstream === hb.upstream &&
+    ha.ahead === hb.ahead &&
+    ha.behind === hb.behind
+  )
+}
+
+function sameSummaryMap(
+  a: Map<string, GitRepoSummary>,
+  b: Map<string, GitRepoSummary>
+): boolean {
+  if (a.size !== b.size) return false
+  for (const [key, value] of b) {
+    const previous = a.get(key)
+    if (!previous || !sameSummary(previous, value)) return false
+  }
+  return true
+}
+
+function sameStringMap(a: Map<string, string>, b: Map<string, string>): boolean {
+  if (a.size !== b.size) return false
+  for (const [key, value] of b) {
+    if (a.get(key) !== value) return false
+  }
+  return true
+}
+
 /**
  * What one summary pass reads: every row, or only the rows worth re-reading every five seconds
  * (the selected repository and the folder's own / parent one). A long list is read in full once
@@ -110,6 +163,20 @@ export function useGitRepos({
   const [statusByRepo, setStatusByRepo] = useState<Map<string, GitStatusView>>(
     new Map()
   )
+  // The last committed readings, so a five-second pass that found nothing new can skip the state
+  // update (and with it a re-render of the whole Git panel) instead of handing React a fresh Map.
+  const summariesRef = useRef(summaries)
+  const summaryErrorsRef = useRef(summaryErrors)
+  const commitSummaries = useCallback((next: Map<string, GitRepoSummary>) => {
+    if (sameSummaryMap(summariesRef.current, next)) return
+    summariesRef.current = next
+    setSummaries(next)
+  }, [])
+  const commitSummaryErrors = useCallback((next: Map<string, string>) => {
+    if (sameStringMap(summaryErrorsRef.current, next)) return
+    summaryErrorsRef.current = next
+    setSummaryErrors(next)
+  }, [])
 
   const rootRef = useRef(rootDir)
   rootRef.current = rootDir
@@ -248,23 +315,19 @@ export function useGitRepos({
     for (const entry of targets) summaryTried.current.add(pathKey(entry.root))
 
     if (full) {
-      setSummaries(next)
-      setSummaryErrors(errors)
+      commitSummaries(next)
+      commitSummaryErrors(errors)
       return
     }
     // A partial pass only speaks for the rows it read; every other reading stands.
-    setSummaries((previous) => {
-      const merged = new Map(previous)
-      for (const [key, value] of next) merged.set(key, value)
-      return merged
-    })
-    setSummaryErrors((previous) => {
-      const merged = new Map(previous)
-      for (const key of next.keys()) merged.delete(key)
-      for (const [key, message] of errors) merged.set(key, message)
-      return merged
-    })
-  }, [])
+    const mergedSummaries = new Map(summariesRef.current)
+    for (const [key, value] of next) mergedSummaries.set(key, value)
+    const mergedErrors = new Map(summaryErrorsRef.current)
+    for (const key of next.keys()) mergedErrors.delete(key)
+    for (const [key, message] of errors) mergedErrors.set(key, message)
+    commitSummaries(mergedSummaries)
+    commitSummaryErrors(mergedErrors)
+  }, [commitSummaries, commitSummaryErrors])
 
   // A different folder is a different list. Keep the group's manual entries, but drop every
   // reading tied to the old tree until the new scan answers.
@@ -273,8 +336,12 @@ export function useGitRepos({
     pendingSelectRef.current = null
     setScanView(null)
     setScanError(null)
-    setSummaries(new Map())
-    setSummaryErrors(new Map())
+    const emptySummaries = new Map<string, GitRepoSummary>()
+    summariesRef.current = emptySummaries
+    setSummaries(emptySummaries)
+    const emptyErrors = new Map<string, string>()
+    summaryErrorsRef.current = emptyErrors
+    setSummaryErrors(emptyErrors)
     setStatusByRepo(new Map())
     lastScanRef.current = 0
     // A pass still reading the old folder must not land on the new one.

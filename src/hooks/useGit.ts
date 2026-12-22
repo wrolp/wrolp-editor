@@ -18,6 +18,57 @@ import {
  * external `git` runs, a save from another program and a terminal checkout all look the same from
  * here, and five seconds is short enough to notice without scanning a repository on every tick. */
 const POLL_MS = 5000
+
+/** Whether two status answers describe the same repository state and file list. */
+function sameStatus(a: GitStatusView | null, b: GitStatusView): boolean {
+  if (!a) return false
+  if (
+    a.staged !== b.staged ||
+    a.changed !== b.changed ||
+    a.untracked !== b.untracked ||
+    a.conflicted !== b.conflicted ||
+    a.truncated !== b.truncated ||
+    a.files.length !== b.files.length
+  )
+    return false
+  const ra = a.repo
+  const rb = b.repo
+  if (
+    ra.root !== rb.root ||
+    ra.gitDir !== rb.gitDir ||
+    ra.requested !== rb.requested ||
+    ra.state !== rb.state
+  )
+    return false
+  const ha = ra.head
+  const hb = rb.head
+  if (
+    ha.branch !== hb.branch ||
+    ha.oid !== hb.oid ||
+    ha.short !== hb.short ||
+    ha.detached !== hb.detached ||
+    ha.unborn !== hb.unborn ||
+    ha.upstream !== hb.upstream ||
+    ha.ahead !== hb.ahead ||
+    ha.behind !== hb.behind
+  )
+    return false
+  for (let i = 0; i < a.files.length; i += 1) {
+    const fa = a.files[i]
+    const fb = b.files[i]
+    if (
+      fa.path !== fb.path ||
+      fa.abs !== fb.abs ||
+      fa.oldPath !== fb.oldPath ||
+      fa.index !== fb.index ||
+      fa.workdir !== fb.workdir ||
+      fa.kind !== fb.kind ||
+      fa.submodule !== fb.submodule
+    )
+      return false
+  }
+  return true
+}
 /** Rows per load before the reader picks another number from the select. */
 const LOG_DEFAULT_PAGE = 100
 /** What the page select offers. The backend caps one call at 200, so a larger page would be a lie. */
@@ -227,7 +278,10 @@ export function useGit({
     try {
       const next = await api.gitStatus(root)
       if (mine !== seq.current) return
-      applyStatus(next)
+      // The poll runs every five seconds, but almost every answer is the one already on screen.
+      // Replacing the object anyway re-rendered the panel (and its whole change list) on every
+      // tick; an identical answer leaves the reading alone.
+      if (!sameStatus(statusRef.current, next)) applyStatus(next)
       setError(null)
     } catch (e) {
       if (mine !== seq.current) return

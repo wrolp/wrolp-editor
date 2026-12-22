@@ -38,6 +38,8 @@ interface Fit {
   /** A pinned label is sized by its whole name, so its cut may use every pixel of it. */
   exact: boolean
   tooltip: boolean
+  /** The width this label was last fitted for; an observer echoing it needs no work. */
+  fittedWidth?: number
 }
 
 /**
@@ -62,28 +64,69 @@ function queueFit(fit: Fit) {
   queueMicrotask(flushFits)
 }
 
+/**
+ * One ResizeObserver for every fitted label.
+ *
+ * Giving each label its own observer meant a list of a few thousand rows created as many
+ * observers, and their first notifications arrived as separate callbacks. Each callback queued its
+ * own fit, and the flush that followed wrote text — which invalidated the layout the next queued
+ * width read needed. One shared observer delivers all of them in a single callback, so the queue
+ * is filled before the one flush runs.
+ */
+const watched = new WeakMap<Element, () => void>()
+let boxObserver: ResizeObserver | null = null
+
+function watchBox(box: HTMLSpanElement, fit: Fit): () => void {
+  if (!boxObserver) {
+    boxObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) watched.get(entry.target)?.()
+    })
+  }
+  const onChange = () => queueFit(fit)
+  watched.set(box, onChange)
+  boxObserver.observe(box)
+  return () => {
+    watched.delete(box)
+    boxObserver?.unobserve(box)
+  }
+}
+
 function flushFits() {
   booked = false
   const jobs = pending
   pending = []
-  // Read: every width, with no write in between.
+  // Read: every width, with no write in between. A pinned label also asks the layout whether its
+  // whole name fits inside the box; that read has to live here beside the width, because putting
+  // it in the write loop below forced a fresh layout per row once the previous row's cut was
+  // written, which is what made a list of thousands of changed paths freeze the window.
   const widths = new Array<number>(jobs.length)
+  const scrolls = new Array<number>(jobs.length)
   for (let i = 0; i < jobs.length; i += 1) {
-    const { box } = jobs[i]
-    widths[i] = box.isConnected ? box.getBoundingClientRect().width : 0
+    const { box, exact } = jobs[i]
+    if (!box.isConnected) {
+      widths[i] = 0
+      scrolls[i] = 0
+      continue
+    }
+    widths[i] = box.getBoundingClientRect().width
+    scrolls[i] = exact ? box.scrollWidth : 0
   }
   // Write: the cuts. A width of 0 is a row outside the viewport and skipped
   // (`content-visibility`), and cutting those down to the ellipsis would be worse than the full
   // name; a row that has since gone has nothing to write into.
   for (let i = 0; i < jobs.length; i += 1) {
-    const { box, target, name, exact, tooltip } = jobs[i]
+    const fit = jobs[i]
+    const { box, target, name, exact, tooltip } = fit
     if (!box.isConnected) continue
     const width = widths[i]
+    // The observer's first notification repeats the width the layout effect already queued.
+    if (fit.fittedWidth === width) continue
+    fit.fittedWidth = width
     // A pinned label is sized by its whole name, so the box already holds the text and only a
     // flex squeeze overflows it. Ask the layout rather than the canvas: at some DPIs the two
     // disagree by a pixel, and that disagreement used to cut a name that was fully on screen —
     // the box kept its width for the whole name, the cut copy silently got shorter.
-    if (exact && width > 1 && box.scrollWidth <= Math.ceil(width) + 1) {
+    if (exact && width > 1 && scrolls[i] <= Math.ceil(width) + 1) {
       if (target.textContent !== name) target.textContent = name
       if (tooltip && box.title) box.title = ''
       continue
@@ -133,9 +176,7 @@ export default function NameText({
     queueFit(fit)
     // A row's width can move without its name changing: the sidebar is resized, a sibling label
     // is cut, the window is widened.
-    const observer = new ResizeObserver(() => queueFit(fit))
-    observer.observe(box)
-    return () => observer.disconnect()
+    return watchBox(box, fit)
   }, [name, mode, ghost, tooltip])
 
   // The whole name, for the browser's ellipsis case only: an end cut leaves the text in place,

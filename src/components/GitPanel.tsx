@@ -189,6 +189,228 @@ function countGitTree(dir: GitTreeDir): number {
   )
 }
 
+/** One row of a file list, kept flat so the list can be windowed by row. */
+type GitListRow =
+  | { kind: 'dir'; node: GitTreeDir; depth: number; scope: Scope }
+  | { kind: 'file'; file: GitStatusEntry; depth: number; scope: Scope }
+
+/** Lay a file list out in display order, with grouped folders ahead of the files beside them. */
+function flattenGitRows(
+  files: GitStatusEntry[],
+  treeView: boolean,
+  collapsedDirs: Record<string, boolean>,
+  scope: Scope
+): GitListRow[] {
+  if (!treeView) {
+    return files.map((file) => ({ kind: 'file', file, depth: 0, scope }))
+  }
+  const rows: GitListRow[] = []
+  const walk = (node: GitTreeDir, depth: number) => {
+    for (const dir of node.dirs) {
+      rows.push({ kind: 'dir', node: dir, depth, scope })
+      if (!collapsedDirs[dir.path]) walk(dir, depth + 1)
+    }
+    for (const file of node.files) {
+      rows.push({ kind: 'file', file, depth, scope })
+    }
+  }
+  walk(buildGitTree(files), 0)
+  return rows
+}
+
+/**
+ * Fallback heights until the probe in the panel reads the ones the stylesheet actually gives.
+ * They match the default `.git-row` and `.git-row.git-dir-row` boxes.
+ */
+const FILE_ROW_HEIGHT = 26
+const DIR_ROW_HEIGHT = 22
+/** Pixels drawn above and below the visible band so a fast wheel never reveals blank space. */
+const ROW_OVERSCAN_PX = 320
+
+/** First index of a prefix-sum array whose value is at least `value`. */
+function lowerBound(prefix: Float64Array, value: number): number {
+  let lo = 0
+  let hi = prefix.length
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1
+    if (prefix[mid] < value) lo = mid + 1
+    else hi = mid
+  }
+  return lo
+}
+
+/**
+ * A file list that only mounts the rows near the viewport.
+ *
+ * A repository with thousands of untracked files used to mount every row at once — thousands of
+ * name labels and their observers — and every switch of the sidebar's view tab rebuilt them from
+ * scratch. The rows above and below the band are stand-in blocks of the same height, so the
+ * scrollbar still measures the whole list.
+ */
+function WindowedGitRows({
+  rows,
+  heights,
+  active,
+  renderRow
+}: {
+  rows: GitListRow[]
+  heights: { file: number; dir: number }
+  active: boolean
+  renderRow: (row: GitListRow) => ReactNode
+}) {
+  const listRef = useRef<HTMLDivElement>(null)
+  const hostRef = useRef<HTMLElement | null>(null)
+  const prefix = useMemo(() => {
+    const sums = new Float64Array(rows.length + 1)
+    for (let i = 0; i < rows.length; i += 1) {
+      sums[i + 1] =
+        sums[i] + (rows[i].kind === 'dir' ? heights.dir : heights.file)
+    }
+    return sums
+  }, [rows, heights])
+  // The band is mirrored in a ref so the layout effect below can re-measure after every render
+  // without scheduling an update of its own; setting state on every render, even with the same
+  // value, made React hit its update-depth limit as soon as anything re-rendered the panel.
+  const bandRef = useRef({ start: 0, end: 0 })
+  const [band, setBand] = useState({ start: 0, end: 0 })
+  const update = useCallback(() => {
+    const el = listRef.current
+    if (!el) return
+    const host = hostRef.current ?? scrollHost(el)
+    if (!host) return
+    hostRef.current = host
+    const total = rows.length
+    if (total === 0) {
+      const cur = bandRef.current
+      if (cur.start !== 0 || cur.end !== 0) {
+        const next = { start: 0, end: 0 }
+        bandRef.current = next
+        setBand(next)
+      }
+      return
+    }
+    const listTop =
+      el.getBoundingClientRect().top -
+      host.getBoundingClientRect().top +
+      host.scrollTop
+    const top = host.scrollTop - listTop
+    const bottom = top + host.clientHeight
+    const start = Math.max(
+      0,
+      Math.min(total, lowerBound(prefix, top - ROW_OVERSCAN_PX) - 1)
+    )
+    const end = Math.max(
+      start,
+      Math.min(total, lowerBound(prefix, bottom + ROW_OVERSCAN_PX) + 1)
+    )
+    const cur = bandRef.current
+    if (cur.start === start && cur.end === end) return
+    const next = { start, end }
+    bandRef.current = next
+    setBand(next)
+  }, [prefix, rows.length])
+
+  useLayoutEffect(() => {
+    if (!active || rows.length === 0) return
+    const el = listRef.current
+    if (!el) return
+    const host = scrollHost(el)
+    if (!host) return
+    hostRef.current = host
+    host.addEventListener('scroll', update, { passive: true })
+    window.addEventListener('resize', update)
+    const observer = new ResizeObserver(update)
+    observer.observe(host)
+    update()
+    return () => {
+      host.removeEventListener('scroll', update)
+      window.removeEventListener('resize', update)
+      observer.disconnect()
+      if (hostRef.current === host) hostRef.current = null
+    }
+  }, [active, rows.length, update])
+
+  // Sections above a list can fold or change height without moving the scroll position; re-ask
+  // where the list starts after every render. `update` returns without touching state when the
+  // band has not moved, so this only writes back when the visible rows actually change.
+  useLayoutEffect(() => {
+    if (active) update()
+  })
+
+  const total = rows.length
+  const start = Math.min(band.start, total)
+  const end = Math.min(Math.max(band.end, start), total)
+  return (
+    <div ref={listRef}>
+      <div style={{ height: prefix[start] }} aria-hidden="true" />
+      {rows.slice(start, end).map((row) => renderRow(row))}
+      <div style={{ height: prefix[total] - prefix[end] }} aria-hidden="true" />
+    </div>
+  )
+}
+
+/**
+ * Two off-screen rows that report the real heights of the list's file and folder rows. Measuring
+ * them instead of hard-coding keeps compact density and a changed sidebar font in step with the
+ * window's sums.
+ */
+function GitRowProbe({
+  onHeights
+}: {
+  onHeights: (file: number, dir: number) => void
+}) {
+  const fileRef = useRef<HTMLDivElement>(null)
+  const dirRef = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const measure = () => {
+      const file = fileRef.current?.getBoundingClientRect().height ?? 0
+      const dir = dirRef.current?.getBoundingClientRect().height ?? 0
+      if (file > 0 && dir > 0) onHeights(file, dir)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    if (fileRef.current) observer.observe(fileRef.current)
+    if (dirRef.current) observer.observe(dirRef.current)
+    return () => observer.disconnect()
+  }, [onHeights])
+  return (
+    <div className="git-row-probe" aria-hidden="true">
+      <div ref={fileRef} className="git-row">
+        <span className="git-badge M">M</span>
+        <span className="git-name pinned">
+          <span className="name-ghost">x</span>
+        </span>
+        <span className="git-dir pinned">
+          <span className="name-ghost">y</span>
+        </span>
+        <span className="git-actions">
+          <span className="git-action">
+            <IconStage size={13} />
+          </span>
+          <span className="git-action">
+            <IconRevert size={13} />
+          </span>
+          <span className="git-action">
+            <IconFile size={13} />
+          </span>
+        </span>
+      </div>
+      <div ref={dirRef} className="git-row git-dir-row">
+        <span className="git-chev">
+          <IconChevron size={11} />
+        </span>
+        <span className="git-folder">
+          <IconFolder size={13} />
+        </span>
+        <span className="git-name pinned">
+          <span className="name-ghost">x</span>
+        </span>
+        <span className="git-count">1</span>
+      </div>
+    </div>
+  )
+}
+
 /** How many actions fit in the header row; the rest move into the overflow menu. */
 const HEAD_ACTIONS = 8
 
@@ -326,6 +548,18 @@ export default function GitPanel({
   } | null>(null)
   const branchMenuRef = useRef<HTMLDivElement>(null)
   const [folded, setFolded] = useState<Record<string, boolean>>({})
+  const [rowHeights, setRowHeights] = useState({
+    file: FILE_ROW_HEIGHT,
+    dir: DIR_ROW_HEIGHT
+  })
+  const onRowHeights = useCallback((file: number, dir: number) => {
+    setRowHeights((current) =>
+      Math.abs(current.file - file) < 0.25 &&
+      Math.abs(current.dir - dir) < 0.25
+        ? current
+        : { file, dir }
+    )
+  }, [])
   const [discardAsk, setDiscardAsk] = useState<GitStatusEntry[] | null>(null)
   const [abortAsk, setAbortAsk] = useState(false)
   const [identityName, setIdentityName] = useState('')
@@ -622,6 +856,14 @@ export default function GitPanel({
   const conflictedFiles = useMemo(
     () => status?.files.filter((f) => f.kind === 'conflicted') ?? [],
     [status]
+  )
+  const stagedRows = useMemo(
+    () => flattenGitRows(stagedFiles, treeView, collapsedDirs, 'index'),
+    [stagedFiles, treeView, collapsedDirs]
+  )
+  const changedRows = useMemo(
+    () => flattenGitRows(changedFiles, treeView, collapsedDirs, 'workdir'),
+    [changedFiles, treeView, collapsedDirs]
   )
 
   /**
@@ -1404,21 +1646,11 @@ export default function GitPanel({
     )
   }
 
-  /** The rows of one list: folders first, then the files that sit beside them at this level. */
-  const treeRows = (
-    node: GitTreeDir,
-    depth: number,
-    scope: Scope
-  ): ReactNode[] => {
-    const rows: ReactNode[] = []
-    for (const dir of node.dirs) {
-      rows.push(dirRow(dir, depth, scope))
-      if (!collapsedDirs[dir.path])
-        rows.push(...treeRows(dir, depth + 1, scope))
-    }
-    for (const file of node.files) rows.push(fileRow(file, scope, depth))
-    return rows
-  }
+  /** One flat row rendered with the same row builders the unwindowed lists used. */
+  const renderListRow = (row: GitListRow) =>
+    row.kind === 'dir'
+      ? dirRow(row.node, row.depth, row.scope)
+      : fileRow(row.file, row.scope, row.depth)
 
   if (!workspaceRoot && repoRows.length === 0) {
     return <div className="empty">{t('git.noFolder')}</div>
@@ -1426,6 +1658,7 @@ export default function GitPanel({
 
   return (
     <div className="git-panel">
+      <GitRowProbe onHeights={onRowHeights} />
       {repoRows.length > 1 && (
         <div className="git-repos">
           <div className="git-repos-head">
@@ -2093,10 +2326,14 @@ export default function GitPanel({
                       <IconUnstage size={13} />
                     </button>
                   </div>
-                  {!folded.staged &&
-                    (treeView
-                      ? treeRows(buildGitTree(stagedFiles), 0, 'index')
-                      : stagedFiles.map((file) => fileRow(file, 'index', 0)))}
+                  {!folded.staged && stagedRows.length > 0 && (
+                    <WindowedGitRows
+                      rows={stagedRows}
+                      heights={rowHeights}
+                      active={active}
+                      renderRow={renderListRow}
+                    />
+                  )}
                 </section>
               )}
 
@@ -2146,10 +2383,16 @@ export default function GitPanel({
                 {!folded.changed && changedFiles.length === 0 && (
                   <div className="git-clean">{t('git.clean')}</div>
                 )}
-                {!folded.changed &&
-                  (treeView
-                    ? treeRows(buildGitTree(changedFiles), 0, 'workdir')
-                    : changedFiles.map((file) => fileRow(file, 'workdir', 0)))}
+                {!folded.changed && changedRows.length > 0 && (
+                  <div className="git-changes-scroll">
+                    <WindowedGitRows
+                      rows={changedRows}
+                      heights={rowHeights}
+                      active={active}
+                      renderRow={renderListRow}
+                    />
+                  </div>
+                )}
                 {!folded.changed && changedFiles.length > 1 && (
                   <div className="git-bulk">
                     <button

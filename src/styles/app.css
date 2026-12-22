@@ -4162,6 +4162,24 @@ body.tree-dragging * {
   font-size: var(--sidebar-font, 12px);
   cursor: pointer;
 }
+/* The off-screen pair of rows that reports the list's real row heights, so the window's sums
+   match the rows actually drawn (compact density and the sidebar font can both change them). */
+.git-row-probe {
+  position: absolute;
+  top: 0;
+  left: -10000px;
+  width: 260px;
+  visibility: hidden;
+  pointer-events: none;
+}
+/* The Changes list keeps its own scrollbar so a repository with a long list does not push the
+   commit box or the git log out of reach; the rows inside window against this box. */
+.git-changes-scroll {
+  max-height: min(42vh, 340px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
 .git-row:hover {
   background: var(--surface-2);
 }
@@ -8511,6 +8529,7 @@ select {
 .sidebar,
 .side-view,
 .side-view .tree,
+.git-changes-scroll,
 .settings-content,
 .settings-side,
 .tab-dropdown,
@@ -8564,6 +8583,7 @@ select {
 .sidebar::-webkit-scrollbar,
 .side-view::-webkit-scrollbar,
 .side-view .tree::-webkit-scrollbar,
+.git-changes-scroll::-webkit-scrollbar,
 .settings-content::-webkit-scrollbar,
 .settings-side::-webkit-scrollbar,
 .tab-dropdown::-webkit-scrollbar,
@@ -8598,6 +8618,7 @@ select {
 .sidebar::-webkit-scrollbar-track,
 .side-view::-webkit-scrollbar-track,
 .side-view .tree::-webkit-scrollbar-track,
+.git-changes-scroll::-webkit-scrollbar-track,
 .settings-content::-webkit-scrollbar-track,
 .settings-side::-webkit-scrollbar-track,
 .tab-dropdown::-webkit-scrollbar-track,
@@ -8645,6 +8666,7 @@ select {
 .sidebar::-webkit-scrollbar-thumb,
 .side-view::-webkit-scrollbar-thumb,
 .side-view .tree::-webkit-scrollbar-thumb,
+.git-changes-scroll::-webkit-scrollbar-thumb,
 .settings-content::-webkit-scrollbar-thumb,
 .settings-side::-webkit-scrollbar-thumb,
 .tab-dropdown::-webkit-scrollbar-thumb,

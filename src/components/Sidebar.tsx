@@ -2208,6 +2208,9 @@ export default function Sidebar(props: Props) {
     if (!host) return
     const remember = (e: Event) => {
       if (!(e.target instanceof HTMLElement) || !e.target.isConnected) return
+      // The Source view's Changes list scrolls on its own; its position must not stand in for the
+      // sidebar's scroll when the view is restored.
+      if (e.target.closest('.git-changes-scroll')) return
       scrollTops.current.set(view, e.target.scrollTop)
     }
     host.addEventListener('scroll', remember, true)
