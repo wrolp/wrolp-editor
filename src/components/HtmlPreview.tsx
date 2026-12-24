@@ -1,5 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { convertFileSrc } from '@tauri-apps/api/core'
+import {
+  buildPreviewSource,
+  EMPTY_PREVIEW_STORE,
+  scrollbarCss,
+  type PreviewStore,
+  type PreviewTheme
+} from '../lib/htmlPreview'
+import { t } from '../lib/i18n'
+import { IconMoon, IconSun } from './icons'
 
 interface Props {
   /** The buffer. The document is rendered from this, not read off disk, so unsaved edits show. */
@@ -10,6 +19,14 @@ interface Props {
   scrollRatio: number
   /** Let the page scroll past its end, so the last line can sit above the bottom edge. */
   beyondEnd: boolean
+  /** Which palette the pane's scrollbar is painted with, the same one the app's own bars use. */
+  theme: PreviewTheme
+  /** Compact density: the bar is a shade narrower, as it is in every other pane. */
+  compact: boolean
+  /** Whether the page is turned dark, the per-file switch from the pane's corner. */
+  dark: boolean
+  /** Called when the corner button is pressed: the page turns dark or back to its own colours. */
+  onToggleDark: () => void
   /** Called when the page scrolls, to drive the editor instead. */
   onScrollRatio: (ratio: number) => void
 }
@@ -22,13 +39,36 @@ interface Props {
  * never appears anywhere the page could read it out of its own DOM.
  */
 type FrameMessage =
-  | { t: 'wrolp:ready' }
+  | { t: 'wrolp:ready'; token?: string }
   | { t: 'wrolp:ratio'; ratio: number; token: string }
+  | {
+      t: 'wrolp:store'
+      token: string
+      path: string
+      local: unknown
+      session: unknown
+      cookie: unknown
+    }
+
+/**
+ * A stored value set as it arrives from the frame: string keys, string values, nothing else.
+ * The message is data the preview page wrote, so its shape cannot be assumed.
+ */
+function stringMap(value: unknown): Record<string, string> {
+  const out: Record<string, string> = {}
+  if (!value || typeof value !== 'object') return out
+  for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+    if (typeof item === 'string') out[key] = item
+  }
+  return out
+}
 
 /** Parent to frame. Distinct names from the frame's own so neither can be confused. */
 type HostMessage =
   | { t: 'wrolp:scroll'; ratio: number }
   | { t: 'wrolp:tail'; px: number }
+  | { t: 'wrolp:scrollbar'; css: string }
+  | { t: 'wrolp:dark'; on: boolean }
 
 /**
  * The file's own URL, in the one form that makes relative URLs resolve.
@@ -59,30 +99,12 @@ function documentUrl(path: string): string {
 }
 
 /**
- * Runs inside the frame, before anything the document itself contains.
- *
- * Tauri's injected globals are removed here, and that is not belt-and-braces: wry states
- * that on Windows "scripts are always added to subframes regardless of the
- * `for_main_frame_only` option" (wry `lib.rs`), so `__TAURI_INTERNALS__` — `invoke`,
- * `convertFileSrc`, the event system — is present inside this frame too. The sandbox stops
- * the page reaching the *parent document* and stops its IPC from being accepted (an opaque
- * origin sends `Origin: null`, which the IPC layer rejects before dispatching, and the
- * frame's own URL is not a local one, which trips the remote-origin guard). Capabilities,
- * though, are granted per window rather than per frame, so those two gates are the only
- * things standing between a local HTML file and this window's permissions. Taking the bridge
- * away as well means a page cannot reach it even if they regress.
- *
- * Both forms are attempted because Tauri's `Object.defineProperty` calls carry no
- * `configurable: true`, which may make the `delete` fail; assigning `undefined` afterwards
- * covers that case.
+ * What preview pages stored, by path. Module scope rather than component state: closing the
+ * preview or switching tabs unmounts the iframe, and a browser's storage is not meant to be
+ * forgotten that way. Kept in memory — the app session is the unit, not a reload of the page.
+ * Writing to it must not re-render and rebuild the very document that just reported.
  */
-const HARDENING = `<script>(function(){
-  var names = ["__TAURI_INTERNALS__", "__TAURI__", "ipc", "webkit", "chrome"];
-  for (var i = 0; i < names.length; i++) {
-    try { delete window[names[i]]; } catch (e) {}
-    try { window[names[i]] = undefined; } catch (e) {}
-  }
-})();</script>`
+const previewStores = new Map<string, PreviewStore>()
 
 /**
  * How long after this page reports a position of its own the echo of it is ignored. Long
@@ -92,103 +114,28 @@ const HARDENING = `<script>(function(){
 const ECHO_MS = 300
 
 /**
- * The scroll bridge. It exists because the frame is sandboxed *without* `allow-same-origin`,
- * so the parent cannot read `contentDocument` and the two panes cannot track each other the
- * way the markdown preview does directly.
- *
- * The bridge stays quiet for a moment after it is told where to go, the same guard the
- * markdown preview uses and for the same reason: without it the page's own scroll would be
- * echoed back and the two would nudge each other forever.
- */
-function bridge(token: string): string {
-  return `<script>(function(){
-  var TOKEN = ${JSON.stringify(token)};
-  // A position we were told to take is not one the reader chose. Reporting it back would
-  // drive the editor from our own write, and that echo would return as another write — the
-  // page then fights the wheel. A window rather than one animation frame: the scroll event
-  // this assignment produces can be dispatched after the frame callback that would have
-  // cleared a flag.
-  var silentUntil = 0;
-  function max() {
-    var d = document.scrollingElement || document.documentElement;
-    return Math.max(0, d.scrollHeight - d.clientHeight);
-  }
-  function report() {
-    if (Date.now() < silentUntil) return;
-    var m = max();
-    parent.postMessage({ t: "wrolp:ratio", ratio: m > 0 ? document.scrollingElement.scrollTop / m : 0, token: TOKEN }, "*");
-  }
-  addEventListener("scroll", report, { passive: true });
-  addEventListener("message", function(e) {
-    var d = e.data;
-    if (!d) return;
-    if (d.t === "wrolp:scroll") {
-      var m = max();
-      silentUntil = Date.now() + 120;
-      (document.scrollingElement || document.documentElement).scrollTop = m * d.ratio;
-    } else if (d.t === "wrolp:tail") {
-      var el = document.getElementById("wrolp-tail");
-      if (!el) { el = document.createElement("div"); el.id = "wrolp-tail"; document.body.appendChild(el); }
-      el.style.height = Math.max(0, d.px) + "px";
-    }
-  });
-  parent.postMessage({ t: "wrolp:ready", token: TOKEN }, "*");
-  report();
-})();</script>`
-}
-
-/**
- * Builds the document source.
- *
- * The order is the security property, not a style choice: the hardening script has to be
- * parsed and run before any script the page contains, and the `<base>` has to precede the
- * page's own markup for its relative URLs to resolve against the right place.
- *
- * Where those go depends on what the file already has. A real `.html` file opens with its own
- * doctype and `<html>`, and prepending a second document makes the parser discard the author's
- * structure — so the pieces are injected into the head it already has. That branch has to
- * carry the bridge too, not just the hardening: an earlier version injected only the hardening
- * there, and every full document silently came up with no scroll sync at all.
- *
- * A `<base>` the document declares itself is superseded, deliberately. Only the first one in
- * tree order applies, and ours is first, which is what makes a relative URL mean "next to this
- * file" rather than whatever the page last decided it meant.
- */
-function buildSource(html: string, path: string, token: string): string {
-  const injected =
-    `<base href="${documentUrl(path)}">` + HARDENING + bridge(token)
-  const headOpen = /<head(\s[^>]*)?>/i.exec(html)
-  if (headOpen) {
-    return (
-      html.slice(0, headOpen.index + headOpen[0].length) +
-      injected +
-      html.slice(headOpen.index + headOpen[0].length)
-    )
-  }
-  const htmlOpen = /<html(\s[^>]*)?>/i.exec(html)
-  if (htmlOpen) {
-    const at = htmlOpen.index + htmlOpen[0].length
-    // No head of its own: give it one, so the pieces have a home that parses.
-    return html.slice(0, at) + `<head>${injected}</head>` + html.slice(at)
-  }
-  return `<!doctype html><html><head><meta charset="utf-8">${injected}</head><body>${html}</body></html>`
-}
-
-/**
  * Renders an HTML file the way a browser would, next to its source.
  *
  * An iframe rather than sanitized markup injected into our own document, because the point
  * of previewing HTML is the stylesheet and the layout, and neither survives that: the
  * allow-list that keeps markdown safe strips `<style>` and inline `style` outright. The
- * frame is sandboxed with `allow-scripts` and nothing else — the page runs its own
- * JavaScript, but in an opaque origin where it cannot reach this document, cannot navigate
- * us, and cannot submit forms or open windows.
+ * frame is sandboxed without `allow-same-origin` — the page runs its own JavaScript, but in
+ * an opaque origin where it cannot reach this document and cannot navigate us. The other
+ * tokens only let a page behave the way it does in a browser: dialogs, popups that stay
+ * sandboxed, forms, downloads, pointer lock and presentation. `allow-same-origin` stays out
+ * on purpose: with `srcDoc` it would hand the page this window's own origin, and with it the
+ * parent document and the Tauri bridge. What an opaque origin costs — storage, cookies,
+ * history — is covered by the stand-ins in `lib/htmlPreview.ts`.
  */
 export default function HtmlPreview({
   text,
   path,
   scrollRatio,
   beyondEnd,
+  theme,
+  compact,
+  dark,
+  onToggleDark,
   onScrollRatio
 }: Props) {
   const frameRef = useRef<HTMLIFrameElement>(null)
@@ -222,8 +169,31 @@ export default function HtmlPreview({
   const lastReport = useRef(0)
 
   const source = useMemo(
-    () => buildSource(text, path, token),
+    () =>
+      buildPreviewSource(
+        text,
+        path,
+        documentUrl(path),
+        token,
+        previewStores.get(path) ?? EMPTY_PREVIEW_STORE,
+        // `theme` / `compact` / `dark` are read but deliberately not depended on: a recolour or
+        // a turn of the page is pushed into the live frame by message below, and rebuilding the
+        // document for it would throw the reader's place away. The next rebuild — the next edit
+        // — reads the values current at that time, so the document and the frame never
+        // disagree for long.
+        scrollbarCss(theme, compact, dark),
+        dark
+      ),
     [text, path, token]
+  )
+
+  /**
+   * The scrollbar skin the frame is showing; sent again when the theme, the density or the
+   * dark conversion changes, since a turned page takes the dark tones and a track of its own.
+   */
+  const bar = useMemo(
+    () => scrollbarCss(theme, compact, dark),
+    [theme, compact, dark]
   )
 
   /**
@@ -251,6 +221,18 @@ export default function HtmlPreview({
         typeof data !== 'object' ||
         (data as FrameMessage & { token?: string }).token !== token
       ) {
+        return
+      }
+      if (data.t === 'wrolp:store') {
+        // What the page wrote to its storage stand-ins, or its cookies. Kept under the path the
+        // document named, so a message arriving after a tab switch cannot land on the new one.
+        if (typeof data.path === 'string') {
+          previewStores.set(data.path, {
+            local: stringMap(data.local),
+            session: stringMap(data.session),
+            cookie: typeof data.cookie === 'string' ? data.cookie : ''
+          })
+        }
         return
       }
       if (data.t === 'wrolp:ready') {
@@ -308,11 +290,42 @@ export default function HtmlPreview({
     post({ t: 'wrolp:tail', px: tailHeight })
   }, [ready, beyondEnd, post])
 
+  /**
+   * The bar is recoloured in place when the theme, the density or the dark conversion changes:
+   * the frame's document is not reloaded for a repaint, and a new `srcDoc` would be one.
+   */
+  useEffect(() => {
+    if (!ready) return
+    post({ t: 'wrolp:scrollbar', css: bar })
+  }, [ready, bar, post])
+
+  /**
+   * Turning the page dark is one class on its root, so the frame takes it as a message: a new
+   * `srcDoc` would reload the document — and lose the scroll position, and any state its own
+   * script was holding — for what is a repaint.
+   */
+  useEffect(() => {
+    if (!ready) return
+    post({ t: 'wrolp:dark', on: dark })
+  }, [ready, dark, post])
+
   return (
     <div className="html-preview">
+      {/* One control in the corner, the way the reader, gallery and markdown previews keep
+          theirs: the switch between the page's own colours and a page turned dark. */}
+      <button
+        type="button"
+        className="html-dark-toggle"
+        title={dark ? t('html.darkOff') : t('html.dark')}
+        aria-label={dark ? t('html.darkOff') : t('html.dark')}
+        aria-pressed={dark}
+        onClick={onToggleDark}
+      >
+        {dark ? <IconSun size={15} /> : <IconMoon size={15} />}
+      </button>
       <iframe
         ref={frameRef}
-        sandbox="allow-scripts"
+        sandbox="allow-scripts allow-modals allow-popups allow-forms allow-downloads allow-pointer-lock allow-presentation"
         srcDoc={source}
         title={path}
       />

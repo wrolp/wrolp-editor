@@ -1070,3 +1070,29 @@ export function IconCompareSaved({ size = 14 }: IconProps) {
     </svg>
   )
 }
+
+/** Turn the page dark: a moon, the mark every reader uses for a night look. */
+export function IconMoon({ size = 14 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={1.7}>
+      <path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7Z" />
+    </svg>
+  )
+}
+
+/** Back to the page's own colours: the same sun the picture icon draws, on its own. */
+export function IconSun({ size = 14 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={1.7}>
+      <circle cx="12" cy="12" r="4.2" />
+      <line x1="12" y1="2.6" x2="12" y2="5.2" />
+      <line x1="12" y1="18.8" x2="12" y2="21.4" />
+      <line x1="2.6" y1="12" x2="5.2" y2="12" />
+      <line x1="18.8" y1="12" x2="21.4" y2="12" />
+      <line x1="5.4" y1="5.4" x2="7.2" y2="7.2" />
+      <line x1="16.8" y1="16.8" x2="18.6" y2="18.6" />
+      <line x1="5.4" y1="18.6" x2="7.2" y2="16.8" />
+      <line x1="16.8" y1="7.2" x2="18.6" y2="5.4" />
+    </svg>
+  )
+}

@@ -320,6 +320,9 @@ const DEFAULT_SETTINGS: Settings = {
   // Formulas are on by default; a file can opt out from the preview's context menu.
   mathRenderingDefault: true,
   mathFiles: {},
+  // HTML previews shown dark. Empty until a file is turned over in its pane's corner; the map
+  // only ever holds files somebody decided on, so a page nobody asked about keeps its own look.
+  htmlDarkFiles: {},
   // Empty until a file is put in a layout by hand: every file then follows the global choice.
   previewModes: {},
   // Right by default: the Explorer is on the left, and a contents column beside it would read
@@ -466,13 +469,14 @@ function storedPreviewModes(
 }
 
 /**
- * The persisted per-file formula choices, reduced to the ones this build can use.
+ * A persisted per-file boolean map (formula rendering, HTML turned dark), reduced to the ones
+ * this build can use.
  *
  * The map comes from settings.json, which an older build or a hand edit may have filled with
  * anything. Only booleans are kept, and an untitled buffer's key is dropped: its path means
  * nothing after this session.
  */
-function storedMathFiles(
+function storedBoolFiles(
   map: Record<string, boolean> | undefined
 ): Record<string, boolean> {
   const out: Record<string, boolean> = {}
@@ -761,6 +765,16 @@ export default function App() {
     path
       ? (mathFiles[path] ?? settings.mathRenderingDefault)
       : settings.mathRenderingDefault
+  /**
+   * HTML pages turned dark, per file. A missing key is the page's own colours, so a file the
+   * reader never toggled is untouched; the choice is kept in `settings.htmlDarkFiles`.
+   */
+  const [htmlDarkFiles, setHtmlDarkFiles] = useState<Record<string, boolean>>({})
+  const htmlDarkFilesRef = useRef(htmlDarkFiles)
+  htmlDarkFilesRef.current = htmlDarkFiles
+  /** Whether this file's HTML preview is shown dark. */
+  const htmlDarkOf = (path: string | null | undefined): boolean =>
+    !!path && !!htmlDarkFiles[path]
   /** Files whose "open as text" hint the reader closed; the next file still gets told. */
   const [hintClosed, setHintClosed] = useState<ReadonlySet<string>>(
     () => new Set()
@@ -1494,7 +1508,8 @@ export default function App() {
       setLang(loadedSettings.language)
       setSettings(loadedSettings)
       setPreviewPref(storedPreviewModes(loadedSettings.previewModes))
-      setMathFiles(storedMathFiles(loadedSettings.mathFiles))
+      setMathFiles(storedBoolFiles(loadedSettings.mathFiles))
+      setHtmlDarkFiles(storedBoolFiles(loadedSettings.htmlDarkFiles))
       setSidebarVisible(loadedSettings.sidebarVisible)
       setAiOpen(loadedSettings.aiOpen)
       setAiWidth(loadedSettings.aiWidth)
@@ -2121,6 +2136,18 @@ export default function App() {
     saveSettingsRef.current({ mathFiles: persistable })
   }, [])
 
+  /** Replace the per-file dark choices and write the persistable ones back. */
+  const commitHtmlDarkFiles = useCallback((next: Record<string, boolean>) => {
+    htmlDarkFilesRef.current = next
+    setHtmlDarkFiles(next)
+    // Same rule as the formula choices: an untitled path is not stable across sessions.
+    const persistable: Record<string, boolean> = {}
+    for (const [path, enabled] of Object.entries(next)) {
+      if (!isUntitled(path)) persistable[path] = enabled
+    }
+    saveSettingsRef.current({ htmlDarkFiles: persistable })
+  }, [])
+
   /**
    * Move the Explorer to another folder. The folder belongs to the group on screen, so
    * switching away and back brings it back; it does not open or switch a group.
@@ -2334,9 +2361,16 @@ export default function App() {
         rekeyedMathFiles[mapPath(key)] = enabled
       }
       commitMathFiles(rekeyedMathFiles)
+      // Same lifetime as the formula choices, and the same hazard: a rename moves the key.
+      // An HTML file carries its dark state along with the file, not with the old name.
+      const rekeyedHtmlDark: Record<string, boolean> = {}
+      for (const [key, enabled] of Object.entries(htmlDarkFilesRef.current)) {
+        rekeyedHtmlDark[mapPath(key)] = enabled
+      }
+      commitHtmlDarkFiles(rekeyedHtmlDark)
       setFileSettingsPath((prev) => (prev === null ? prev : mapPath(prev)))
     },
-    [commitMathFiles, commitPreviewModes, tabs]
+    [commitHtmlDarkFiles, commitMathFiles, commitPreviewModes, tabs]
   )
 
   /**
@@ -5364,6 +5398,15 @@ export default function App() {
                 scrollRatio={scrollRatio}
                 onScrollRatio={scrollEditorToRatio}
                 beyondEnd={settings.scrollBeyondLastLine}
+                theme={theme}
+                compact={settings.compactMode}
+                dark={htmlDarkOf(editorTab.path)}
+                onToggleDark={() => {
+                  const map = { ...htmlDarkFilesRef.current }
+                  if (map[editorTab.path]) delete map[editorTab.path]
+                  else map[editorTab.path] = true
+                  commitHtmlDarkFiles(map)
+                }}
               />
             )}
 

@@ -277,6 +277,10 @@ pub struct Settings {
   /// Per-file formula rendering overrides, keyed by absolute path. A missing key follows
   /// `math_rendering_default`.
   pub math_files: HashMap<String, bool>,
+  /// Per-file HTML previews turned dark, keyed by absolute path. A missing key is the page in
+  /// its own colours; an entry is the reader's choice from the preview pane's corner button.
+  /// Same lifetime as `math_files`: kept across restarts, and a rename rewrites the key.
+  pub html_dark_files: HashMap<String, bool>,
   /// The layout each previewable file was last left in, keyed by absolute path:
   /// text | split | preview. A file with no entry follows `preview_layout`, so only explicit
   /// choices are stored. A rename rewrites the key; an entry for a file since deleted is
@@ -544,6 +548,7 @@ impl Default for Settings {
       preview_width: "narrow".into(),
       math_rendering_default: true,
       math_files: HashMap::new(),
+      html_dark_files: HashMap::new(),
       preview_modes: HashMap::new(),
       toc_side: "right".into(),
       toc_open: false,
@@ -920,6 +925,7 @@ impl Settings {
       },
       math_rendering_default: self.math_rendering_default,
       math_files: self.math_files,
+      html_dark_files: self.html_dark_files,
       gallery_interval: self.gallery_interval.clamp(1, GALLERY_INTERVAL_MAX_SECONDS),
       gallery_loop: self.gallery_loop,
       gallery_stack_loop: self.gallery_stack_loop,
@@ -3976,6 +3982,19 @@ mod tests {
     // Formulas are on by default; a file can opt out.
     assert!(s.math_rendering_default);
     assert!(s.math_files.is_empty());
+    // An HTML page keeps its own colours until the reader turns it dark, and that choice
+    // survives the pass through `filled()` unchanged.
+    assert!(s.html_dark_files.is_empty());
+    assert_eq!(
+      Settings {
+        html_dark_files: HashMap::from([(r"C:\a.html".to_string(), true)]),
+        ..Default::default()
+      }
+      .filled()
+      .html_dark_files
+      .get(r"C:\a.html"),
+      Some(&true)
+    );
     // A line ending the save path cannot write falls back to the one a new buffer starts on.
     assert_eq!(
       Settings {

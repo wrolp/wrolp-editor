@@ -5995,7 +5995,9 @@ body.tree-dragging * {
 .pdf-outline-tab,
 .img-tools-toggle,
 .gal-tools-toggle,
-.md-toc-tab {
+.md-toc-tab,
+/* The HTML preview keeps one control in its corner: the switch that turns the page dark. */
+.html-dark-toggle {
   position: absolute;
   top: 8px;
   /* Clear of the pane's scrollbar, which owns the last few pixels of the right edge. */
@@ -6023,11 +6025,13 @@ body.tree-dragging * {
 .img-tools-toggle:hover,
 .gal-tools-toggle:hover,
 .md-toc-tab:hover,
+.html-dark-toggle:hover,
 .pdf-tools-toggle:focus-visible,
 .pdf-outline-tab:focus-visible,
 .img-tools-toggle:focus-visible,
 .gal-tools-toggle:focus-visible,
-.md-toc-tab:focus-visible {
+.md-toc-tab:focus-visible,
+.html-dark-toggle:focus-visible {
   opacity: 1;
   background: var(--surface-active);
 }

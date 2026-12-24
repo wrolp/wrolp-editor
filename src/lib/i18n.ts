@@ -603,6 +603,8 @@ const EN: Table = {
   'settings.mathRenderingDesc':
     'Whether files without their own choice render formulas. On by default. Right-click a Markdown preview to enable or disable formulas for that file; the choice also applies to its print/PDF and Word export, and to AI answers about it.',
   'preview.mathRendering': 'Render LaTeX formulas (this file)',
+  'html.dark': 'Convert to dark theme',
+  'html.darkOff': 'Back to the page’s own colours',
   'settings.tocSide': 'Markdown contents side',
   'settings.tocSideDesc':
     'Where the outline column sits when a Markdown file is in preview-only mode. Right keeps it away from the Explorer.',
@@ -2929,6 +2931,8 @@ const ZH: Table = {
   'settings.mathRenderingDesc':
     '未单独设置的文档是否渲染公式，默认开启。可在 Markdown 预览中右键单独为当前文件开启或关闭；该选择同时用于该文件的打印/PDF、Word 导出，以及针对它的 AI 回答。',
   'preview.mathRendering': '渲染 LaTeX 公式（当前文件）',
+  'html.dark': '转换为黑色主题',
+  'html.darkOff': '恢复页面原色',
   'settings.tocSide': 'Markdown 目录位置',
   'settings.tocSideDesc':
     'Markdown 以「只显示预览」打开时，目录列显示在哪一侧。默认靠右，不与左侧边栏并排。',

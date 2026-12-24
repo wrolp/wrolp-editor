@@ -364,6 +364,12 @@ export interface Settings {
    */
   mathFiles: Record<string, boolean>
   /**
+   * Per-file HTML previews turned dark, keyed by absolute path. A missing key means the page is
+   * shown in its own colours. Same shape as `mathFiles` — an explicit choice from the pane's
+   * corner button, remembered across restarts; untitled buffers stay in memory only.
+   */
+  htmlDarkFiles: Record<string, boolean>
+  /**
    * Layout each previewable file was last left in, keyed by absolute path: `text` | `split` |
    * `preview`. A missing key means the file follows `previewLayout`; the backend drops values
    * it does not recognise, so this map only ever carries explicit choices.
