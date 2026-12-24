@@ -1492,8 +1492,13 @@ export default function GitPanel({
                   key={`${entry.oid}:${file.path}`}
                   className="git-log-file"
                   // Name over the folder holding it, the same hint the Explorer's rows draw.
+                  // A rename row keeps its folder and adds where the file came from.
                   data-tip={basename(file.abs)}
-                  data-tip-detail={parentOf(file.abs)}
+                  data-tip-detail={
+                    file.oldPath
+                      ? `${parentOf(file.abs)} · ${t('git.renamedFrom', { path: file.oldPath })}`
+                      : parentOf(file.abs)
+                  }
                   onClick={() => onCommitFileDiff(entry, file, repoRoot)}
                   onContextMenu={(event) =>
                     openCommitFileMenu(event, entry, file)
@@ -1550,8 +1555,13 @@ export default function GitPanel({
         className="git-row"
         style={depth > 0 ? { paddingLeft: 12 + depth * 12 } : undefined}
         // Name over the folder holding it, the same hint the Explorer's rows draw.
+        // A rename row keeps its folder and adds where the file came from.
         data-tip={basename(file.abs)}
-        data-tip-detail={parentOf(file.abs)}
+        data-tip-detail={
+          file.oldPath
+            ? `${parentOf(file.abs)} · ${t('git.renamedFrom', { path: file.oldPath })}`
+            : parentOf(file.abs)
+        }
         onClick={() => onDiff(file, scope, repoRoot)}
         onContextMenu={(event) => openRowMenu(event, file)}
       >

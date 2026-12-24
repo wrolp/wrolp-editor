@@ -29,14 +29,23 @@ pub fn git_stage(
 pub(crate) fn stage(root: &str, paths: &[String], locks: &GitLocks) -> Result<(), String> {
   let opened = discover(root)?;
   let _guard = locks.acquire(&opened.workdir)?;
+  let renames = workdir_renames(&opened.repo);
   let mut index = opened.repo.index().map_err(|e| fail("index", e))?;
   for path in paths {
     let rel = rel_of(&opened.workdir, path)?;
+    let rel_text = git_path(&rel);
     let abs = opened.workdir.join(&rel);
     // A path that is gone is a deletion, and exists() on a broken symlink is false: both are
     // staged by removing the entry rather than adding a file that is not there.
     if abs.exists() {
       index.add_path(&rel).map_err(|e| fail("stage", e))?;
+      // The row is one rename, so staging it has to stage both halves: the new path above and
+      // the old path's removal, rather than leaving the deletion behind as a second change.
+      if let Some(old) = renames.get(&rel_text) {
+        index
+          .remove_path(Path::new(old))
+          .map_err(|e| fail("stage", e))?;
+      }
     } else {
       index.remove_path(&rel).map_err(|e| fail("stage", e))?;
     }
@@ -133,6 +142,37 @@ fn staged_renames(repo: &Repository) -> HashMap<String, String> {
   out
 }
 
+/// Working-tree renames as `new path -> old path`: the pair the changes list shows as one row.
+fn workdir_renames(repo: &Repository) -> HashMap<String, String> {
+  let mut out = HashMap::new();
+  let mut options = StatusOptions::new();
+  options
+    .include_untracked(true)
+    .recurse_untracked_dirs(true)
+    .include_ignored(false)
+    .renames_head_to_index(true)
+    .renames_index_to_workdir(true);
+  let Ok(statuses) = repo.statuses(Some(&mut options)) else {
+    return out;
+  };
+  for entry in statuses.iter() {
+    if !entry.status().contains(GitStatus::WT_RENAMED) {
+      continue;
+    }
+    let Some(delta) = entry.index_to_workdir() else {
+      continue;
+    };
+    if delta.status() != git2::Delta::Renamed {
+      continue;
+    }
+    let (Some(new), Some(old)) = (delta.new_file().path(), delta.old_file().path()) else {
+      continue;
+    };
+    out.insert(git_path(new), git_path(old));
+  }
+  out
+}
+
 /// Throw away the working-tree side of a change. The staged side is left alone: the panel only
 /// offers this on the unstaged list, and keeping it to one meaning means a user who wanted both
 /// can discard twice with the unstage in between and see what happened.
@@ -151,6 +191,7 @@ pub(crate) fn discard(root: &str, paths: &[String], locks: &GitLocks) -> Result<
   let conflicts = conflict_paths(&opened.repo.index().map_err(|e| fail("index", e))?)?;
   let index = opened.repo.index().map_err(|e| fail("index", e))?;
 
+  let renames = workdir_renames(&opened.repo);
   let mut checkout = CheckoutBuilder::new();
   checkout.force();
   let mut tracked = false;
@@ -170,6 +211,15 @@ pub(crate) fn discard(root: &str, paths: &[String], locks: &GitLocks) -> Result<
         Ok(_) => fs::remove_file(&abs).map_err(|e| format!("git_discard:{e}"))?,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
         Err(e) => return Err(format!("git_discard:{e}")),
+      }
+      // A working-tree rename is one row; discarding it puts the file back at its old path
+      // as well as removing the new one.
+      if let Some(old) = renames.get(&rel_text) {
+        if conflicts.iter().any(|c| c == old) {
+          return Err("git_conflicted".into());
+        }
+        checkout.path(old.as_str());
+        tracked = true;
       }
     }
   }

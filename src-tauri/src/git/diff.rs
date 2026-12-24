@@ -229,7 +229,9 @@ fn left_side(
 ) -> Result<SideBytes, String> {
   let lookup = old_rel(old_path).unwrap_or_else(|| rel.to_path_buf());
   match scope {
-    "workdir" => index_side(repo, rel),
+    // The left side of a working-tree change is the index copy. A rename starts from the old
+    // path there, while the right side reads the new path on disk.
+    "workdir" => index_side(repo, &lookup),
     "index" => match head_tree(repo) {
       Some(tree) => tree_side(repo, &tree, &lookup),
       None => Ok((None, None, true, false)),

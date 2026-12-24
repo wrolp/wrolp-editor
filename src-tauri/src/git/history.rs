@@ -457,10 +457,13 @@ pub(crate) fn commit_files(root: &str, rev: &str) -> Result<Vec<CommitFile>, Str
     .map_err(|e| fail("rev", e))?;
   let tree = commit.tree().map_err(|e| fail("tree", e))?;
   let parent_tree = commit.parent(0).ok().and_then(|parent| parent.tree().ok());
-  let diff = opened
+  let mut diff = opened
     .repo
     .diff_tree_to_tree(parent_tree.as_ref(), Some(&tree), None)
     .map_err(|e| fail("diff", e))?;
+  // Without this a move is two deltas, a delete and an add; `commit_stats` already asks for
+  // similarity so the history column and this list have to agree on the same single rename.
+  let _ = diff.find_similar(None);
 
   let mut files = Vec::new();
   for (index, delta) in diff.deltas().enumerate() {

@@ -94,7 +94,10 @@ pub(crate) fn summary_of(root: &str) -> Result<SummaryView, String> {
     let conflicted_entry = flags.contains(GitStatus::CONFLICTED);
     if conflicted_entry {
       conflicted += 1;
-    } else if flags.contains(GitStatus::WT_NEW) && !flags.contains(GitStatus::INDEX_NEW) {
+    } else if flags.contains(GitStatus::WT_NEW)
+      && !flags.contains(GitStatus::INDEX_NEW)
+      && !flags.contains(GitStatus::WT_RENAMED)
+    {
       untracked += 1;
     }
     if index_letter(flags).is_some() {
@@ -132,11 +135,10 @@ fn status_options() -> StatusOptions {
     // `recurse_ignored_dirs` stays off, which is what keeps `node_modules` a single path.
     .include_ignored(true)
     .recurse_ignored_dirs(false)
-    // A staged rename is cheap to detect and makes the staged list read like `git status`.
-    // Working-tree renames are not asked for: they cost a full content comparison on every
-    // refresh, and a delete plus an add is an honest answer for a change not staged yet.
+    // Renames are detected on both sides: a moved file belongs in the list once, as `R`,
+    // instead of appearing as a delete plus an add (or an untracked path) in two rows.
     .renames_head_to_index(true)
-    .renames_index_to_workdir(false);
+    .renames_index_to_workdir(true);
   opts
 }
 
@@ -154,7 +156,7 @@ fn summary_options() -> StatusOptions {
     .recurse_untracked_dirs(true)
     .include_ignored(false)
     .renames_head_to_index(true)
-    .renames_index_to_workdir(false);
+    .renames_index_to_workdir(true);
   opts
 }
 
@@ -184,7 +186,26 @@ pub(crate) fn status_of(root: &str) -> Result<StatusView, String> {
       truncated = true;
       break;
     }
-    let rel = String::from_utf8_lossy(entry.path_bytes()).replace('\\', "/");
+    let mut rel = String::from_utf8_lossy(entry.path_bytes()).replace('\\', "/");
+    // A rename is listed by libgit2 under the path that disappeared; the row belongs to the
+    // file that is there now, with the old path as its origin.
+    if flags.contains(GitStatus::WT_RENAMED) {
+      if let Some(new) = entry
+        .index_to_workdir()
+        .filter(|d| d.status() == git2::Delta::Renamed)
+        .and_then(|d| d.new_file().path().map(git_path))
+      {
+        rel = new;
+      }
+    } else if flags.contains(GitStatus::INDEX_RENAMED) {
+      if let Some(new) = entry
+        .head_to_index()
+        .filter(|d| d.status() == git2::Delta::Renamed)
+        .and_then(|d| d.new_file().path().map(git_path))
+      {
+        rel = new;
+      }
+    }
     let conflicted_entry = flags.contains(GitStatus::CONFLICTED);
     let kind = if flags.contains(GitStatus::IGNORED) {
       ignored += 1;
@@ -192,7 +213,10 @@ pub(crate) fn status_of(root: &str) -> Result<StatusView, String> {
     } else if conflicted_entry {
       conflicted += 1;
       "conflicted"
-    } else if flags.contains(GitStatus::WT_NEW) && !flags.contains(GitStatus::INDEX_NEW) {
+    } else if flags.contains(GitStatus::WT_NEW)
+      && !flags.contains(GitStatus::INDEX_NEW)
+      && !flags.contains(GitStatus::WT_RENAMED)
+    {
       untracked += 1;
       "untracked"
     } else {
@@ -279,10 +303,10 @@ fn index_letter(flags: GitStatus) -> Option<String> {
 }
 
 fn workdir_letter(flags: GitStatus) -> Option<String> {
-  let letter = if flags.contains(GitStatus::WT_NEW) {
-    "?"
-  } else if flags.contains(GitStatus::WT_RENAMED) {
+  let letter = if flags.contains(GitStatus::WT_RENAMED) {
     "R"
+  } else if flags.contains(GitStatus::WT_NEW) {
+    "?"
   } else if flags.contains(GitStatus::WT_MODIFIED) {
     "M"
   } else if flags.contains(GitStatus::WT_DELETED) {

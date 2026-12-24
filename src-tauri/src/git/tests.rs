@@ -7,7 +7,7 @@
 use super::auth::{ssh_keys_in, AuthStore};
 use super::branch::{branches_of, create_branch, delete_branch, switch_branch};
 use super::diff::{commit_patch_of, diff_of, file_at_of, promisor_remote};
-use super::history::{commit_files, head_commit, log_page, log_page_filtered};
+use super::history::{commit_files, commit_stats, head_commit, log_page, log_page_filtered};
 use super::hooks::list as hooks_list;
 use super::index::{amend_commit, commit, discard, stage, unstage};
 use super::local::{
@@ -120,6 +120,33 @@ fn stage_commit_and_log_a_new_file() {
   assert_eq!(files[0].status, "A");
   // The one line the file holds is what `--stat` would show as added.
   assert_eq!((files[0].added, files[0].deleted), (1, 0));
+}
+
+#[test]
+fn a_committed_rename_lists_once_as_renamed() {
+  let fixture = fixture("committed-rename");
+  let _repo = init(&fixture);
+  let old = write(&fixture, "a.txt", "one\ntwo\nthree\n");
+  stage(&root(&fixture), &[old.clone()], &locks()).unwrap();
+  commit(&root(&fixture), "first", None, &locks()).unwrap();
+
+  let renamed = fixture.dir.join("b.txt");
+  fs::rename(&old, &renamed).unwrap();
+  let renamed = renamed.to_string_lossy().into_owned();
+  stage(&root(&fixture), &[renamed], &locks()).unwrap();
+  let result = commit(&root(&fixture), "move it", None, &locks()).unwrap();
+
+  // The changed-file list and the history column describe the same single rename.
+  let files = commit_files(&root(&fixture), &result.oid).unwrap();
+  assert_eq!(files.len(), 1);
+  assert_eq!(files[0].status, "R");
+  assert_eq!(files[0].path, "b.txt");
+  assert_eq!(files[0].old_path.as_deref(), Some("a.txt"));
+  let stats = commit_stats(&root(&fixture), &[result.oid.clone()]).unwrap();
+  assert_eq!(
+    (stats[0].added, stats[0].deleted, stats[0].renamed),
+    (0, 0, 1)
+  );
 }
 
 /// A repository with a hook is committed through the system `git`, because libgit2 would skip
@@ -964,7 +991,7 @@ fn unstaging_a_rename_restores_both_paths() {
   unstage(&root(&fixture), &[renamed], &locks()).unwrap();
   let status = status_of(&root(&fixture)).unwrap();
   assert_eq!(status.staged, 0);
-  let paths: Vec<(&str, &str, Option<&str>)> = status
+  let paths: Vec<(&str, &str, Option<&str>, Option<&str>)> = status
     .files
     .iter()
     .map(|file| {
@@ -972,16 +999,82 @@ fn unstaging_a_rename_restores_both_paths() {
         file.path.as_str(),
         file.kind.as_str(),
         file.workdir.as_deref(),
+        file.old_path.as_deref(),
       )
     })
     .collect();
   assert_eq!(
     paths,
-    vec![
-      ("a.txt", "tracked", Some("D")),
-      ("b.txt", "untracked", Some("?"))
-    ]
+    vec![("b.txt", "tracked", Some("R"), Some("a.txt"))]
   );
+  assert_eq!(status.changed, 1);
+  assert_eq!(status.untracked, 0);
+}
+
+#[test]
+fn an_unstaged_rename_is_one_row_and_staging_it_moves_the_index() {
+  let fixture = fixture("rename-workdir-stage");
+  let _repo = init(&fixture);
+  let old = write(&fixture, "a.txt", "same content\n");
+  stage(&root(&fixture), &[old.clone()], &locks()).unwrap();
+  commit(&root(&fixture), "first", None, &locks()).unwrap();
+
+  let renamed = fixture.dir.join("b.txt");
+  fs::rename(&old, &renamed).unwrap();
+  let renamed = renamed.to_string_lossy().into_owned();
+
+  // One working-tree entry, carrying the old path and the R letter in the changes column.
+  let status = status_of(&root(&fixture)).unwrap();
+  assert_eq!(status.files.len(), 1);
+  assert_eq!(status.files[0].path, "b.txt");
+  assert_eq!(status.files[0].old_path.as_deref(), Some("a.txt"));
+  assert_eq!(status.files[0].index, None);
+  assert_eq!(status.files[0].workdir.as_deref(), Some("R"));
+  assert_eq!(status.staged, 0);
+  assert_eq!(status.changed, 1);
+  assert_eq!(summary_of(&root(&fixture)).unwrap().files, 1);
+
+  // Opening the row compares the index copy at the old path with the file at the new one.
+  let diff = diff_of(
+    &root(&fixture),
+    &renamed,
+    Some("a.txt"),
+    "workdir",
+    None,
+    "auto",
+  )
+  .unwrap();
+  assert!(!diff.left.missing);
+  assert_eq!(diff.left.text, "same content\n");
+  assert_eq!(diff.right.text, "same content\n");
+
+  // Staging that one row stages both halves, so the staged list is one R as well.
+  stage(&root(&fixture), &[renamed], &locks()).unwrap();
+  let status = status_of(&root(&fixture)).unwrap();
+  assert_eq!(status.files.len(), 1);
+  assert_eq!(status.files[0].path, "b.txt");
+  assert_eq!(status.files[0].old_path.as_deref(), Some("a.txt"));
+  assert_eq!(status.files[0].index.as_deref(), Some("R"));
+  assert_eq!(status.staged, 1);
+  assert_eq!(status.changed, 0);
+}
+
+#[test]
+fn discarding_an_unstaged_rename_puts_the_old_file_back() {
+  let fixture = fixture("rename-workdir-discard");
+  let _repo = init(&fixture);
+  let old = write(&fixture, "a.txt", "same content\n");
+  stage(&root(&fixture), &[old.clone()], &locks()).unwrap();
+  commit(&root(&fixture), "first", None, &locks()).unwrap();
+
+  let renamed = fixture.dir.join("b.txt");
+  fs::rename(&old, &renamed).unwrap();
+  let renamed = renamed.to_string_lossy().into_owned();
+  discard(&root(&fixture), &[renamed], &locks()).unwrap();
+
+  assert!(fixture.dir.join("a.txt").exists());
+  assert!(!fixture.dir.join("b.txt").exists());
+  assert!(status_of(&root(&fixture)).unwrap().files.is_empty());
 }
 
 #[test]
