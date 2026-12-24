@@ -4174,11 +4174,41 @@ body.tree-dragging * {
 }
 /* The Changes list keeps its own scrollbar so a repository with a long list does not push the
    commit box or the git log out of reach; the rows inside window against this box. */
+/* The Changes list hides the platform bar — Chromium paints scrollbar pseudo-elements without
+   transitions — and draws its own thumb in a layer above the list, so it can fade. The thumb
+   waits for the pointer: it fades in while the list is hovered or focused, and starts fading out
+   only a second after the pointer leaves, so an idle list stays flush with the sidebar's edge and
+   nothing snaps as the pointer enters and leaves. Being an overlay, it never steals width. */
+.git-changes-shell {
+  position: relative;
+}
 .git-changes-scroll {
   max-height: min(42vh, 340px);
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.git-changes-scroll::-webkit-scrollbar {
+  display: none;
+}
+.git-changes-thumb {
+  position: absolute;
+  top: 0;
+  right: 3px;
+  width: 6px;
+  border-radius: 6px;
+  background: var(--scroll-thumb);
+  opacity: 0;
+  pointer-events: none;
+  /* Re-entering cancels the delay; leaving starts the fade only after a full second. */
+  transition: opacity 0.22s ease 1s;
+  will-change: transform;
+}
+.git-changes-shell[data-scrollable="true"]:hover .git-changes-thumb,
+.git-changes-shell[data-scrollable="true"]:focus-within .git-changes-thumb {
+  opacity: 1;
+  transition: opacity 0.15s ease 0s;
 }
 .git-row:hover {
   background: var(--surface-2);

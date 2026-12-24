@@ -350,6 +350,67 @@ function WindowedGitRows({
 }
 
 /**
+ * The Changes list with a fading overlay scrollbar of its own.
+ *
+ * Chromium paints scrollbar pseudo-elements without transitions, so a native bar can only switch
+ * on and off. This hides the native bar and draws a thumb that follows the scroll position above
+ * the list; the stylesheet fades it in on hover or keyboard focus and starts fading it out a
+ * second after the pointer leaves. Being an overlay, it never takes width from the rows.
+ */
+function ChangesScroll({ children }: { children: ReactNode }) {
+  const shellRef = useRef<HTMLDivElement>(null)
+  const hostRef = useRef<HTMLDivElement>(null)
+  const thumbRef = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const shell = shellRef.current
+    const host = hostRef.current
+    const thumb = thumbRef.current
+    if (!shell || !host || !thumb) return
+    let frame = 0
+    const sync = () => {
+      frame = 0
+      const overflow = host.scrollHeight - host.clientHeight
+      shell.dataset.scrollable = overflow > 0 ? 'true' : 'false'
+      if (overflow <= 0) return
+      const track = host.clientHeight
+      const height = Math.min(
+        track,
+        Math.max(24, Math.round(track * (track / host.scrollHeight)))
+      )
+      const top = (host.scrollTop / overflow) * (track - height)
+      thumb.style.height = `${height}px`
+      thumb.style.transform = `translateY(${Math.round(top)}px)`
+    }
+    const schedule = () => {
+      if (frame === 0) frame = requestAnimationFrame(sync)
+    }
+    host.addEventListener('scroll', schedule, { passive: true })
+    const observer = new ResizeObserver(schedule)
+    observer.observe(host)
+    // The rows are windowed, so the list's height changes as folds and file counts do; watching
+    // the content box keeps the thumb's size and reach in step with the real scroll range.
+    const content = host.firstElementChild
+    if (content) observer.observe(content)
+    sync()
+    return () => {
+      if (frame !== 0) cancelAnimationFrame(frame)
+      host.removeEventListener('scroll', schedule)
+      observer.disconnect()
+    }
+  }, [])
+
+  return (
+    <div ref={shellRef} className="git-changes-shell">
+      <div ref={hostRef} className="git-changes-scroll">
+        {children}
+      </div>
+      <div ref={thumbRef} className="git-changes-thumb" aria-hidden="true" />
+    </div>
+  )
+}
+
+/**
  * Two off-screen rows that report the real heights of the list's file and folder rows. Measuring
  * them instead of hard-coding keeps compact density and a changed sidebar font in step with the
  * window's sums.
@@ -2394,14 +2455,14 @@ export default function GitPanel({
                   <div className="git-clean">{t('git.clean')}</div>
                 )}
                 {!folded.changed && changedRows.length > 0 && (
-                  <div className="git-changes-scroll">
+                  <ChangesScroll>
                     <WindowedGitRows
                       rows={changedRows}
                       heights={rowHeights}
                       active={active}
                       renderRow={renderListRow}
                     />
-                  </div>
+                  </ChangesScroll>
                 )}
                 {!folded.changed && changedFiles.length > 1 && (
                   <div className="git-bulk">
