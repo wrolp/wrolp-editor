@@ -8563,7 +8563,6 @@ select {
 .sidebar,
 .side-view,
 .side-view .tree,
-.git-changes-scroll,
 .settings-content,
 .settings-side,
 .tab-dropdown,
@@ -8610,14 +8609,18 @@ select {
 .ai-input,
 .ai-edit-input,
 .ai-edit-preview,
-.ai-edit-answer {
+.ai-edit-answer,
+/* The local git settings dialog and the lists inside it scroll in the same thin bar as the
+   settings panes it opens above; without this the platform's heavy bar with arrow buttons was
+   the one piece of chrome in the dialog the app did not paint. */
+.modal.local-git,
+.local-git-list {
   scrollbar-width: thin;
   scrollbar-color: var(--scroll-thumb) transparent;
 }
 .sidebar::-webkit-scrollbar,
 .side-view::-webkit-scrollbar,
 .side-view .tree::-webkit-scrollbar,
-.git-changes-scroll::-webkit-scrollbar,
 .settings-content::-webkit-scrollbar,
 .settings-side::-webkit-scrollbar,
 .tab-dropdown::-webkit-scrollbar,
@@ -8645,14 +8648,15 @@ select {
 .ai-input::-webkit-scrollbar,
 .ai-edit-input::-webkit-scrollbar,
 .ai-edit-preview::-webkit-scrollbar,
-.ai-edit-answer::-webkit-scrollbar {
+.ai-edit-answer::-webkit-scrollbar,
+.modal.local-git::-webkit-scrollbar,
+.local-git-list::-webkit-scrollbar {
   width: var(--scroll-size);
   height: var(--scroll-size);
 }
 .sidebar::-webkit-scrollbar-track,
 .side-view::-webkit-scrollbar-track,
 .side-view .tree::-webkit-scrollbar-track,
-.git-changes-scroll::-webkit-scrollbar-track,
 .settings-content::-webkit-scrollbar-track,
 .settings-side::-webkit-scrollbar-track,
 .tab-dropdown::-webkit-scrollbar-track,
@@ -8694,13 +8698,14 @@ select {
 .ai-input::-webkit-scrollbar-track,
 .ai-edit-input::-webkit-scrollbar-track,
 .ai-edit-preview::-webkit-scrollbar-track,
-.ai-edit-answer::-webkit-scrollbar-track {
+.ai-edit-answer::-webkit-scrollbar-track,
+.modal.local-git::-webkit-scrollbar-track,
+.local-git-list::-webkit-scrollbar-track {
   background: transparent;
 }
 .sidebar::-webkit-scrollbar-thumb,
 .side-view::-webkit-scrollbar-thumb,
 .side-view .tree::-webkit-scrollbar-thumb,
-.git-changes-scroll::-webkit-scrollbar-thumb,
 .settings-content::-webkit-scrollbar-thumb,
 .settings-side::-webkit-scrollbar-thumb,
 .tab-dropdown::-webkit-scrollbar-thumb,
@@ -8728,7 +8733,9 @@ select {
 .ai-input::-webkit-scrollbar-thumb,
 .ai-edit-input::-webkit-scrollbar-thumb,
 .ai-edit-preview::-webkit-scrollbar-thumb,
-.ai-edit-answer::-webkit-scrollbar-thumb {
+.ai-edit-answer::-webkit-scrollbar-thumb,
+.modal.local-git::-webkit-scrollbar-thumb,
+.local-git-list::-webkit-scrollbar-thumb {
   background: var(--scroll-thumb);
   border: 2px solid transparent;
   background-clip: padding-box;
@@ -8766,7 +8773,9 @@ select {
 .ai-input:hover::-webkit-scrollbar-thumb,
 .ai-edit-input:hover::-webkit-scrollbar-thumb,
 .ai-edit-preview:hover::-webkit-scrollbar-thumb,
-.ai-edit-answer:hover::-webkit-scrollbar-thumb {
+.ai-edit-answer:hover::-webkit-scrollbar-thumb,
+.modal.local-git:hover::-webkit-scrollbar-thumb,
+.local-git-list:hover::-webkit-scrollbar-thumb {
   background-color: var(--scroll-thumb-hover);
 }
 
