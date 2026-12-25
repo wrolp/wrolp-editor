@@ -29,7 +29,6 @@ use tauri::{AppHandle, State};
 
 use super::auth::{self, AuthStore, Identity};
 use super::merge;
-use super::status::is_dirty;
 use super::{
   conflict_paths, discover, fail, git_path, rel_of, repo_info, signature, GitLocks, GitOps,
   RepoInfo, MAX_DIFF_BYTES,
@@ -523,11 +522,10 @@ pub(crate) fn pull_core(
   if opened.repo.state() != git2::RepositoryState::Clean {
     return Err("git_state_busy".into());
   }
-  // A merge would write into the work tree, and a dirty file makes that a question this panel
-  // has no way to ask per file. Fetching alone would be safe; pulling is not.
-  if is_dirty(&opened.repo)? {
-    return Err("git_dirty".into());
-  }
+  // A dirty work tree is not a reason to refuse: `git pull` only minds the files it has to write,
+  // and the safe checkouts below leave every other edit alone. The one thing a merge cannot carry
+  // is the index — its commit is built from it, so staged work would be folded into the merge.
+  // That is checked where the merge path begins, after the fetch says which path this pull takes.
   let name = remote_name(&opened.repo, remote)?;
   sink(starting());
   fetch_into(
@@ -575,7 +573,7 @@ pub(crate) fn pull_core(
     checkout.safe();
     repo
       .checkout_tree(&object, Some(&mut checkout))
-      .map_err(|e| fail("checkout", e))?;
+      .map_err(|e| pull_checkout_error("checkout", e))?;
     let mut branch_ref = repo
       .find_reference(&format!("refs/heads/{branch}"))
       .map_err(|e| fail("head", e))?;
@@ -594,12 +592,18 @@ pub(crate) fn pull_core(
     return Err("git_pull_unsupported".into());
   }
 
+  // The merge commit is written from the index, so staged work would ride along in it — that is
+  // the reader's decision to make, not the pull's.
+  if has_staged_changes(repo)? {
+    return Err("git_pull_staged".into());
+  }
+
   sink(phase("merging"));
   let mut checkout = CheckoutBuilder::new();
   checkout.safe().conflict_style_merge(true);
   repo
     .merge(&[&annotated], None, Some(&mut checkout))
-    .map_err(|e| fail("merge", e))?;
+    .map_err(|e| pull_checkout_error("merge", e))?;
   let mut index = repo.index().map_err(|e| fail("index", e))?;
   let conflicted = conflict_paths(&index)?;
   if !conflicted.is_empty() {
@@ -638,6 +642,26 @@ pub(crate) fn pull_core(
     conflicted: Vec::new(),
     repo: repo_info(&opened, root),
   })
+}
+
+/// The checkout behind a pull refuses to overwrite a local edit. That refusal is reported as edits
+/// standing in the way rather than as a raw git failure; the work tree is left as it was.
+fn pull_checkout_error(context: &str, error: git2::Error) -> String {
+  if error.code() == ErrorCode::Conflict {
+    "git_pull_dirty".into()
+  } else {
+    fail(context, error)
+  }
+}
+
+/// Whether the index holds changes against HEAD. A real merge builds its commit out of the index,
+/// so pulling over staged work would fold it into the merge commit.
+fn has_staged_changes(repo: &Repository) -> Result<bool, String> {
+  let head = repo.head().ok().and_then(|head| head.peel_to_tree().ok());
+  let diff = repo
+    .diff_tree_to_index(head.as_ref(), None, None)
+    .map_err(|e| fail("diff", e))?;
+  Ok(diff.deltas().next().is_some())
 }
 
 /// The refs one push sends: the current branch, and every tag when asked.

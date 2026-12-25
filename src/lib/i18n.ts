@@ -1152,6 +1152,10 @@ const EN: Table = {
   'err.git_branch_unmerged':
     'The branch has commits that are not merged anywhere',
   'err.git_dirty': 'Commit or discard your changes first',
+  'err.git_pull_dirty':
+    'This pull would overwrite local changes — commit or stash those files first',
+  'err.git_pull_staged':
+    'Commit or unstage the staged changes first; a merge would fold them into its commit',
   'err.git_unborn': 'Create the first commit before branching',
   'err.git_status': 'Could not read the repository status: {detail}',
   'err.git_discover': 'Could not open the repository: {detail}',
@@ -2363,6 +2367,8 @@ const ZH: Table = {
   'err.git_branch_exists': '同名本地分支已存在',
   'err.git_branch_unmerged': '该分支有未合并的提交',
   'err.git_dirty': '请先提交或丢弃你的更改',
+  'err.git_pull_dirty': '这次拉取会覆盖本地修改，请先提交或暂存这些文件',
+  'err.git_pull_staged': '请先提交或取消暂存已暂存的更改，否则它们会被并入合并提交',
   'err.git_unborn': '请先创建第一个提交，再新建分支',
   'err.git_status': '无法读取仓库状态：{detail}',
   'err.git_discover': '无法打开仓库：{detail}',

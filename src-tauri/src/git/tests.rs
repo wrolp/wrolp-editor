@@ -2688,3 +2688,119 @@ fn a_remote_needs_a_valid_name_and_a_url() {
     "git_remote_missing"
   );
 }
+fn a_pull_leaves_unrelated_edits_alone_and_refuses_only_what_it_would_overwrite() {
+  let remote = Fixture {
+    dir: {
+      let dir =
+        std::env::temp_dir().join(format!("wrolp-git-pull-dirty-{}", std::process::id()));
+      let _ = fs::remove_dir_all(&dir);
+      fs::create_dir_all(&dir).unwrap();
+      Repository::init_bare(&dir).unwrap();
+      dir
+    },
+  };
+  let url = remote.dir.to_string_lossy().into_owned();
+
+  let a = fixture("pull-dirty-a");
+  let repo_a = Repository::init(&a.dir).unwrap();
+  set_identity(&repo_a);
+  add_remote(&repo_a, "origin", &url);
+  write(&a, "shared.txt", "base\n");
+  write(&a, "other.txt", "keep\n");
+  commit_all(&repo_a, "base");
+  push_now(&root(&a));
+  let branch = repo_a.head().unwrap().shorthand().unwrap().to_string();
+  Repository::open_bare(&remote.dir)
+    .unwrap()
+    .set_head(&format!("refs/heads/{branch}"))
+    .unwrap();
+
+  let b = fixture("pull-dirty-b");
+  let repo_b = Repository::clone(&url, &b.dir).unwrap();
+  set_identity(&repo_b);
+  write(&b, "other.txt", "theirs\n");
+  commit_all(&repo_b, "their edit");
+  push_now(&root(&b));
+
+  // The pull writes another file; the local edit here is somebody else's business.
+  write(&a, "shared.txt", "local edit\n");
+  let (sink, _) = quiet();
+  let outcome = pull_core(
+    &root(&a),
+    None,
+    &AuthStore::default(),
+    None,
+    &GitLocks::default(),
+    not_canceled(),
+    sink,
+  )
+  .unwrap();
+  assert_eq!(outcome.result, "fast_forward");
+  assert_eq!(
+    fs::read_to_string(a.dir.join("other.txt")).unwrap(),
+    "theirs\n"
+  );
+  assert_eq!(
+    fs::read_to_string(a.dir.join("shared.txt")).unwrap(),
+    "local edit\n"
+  );
+
+  // The same pull over an edit to the file it writes is refused, and nothing moves.
+  write(&b, "shared.txt", "remote\n");
+  commit_all(&repo_b, "their shared");
+  push_now(&root(&b));
+  let before = repo_a.head().unwrap().peel_to_commit().unwrap().id();
+  let (sink, _) = quiet();
+  let refused = match pull_core(
+    &root(&a),
+    None,
+    &AuthStore::default(),
+    None,
+    &GitLocks::default(),
+    not_canceled(),
+    sink,
+  ) {
+    Err(code) => code,
+    Ok(_) => panic!("a pull that would overwrite an edit must be refused"),
+  };
+  assert_eq!(refused, "git_pull_dirty");
+  assert_eq!(
+    repo_a.head().unwrap().peel_to_commit().unwrap().id(),
+    before
+  );
+  assert_eq!(
+    fs::read_to_string(a.dir.join("shared.txt")).unwrap(),
+    "local edit\n"
+  );
+
+  // A real merge builds its commit from the index, so staged work blocks it instead of riding
+  // along inside the merge commit.
+  write(&a, "shared.txt", "local shared\n");
+  commit_all(&repo_a, "local shared");
+  write(&a, "other.txt", "staged\n");
+  stage(
+    &root(&a),
+    &[a.dir.join("other.txt").to_string_lossy().into_owned()],
+    &locks(),
+  )
+  .unwrap();
+  let (sink, _) = quiet();
+  let refused = match pull_core(
+    &root(&a),
+    None,
+    &AuthStore::default(),
+    None,
+    &GitLocks::default(),
+    not_canceled(),
+    sink,
+  ) {
+    Err(code) => code,
+    Ok(_) => panic!("a merge over staged changes must be refused"),
+  };
+  assert_eq!(refused, "git_pull_staged");
+  assert_eq!(status_of(&root(&a)).unwrap().repo.state, "clean");
+}
+
+/// A stored default is where a push goes even when the branch tracks another remote — the weight
+/// git gives `remote.pushDefault` over `branch.<name>.remote`.
+#[test]
