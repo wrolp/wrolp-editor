@@ -4398,13 +4398,23 @@ export default function App() {
     !showDiff &&
     !showMerge &&
     !showCommit &&
+    !showGitPage &&
     /\.pdf$/i.test(tabs.fileTab.path)
   /**
    * A Word document, spreadsheet or slide deck on screen: like a PDF, it is drawn from its
    * own bytes and has no text behind it, so the editor is hidden rather than emptied.
+   *
+   * The Git page is one more pane it must give way to: `fileTab` is the last real file, kept
+   * mounted behind another tab, and this viewer carries `z-index: 1` — left on, it painted
+   * over the page, and only the page's sticky header escaped above it.
    */
   const officeView =
-    tabs.fileTab && !showDiff && !showMerge && !showCommit && !hexOpen
+    tabs.fileTab &&
+    !showDiff &&
+    !showMerge &&
+    !showCommit &&
+    !showGitPage &&
+    !hexOpen
       ? officeKind(tabs.fileTab.path)
       : null
   /**
@@ -4417,6 +4427,7 @@ export default function App() {
     !showDiff &&
     !showMerge &&
     !showCommit &&
+    !showGitPage &&
     !hexOpen &&
     isCsv(tabs.fileTab.path)
       ? tabs.fileTab.path
