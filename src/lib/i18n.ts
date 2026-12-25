@@ -1014,7 +1014,9 @@ const EN: Table = {
     'Rewrite the remote branch with this one, whatever it holds now. Nothing here can undo it once the remote has accepted it.',
   'git.forcePushTags':
     'Also push every tag, overwriting a tag of the same name on the remote',
-  'git.remote': 'Remote',
+  'git.pushTo': 'Push to {name}',
+  'git.pushTagsTo': 'Push with tags to {name}',
+  'git.forcePushTo': 'Force push to {name}',
   'git.remotes.manage': 'Remote addresses',
   'git.moreActions': 'More actions',
   'git.remotes.title': 'Remote addresses',
@@ -2244,7 +2246,9 @@ const ZH: Table = {
   'git.forcePushAsk':
     '用本地分支覆盖远端分支，无论远端现在是什么；远端接受之后，这里无法撤销。',
   'git.forcePushTags': '同时推送全部标签，远端同名标签会被覆盖',
-  'git.remote': '远程',
+  'git.pushTo': '推送到 {name}',
+  'git.pushTagsTo': '连同标签推送到 {name}',
+  'git.forcePushTo': '强制推送到 {name}',
   'git.remotes.manage': '远程地址',
   'git.moreActions': '更多操作',
   'git.remotes.title': '远程地址',

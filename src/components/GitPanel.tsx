@@ -18,6 +18,7 @@ import type {
   GitLogEntry,
   GitProgress,
   GitRefLabel,
+  GitRemote,
   GitStatusEntry
 } from '../lib/tauri'
 import { api, copyText, errorMessage, parentOf } from '../lib/tauri'
@@ -140,6 +141,13 @@ function splitPath(path: string): { name: string; dir: string } {
   const cut = path.lastIndexOf('/')
   if (cut < 0) return { name: path, dir: '' }
   return { name: path.slice(cut + 1), dir: path.slice(0, cut) }
+}
+
+/** A remote as the two pickers show it: the name, and a mark on the stored default. */
+function remoteLabel(item: GitRemote): string {
+  return item.isDefault
+    ? `${item.name} · ${t('git.remotes.default')}`
+    : item.name
 }
 
 /** A folder in the grouped view. `path` is the repo-relative folder, and also its key. */
@@ -598,7 +606,6 @@ export default function GitPanel({
   const amendSeq = useRef(0)
   const [branchesOpen, setBranchesOpen] = useState(false)
   const [newBranch, setNewBranch] = useState('')
-  const [remote, setRemote] = useState<string | null>(null)
   /** The right-click menu on a branch row: switch, delete (local) and copy the name. */
   const [branchMenu, setBranchMenu] = useState<{
     x: number
@@ -727,6 +734,10 @@ export default function GitPanel({
   /** The force-push question, and whether the answer sends the tags along. */
   const [forcePushOpen, setForcePushOpen] = useState(false)
   const [forcePushTags, setForcePushTags] = useState(false)
+  /** The pull menu: which remote to pull from, asked when the repository has several. */
+  const [pullMenu, setPullMenu] = useState<{ x: number; y: number } | null>(null)
+  const pullMenuRef = useRef<HTMLDivElement>(null)
+  const pullMenuAt = useMenuPlacement(pullMenu, pullMenuRef)
   /** The list as it is this render, for the measurement effect, which must not re-run per render. */
   const headActionsRef = useRef<HeadAction[]>([])
 
@@ -781,6 +792,17 @@ export default function GitPanel({
     window.addEventListener('mousedown', close)
     return () => window.removeEventListener('mousedown', close)
   }, [pushMenu])
+
+  // The pull menu closes the same way as its sibling: a click anywhere outside it.
+  useEffect(() => {
+    if (!pullMenu) return
+    const close = (event: MouseEvent) => {
+      if (pullMenuRef.current?.contains(event.target as Node)) return
+      setPullMenu(null)
+    }
+    window.addEventListener('mousedown', close)
+    return () => window.removeEventListener('mousedown', close)
+  }, [pullMenu])
 
   // The branch menu closes the same way: a click anywhere outside it, or Escape.
   useEffect(() => {
@@ -861,8 +883,8 @@ export default function GitPanel({
     setAbortAsk(false)
     setIdentityName('')
     setIdentityEmail('')
-    setRemote(null)
     setRemotesOpen(false)
+    setPullMenu(null)
   }, [repoRoot])
 
   // Hooks belong to the repository: re-read them when the panel switches to another one, and
@@ -1027,21 +1049,26 @@ export default function GitPanel({
     // A message-only amend is a real amend: it needs no staged text.
     (stagedFiles.length > 0 || merging || canAmend)
 
-  // The remote to talk to: the one picked, else the branch's, else `origin`, else the first.
-  const activeRemote = useMemo(() => {
-    if (remote && git.remotes.some((item) => item.name === remote))
-      return remote
+  /**
+   * The remote the buttons start from: the stored default, else the branch's upstream, else
+   * `origin`, else the first — the same order the backend resolves a missing name with. A
+   * repository with several remotes asks per click instead of keeping a picker on screen.
+   */
+  const homeRemote = useMemo(() => {
     const upstream = head?.upstream?.split('/')[0]
     return (
+      git.remotes.find((item) => item.isDefault)?.name ??
       git.remotes.find((item) => item.name === upstream)?.name ??
       git.remotes.find((item) => item.name === 'origin')?.name ??
       git.remotes[0]?.name ??
       null
     )
-  }, [remote, git.remotes, head?.upstream])
+  }, [git.remotes, head?.upstream])
 
-  const doPull = async () => {
-    const result = await git.pullRemote(activeRemote)
+  const manyRemotes = git.remotes.length > 1
+
+  const doPull = async (target: string | null) => {
+    const result = await git.pullRemote(target)
     if (!result) return
     const key =
       result.result === 'up_to_date'
@@ -1054,8 +1081,25 @@ export default function GitPanel({
     onNotice(t(key, { n: result.conflicted.length }))
   }
 
-  const doPush = async (options: { tags?: boolean; force?: boolean } = {}) => {
-    if (await git.pushRemote(activeRemote, options)) onNotice(t('git.pushDone'))
+  const doPush = async (
+    target: string | null,
+    options: { tags?: boolean; force?: boolean } = {}
+  ) => {
+    if (await git.pushRemote(target, options)) onNotice(t('git.pushDone'))
+  }
+
+  /** Which remote to pull from: one remote needs no question, several open a menu. */
+  const askPull = (anchor: HTMLElement) => {
+    if (git.remotes.length <= 1) {
+      void doPull(homeRemote)
+      return
+    }
+    if (pullMenu) {
+      setPullMenu(null)
+      return
+    }
+    const rect = anchor.getBoundingClientRect()
+    setPullMenu({ x: rect.left, y: rect.bottom + 2 })
   }
 
   /** The push button's menu, opened under it: plain, with tags, or forced. */
@@ -1378,21 +1422,21 @@ export default function GitPanel({
       key: 'fetch',
       label: t('git.fetch'),
       icon: <IconFetch size={13} />,
-      disabled: busy || !activeRemote,
-      run: () => void git.fetchRemote(activeRemote)
+      disabled: busy || !homeRemote,
+      run: () => void git.fetchRemote(homeRemote)
     },
     {
       key: 'pull',
       label: t('git.pull'),
       icon: <IconPull size={13} />,
-      disabled: busy || !activeRemote,
-      run: () => void doPull()
+      disabled: busy || !homeRemote,
+      run: (anchor) => askPull(anchor)
     },
     {
       key: 'push',
       label: t('git.push'),
       icon: <IconPush size={13} />,
-      disabled: busy || !activeRemote,
+      disabled: busy || !homeRemote,
       run: (anchor) => openPushMenu(anchor)
     },
     {
@@ -1933,20 +1977,6 @@ export default function GitPanel({
               <div className="git-root" title={status.repo.root}>
                 {status.repo.root}
               </div>
-            )}
-            {git.remotes.length > 1 && (
-              <select
-                className="git-remote"
-                value={activeRemote ?? ''}
-                title={t('git.remote')}
-                onChange={(e) => setRemote(e.target.value)}
-              >
-                {git.remotes.map((item) => (
-                  <option key={item.name} value={item.name}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
             )}
             {status &&
               status.repo.state !== 'clean' &&
@@ -2795,23 +2825,43 @@ export default function GitPanel({
           }}
           onMouseDown={(event) => event.stopPropagation()}
         >
+          {/* With several remotes the destination is asked here, at the moment of the push, and
+              every row is that push; tags and force then follow the default the marker names. */}
+          {manyRemotes &&
+            git.remotes.map((item) => (
+              <div
+                key={item.name}
+                className="ctx-item"
+                onClick={() => {
+                  setPushMenu(null)
+                  void doPush(item.name)
+                }}
+              >
+                {t('git.pushTo', { name: remoteLabel(item) })}
+              </div>
+            ))}
+          {manyRemotes && <div className="ws-sep" />}
+          {!manyRemotes && (
+            <div
+              className="ctx-item"
+              onClick={() => {
+                setPushMenu(null)
+                void doPush(homeRemote)
+              }}
+            >
+              {t('git.push')}
+            </div>
+          )}
           <div
             className="ctx-item"
             onClick={() => {
               setPushMenu(null)
-              void doPush()
+              void doPush(homeRemote, { tags: true })
             }}
           >
-            {t('git.push')}
-          </div>
-          <div
-            className="ctx-item"
-            onClick={() => {
-              setPushMenu(null)
-              void doPush({ tags: true })
-            }}
-          >
-            {t('git.pushTags')}
+            {manyRemotes
+              ? t('git.pushTagsTo', { name: homeRemote })
+              : t('git.pushTags')}
           </div>
           <div className="ws-sep" />
           <div
@@ -2822,8 +2872,38 @@ export default function GitPanel({
               setForcePushOpen(true)
             }}
           >
-            {t('git.forcePush')}
+            {manyRemotes
+              ? t('git.forcePushTo', { name: homeRemote })
+              : t('git.forcePush')}
           </div>
+        </div>
+      )}
+
+      {pullMenu && (
+        <div
+          className="ctx-menu"
+          ref={pullMenuRef}
+          style={{
+            display: 'block',
+            left: pullMenuAt.left,
+            top: pullMenuAt.top
+          }}
+          onMouseDown={(event) => event.stopPropagation()}
+        >
+          {/* The pull asks the same question at the same moment: which remote, with the stored
+              default marked so it is recognisable before it is read twice. */}
+          {git.remotes.map((item) => (
+            <div
+              key={item.name}
+              className="ctx-item"
+              onClick={() => {
+                setPullMenu(null)
+                void doPull(item.name)
+              }}
+            >
+              {remoteLabel(item)}
+            </div>
+          ))}
         </div>
       )}
 
@@ -2850,7 +2930,7 @@ export default function GitPanel({
                 className="btn primary"
                 onClick={() => {
                   setForcePushOpen(false)
-                  void doPush({ force: true, tags: forcePushTags })
+                  void doPush(homeRemote, { force: true, tags: forcePushTags })
                 }}
               >
                 {t('git.forcePush')}
