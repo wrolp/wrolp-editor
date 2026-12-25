@@ -4303,15 +4303,19 @@ export default function App() {
   /**
    * What the preview pane can draw for this file, or null when it has nothing to preview.
    * Markdown and images share the pane; only what fills it differs.
+   *
+   * The chosen language counts as much as the name: an unsaved buffer has no extension to
+   * read, so a reader who highlights it as Markdown or HTML must get the pane the file
+   * would have had if it were named `.md` or `.html`.
    */
   const previewKind: PreviewKind = editorTab
     ? editorTab.commit
       ? null
-      : isMarkdown(editorTab.path)
+      : isMarkdown(editorTab.path) || editorTab.language === 'markdown'
         ? 'markdown'
         : isDot(editorTab.path)
           ? 'dot'
-          : isHtml(editorTab.path)
+          : isHtml(editorTab.path) || editorTab.language === 'html'
             ? 'html'
             : isPreviewableImage(editorTab.path)
               ? 'image'
@@ -4326,11 +4330,22 @@ export default function App() {
    * nothing to preview is always text. `auto` keeps the per-kind behaviour this replaced —
    * markdown is read as prose, and DOT, SVG and HTML are edited as source and read as a
    * rendering of that source, so all four open side by side.
+   *
+   * `language` spells out the same fact for a buffer with no extension in its name, which an
+   * unsaved file never has: highlighting it as Markdown or HTML gives it the same opening
+   * layout as a file that carries the extension.
    */
   const defaultModeFor = useCallback(
-    (path: string): PreviewMode => {
+    (path: string, language?: string | null): PreviewMode => {
       if (isBitmapImage(path)) return 'preview'
-      if (!isMarkdown(path) && !isDot(path) && !isSvg(path) && !isHtml(path))
+      if (
+        !isMarkdown(path) &&
+        language !== 'markdown' &&
+        !isDot(path) &&
+        !isSvg(path) &&
+        !isHtml(path) &&
+        language !== 'html'
+      )
         return 'text'
       if (previewLayout === 'split' || previewLayout === 'preview')
         return previewLayout
@@ -4354,7 +4369,9 @@ export default function App() {
       : editorTab?.compare || editorTab?.merge || editorTab?.commit
         ? 'text'
         : (editorTab && previewPref[editorTab.path]) ||
-          (editorTab ? defaultModeFor(editorTab.path) : 'text')
+          (editorTab
+            ? defaultModeFor(editorTab.path, editorTab.language)
+            : 'text')
   const showEditor = previewMode !== 'preview'
   const showMerge = !!editorTab?.merge
   /** A commit owns the pane like a comparison: read-only, with the editor behind it hidden. */
@@ -4496,9 +4513,9 @@ export default function App() {
    * may well want to read and edit.
    */
   const togglePreview = useCallback(
-    (path: string) => {
+    (path: string, language?: string | null) => {
       const prev = previewPrefRef.current
-      const current = prev[path] ?? defaultModeFor(path)
+      const current = prev[path] ?? defaultModeFor(path, language)
       // From text the way back is side by side, not the global default: with the default
       // set to "editor only" (the shipped value) writing that default back here changed
       // nothing, and the switch looked dead on every file that had a preview.
@@ -4569,7 +4586,7 @@ export default function App() {
         })
         break
       case 'togglePreview':
-        togglePreview(tab.path)
+        togglePreview(tab.path, tab.language)
         break
       case 'fileSettings':
         setFileSettingsFor(tab.path)
@@ -5013,7 +5030,10 @@ export default function App() {
                 previewOn={
                   tabs.fileTab
                     ? (previewPref[tabs.fileTab.path] ??
-                        defaultModeFor(tabs.fileTab.path)) !== 'text'
+                        defaultModeFor(
+                          tabs.fileTab.path,
+                          tabs.fileTab.language
+                        )) !== 'text'
                     : false
                 }
               />
@@ -5914,7 +5934,8 @@ export default function App() {
                           <div
                             className="ctx-item"
                             onClick={() => {
-                              if (menuTabPath) togglePreview(menuTabPath)
+                              if (menuTabPath)
+                                togglePreview(menuTabPath, menuTab?.language)
                               setTabMenu(null)
                             }}
                           >
@@ -5925,7 +5946,10 @@ export default function App() {
                             <span className="ctx-check">
                               {menuTabPath &&
                               (previewPref[menuTabPath] ??
-                                defaultModeFor(menuTabPath)) !== 'text'
+                                defaultModeFor(
+                                  menuTabPath,
+                                  menuTab?.language
+                                )) !== 'text'
                                 ? '✓'
                                 : ''}
                             </span>
