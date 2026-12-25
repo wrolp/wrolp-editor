@@ -278,6 +278,8 @@ pub fn run() {
       git::remote::git_remotes,
       git::remote::git_clone,
       git::remote::git_remote_save,
+      git::remote::git_remote_rename,
+      git::remote::git_remote_set_default,
       git::remote::git_remote_remove,
       git::remote::git_fetch,
       git::remote::git_pull,

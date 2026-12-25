@@ -161,6 +161,10 @@ export interface GitController {
   init: () => Promise<void>
   /** Add a remote, or move an existing one to a new URL. */
   saveRemote: (name: string, url: string) => Promise<boolean>
+  /** Rename a remote; its tracking refs move with the name. */
+  renameRemote: (name: string, newName: string) => Promise<boolean>
+  /** Choose the remote the repository falls back to; null clears the choice. */
+  setDefaultRemote: (name: string | null) => Promise<boolean>
   removeRemote: (name: string) => Promise<boolean>
   fetchRemote: (remote?: string | null) => Promise<void>
   pullRemote: (remote?: string | null) => Promise<GitPullOutcome | null>
@@ -384,6 +388,44 @@ export function useGit({
     if (!root) return false
     try {
       setRemotes(await api.gitRemoteSave(root, name, url))
+      return true
+    } catch (e) {
+      onErrorRef.current(errorMessage(e))
+      return false
+    }
+  }, [])
+
+  /**
+   * Rename a remote. Its tracking refs move with the name, so the branch list and the labels the
+   * history rows carry are read again.
+   */
+  const renameRemote = useCallback(
+    async (name: string, newName: string) => {
+      const root = rootRef.current
+      if (!root) return false
+      try {
+        setRemotes(await api.gitRemoteRename(root, name, newName))
+        bumpRefs()
+        void loadBranches()
+        void loadLog()
+        return true
+      } catch (e) {
+        onErrorRef.current(errorMessage(e))
+        return false
+      }
+    },
+    [loadBranches, loadLog, bumpRefs]
+  )
+
+  /**
+   * Choose the remote the repository falls back to when nothing else names one. The choice is
+   * stored in this clone's config, so it outlives the session.
+   */
+  const setDefaultRemote = useCallback(async (name: string | null) => {
+    const root = rootRef.current
+    if (!root) return false
+    try {
+      setRemotes(await api.gitRemoteSetDefault(root, name))
       return true
     } catch (e) {
       onErrorRef.current(errorMessage(e))
@@ -1113,6 +1155,8 @@ export function useGit({
     createTag,
     init,
     saveRemote,
+    renameRemote,
+    setDefaultRemote,
     removeRemote,
     remotes,
     progress,

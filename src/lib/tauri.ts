@@ -1016,6 +1016,8 @@ export interface GitRemote {
   /** With any user info stripped. */
   url: string
   host: string | null
+  /** The remote the repository falls back to when nothing else names one. */
+  isDefault?: boolean
 }
 
 export interface GitPullOutcome {
@@ -1773,6 +1775,12 @@ export const api = {
     invoke<GitRemote[]>('git_remote_save', { root, name, url }),
   gitRemoteRemove: (root: string, name: string) =>
     invoke<GitRemote[]>('git_remote_remove', { root, name }),
+  /** Rename a remote; the tracking refs and the branches that track it move with the name. */
+  gitRemoteRename: (root: string, name: string, newName: string) =>
+    invoke<GitRemote[]>('git_remote_rename', { root, name, newName }),
+  /** Choose the remote this clone falls back to; null clears the choice. */
+  gitRemoteSetDefault: (root: string, name: string | null) =>
+    invoke<GitRemote[]>('git_remote_set_default', { root, name }),
   /** Long operations take an `opId` so `git_cancel` can stop them, and stream progress. */
   gitFetch: (
     root: string,

@@ -1025,6 +1025,11 @@ const EN: Table = {
   'git.remotes.remove': 'Remove',
   'git.remotes.confirm': 'Confirm',
   'git.remotes.save': 'Save',
+  'git.remotes.default': 'Default',
+  'git.remotes.setDefault': 'Use by default',
+  'git.remotes.clearDefault': 'Stop using',
+  'git.remotes.setDefaultHint':
+    'Fetch, pull and push use {name} unless another remote is picked',
   'git.remotes.addTitle': 'Add a remote',
   'git.remotes.add': 'Add',
   'git.remotes.update': 'Update',
@@ -1032,6 +1037,7 @@ const EN: Table = {
   'git.remotes.urlPlaceholder': 'https://host/repo.git or git@host:repo.git',
   'git.remotes.urlNote':
     "An address's user name and token are never shown; saving writes exactly what the box holds.",
+  'git.remotes.nameRequired': 'Enter a name for the remote',
   'git.remotes.urlRequired': 'Enter a URL for the remote',
   'git.remotes.bothRequired': 'A remote needs both a name and a URL',
   'git.progressStarting': 'Connecting…',
@@ -1191,6 +1197,7 @@ const EN: Table = {
   'err.git_remote_name': 'That is not a valid remote name',
   'err.git_remote_url': 'Enter a URL for the remote',
   'err.git_remote_missing': 'That remote no longer exists',
+  'err.git_remote_exists': 'Another remote already has that name',
   'err.git_no_upstream':
     'The current branch has no upstream branch on this remote',
   'err.git_detached': 'HEAD is detached; check out a branch first',
@@ -2247,6 +2254,11 @@ const ZH: Table = {
   'git.remotes.remove': '移除',
   'git.remotes.confirm': '确认',
   'git.remotes.save': '保存',
+  'git.remotes.default': '默认',
+  'git.remotes.setDefault': '设为默认',
+  'git.remotes.clearDefault': '取消默认',
+  'git.remotes.setDefaultHint':
+    '拉取与推送默认使用 {name}，除非另选了远程',
   'git.remotes.addTitle': '添加远程',
   'git.remotes.add': '添加',
   'git.remotes.update': '更新',
@@ -2254,6 +2266,7 @@ const ZH: Table = {
   'git.remotes.urlPlaceholder': 'https://host/repo.git 或 git@host:repo.git',
   'git.remotes.urlNote':
     '地址里的用户名与令牌不会显示；保存时以输入框内容为准。',
+  'git.remotes.nameRequired': '请填写远程名称',
   'git.remotes.urlRequired': '请填写远程地址',
   'git.remotes.bothRequired': '远程需要名称和地址',
   'git.progressStarting': '正在连接…',
@@ -2404,6 +2417,7 @@ const ZH: Table = {
   'err.git_remote_name': '这不是有效的远程名称',
   'err.git_remote_url': '请填写远程地址',
   'err.git_remote_missing': '这个远程已不存在',
+  'err.git_remote_exists': '已有同名远程，请换一个名称',
   'err.git_no_upstream': '当前分支在这个远程上没有上游分支',
   'err.git_detached': 'HEAD 处于游离状态，请先切换到一个分支',
   'err.git_pull_unsupported': '这次拉取需要本面板尚不支持的合并方式',

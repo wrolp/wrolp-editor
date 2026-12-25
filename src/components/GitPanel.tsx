@@ -2897,6 +2897,8 @@ export default function GitPanel({
           name={splitPath(repoRoot).name}
           remotes={git.remotes}
           onSave={(name, url) => git.saveRemote(name, url)}
+          onRename={(name, newName) => git.renameRemote(name, newName)}
+          onSetDefault={(name) => git.setDefaultRemote(name)}
           onRemove={(name) => git.removeRemote(name)}
           onClose={() => setRemotesOpen(false)}
           onError={onError}

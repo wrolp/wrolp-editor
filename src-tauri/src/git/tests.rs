@@ -16,7 +16,8 @@ use super::local::{
 };
 use super::remote::{
   clone_core, conflict_sides_of, delete_resolution, fetch_core, merge_abort, pull_core, push_core,
-  remove_remote, resolve_conflict, save_remote, write_resolution, Sink,
+  remote_name, remove_remote, rename_remote, resolve_conflict, save_remote, set_default_remote,
+  write_resolution, Sink,
 };
 use super::refs::{checkout_commit, create_tag, delete_tag, reset_to};
 use super::repos::scan_repos;
@@ -2688,6 +2689,99 @@ fn a_remote_needs_a_valid_name_and_a_url() {
     "git_remote_missing"
   );
 }
+
+/// A remote's name is its identity in the configuration, so it is editable like the address: the
+/// rename rewrites the config and carries the tracking refs, and the branch list keeps working.
+#[test]
+fn renaming_a_remote_moves_its_config_and_tracking_refs() {
+  let fixture = fixture("remote-rename");
+  let repo = init(&fixture);
+  save_remote(&root(&fixture), "origin", "https://example.com/a.git", &locks()).unwrap();
+  write(&fixture, "a.txt", "one\n");
+  commit_all(&repo, "first");
+  let head = repo.head().unwrap().peel_to_commit().unwrap();
+  // What a fetch would have left behind: one branch, and the symbolic HEAD a clone writes.
+  repo
+    .reference("refs/remotes/origin/main", head.id(), true, "test")
+    .unwrap();
+  repo
+    .reference_symbolic(
+      "refs/remotes/origin/HEAD",
+      "refs/remotes/origin/main",
+      true,
+      "test",
+    )
+    .unwrap();
+
+  let list = rename_remote(&root(&fixture), "origin", "upstream", &locks()).unwrap();
+  assert_eq!(list.len(), 1);
+  assert_eq!(list[0].name, "upstream");
+  // The address is carried over rather than treated as a new remote.
+  assert_eq!(list[0].url, "https://example.com/a.git");
+  assert!(repo.find_remote("origin").is_err());
+  assert!(repo.find_reference("refs/remotes/origin/main").is_err());
+  let moved = repo.find_reference("refs/remotes/upstream/main").unwrap();
+  assert_eq!(moved.target(), Some(head.id()));
+  let symbolic = repo.find_reference("refs/remotes/upstream/HEAD").unwrap();
+  assert_eq!(
+    symbolic.symbolic_target().unwrap(),
+    Some("refs/remotes/upstream/main")
+  );
+
+  // A name another remote already holds, or one git cannot store, is refused untouched.
+  save_remote(&root(&fixture), "origin", "https://example.com/b.git", &locks()).unwrap();
+  assert_eq!(
+    rename_remote(&root(&fixture), "origin", "upstream", &locks()).unwrap_err(),
+    "git_remote_exists"
+  );
+  assert_eq!(
+    rename_remote(&root(&fixture), "upstream", "a b", &locks()).unwrap_err(),
+    "git_remote_name"
+  );
+  assert_eq!(
+    rename_remote(&root(&fixture), "gone", "kept", &locks()).unwrap_err(),
+    "git_remote_missing"
+  );
+}
+
+/// The default remote is a remembered choice in this clone's config: it answers when nothing else
+/// names a remote, it follows a rename, and removing the remote clears it.
+#[test]
+fn a_default_remote_is_remembered_and_follows_the_remote() {
+  let fixture = fixture("remote-default");
+  let repo = init(&fixture);
+  save_remote(&root(&fixture), "origin", "https://example.com/a.git", &locks()).unwrap();
+  save_remote(&root(&fixture), "backup", "https://example.com/b.git", &locks()).unwrap();
+
+  let list = set_default_remote(&root(&fixture), Some("backup"), &locks()).unwrap();
+  assert!(list.iter().any(|item| item.name == "backup" && item.is_default));
+  assert!(!list.iter().any(|item| item.name == "origin" && item.is_default));
+  // The fallback order asks the stored default before `origin`.
+  assert_eq!(remote_name(&repo, None).unwrap(), "backup");
+
+  // A rename keeps the choice: the setting names a remote, so it moves with it.
+  rename_remote(&root(&fixture), "backup", "mirror", &locks()).unwrap();
+  assert_eq!(remote_name(&repo, None).unwrap(), "mirror");
+
+  // Removing the remote clears the choice rather than leaving a name that is gone.
+  remove_remote(&root(&fixture), "mirror", &locks()).unwrap();
+  assert_eq!(remote_name(&repo, None).unwrap(), "origin");
+
+  // An explicit clear works, and a name no remote holds is refused.
+  set_default_remote(&root(&fixture), Some("origin"), &locks()).unwrap();
+  let list = set_default_remote(&root(&fixture), None, &locks()).unwrap();
+  assert!(!list.iter().any(|item| item.is_default));
+  assert_eq!(
+    set_default_remote(&root(&fixture), Some("gone"), &locks()).unwrap_err(),
+    "git_remote_missing"
+  );
+}
+
+/// `git pull` never asked for a clean work tree: it minds only the files it writes. An edit to a
+/// file the incoming side leaves alone survives a pull, an edit it would overwrite is refused with
+/// its own message, and staged work blocks only the merge path, whose commit is built from the
+/// index.
+#[test]
 fn a_pull_leaves_unrelated_edits_alone_and_refuses_only_what_it_would_overwrite() {
   let remote = Fixture {
     dir: {
@@ -2804,3 +2898,66 @@ fn a_pull_leaves_unrelated_edits_alone_and_refuses_only_what_it_would_overwrite(
 /// A stored default is where a push goes even when the branch tracks another remote — the weight
 /// git gives `remote.pushDefault` over `branch.<name>.remote`.
 #[test]
+fn a_push_follows_the_default_remote_over_the_branch_upstream() {
+  let primary = Fixture {
+    dir: {
+      let dir =
+        std::env::temp_dir().join(format!("wrolp-git-push-default-a-{}", std::process::id()));
+      let _ = fs::remove_dir_all(&dir);
+      fs::create_dir_all(&dir).unwrap();
+      Repository::init_bare(&dir).unwrap();
+      dir
+    },
+  };
+  let backup = Fixture {
+    dir: {
+      let dir =
+        std::env::temp_dir().join(format!("wrolp-git-push-default-b-{}", std::process::id()));
+      let _ = fs::remove_dir_all(&dir);
+      fs::create_dir_all(&dir).unwrap();
+      Repository::init_bare(&dir).unwrap();
+      dir
+    },
+  };
+
+  let work = fixture("push-default");
+  let repo = Repository::init(&work.dir).unwrap();
+  set_identity(&repo);
+  add_remote(&repo, "origin", &primary.dir.to_string_lossy());
+  add_remote(&repo, "backup", &backup.dir.to_string_lossy());
+  write(&work, "a.txt", "one\n");
+  commit_all(&repo, "first");
+  // The first push is what gives the branch an upstream; that is the claim the default overrides.
+  push_now(&root(&work));
+  let branch = repo.head().unwrap().shorthand().unwrap().to_string();
+  let tracked = repo
+    .find_branch(&branch, git2::BranchType::Local)
+    .unwrap()
+    .upstream()
+    .unwrap()
+    .get()
+    .name()
+    .unwrap()
+    .to_string();
+  assert_eq!(tracked, format!("refs/remotes/origin/{branch}"));
+
+  set_default_remote(&root(&work), Some("backup"), &locks()).unwrap();
+  let first = repo.head().unwrap().target().unwrap();
+  write(&work, "a.txt", "two\n");
+  commit_all(&repo, "second");
+  push_now(&root(&work));
+  let head = repo.head().unwrap().target().unwrap();
+
+  let backup_tip = Repository::open_bare(&backup.dir)
+    .unwrap()
+    .find_reference(&format!("refs/heads/{branch}"))
+    .unwrap()
+    .target();
+  assert_eq!(backup_tip, Some(head));
+  let primary_tip = Repository::open_bare(&primary.dir)
+    .unwrap()
+    .find_reference(&format!("refs/heads/{branch}"))
+    .unwrap()
+    .target();
+  assert_eq!(primary_tip, Some(first));
+}

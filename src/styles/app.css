@@ -4771,6 +4771,16 @@ body.tree-dragging * {
   font-size: 12px;
   color: var(--text-strong);
 }
+/* The chip marking the remote this clone falls back to. */
+.remote-default {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--on-accent);
+  font-size: 10px;
+  line-height: 1.5;
+}
 .remote-url {
   flex: 1 1 auto;
   min-width: 0;
@@ -4793,6 +4803,11 @@ body.tree-dragging * {
 .remote-edit .settings-text {
   flex: 1 1 auto;
   min-width: 0;
+}
+/* The name box in the edit row: wide enough for a remote name, and it leaves the address the
+   rest of the line. */
+.remote-edit .remote-edit-name {
+  flex: 0 0 110px;
 }
 .remote-add {
   margin-top: 16px;

@@ -60,7 +60,13 @@ pub struct RemoteInfo {
   /// With any user info stripped: a URL shown on screen must not leak a token.
   pub url: String,
   pub host: Option<String>,
+  /// The remote this clone talks to when nothing else names one.
+  pub is_default: bool,
 }
+
+/// The local config key remembering the default remote. It lives in this clone's own config, so
+/// another clone of the same repository keeps its own choice — the same reach as an ignore rule.
+const DEFAULT_REMOTE_KEY: &str = "wrolp.defaultRemote";
 
 #[derive(Serialize, Clone)]
 #[serde(rename_all = "camelCase")]
@@ -120,6 +126,7 @@ pub async fn git_remotes(root: String) -> Result<Vec<RemoteInfo>, String> {
 /// Every configured remote, with its URL stripped of user info for display.
 fn list_remotes(repo: &Repository) -> Result<Vec<RemoteInfo>, String> {
   let names = repo.remotes().map_err(|e| fail("remote", e))?;
+  let default = default_remote_of(repo);
   let mut out = Vec::new();
   for index in 0..names.len() {
     let Ok(Some(name)) = names.get(index) else {
@@ -133,9 +140,27 @@ fn list_remotes(repo: &Repository) -> Result<Vec<RemoteInfo>, String> {
       name: name.to_string(),
       host: auth::host_of(&url),
       url: display_url(&url),
+      is_default: default.as_deref() == Some(name),
     });
   }
   Ok(out)
+}
+
+/// The remote this clone falls back to, when the setting names one that still exists.
+fn default_remote_of(repo: &Repository) -> Option<String> {
+  let name = stored_default_remote(repo)?;
+  repo.find_remote(&name).is_ok().then_some(name)
+}
+
+/// The name written in the config, whether or not a remote still holds it. Kept apart from the
+/// check above so a rename or a removal can see the choice before it starts pointing at nothing.
+fn stored_default_remote(repo: &Repository) -> Option<String> {
+  let name = repo
+    .config()
+    .ok()
+    .and_then(|config| config.get_string(DEFAULT_REMOTE_KEY).ok())?;
+  let name = name.trim().to_string();
+  (!name.is_empty()).then_some(name)
 }
 
 /// A name git can use as a config section for a remote. Rejects the shapes `git remote add`
@@ -219,7 +244,172 @@ pub(crate) fn remove_remote(
     return Err("git_remote_missing".into());
   }
   repo.remote_delete(name).map_err(|e| fail("remote", e))?;
+  // A default naming the remote that just went away would be a dangling choice; the fallback
+  // order then answers on its own.
+  if stored_default_remote(repo).as_deref() == Some(name) {
+    clear_default_remote(repo)?;
+  }
   list_remotes(repo)
+}
+
+/// Choose the remote this clone talks to when nothing else names one — the fallback for fetch,
+/// pull and push on a branch that tracks nothing yet. `None` clears the choice.
+#[tauri::command(async)]
+pub fn git_remote_set_default(
+  root: String,
+  name: Option<String>,
+  locks: State<'_, GitLocks>,
+) -> Result<Vec<RemoteInfo>, String> {
+  set_default_remote(&root, name.as_deref(), &locks)
+}
+
+pub(crate) fn set_default_remote(
+  root: &str,
+  name: Option<&str>,
+  locks: &GitLocks,
+) -> Result<Vec<RemoteInfo>, String> {
+  let opened = discover(root)?;
+  let _guard = locks.acquire(&opened.workdir)?;
+  let repo = &opened.repo;
+  match name.map(str::trim).filter(|name| !name.is_empty()) {
+    Some(name) => {
+      if repo.find_remote(name).is_err() {
+        return Err("git_remote_missing".into());
+      }
+      let mut config = repo.config().map_err(|e| fail("remote", e))?;
+      config
+        .set_str(DEFAULT_REMOTE_KEY, name)
+        .map_err(|e| fail("remote", e))?;
+    }
+    None => clear_default_remote(repo)?,
+  }
+  list_remotes(repo)
+}
+
+/// Forget the stored default, if there is one. A missing key is the state wanted, not a failure.
+fn clear_default_remote(repo: &Repository) -> Result<(), String> {
+  let mut config = repo.config().map_err(|e| fail("remote", e))?;
+  if let Err(error) = config.remove(DEFAULT_REMOTE_KEY) {
+    if error.code() != ErrorCode::NotFound {
+      return Err(fail("remote", error));
+    }
+  }
+  Ok(())
+}
+
+/// Rename a remote. A name is part of the configuration — the URL is not the whole identity of a
+/// remote — so it is editable like the address itself.
+#[tauri::command(async)]
+pub fn git_remote_rename(
+  root: String,
+  name: String,
+  new_name: String,
+  locks: State<'_, GitLocks>,
+) -> Result<Vec<RemoteInfo>, String> {
+  rename_remote(&root, &name, &new_name, &locks)
+}
+
+pub(crate) fn rename_remote(
+  root: &str,
+  name: &str,
+  new_name: &str,
+  locks: &GitLocks,
+) -> Result<Vec<RemoteInfo>, String> {
+  let name = name.trim();
+  let new_name = new_name.trim();
+  if !remote_name_ok(new_name) {
+    return Err("git_remote_name".into());
+  }
+  let opened = discover(root)?;
+  let _guard = locks.acquire(&opened.workdir)?;
+  let repo = &opened.repo;
+  if repo.find_remote(name).is_err() {
+    return Err("git_remote_missing".into());
+  }
+  if new_name == name {
+    return list_remotes(repo);
+  }
+  // Two remotes cannot share a name: the second would overwrite the first's configuration
+  // without saying so.
+  if repo.find_remote(new_name).is_ok() {
+    return Err("git_remote_exists".into());
+  }
+  // libgit2 rewrites the config — the fetch refspec and the branches that track this remote.
+  repo
+    .remote_rename(name, new_name)
+    .map_err(|e| fail("remote", e))?;
+  // The remote-tracking refs are not part of that rewrite; left behind they would name a remote
+  // that no longer exists, and the branch list and the history chips read those refs.
+  move_tracking_refs(repo, name, new_name)?;
+  // The stored default names a remote, so it follows the rename instead of pointing at nothing.
+  if stored_default_remote(repo).as_deref() == Some(name) {
+    let mut config = repo.config().map_err(|e| fail("remote", e))?;
+    config
+      .set_str(DEFAULT_REMOTE_KEY, new_name)
+      .map_err(|e| fail("remote", e))?;
+  }
+  list_remotes(repo)
+}
+
+/// Move `refs/remotes/<old>/*` to `refs/remotes/<new>/*`.
+///
+/// The names are collected before anything is renamed, because moving a reference while iterating
+/// the same set makes the walk skip its sibling. A symbolic `HEAD` under the old prefix is written
+/// anew with its target rewritten, or it would end up naming a branch that is no longer there.
+fn move_tracking_refs(repo: &Repository, old: &str, new: &str) -> Result<(), String> {
+  const NOTE: &str = "rename remote";
+  let prefix = format!("refs/remotes/{old}/");
+  let target = format!("refs/remotes/{new}/");
+  let mut direct: Vec<(String, String)> = Vec::new();
+  let mut symbolic: Vec<(String, String)> = Vec::new();
+  let Ok(references) = repo.references() else {
+    return Ok(());
+  };
+  for reference in references.flatten() {
+    let Ok(name) = reference.name() else {
+      continue;
+    };
+    let Some(rest) = name.strip_prefix(&prefix) else {
+      continue;
+    };
+    let to = format!("{target}{rest}");
+    let is_symbolic = reference
+      .symbolic_target()
+      .ok()
+      .flatten()
+      .is_some();
+    if is_symbolic {
+      symbolic.push((name.to_string(), to));
+    } else {
+      direct.push((name.to_string(), to));
+    }
+  }
+  for (from, to) in direct {
+    let Ok(mut reference) = repo.find_reference(&from) else {
+      continue;
+    };
+    reference
+      .rename(&to, true, NOTE)
+      .map_err(|e| fail("remote", e))?;
+  }
+  for (from, to) in symbolic {
+    let Ok(mut reference) = repo.find_reference(&from) else {
+      continue;
+    };
+    let tip = reference.symbolic_target().ok().flatten();
+    // A target outside the moved prefix is kept as it is; only the name inside it changes.
+    let rewritten = tip.map(|tip| match tip.strip_prefix(&prefix) {
+      Some(rest) => format!("{target}{rest}"),
+      None => tip.to_string(),
+    });
+    if let Some(rewritten) = rewritten.as_deref() {
+      repo
+        .reference_symbolic(&to, rewritten, true, NOTE)
+        .map_err(|e| fail("remote", e))?;
+    }
+    reference.delete().map_err(|e| fail("remote", e))?;
+  }
+  Ok(())
 }
 
 #[tauri::command]
@@ -850,11 +1040,18 @@ fn fetch_into(
   Ok(())
 }
 
-/// The remote to talk to: the one asked for, else the current branch's, else `origin`, else the
-/// first configured one.
+/// The remote to talk to: the one asked for, else the default this clone remembers, else the
+/// current branch's upstream, else `origin`, else the first configured one.
+///
+/// The stored default outranks the upstream for both directions: a reader who set one means "this
+/// is my remote", and having the buttons silently use a different host because the branch was
+/// cloned from somewhere else is what the setting exists to stop.
 pub(crate) fn remote_name(repo: &Repository, wanted: Option<&str>) -> Result<String, String> {
   if let Some(name) = wanted.map(str::trim).filter(|name| !name.is_empty()) {
     return Ok(name.to_string());
+  }
+  if let Some(name) = default_remote_of(repo) {
+    return Ok(name);
   }
   if let Some(name) = upstream_remote(repo) {
     return Ok(name);
