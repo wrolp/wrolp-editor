@@ -730,6 +730,11 @@ export interface GitLogEntry {
   parents: string[]
   /** HEAD first, then local branches, remotes and tags. Empty is ordinary. */
   refs: GitRefLabel[]
+  /**
+   * The name the file a history was narrowed to carried at this commit: the requested path, or
+   * the older name a rename gave it. Null when the read named no file.
+   */
+  focusPath?: string | null
 }
 
 /** One filtered page of history, with how much of the walk it cost. */

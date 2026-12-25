@@ -901,6 +901,80 @@ fn a_filtered_page_narrows_history_to_one_path() {
   }
 }
 
+/// A moved file's history reaches back past the move: the commits under its old name are the same
+/// file, which is what `git log --follow` shows and what a reader opening the history expects.
+#[test]
+fn a_file_history_follows_its_renames() {
+  let fixture = fixture("log-page-follow");
+  let repo = init(&fixture);
+  write(&fixture, "src/a.txt", "one\ntwo\nthree\n");
+  commit_all(&repo, "create a");
+  write(&fixture, "src/a.txt", "one\ntwo\nthree\nfour\n");
+  commit_all(&repo, "edit a");
+
+  let moved = fixture.dir.join("notes").join("b.txt");
+  fs::create_dir_all(moved.parent().unwrap()).unwrap();
+  fs::rename(fixture.dir.join("src/a.txt"), &moved).unwrap();
+  let moved = moved.to_string_lossy().into_owned();
+  stage(&root(&fixture), &[moved], &locks()).unwrap();
+  commit(&root(&fixture), "move a to notes/b", None, &locks()).unwrap();
+
+  write(&fixture, "notes/b.txt", "one\ntwo\nthree\nfour\nfive\n");
+  commit_all(&repo, "edit b");
+  let root = root(&fixture);
+
+  let history =
+    log_page_filtered(&root, None, None, Some("all"), None, Some("notes/b.txt")).unwrap();
+  let summaries: Vec<&str> = history
+    .entries
+    .iter()
+    .map(|entry| entry.summary.as_str())
+    .collect();
+  assert_eq!(
+    summaries,
+    vec!["edit b", "move a to notes/b", "edit a", "create a"]
+  );
+  assert!(history.reached_end);
+  // Each row names the file as that commit holds it, which is what tells the page which path of
+  // the commit's file list is the one its history is about.
+  let focuses: Vec<Option<&str>> = history
+    .entries
+    .iter()
+    .map(|entry| entry.focus_path.as_deref())
+    .collect();
+  assert_eq!(
+    focuses,
+    vec![
+      Some("notes/b.txt"),
+      Some("notes/b.txt"),
+      Some("src/a.txt"),
+      Some("src/a.txt")
+    ]
+  );
+
+  // `skip` counts matches, and every page rebuilds the chain from the top: the second page still
+  // has to hold the commits written under the old name.
+  let page2 =
+    log_page_filtered(&root, Some(2), Some(2), Some("all"), None, Some("notes/b.txt")).unwrap();
+  let summaries: Vec<&str> = page2
+    .entries
+    .iter()
+    .map(|entry| entry.summary.as_str())
+    .collect();
+  assert_eq!(summaries, vec!["edit a", "create a"]);
+
+  // The chain is walked through the commits the search rejects, so a query does not cut the
+  // history in two at the move.
+  let searched =
+    log_page_filtered(&root, None, None, Some("all"), Some("edit"), Some("notes/b.txt")).unwrap();
+  let summaries: Vec<&str> = searched
+    .entries
+    .iter()
+    .map(|entry| entry.summary.as_str())
+    .collect();
+  assert_eq!(summaries, vec!["edit b", "edit a"]);
+}
+
 #[test]
 fn a_merge_keeps_both_parents_and_tags_name_their_tip() {
   let fixture = fixture("log-merge");

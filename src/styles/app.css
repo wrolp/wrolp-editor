@@ -10760,6 +10760,14 @@ body.col-resizing * {
   background: var(--surface-hover);
   color: var(--text-strong);
 }
+/* With one file's history on screen, the other paths a commit touched are context rather than
+   the subject: they step back but stay readable, and stay clickable for a look at the diff. */
+.git-page-file-other {
+  opacity: 0.4;
+}
+.git-page-file-other:hover {
+  opacity: 1;
+}
 .git-page-file-status {
   flex: 0 0 12px;
   font-family: Consolas, "Cascadia Mono", monospace;
@@ -11043,6 +11051,14 @@ body.col-resizing * {
   background: var(--surface);
   color: var(--text-dim);
   font-size: 12px;
+}
+/* How many rows are loaded, beside the page size: the number to check after each page. */
+.git-page-pager-count {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .git-page-pager .git-page-note {
   padding: 0;

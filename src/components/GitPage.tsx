@@ -1550,51 +1550,64 @@ export default function GitPage({
                                       {t('git.pageFilesEmpty')}
                                     </div>
                                   )}
-                                {list.map((file) => (
-                                  <button
-                                    type="button"
-                                    key={`${file.status}:${file.path}`}
-                                    className="git-page-file"
-                                    title={file.oldPath ?? file.path}
-                                    onClick={(event) => {
-                                      event.stopPropagation()
-                                      onOpenCommitFile(entry, file)
-                                    }}
-                                    onContextMenu={(event) =>
-                                      openFileMenu(event, entry, file)
-                                    }
-                                  >
-                                    <span
-                                      className={`git-page-file-status ${FILE_TONE[file.status] ?? 'modified'}`}
+                                {list.map((file) => {
+                                  /**
+                                   * The file the history was opened for, under whatever name the
+                                   * commit uses for it: a rename lists the new path with the old
+                                   * one beside it, and the commits before a move list only the
+                                   * old one.
+                                   */
+                                  const focus = entry.focusPath ?? pathFilter
+                                  const isOther =
+                                    focus !== null &&
+                                    file.path !== focus &&
+                                    file.oldPath !== focus
+                                  return (
+                                    <button
+                                      type="button"
+                                      key={`${file.status}:${file.path}`}
+                                      className={`git-page-file${isOther ? ' git-page-file-other' : ''}`}
+                                      title={file.oldPath ?? file.path}
+                                      onClick={(event) => {
+                                        event.stopPropagation()
+                                        onOpenCommitFile(entry, file)
+                                      }}
+                                      onContextMenu={(event) =>
+                                        openFileMenu(event, entry, file)
+                                      }
                                     >
-                                      {file.status}
-                                    </span>
-                                    <span className="git-page-file-path">
-                                      {file.path}
-                                    </span>
-                                    {(file.added > 0 || file.deleted > 0) && (
                                       <span
-                                        className="git-page-file-lines"
-                                        title={t('git.pageFileLines', {
-                                          added: String(file.added),
-                                          deleted: String(file.deleted)
-                                        })}
+                                        className={`git-page-file-status ${FILE_TONE[file.status] ?? 'modified'}`}
                                       >
-                                        <span className="added">
-                                          +{file.added}
-                                        </span>
-                                        <span className="deleted">
-                                          −{file.deleted}
-                                        </span>
+                                        {file.status}
                                       </span>
-                                    )}
-                                    {file.oldPath && (
-                                      <span className="git-page-file-old">
-                                        ← {file.oldPath}
+                                      <span className="git-page-file-path">
+                                        {file.path}
                                       </span>
-                                    )}
-                                  </button>
-                                ))}
+                                      {(file.added > 0 || file.deleted > 0) && (
+                                        <span
+                                          className="git-page-file-lines"
+                                          title={t('git.pageFileLines', {
+                                            added: String(file.added),
+                                            deleted: String(file.deleted)
+                                          })}
+                                        >
+                                          <span className="added">
+                                            +{file.added}
+                                          </span>
+                                          <span className="deleted">
+                                            −{file.deleted}
+                                          </span>
+                                        </span>
+                                      )}
+                                      {file.oldPath && (
+                                        <span className="git-page-file-old">
+                                          ← {file.oldPath}
+                                        </span>
+                                      )}
+                                    </button>
+                                  )
+                                })}
                               </div>
                             </td>
                           </tr>
@@ -1624,6 +1637,12 @@ export default function GitPage({
                     </option>
                   ))}
                 </select>
+                {/* How much of the history is on screen, where the page size and the loading
+                    controls are: after a few "load more" presses the table alone no longer says
+                    it, and a filter that matches nothing still has to read as "0 loaded". */}
+                <span className="git-page-pager-count">
+                  {t('git.pageLoaded', { n: String(rows.length) })}
+                </span>
                 {rowsHasMore && (
                   <>
                     <button

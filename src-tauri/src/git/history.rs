@@ -34,6 +34,10 @@ pub struct LogEntry {
   /// What points here, HEAD first, then local branches, remotes and tags. Empty is ordinary: a
   /// commit in the middle of a history carries no name at all.
   pub refs: Vec<RefLabel>,
+  /// The name the file a history was narrowed to carried at this commit, when the request named
+  /// one. It differs from the requested path on the commits written before a rename, and it is
+  /// what lets the page tell that one file apart from the others a commit touched.
+  pub focus_path: Option<String>,
 }
 
 #[derive(Serialize, Clone)]
@@ -92,9 +96,10 @@ pub(crate) const MAX_SCAN: u32 = 20_000;
 ///
 /// `scope` is `all`, `head`, or `ref:<name>`; `text` matches the message, the author's name or
 /// email, or the start of the commit hash; `path` keeps only the commits that changed that one
-/// file (repository-relative or an absolute path inside the work tree). Filtering happens inside
-/// the walk, so `skip` counts matches rather than raw commits: the page that asks for the next
-/// batch must not count the rows the filter rejected.
+/// file (repository-relative or an absolute path inside the work tree), following the file back
+/// through its renames the way `git log --follow` does. Filtering happens inside the walk, so
+/// `skip` counts matches rather than raw commits: the page that asks for the next batch must not
+/// count the rows the filter rejected.
 #[tauri::command]
 pub async fn git_log_page(
   root: String,
@@ -134,6 +139,9 @@ pub(crate) fn log_page_filtered(
     .map(|value| repo_filter_path(&opened.workdir, value))
     .transpose()?
     .flatten();
+  // The names the requested file has carried, current one first. It grows as the walk meets the
+  // commits that renamed it.
+  let mut follow = path_filter.map(PathFollow::new);
 
   let mut walk = opened.repo.revwalk().map_err(|e| fail("log", e))?;
   if !push_scope(&opened.repo, &mut walk, scope)? {
@@ -167,13 +175,19 @@ pub(crate) fn log_page_filtered(
     let Ok(oid) = oid else { continue };
     scanned += 1;
     let Ok(commit) = opened.repo.find_commit(oid) else { continue };
+    // The rename chain is a property of the history, not of the filters: it has to be walked for
+    // every commit the walk reaches, including the ones the text box rejects. Asking `touches`
+    // first is what keeps a rename commit that fails the search from cutting the file's history
+    // in two at the move.
+    let focus = match follow.as_mut() {
+      Some(follow) => match follow.touches(&opened.repo, &commit) {
+        Some(focus) => Some(focus),
+        None => continue,
+      },
+      None => None,
+    };
     if !matches_text(&commit, &needle) {
       continue;
-    }
-    if let Some(rel) = path_filter.as_deref() {
-      if !commit_touches_path(&commit, rel) {
-        continue;
-      }
     }
     if matched < skip {
       matched += 1;
@@ -185,7 +199,11 @@ pub(crate) fn log_page_filtered(
       reached_end = false;
       break;
     }
-    entries.push(entry(&commit, labels.get(&oid).cloned().unwrap_or_default()));
+    let mut row = entry(&commit, labels.get(&oid).cloned().unwrap_or_default());
+    if let Some(focus) = focus.as_deref() {
+      row.focus_path = Some(git_path(focus));
+    }
+    entries.push(row);
     matched += 1;
   }
 
@@ -224,22 +242,110 @@ fn repo_filter_path(workdir: &Path, raw: &str) -> Result<Option<PathBuf>, String
   }
 }
 
-/// Whether one commit changed the named path against its first parent. Comparing the tree entry
-/// is enough for a single path and costs one tree lookup per side instead of a full diff; a root
-/// commit counts the path as changed when its tree holds it. Renames are not followed: the commit
-/// that introduced the current name matches, earlier commits under the old name do not.
-fn commit_touches_path(commit: &Commit<'_>, rel: &Path) -> bool {
-  let Ok(tree) = commit.tree() else {
-    return false;
-  };
-  let current = tree.get_path(rel).ok();
-  let parent_tree = commit.parent(0).ok().and_then(|parent| parent.tree().ok());
-  let previous = parent_tree.as_ref().and_then(|tree| tree.get_path(rel).ok());
-  match (previous, current) {
-    (None, None) => false,
-    (None, Some(_)) | (Some(_), None) => true,
-    (Some(before), Some(after)) => {
-      before.id() != after.id() || before.filemode() != after.filemode()
+/// The names one file has carried while the walk moves back through its history.
+///
+/// The walk starts with the path the caller asked about and gains the earlier name each time a
+/// commit turns out to be the rename that introduced the current one — the same rewrite `git log
+/// --follow` makes. Without it the history of a moved file starts at the move, and everything
+/// written under the old name is silently left out.
+struct PathFollow {
+  paths: Vec<PathBuf>,
+}
+
+impl PathFollow {
+  fn new(path: PathBuf) -> Self {
+    Self { paths: vec![path] }
+  }
+
+  /// Whether this commit changed the file against its first parent, and the name the commit holds
+  /// it under. When the current name appears or disappears at the commit, that is also where a
+  /// rename is looked for.
+  fn touches(&mut self, repo: &Repository, commit: &Commit<'_>) -> Option<PathBuf> {
+    let Ok(tree) = commit.tree() else {
+      return None;
+    };
+    let parent = commit.parent(0).ok();
+    let parent_tree = parent.as_ref().and_then(|parent| parent.tree().ok());
+    let mut changed: Vec<PathBuf> = Vec::new();
+    let mut changed_name = false;
+    for path in &self.paths {
+      let current = tree.get_path(path).ok();
+      let previous = parent_tree
+        .as_ref()
+        .and_then(|tree| tree.get_path(path).ok());
+      let touched = match (previous, current) {
+        (None, None) => false,
+        // A root commit counts the path as added; a deletion still belongs to the file's story.
+        (None, Some(_)) | (Some(_), None) => {
+          changed_name = true;
+          true
+        }
+        (Some(before), Some(after)) => {
+          before.id() != after.id() || before.filemode() != after.filemode()
+        }
+      };
+      if touched {
+        changed.push(path.clone());
+      }
+    }
+    if changed.is_empty() {
+      return None;
+    }
+    // A rename is invisible to the lookups above: compared path by path the new name reads as an
+    // add and the old one as a delete, with nothing tying the two together. Only a tree diff can
+    // pair them, and only the commit that moved the file is worth paying for one.
+    if changed_name {
+      self.follow_rename(repo, parent_tree.as_ref(), &tree);
+    }
+    // A name the commit still holds is the one its own file list shows; a rename leaves the file
+    // under the new name and the old one gone, and a deletion leaves only the old name to report.
+    Some(
+      changed
+        .iter()
+        .find(|path| tree.get_path(path).is_ok())
+        .cloned()
+        .unwrap_or_else(|| changed[0].clone()),
+    )
+  }
+
+  /// Add the name a rename at this commit moved the file from, so its earlier commits match too.
+  fn follow_rename(
+    &mut self,
+    repo: &Repository,
+    parent_tree: Option<&git2::Tree<'_>>,
+    tree: &git2::Tree<'_>,
+  ) {
+    // A root commit holds no earlier name: there is nothing to follow past it.
+    let Some(parent_tree) = parent_tree else {
+      return;
+    };
+    let Ok(mut diff) = repo.diff_tree_to_tree(Some(parent_tree), Some(tree), None) else {
+      return;
+    };
+    // The default find options come from the repository's `diff.renames`, which a reader can
+    // switch off; following a file's history must not depend on that setting.
+    let mut find = git2::DiffFindOptions::new();
+    find.renames(true);
+    if diff.find_similar(Some(&mut find)).is_err() {
+      return;
+    }
+    for delta in diff.deltas() {
+      // Only a rename moves the file itself. A copy leaves the old name in place with a history
+      // of its own, which is not this file's to claim.
+      if delta.status() != Delta::Renamed {
+        continue;
+      }
+      let Some(new_path) = delta.new_file().path() else {
+        continue;
+      };
+      if !self.paths.iter().any(|known| known.as_path() == new_path) {
+        continue;
+      }
+      if let Some(old_path) = delta.old_file().path() {
+        if !self.paths.iter().any(|known| known.as_path() == old_path) {
+          self.paths.push(old_path.to_path_buf());
+        }
+      }
     }
   }
 }
@@ -616,6 +722,7 @@ fn entry(commit: &Commit<'_>, refs: Vec<RefLabel>) -> LogEntry {
     time: iso_time(commit.time().seconds()),
     parents: commit.parent_ids().map(|id| id.to_string()).collect(),
     refs,
+    focus_path: None,
   }
 }
 
