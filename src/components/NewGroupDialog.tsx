@@ -12,7 +12,8 @@ interface Props {
 /**
  * A group is identified by the name the user gives it, so creating one asks for that name
  * instead of deriving it from a folder. Duplicate names are refused rather than suffixed:
- * two rows reading the same thing cannot be told apart in the switcher.
+ * two rows reading the same thing cannot be told apart in the switcher. Names are case-sensitive,
+ * and their spelling is never changed on screen.
  */
 export default function NewGroupDialog({
   validate,

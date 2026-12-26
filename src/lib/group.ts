@@ -48,9 +48,9 @@ export function applySnapshot(
   return changed ? { ...store, items } : store
 }
 
-/** Case-insensitive label comparison: two identically named groups cannot be told apart. */
+/** Case-sensitive label comparison: "Work" and "work" are two distinct group names. */
 export function sameName(a: string, b: string): boolean {
-  return a.trim().toLowerCase() === b.trim().toLowerCase()
+  return a.trim() === b.trim()
 }
 
 /** Turn a live tab into its stored form. File tabs never carry content: drafts own that. */

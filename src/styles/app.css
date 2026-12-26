@@ -782,7 +782,6 @@ body.sticky-window::-webkit-scrollbar {
   color: var(--muted);
   font-size: 11px;
   letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 .grp-row,
 .grp-item {
