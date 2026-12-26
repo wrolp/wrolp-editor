@@ -3623,6 +3623,38 @@ body.tree-dragging * {
   flex-direction: column;
   min-height: 0;
 }
+/* The directory switcher stays visible above everything else in Source: the head row's actions
+   overflow into "…" on a narrow sidebar, and there is no head row at all without a repository. */
+.git-dir-switch {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.git-dir-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 3px 6px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.git-dir-btn:hover,
+.git-dir-btn.active {
+  background: var(--surface-hover);
+  color: var(--text-strong);
+}
+.git-dir-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .git-repos {
   padding: 4px 6px;
   border-bottom: 1px solid var(--border-soft);

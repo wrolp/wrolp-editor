@@ -1464,12 +1464,6 @@ export default function GitPanel({
       run: () => setRemotesOpen(true)
     },
     {
-      key: 'folder',
-      label: t('git.switchFolder'),
-      icon: <IconFolder size={13} />,
-      run: (anchor) => openFolderMenu(anchor)
-    },
-    {
       key: 'add',
       // Two ways to end up with a repository in this folder: one that already exists somewhere,
       // or one that still lives on a server. The "+" asks which instead of assuming.
@@ -1776,12 +1770,90 @@ export default function GitPanel({
       ? dirRow(row.node, row.depth, row.scope)
       : fileRow(row.file, row.scope, row.depth)
 
+  /**
+   * The directory switcher sits above the repository list and the head row so moving the
+   * Explorer's folder is always one click away — the head row's actions overflow on a narrow
+   * sidebar, and with no repository there is no head row at all.
+   */
+  const dirSwitch = (
+    <div className="git-dir-switch">
+      <button
+        ref={folderBtnRef}
+        className={`git-dir-btn${folderMenu ? ' active' : ''}`}
+        title={
+          workspaceRoot
+            ? `${workspaceRoot}\n${t('git.switchFolder')}`
+            : t('git.switchFolder')
+        }
+        aria-label={t('git.switchFolder')}
+        aria-haspopup="menu"
+        aria-expanded={!!folderMenu}
+        onClick={(event) => openFolderMenu(event.currentTarget)}
+      >
+        <IconFolder size={13} />
+        <span className="git-dir-name">
+          {workspaceRoot ? basename(workspaceRoot) : t('git.switchFolder')}
+        </span>
+        <IconChevron size={11} />
+      </button>
+    </div>
+  )
+
+  const folderMenuEl = (
+    <div
+      className="ctx-menu git-folder-menu"
+      ref={folderMenuRef}
+      style={{
+        display: 'block',
+        left: folderMenuAt.left,
+        top: folderMenuAt.top
+      }}
+      onMouseDown={(event) => event.stopPropagation()}
+    >
+      {folderHistory.map((entry) => (
+        <div
+          key={entry.path}
+          className={`ctx-item${
+            pathKey(entry.path) === pathKey(workspaceRoot ?? '')
+              ? ' current'
+              : ''
+          }`}
+          title={entry.path}
+          onClick={() => {
+            setFolderMenu(null)
+            onOpenFolder(entry.path)
+          }}
+        >
+          <span className="git-folder-name">{entry.name}</span>
+          {!entry.exists && <span className="git-folder-missing">×</span>}
+        </div>
+      ))}
+      <div className="ws-sep" />
+      <div
+        className="ctx-item"
+        onClick={() => {
+          setFolderMenu(null)
+          onSwitchWorkspace()
+        }}
+      >
+        {t('git.switchFolder')}
+      </div>
+    </div>
+  )
+
   if (!workspaceRoot && repoRows.length === 0) {
-    return <div className="empty">{t('git.noFolder')}</div>
+    return (
+      <div className="git-panel">
+        {dirSwitch}
+        <div className="empty">{t('git.noFolder')}</div>
+        {folderMenu && folderMenuEl}
+      </div>
+    )
   }
 
   return (
     <div className="git-panel">
+      {dirSwitch}
       <GitRowProbe onHeights={onRowHeights} />
       {repoRows.length > 1 && (
         <div className="git-repos">
@@ -1948,9 +2020,6 @@ export default function GitPanel({
                 {headActions.slice(0, fitted).map((action) => (
                   <button
                     key={action.key}
-                    // Only the folder control keeps a ref: its menu is closed by a press on it, and
-                    // that press can land either here or on the "…" button that replaced it.
-                    ref={action.key === 'folder' ? folderBtnRef : undefined}
                     className={`git-icon-btn${action.key === 'add' ? ' git-add-repo' : ''}`}
                     title={action.label}
                     aria-label={action.label}
@@ -2747,47 +2816,7 @@ export default function GitPanel({
         </>
       )}
 
-      {folderMenu && (
-        <div
-          className="ctx-menu git-folder-menu"
-          ref={folderMenuRef}
-          style={{
-            display: 'block',
-            left: folderMenuAt.left,
-            top: folderMenuAt.top
-          }}
-          onMouseDown={(event) => event.stopPropagation()}
-        >
-          {folderHistory.map((entry) => (
-            <div
-              key={entry.path}
-              className={`ctx-item${
-                pathKey(entry.path) === pathKey(workspaceRoot ?? '')
-                  ? ' current'
-                  : ''
-              }`}
-              title={entry.path}
-              onClick={() => {
-                setFolderMenu(null)
-                onOpenFolder(entry.path)
-              }}
-            >
-              <span className="git-folder-name">{entry.name}</span>
-              {!entry.exists && <span className="git-folder-missing">×</span>}
-            </div>
-          ))}
-          <div className="ws-sep" />
-          <div
-            className="ctx-item"
-            onClick={() => {
-              setFolderMenu(null)
-              onSwitchWorkspace()
-            }}
-          >
-            {t('git.switchFolder')}
-          </div>
-        </div>
-      )}
+      {folderMenu && folderMenuEl}
 
       {addMenu && (
         <div
