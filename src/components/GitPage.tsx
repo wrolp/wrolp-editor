@@ -11,6 +11,7 @@ import {
 import { LOG_PAGE_CHOICES, type GitController } from '../hooks/useGit'
 import { buildGraph } from '../lib/gitGraph'
 import { formatWhen, t } from '../lib/i18n'
+import { gitCommitFileRowKey } from '../lib/types'
 import {
   api,
   copyText,
@@ -159,6 +160,8 @@ interface Props {
   onOpenCommit: (entry: GitLogEntry) => void
   /** Open one changed file's diff against the commit. */
   onOpenCommitFile: (entry: GitLogEntry, file: GitCommitFile) => void
+  /** The commit-file row whose comparison is on screen, or null when none is. */
+  activeDiffRow: string | null
   /** Read one changed file as the commit holds it, read-only. */
   onOpenCommitFileVersion: (entry: GitLogEntry, file: GitCommitFile) => void
   onOpenLocalSettings: (root: string) => void
@@ -194,6 +197,7 @@ export default function GitPage({
   onClearPathFilter,
   onOpenCommit,
   onOpenCommitFile,
+  activeDiffRow,
   onOpenCommitFileVersion,
   onOpenLocalSettings,
   onOpenFile,
@@ -1566,7 +1570,12 @@ export default function GitPage({
                                     <button
                                       type="button"
                                       key={`${file.status}:${file.path}`}
-                                      className={`git-page-file${isOther ? ' git-page-file-other' : ''}`}
+                                      className={`git-page-file${isOther ? ' git-page-file-other' : ''}${
+                                        activeDiffRow ===
+                                        gitCommitFileRowKey(entry.oid, file.abs)
+                                          ? ' selected'
+                                          : ''
+                                      }`}
                                       title={file.oldPath ?? file.path}
                                       onClick={(event) => {
                                         event.stopPropagation()

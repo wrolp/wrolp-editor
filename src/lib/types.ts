@@ -163,6 +163,46 @@ export function sideKey(
 }
 
 /**
+ * The key of one row in a Git status list: staged and unstaged rows of the same path are
+ * different changes, so the scope leads the key rather than the path standing on its own.
+ */
+export function gitStatusRowKey(
+  scope: 'workdir' | 'index',
+  path: string
+): string {
+  return `${scope}:${pathKey(path)}`
+}
+
+/** The key of one file under a commit: the same path in two commits is two different rows. */
+export function gitCommitFileRowKey(oid: string, path: string): string {
+  return `commit:${oid}:${pathKey(path)}`
+}
+
+/**
+ * The Git list row the comparison on screen was opened from, or null for any other comparison.
+ *
+ * Read off the pair's Git sides rather than kept as a selection beside the list, so switching
+ * between comparison tabs or closing one moves the highlight with what is actually shown.
+ */
+export function activeGitDiffRowKey(
+  pair: ComparePair | undefined
+): string | null {
+  if (!pair || pair.left.kind !== 'git' || pair.right.kind !== 'git') {
+    return null
+  }
+  const { oid, path } = pair.left
+  if (!oid) return null
+  if (oid.startsWith('workdir:')) return gitStatusRowKey('workdir', path)
+  if (oid.startsWith('index:')) return gitStatusRowKey('index', path)
+  // A commit's sides carry the commit oid before the `:l:` / `:r:` tag, whichever way the
+  // comparison is ordered. The hash never contains a colon, so the tag separates it from the
+  // blob oid that follows.
+  const match = /^([^:]+):[lr]:/.exec(oid)
+  if (!match) return null
+  return gitCommitFileRowKey(match[1], path)
+}
+
+/**
  * Which source a side of a comparison is read from: a file off the disk, or the live
  * buffer of an open tab. The buffer variant carries the tab's path as well as its id
  * so a source can be keyed (`sideKey`) without a tab lookup.

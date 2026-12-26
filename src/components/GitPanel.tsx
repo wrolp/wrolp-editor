@@ -9,7 +9,7 @@ import {
   type ReactNode
 } from 'react'
 import { formatClock, formatWhen, t, translateError } from '../lib/i18n'
-import { pathKey } from '../lib/types'
+import { gitCommitFileRowKey, gitStatusRowKey, pathKey } from '../lib/types'
 import type {
   FolderHistoryEntry,
   GitCommitFile,
@@ -98,6 +98,8 @@ interface Props {
     file: GitCommitFile,
     root: string | null
   ) => void
+  /** The status or commit-file row whose comparison is on screen, or null when none is. */
+  activeDiffRow: string | null
   /** Read one changed file as the commit holds it, read-only, without its parent beside it. */
   onCommitFileVersion: (
     commit: GitLogEntry,
@@ -568,6 +570,7 @@ export default function GitPanel({
   onOpenFile,
   onDiff,
   onCommitFileDiff,
+  activeDiffRow,
   onCommitFileVersion,
   onMergeConflict,
   onError,
@@ -1595,7 +1598,11 @@ export default function GitPanel({
               return (
                 <div
                   key={`${entry.oid}:${file.path}`}
-                  className="git-log-file"
+                  className={`git-log-file${
+                    activeDiffRow === gitCommitFileRowKey(entry.oid, file.abs)
+                      ? ' selected'
+                      : ''
+                  }`}
                   // Name over the folder holding it, the same hint the Explorer's rows draw.
                   // A rename row keeps its folder and adds where the file came from.
                   data-tip={basename(file.abs)}
@@ -1657,7 +1664,9 @@ export default function GitPanel({
     return (
       <div
         key={`${scope}:${file.path}`}
-        className="git-row"
+        className={`git-row${
+          activeDiffRow === gitStatusRowKey(scope, file.abs) ? ' selected' : ''
+        }`}
         style={depth > 0 ? { paddingLeft: 12 + depth * 12 } : undefined}
         // Name over the folder holding it, the same hint the Explorer's rows draw.
         // A rename row keeps its folder and adds where the file came from.

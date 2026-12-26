@@ -136,6 +136,7 @@ import { printMarkdown } from './lib/markdownExport'
 import { renderDocx, saveDocx } from './lib/docxExport'
 import {
   LINE_ENDINGS,
+  activeGitDiffRowKey,
   isFileTab,
   isLockedBlank,
   lineEndingFor,
@@ -1213,6 +1214,9 @@ export default function App() {
   // The Git page reads the same controller as the sidebar: one poller, one answer, whichever
   // surface is on screen.
   const gitPageOpen = tabs.activeTab?.gitPage === true
+  // The list row whose comparison is on screen. Derived from the active tab rather than kept
+  // beside the lists, so switching or closing a comparison moves the highlight with it.
+  const activeGitDiffRow = activeGitDiffRowKey(tabs.activeTab?.compare)
   const git = useGit({
     rootDir: selectedRepo,
     // The Explorer decorates rows with the selected repository's status, so it keeps this
@@ -4878,6 +4882,7 @@ export default function App() {
               onCommitFileDiff={(commit, file, root) =>
                 void openGitCommitDiff(commit, file, root)
               }
+              activeDiffRow={activeGitDiffRow}
               onCommitFileVersion={(commit, file, root) =>
                 void openGitFileAt(commit, file, root)
               }
@@ -5233,6 +5238,7 @@ export default function App() {
                 onOpenCommitFile={(entry, file) =>
                   void openGitCommitDiff(entry, file, selectedRepo)
                 }
+                activeDiffRow={activeGitDiffRow}
                 onOpenCommitFileVersion={(entry, file) =>
                   void openGitFileAt(entry, file, selectedRepo)
                 }

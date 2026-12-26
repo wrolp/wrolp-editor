@@ -4213,6 +4213,16 @@ body.tree-dragging * {
 .git-row:hover {
   background: var(--surface-2);
 }
+/* The row whose diff is on screen. The accent tint matches the picked rows of the Git page, so
+   "this is what you are reading" reads the same in both lists and against both themes. */
+.git-row.selected,
+.git-row.selected:hover {
+  background: color-mix(in srgb, var(--accent-soft) 18%, transparent);
+  color: var(--text-strong);
+}
+.git-row.selected .git-name {
+  color: var(--text-strong);
+}
 .git-badge {
   flex: 0 0 14px;
   width: 14px;
@@ -5015,6 +5025,15 @@ body.tree-dragging * {
 }
 .git-log-file:hover {
   background: var(--surface-hover);
+}
+/* The commit file whose diff is on screen: the same accent tint as the Changes rows above. */
+.git-log-file.selected,
+.git-log-file.selected:hover {
+  background: color-mix(in srgb, var(--accent-soft) 18%, transparent);
+  color: var(--text-strong);
+}
+.git-log-file.selected .git-name {
+  color: var(--text-strong);
 }
 .git-log-file.muted {
   color: var(--text-faint);
@@ -10759,6 +10778,15 @@ body.col-resizing * {
 .git-page-file:hover {
   background: var(--surface-hover);
   color: var(--text-strong);
+}
+/* The file whose comparison is on screen. It stays at full contrast even in a filtered history,
+   where the rows beside the requested path are dimmed context. */
+.git-page-file.selected,
+.git-page-file.selected:hover,
+.git-page-file.selected.git-page-file-other {
+  background: color-mix(in srgb, var(--accent-soft) 18%, transparent);
+  color: var(--text-strong);
+  opacity: 1;
 }
 /* With one file's history on screen, the other paths a commit touched are context rather than
    the subject: they step back but stay readable, and stay clickable for a look at the diff. */
