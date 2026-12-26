@@ -306,6 +306,11 @@ interface Options {
    * back with the group.
    */
   archiveSourceOf?: (path: string) => { archive: string; entry: string } | null
+  /**
+   * Ask for the destination of a file that has no path yet. Supplied by the app so the directory
+   * choices come from the Explorer's own folder and the workspace's folder history.
+   */
+  askSavePath?: (name: string, defaultDir?: string) => Promise<string | null>
 }
 
 export function useEditorTabs({
@@ -321,8 +326,16 @@ export function useEditorTabs({
   autoSave,
   versions,
   autoSaveVersions,
-  archiveSourceOf
+  archiveSourceOf,
+  askSavePath
 }: Options) {
+  /** Read through a ref like the other preferences: a save reads it when it runs. */
+  const askSavePathRef = useRef(askSavePath)
+  askSavePathRef.current = askSavePath
+  const chooseSavePath = (name: string, defaultDir?: string) =>
+    askSavePathRef.current
+      ? askSavePathRef.current(name, defaultDir)
+      : pickSaveAs(name)
   /** Read through a ref: the callback compares against the archive on screen, which changes. */
   const archiveSourceRef = useRef(archiveSourceOf)
   archiveSourceRef.current = archiveSourceOf
@@ -2467,7 +2480,7 @@ export function useEditorTabs({
         if (model) applySaveCleanup(model)
         const content = model ? model.getValue() : tab.original
         if (isUntitled(tab.path)) {
-          const target = await pickSaveAs(tab.name)
+          const target = await chooseSavePath(tab.name)
           if (!target) return false
           writePath = target
           // A new file has no encoding of its own yet, and "auto" is a way of reading one,
@@ -3179,7 +3192,10 @@ export function useEditorTabs({
       const tab = tabsRef.current.find((t) => t.id === id)
       if (!tab || !isFileTab(tab) || tab.isBinary || tab.unopenable) return
       const content = liveContent(tab) ?? tab.initialValue ?? tab.original
-      const target = await pickSaveAs(tab.name)
+      const target = await chooseSavePath(
+        tab.name,
+        isUntitled(tab.path) ? undefined : parentOf(tab.path)
+      )
       if (!target) return
       askPassword(id, target, { kind: 'create', target, content })
     },

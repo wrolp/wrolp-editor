@@ -56,6 +56,7 @@ import AdminPermissionDialog from './components/AdminPermissionDialog'
 import ConflictCompareModal from './components/ConflictCompareModal'
 import VersionDiffModal from './components/VersionDiffModal'
 import VersionNoteDialog from './components/VersionNoteDialog'
+import SaveFileDialog from './components/SaveFileDialog'
 import PasswordDialog from './components/PasswordDialog'
 import {
   IconClose,
@@ -915,6 +916,15 @@ export default function App() {
   // which in turn needs the tabs, so it is reached through a ref instead of a dependency.
   const fileOpened = useRef<(dir: string) => void>(() => {})
   const onFileOpened = useCallback((dir: string) => fileOpened.current(dir), [])
+  /** Same handover as `onFileOpened`: the save dialog state is declared below the tabs hook. */
+  const saveAskRun = useRef<
+    (name: string, defaultDir?: string) => Promise<string | null>
+  >(() => Promise.resolve(null))
+  const askSavePath = useCallback(
+    (name: string, defaultDir?: string) =>
+      saveAskRun.current(name, defaultDir),
+    []
+  )
 
   const versions = useVersions({ toast })
   const tabs = useEditorTabs({
@@ -947,7 +957,8 @@ export default function App() {
             archive: archiveView.source,
             entry: path.slice(archiveView.dir.length).replace(/^[\\/]+/, '')
           }
-        : null
+        : null,
+    askSavePath
   })
 
   /**
@@ -2180,6 +2191,17 @@ export default function App() {
     error: string | null
     resolve: (answer: { password: string } | null) => void
   } | null>(null)
+
+  /** The save destination question for a buffer that has no path yet. */
+  const [saveAsk, setSaveAsk] = useState<{
+    name: string
+    defaultDir: string | null
+    resolve: (target: string | null) => void
+  } | null>(null)
+  saveAskRun.current = (name, defaultDir) =>
+    new Promise<string | null>((resolve) => {
+      setSaveAsk({ name, defaultDir: defaultDir ?? null, resolve })
+    })
 
   const askArchivePassword = useCallback(
     (path: string, error: string | null) =>
@@ -6472,6 +6494,22 @@ export default function App() {
             const resolve = archiveAsk.resolve
             setArchiveAsk(null)
             resolve(null)
+          }}
+        />
+      )}
+
+      {saveAsk && (
+        <SaveFileDialog
+          defaultName={saveAsk.name}
+          currentDir={rootDir}
+          defaultDir={saveAsk.defaultDir}
+          recentDirs={folderHistory}
+          onPickFolder={(startDir) => pickFolder(startDir)}
+          onExists={async (target) => (await api.statFile(target)) !== null}
+          onClose={(target) => {
+            const resolve = saveAsk.resolve
+            setSaveAsk(null)
+            resolve(target)
           }}
         />
       )}

@@ -891,6 +891,95 @@ body.sticky-window::-webkit-scrollbar {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* The save-location dialog: the name above, the Explorer's folder and the workspace's recent
+   folders in the middle, and the OS folder picker beside the resulting path. */
+.save-path-modal {
+  width: 460px;
+  max-width: calc(100vw - 40px);
+}
+.save-dir-head {
+  margin: 12px 0 6px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.save-dir-list {
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--sunken);
+}
+.save-dir-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-dim);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.save-dir-item:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text-strong);
+}
+.save-dir-item.active {
+  background: color-mix(in srgb, var(--accent-soft) 18%, transparent);
+  color: var(--text-strong);
+}
+.save-dir-item:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.save-dir-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.save-dir-label,
+.save-dir-path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.save-dir-path {
+  font-size: 10.5px;
+  color: var(--text-faint);
+}
+.save-dir-sep {
+  padding: 5px 8px 3px;
+  color: var(--text-faint);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.save-dir-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.save-dir-target {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.modal-warn {
+  color: var(--warn-text);
+  font-size: 12px;
+  margin: 6px 0 0;
+}
 /* The body of a version note: the same box as the line above it, holding the lines that do not
    fit on one. It inherits the interface font rather than falling back to a textarea's monospace. */
 textarea.ver-note-body {
@@ -8676,11 +8765,11 @@ select {
 .ai-edit-input,
 .ai-edit-preview,
 .ai-edit-answer,
-/* The local git settings dialog and the lists inside it scroll in the same thin bar as the
-   settings panes it opens above; without this the platform's heavy bar with arrow buttons was
-   the one piece of chrome in the dialog the app did not paint. */
+/* The save dialog's folder list is the same kind of list as the local git settings dialog:
+   without this the platform's heavy bar with arrow buttons stood out inside the modal. */
 .modal.local-git,
-.local-git-list {
+.local-git-list,
+.save-dir-list {
   scrollbar-width: thin;
   scrollbar-color: var(--scroll-thumb) transparent;
 }
@@ -8716,7 +8805,8 @@ select {
 .ai-edit-preview::-webkit-scrollbar,
 .ai-edit-answer::-webkit-scrollbar,
 .modal.local-git::-webkit-scrollbar,
-.local-git-list::-webkit-scrollbar {
+.local-git-list::-webkit-scrollbar,
+.save-dir-list::-webkit-scrollbar {
   width: var(--scroll-size);
   height: var(--scroll-size);
 }
@@ -8766,7 +8856,8 @@ select {
 .ai-edit-preview::-webkit-scrollbar-track,
 .ai-edit-answer::-webkit-scrollbar-track,
 .modal.local-git::-webkit-scrollbar-track,
-.local-git-list::-webkit-scrollbar-track {
+.local-git-list::-webkit-scrollbar-track,
+.save-dir-list::-webkit-scrollbar-track {
   background: transparent;
 }
 .sidebar::-webkit-scrollbar-thumb,
@@ -8801,7 +8892,8 @@ select {
 .ai-edit-preview::-webkit-scrollbar-thumb,
 .ai-edit-answer::-webkit-scrollbar-thumb,
 .modal.local-git::-webkit-scrollbar-thumb,
-.local-git-list::-webkit-scrollbar-thumb {
+.local-git-list::-webkit-scrollbar-thumb,
+.save-dir-list::-webkit-scrollbar-thumb {
   background: var(--scroll-thumb);
   border: 2px solid transparent;
   background-clip: padding-box;
@@ -8841,7 +8933,8 @@ select {
 .ai-edit-preview:hover::-webkit-scrollbar-thumb,
 .ai-edit-answer:hover::-webkit-scrollbar-thumb,
 .modal.local-git:hover::-webkit-scrollbar-thumb,
-.local-git-list:hover::-webkit-scrollbar-thumb {
+.local-git-list:hover::-webkit-scrollbar-thumb,
+.save-dir-list:hover::-webkit-scrollbar-thumb {
   background-color: var(--scroll-thumb-hover);
 }
 
