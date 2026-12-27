@@ -136,6 +136,10 @@ import { applyTypeScriptChecks } from './lib/monaco'
 import { printMarkdown } from './lib/markdownExport'
 import { renderDocx, saveDocx } from './lib/docxExport'
 import {
+  decodeStackPositions,
+  encodeStackPositions
+} from './lib/stackPositions'
+import {
   LINE_ENDINGS,
   activeGitDiffRowKey,
   isFileTab,
@@ -345,6 +349,13 @@ const DEFAULT_SETTINGS: Settings = {
   // A slideshow's pace and whether it starts over: five seconds is long enough to look and
   // short enough to feel like a show, and looping is what a slideshow is expected to do.
   galleryInterval: 5,
+  // The stacked view's automatic-scroll pace, remembered so the next gallery opens at the
+  // speed the reader last chose rather than starting over at 40 px/s.
+  galleryScrollSpeed: 40,
+  // Obfuscated blob of the last stacked-gallery position per folder, restored when revisited.
+  galleryStackPositions: '',
+  // Stacked pictures span the whole column until the reader narrows them.
+  galleryStackWidth: 100,
   galleryLoop: true,
   // The stack stops at its first and last pictures until the reader asks the toolbar for the
   // wrap-around loop.
@@ -2026,6 +2037,20 @@ export default function App() {
     [menuTarget, reapplyMenu, settings, toast]
   )
   saveSettingsRef.current = saveSettings
+  /** Remember one folder's stacked-gallery position without dropping the other folders. */
+  const saveGalleryStackPosition = useCallback(
+    (key: string, position: { index: number; offset: number } | null) => {
+      const next = { ...decodeStackPositions(settingsRef.current.galleryStackPositions) }
+      if (position === null) delete next[key]
+      else next[key] = { index: position.index, offset: position.offset }
+      void saveSettings({ galleryStackPositions: encodeStackPositions(next) })
+    },
+    [saveSettings]
+  )
+  const galleryStackPositions = useMemo(
+    () => decodeStackPositions(settings.galleryStackPositions),
+    [settings.galleryStackPositions]
+  )
 
   /**
    * Whether a selection action can reach a model at all: an endpoint with a URL and a model,
@@ -5483,6 +5508,10 @@ export default function App() {
               initialRecursive={tabs.activeTab.gallery.recursive}
               interval={settings.galleryInterval}
               loop={settings.galleryLoop}
+              scrollSpeed={settings.galleryScrollSpeed}
+              stackPositions={galleryStackPositions}
+              onSaveStackPosition={saveGalleryStackPosition}
+              stackWidth={settings.galleryStackWidth}
               stackLoop={settings.galleryStackLoop}
               initialMode={settings.galleryMode}
               stackLabel={settings.galleryStackLabel}

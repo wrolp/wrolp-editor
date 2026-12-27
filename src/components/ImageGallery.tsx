@@ -39,7 +39,7 @@ import {
 } from '../lib/stackLabel'
 import { pathKey } from '../lib/types'
 import { useMenuPlacement } from '../hooks/useMenuPlacement'
-import { IconCollapse, IconReload, IconSliders } from './icons'
+import { IconCollapse, IconReload, IconRevert, IconSliders } from './icons'
 import ImagePreview from './ImagePreview'
 
 type GalleryMode = 'stack' | 'single' | 'slideshow' | 'grid'
@@ -56,10 +56,14 @@ function asMode(value: string | undefined): GalleryMode | null {
 
 /** Pixels per second the stacked view's automatic scroll moves, and the range the slider offers. */
 const SCROLL_SPEED_MIN = 10
-const SCROLL_SPEED_MAX = 240
-const SCROLL_SPEED_DEFAULT = 40
+const SCROLL_SPEED_MAX = 1000
 /** What one press of − or + adds or takes away, since the number can also be typed. */
 const SCROLL_SPEED_STEP = 5
+/** Width of one stacked picture as a percentage of the column, and the range the number accepts. */
+const STACK_WIDTH_MIN = 20
+const STACK_WIDTH_MAX = 100
+const STACK_WIDTH_DEFAULT = 100
+const STACK_WIDTH_STEP = 5
 
 const MODES: GalleryMode[] = ['stack', 'single', 'slideshow', 'grid']
 const MODE_KEYS: Record<GalleryMode, string> = {
@@ -71,6 +75,8 @@ const MODE_KEYS: Record<GalleryMode, string> = {
 const INTERVALS = [2, 3, 5, 8, 10, 15, 30]
 /** How long the controls stay after the pointer leaves them, before they slide away. */
 const GALLERY_TOOLS_CLOSE_DELAY = 2500
+/** How long the pointer can sit still in the viewer before the cursor itself disappears. */
+const CURSOR_IDLE_MS = 2000
 /** One arrow-key press in the stacked view. Native scroll uses about this much. */
 const STACK_SCROLL_STEP = 64
 
@@ -116,6 +122,17 @@ interface Props {
   initialMode?: string
   interval: number
   loop: boolean
+  /** The stacked view's automatic-scroll pace remembered in Settings. */
+  scrollSpeed: number
+  /** Last stacked-gallery scroll position per folder, keyed by the gallery's source signature. */
+  stackPositions: Record<string, StackScrollPosition>
+  /** Persist one folder's stacked-gallery position. */
+  onSaveStackPosition: (
+    key: string,
+    position: StackScrollPosition | null
+  ) => void
+  /** Width of each stacked picture, as a percentage of the column. */
+  stackWidth: number
   /** Whether the stacked view wraps from the first picture up to the last and back down. */
   stackLoop: boolean
   /** Whether the stacked view labels each picture with its number and name. */
@@ -453,6 +470,7 @@ function StackItem({
   archive,
   label,
   tone,
+  width,
   sharedHeight,
   eager,
   onPictureLoad,
@@ -467,6 +485,8 @@ function StackItem({
   label: StackLabelPlace | null
   /** The colour the caption continues from the picture's edge; null until the picture loads. */
   tone: EdgeTone | null
+  /** Width of the slot as a percentage of the column, so wide scans can be narrowed. */
+  width: number
   /** The height shared by every copy of this picture, so the repeated column stays periodic. */
   sharedHeight: number | null
   /** Keep this picture decoded for the seam between the last and the first page. */
@@ -505,6 +525,7 @@ function StackItem({
   return (
     <figure
       className={`gal-item${captioned ? ' has-caption' : ''}`}
+      style={width === 100 ? undefined : { width: `${width}%` }}
       data-index={index}
       ref={refCallback}
       onContextMenu={(event) => onMenu(event, index)}
@@ -537,6 +558,7 @@ function StackView({
   archive,
   label,
   loop,
+  width,
   activeIndex,
   autoScroll,
   speed,
@@ -557,6 +579,8 @@ function StackView({
   label: StackLabelPlace | null
   /** Wrap from the top to the last picture and from the bottom back to the first. */
   loop: boolean
+  /** Width of each picture as a percentage of the column. */
+  width: number
   /** The picture the counter currently names, so toggling the loop can stay on it. */
   activeIndex: number
   autoScroll: boolean
@@ -764,6 +788,23 @@ function StackView({
     }
   }, [])
 
+  // Narrowing or widening the column changes every mounted picture's height; re-measure before
+  // paint so the shared placeholder heights (and a looping column's cycle) follow at once.
+  useLayoutEffect(() => {
+    setHeights((previous) => {
+      let next = previous
+      for (const [path, img] of pictures.current) {
+        if (!img.isConnected) continue
+        const height = img.getBoundingClientRect().height
+        if (height <= 0 || next[path] === height) continue
+        if (next === previous) next = { ...previous }
+        next[path] = height
+      }
+      return next
+    })
+    updateThumb()
+  }, [width, updateThumb])
+
   useEffect(() => {
     if (!menu) return
     const close = () => setMenu(null)
@@ -864,9 +905,17 @@ function StackView({
       if (Math.abs(next - top) > 0.5) el.scrollTop = next
       updateThumb()
     }
-    // Land on the picture the counter names in whichever layout just mounted: the middle copy
-    // when looping (so there is a whole cycle above for an upward scroll), the only copy when
-    // not. This also keeps the reader's place while the loop is toggled in the toolbar.
+    el.addEventListener('scroll', normalize, { passive: true })
+    return () => el.removeEventListener('scroll', normalize)
+  }, [wrapped, cycleSpan, updateThumb])
+
+  // Land on the picture the counter names in whichever layout just mounted: the middle copy
+  // when looping (so there is a whole cycle above for an upward scroll), the only copy when
+  // not. This also keeps the reader's place while the loop is toggled in the toolbar, and it
+  // must run with the loop off as well — a remembered position is not a loop-only feature.
+  useLayoutEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
     const saved = initialPositionRef.current
     const anchorIndex =
       saved && saved.index >= 0 && saved.index < items.length
@@ -881,13 +930,11 @@ function StackView({
         initialPositionRef.current = null
         onInitialPositionConsumed?.()
       }
-    } else {
+    } else if (wrapped) {
       const span = cycleSpan()
       if (span > 0 && el.scrollTop < span) el.scrollTop = span
     }
     updateThumb()
-    el.addEventListener('scroll', normalize, { passive: true })
-    return () => el.removeEventListener('scroll', normalize)
   }, [wrapped, cycleSpan, items.length, updateThumb, onInitialPositionConsumed])
 
   // Report the current picture and the distance scrolled into it so a tab switch can put the
@@ -990,6 +1037,7 @@ function StackView({
                     index={i}
                     archive={archive}
                     label={label}
+                    width={width}
                     tone={
                       captionEdge === null
                         ? null
@@ -1381,6 +1429,10 @@ export default function ImageGallery({
   initialMode,
   interval,
   loop,
+  scrollSpeed: savedSpeed,
+  stackPositions,
+  onSaveStackPosition,
+  stackWidth: savedStackWidth,
   stackLoop,
   stackLabel,
   stackLabelPlace,
@@ -1423,11 +1475,24 @@ export default function ImageGallery({
         : source,
     [source, inner]
   )
+  /** Stable key for the stacked column's place in this folder, across restarts. */
+  const stackKey =
+    source.kind === 'archive'
+      ? `archive:${source.archive}:${inner}`
+      : `dir:${source.dir}`
+  const stackKeyRef = useRef(stackKey)
+  stackKeyRef.current = stackKey
+  const initialStackPos: StackScrollPosition | null =
+    (restored?.mode === 'stack' ? restored.stackPosition : null) ??
+    stackPositions[stackKey] ??
+    null
   const openingMode: GalleryMode =
     restored?.mode ?? asMode(initialMode) ?? (startPath ? 'single' : 'stack')
   const [mode, setMode] = useState<GalleryMode>(openingMode)
   const [items, setItems] = useState<ImageEntry[]>([])
-  const [index, setIndex] = useState(restored?.index ?? 0)
+  const [index, setIndex] = useState(
+    restored?.index ?? initialStackPos?.index ?? 0
+  )
   const [recursive, setRecursive] = useState(
     restored?.recursive ?? initialRecursive ?? false
   )
@@ -1447,23 +1512,26 @@ export default function ImageGallery({
   /** The stacked view's automatic scroll, and the pace it moves at. */
   const [autoScroll, setAutoScroll] = useState(restored?.autoScroll ?? false)
   const [scrollSpeed, setScrollSpeed] = useState(
-    restored?.scrollSpeed ?? SCROLL_SPEED_DEFAULT
+    restored?.scrollSpeed ?? savedSpeed
   )
   /** The speed while it is being typed; committed on Enter or on leaving the box. */
   const [speedDraft, setSpeedDraft] = useState(
-    String(restored?.scrollSpeed ?? SCROLL_SPEED_DEFAULT)
+    String(restored?.scrollSpeed ?? savedSpeed)
   )
+  /** The width of a stacked picture and the draft while its percentage is being typed. */
+  const [stackWidth, setStackWidth] = useState(savedStackWidth)
+  const [widthDraft, setWidthDraft] = useState(String(savedStackWidth))
   /** Last known scroll positions of the scrolling views, for restoring after a tab switch. */
   const stackPositionRef = useRef<StackScrollPosition | null>(
-    restored?.stackPosition ?? null
+    restored?.stackPosition ?? initialStackPos
   )
+  /** While the remembered position is being applied, its reports must not overwrite it. */
+  const restoringRef = useRef(initialStackPos !== null)
   const gridScrollRef = useRef<number | undefined>(restored?.gridScrollTop)
   const gridRestoreRef = useRef<number | undefined>(
     restored?.mode === 'grid' ? restored?.gridScrollTop : undefined
   )
-  const stackRestoreRef = useRef<StackScrollPosition | null>(
-    restored?.mode === 'stack' ? (restored?.stackPosition ?? null) : null
-  )
+  const stackRestoreRef = useRef<StackScrollPosition | null>(initialStackPos)
   const restoreListRef = useRef(
     restored
       ? { path: restored.path, index: restored.index }
@@ -1498,6 +1566,35 @@ export default function ImageGallery({
     setToolsOpen(false)
   }, [stayOpen])
   useEffect(() => () => stayOpen(), [stayOpen])
+  /**
+   * The pointer itself disappears after two seconds without movement, so a still hand does not
+   * sit over a picture. Any movement brings it back; leaving the viewer restores it too.
+   */
+  const [cursorHidden, setCursorHidden] = useState(false)
+  const cursorHiddenRef = useRef(false)
+  cursorHiddenRef.current = cursorHidden
+  const cursorTimer = useRef<number | null>(null)
+  const showCursor = useCallback(() => {
+    if (cursorTimer.current !== null) {
+      window.clearTimeout(cursorTimer.current)
+      cursorTimer.current = null
+    }
+    setCursorHidden(false)
+  }, [])
+  const hideCursorSoon = useCallback(() => {
+    if (cursorTimer.current !== null) window.clearTimeout(cursorTimer.current)
+    cursorTimer.current = window.setTimeout(() => {
+      cursorTimer.current = null
+      setCursorHidden(true)
+    }, CURSOR_IDLE_MS)
+  }, [])
+  useEffect(
+    () => () => {
+      if (cursorTimer.current !== null)
+        window.clearTimeout(cursorTimer.current)
+    },
+    []
+  )
   /**
    * The picture on screen, kept in a ref so a refresh can return to it without making the
    * listing effect depend on the index. A deleted or renamed picture is simply gone and the
@@ -1830,6 +1927,7 @@ export default function ImageGallery({
     const next = typedSpeed()
     setScrollSpeed(next)
     setSpeedDraft(String(next))
+    void onSaveSettings({ galleryScrollSpeed: next })
   }
   const nudgeSpeed = (delta: number) => {
     const next = Math.min(
@@ -1838,6 +1936,30 @@ export default function ImageGallery({
     )
     setScrollSpeed(next)
     setSpeedDraft(String(next))
+    void onSaveSettings({ galleryScrollSpeed: next })
+  }
+
+  /** The typed width, held inside the range: an empty or wild draft keeps the last good one. */
+  const typedWidth = () => {
+    const parsed = Number(widthDraft)
+    return widthDraft.trim() !== '' && Number.isFinite(parsed)
+      ? Math.min(STACK_WIDTH_MAX, Math.max(STACK_WIDTH_MIN, Math.round(parsed)))
+      : stackWidth
+  }
+  const commitWidth = () => {
+    const next = typedWidth()
+    setStackWidth(next)
+    setWidthDraft(String(next))
+    if (next !== stackWidth) void onSaveSettings({ galleryStackWidth: next })
+  }
+  const nudgeWidth = (delta: number) => {
+    const next = Math.min(
+      STACK_WIDTH_MAX,
+      Math.max(STACK_WIDTH_MIN, typedWidth() + delta)
+    )
+    setStackWidth(next)
+    setWidthDraft(String(next))
+    if (next !== stackWidth) void onSaveSettings({ galleryStackWidth: next })
   }
 
   /**
@@ -1880,9 +2002,28 @@ export default function ImageGallery({
   const totalBytes = items.reduce((sum, item) => sum + item.bytes, 0)
   const sizeText = formatBytes(totalBytes)
 
+  const onSaveStackPositionRef = useRef(onSaveStackPosition)
+  onSaveStackPositionRef.current = onSaveStackPosition
+  const stackSaveTimer = useRef<number | null>(null)
   const rememberStackPosition = useCallback(
     (position: StackScrollPosition) => {
+      // The first report on mount comes before the remembered position is applied; saving it
+      // would replace the reader's place with the folder's first picture.
+      if (restoringRef.current) return
       stackPositionRef.current = position
+      if (stackSaveTimer.current !== null)
+        window.clearTimeout(stackSaveTimer.current)
+      stackSaveTimer.current = window.setTimeout(() => {
+        stackSaveTimer.current = null
+        onSaveStackPositionRef.current(stackKeyRef.current, position)
+      }, 400)
+    },
+    []
+  )
+  useEffect(
+    () => () => {
+      if (stackSaveTimer.current !== null)
+        window.clearTimeout(stackSaveTimer.current)
     },
     []
   )
@@ -1894,6 +2035,7 @@ export default function ImageGallery({
   }, [])
   const clearStackRestore = useCallback(() => {
     stackRestoreRef.current = null
+    restoringRef.current = false
   }, [])
 
   const galleryStateRef = useRef<GalleryViewState>({
@@ -1923,6 +2065,20 @@ export default function ImageGallery({
     gridScrollTop: gridScrollRef.current
   }
   useEffect(() => {
+    return () => {
+      // A tab switch or close must not lose the last few hundred milliseconds of scrolling.
+      if (stackSaveTimer.current !== null) {
+        window.clearTimeout(stackSaveTimer.current)
+        stackSaveTimer.current = null
+        if (stackPositionRef.current)
+          onSaveStackPositionRef.current(
+            stackKeyRef.current,
+            stackPositionRef.current
+          )
+      }
+    }
+  }, [])
+  useEffect(() => {
     if (!stateKey) return
     const key = stateKey
     return () => {
@@ -1936,9 +2092,14 @@ export default function ImageGallery({
 
   return (
     <div
-      className="image-gallery"
+      className={`image-gallery${cursorHidden ? ' cursor-hidden' : ''}`}
       ref={rootRef}
       tabIndex={-1}
+      onPointerMove={() => {
+        if (cursorHiddenRef.current) showCursor()
+        hideCursorSoon()
+      }}
+      onPointerLeave={showCursor}
       onPointerDown={(event) => {
         // Reaching for a picture puts the controls away, so the pictures get the whole pane —
         // unless the click is on the row itself, which is the row being used.
@@ -1946,6 +2107,8 @@ export default function ImageGallery({
           !(event.target as Element).closest('.gal-toolbar, .gal-tools-toggle')
         )
           closeNow()
+        showCursor()
+        hideCursorSoon()
       }}
     >
       {/* The only thing on the pictures when the controls are away: a tab in the corner that
@@ -2070,6 +2233,62 @@ export default function ImageGallery({
                 onClick={() => nudgeSpeed(SCROLL_SPEED_STEP)}
               >
                 +
+              </button>
+            </span>
+            <span className="gal-width">
+              {t('gal.stackWidth')}
+              <button
+                className="gal-tool"
+                type="button"
+                title={t('gal.narrower')}
+                disabled={typedWidth() <= STACK_WIDTH_MIN}
+                onClick={() => nudgeWidth(-STACK_WIDTH_STEP)}
+              >
+                −
+              </button>
+              <input
+                className="gal-width-input"
+                type="number"
+                inputMode="numeric"
+                min={STACK_WIDTH_MIN}
+                max={STACK_WIDTH_MAX}
+                value={widthDraft}
+                aria-label={t('gal.stackWidth')}
+                onChange={(e) => setWidthDraft(e.target.value)}
+                onBlur={commitWidth}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    commitWidth()
+                    e.currentTarget.blur()
+                  }
+                }}
+              />
+              <span className="gal-width-unit">%</span>
+              <button
+                className="gal-tool"
+                type="button"
+                title={t('gal.wider')}
+                disabled={typedWidth() >= STACK_WIDTH_MAX}
+                onClick={() => nudgeWidth(STACK_WIDTH_STEP)}
+              >
+                +
+              </button>
+              <button
+                className="gal-tool"
+                type="button"
+                title={t('gal.resetDefault')}
+                aria-label={t('gal.resetDefault')}
+                disabled={stackWidth === STACK_WIDTH_DEFAULT}
+                onClick={() => {
+                  setStackWidth(STACK_WIDTH_DEFAULT)
+                  setWidthDraft(String(STACK_WIDTH_DEFAULT))
+                  if (stackWidth !== STACK_WIDTH_DEFAULT)
+                    void onSaveSettings({
+                      galleryStackWidth: STACK_WIDTH_DEFAULT
+                    })
+                }}
+              >
+                <IconRevert size={12} />
               </button>
             </span>
             <label className="gal-check" title={t('gal.stackLoopDesc')}>
@@ -2250,6 +2469,7 @@ export default function ImageGallery({
           archive={archive}
           label={labelPlace}
           loop={stackLoop}
+          width={stackWidth}
           activeIndex={index}
           autoScroll={autoScroll}
           speed={scrollSpeed}

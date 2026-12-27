@@ -1519,6 +1519,10 @@ const EN: Table = {
   'gal.scrollSpeed': 'Scroll speed',
   'gal.slower': 'Slower',
   'gal.faster': 'Faster',
+  'gal.stackWidth': 'Image width',
+  'gal.narrower': 'Narrower',
+  'gal.wider': 'Wider',
+  'gal.resetDefault': 'Reset to default',
   'gal.stackLoop': 'Wrap at ends',
   'gal.stackLoopDesc':
     'Scrolling up on the first picture shows the last, scrolling down on the last shows the first',
@@ -3398,6 +3402,10 @@ const ZH: Table = {
   'gal.scrollSpeed': '滚动速度',
   'gal.slower': '更慢',
   'gal.faster': '更快',
+  'gal.stackWidth': '图片宽度',
+  'gal.narrower': '变窄',
+  'gal.wider': '变宽',
+  'gal.resetDefault': '恢复默认',
   'gal.stackLoop': '首尾循环滚动',
   'gal.stackLoopDesc':
     '在第一张时向上滚动可查看最后一张，在最后一张时向下滚动可查看第一张',

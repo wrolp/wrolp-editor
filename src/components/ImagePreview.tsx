@@ -103,6 +103,8 @@ const ZOOM_MAX = 800
 const STAGE_PAD = 14
 /** How long the tools stay after the pointer leaves them, before they slide away. */
 const TOOLS_CLOSE_DELAY = 2500
+/** How long the pointer can sit still on the picture before the cursor itself disappears. */
+const CURSOR_IDLE_MS = 2000
 
 function dirOf(filePath: string): string {
   const cut = filePath.replace(/[\\/][^\\/]*$/, '')
@@ -359,6 +361,35 @@ export default function ImagePreview({
     setToolsOpen(false)
   }, [stayOpen])
   useEffect(() => () => stayOpen(), [stayOpen])
+  /**
+   * The pointer itself disappears after two seconds without movement, so a still hand does not
+   * sit over the picture. Any movement brings it back; leaving the viewer restores it too.
+   */
+  const [cursorHidden, setCursorHidden] = useState(false)
+  const cursorHiddenRef = useRef(false)
+  cursorHiddenRef.current = cursorHidden
+  const cursorTimer = useRef<number | null>(null)
+  const showCursor = useCallback(() => {
+    if (cursorTimer.current !== null) {
+      window.clearTimeout(cursorTimer.current)
+      cursorTimer.current = null
+    }
+    setCursorHidden(false)
+  }, [])
+  const hideCursorSoon = useCallback(() => {
+    if (cursorTimer.current !== null) window.clearTimeout(cursorTimer.current)
+    cursorTimer.current = window.setTimeout(() => {
+      cursorTimer.current = null
+      setCursorHidden(true)
+    }, CURSOR_IDLE_MS)
+  }, [])
+  useEffect(
+    () => () => {
+      if (cursorTimer.current !== null)
+        window.clearTimeout(cursorTimer.current)
+    },
+    []
+  )
   /**
    * Set when the buffer is not well-formed XML. Worth knowing before anything is rendered:
    * a browser refuses such a file however it is addressed, so this is the difference
@@ -643,7 +674,14 @@ export default function ImagePreview({
   }, [pictureWidth, pictureHeight, dims.width, dims.height, src])
 
   return (
-    <div className="img-preview">
+    <div
+      className={`img-preview${cursorHidden ? ' cursor-hidden' : ''}`}
+      onPointerMove={() => {
+        if (cursorHiddenRef.current) showCursor()
+        hideCursorSoon()
+      }}
+      onPointerLeave={showCursor}
+    >
       {/* The only thing on the picture when the tools are away: a tab in the corner that brings
           them back, rather than a spot along the top edge that has to be found by accident. */}
       <button
@@ -808,6 +846,8 @@ export default function ImagePreview({
         onPointerDown={() => {
           closeNow()
           setOcrMenu(null)
+          showCursor()
+          hideCursorSoon()
         }}
         onWheel={(e) => {
           // Ctrl+wheel only: a bare wheel over the picture would zoom the app out from under

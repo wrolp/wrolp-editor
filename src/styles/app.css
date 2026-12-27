@@ -6792,6 +6792,14 @@ button.pdf-outline-twist:hover {
   background: var(--bg);
   outline: none;
 }
+/* Hide the pointer itself after two seconds of stillness in the picture viewer. The first
+   movement brings it back, so the corner toggle and every control stay reachable. */
+.image-gallery.cursor-hidden,
+.image-gallery.cursor-hidden *,
+.img-preview.cursor-hidden,
+.img-preview.cursor-hidden * {
+  cursor: none !important;
+}
 /* The gallery's controls take no room unless they are asked for, the same way the reader's and
    the picture's do: a folder of pictures is opened to be looked at. */
 .gal-toolbar {
@@ -6895,13 +6903,15 @@ button.pdf-outline-twist:hover {
 }
 /* The speed of the stacked view's automatic scroll: a number that can be typed, with the
    unit beside it, rather than a slider that can only be felt out. */
-.gal-speed {
+.gal-speed,
+.gal-width {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   white-space: nowrap;
 }
-.gal-speed-input {
+.gal-speed-input,
+.gal-width-input {
   width: 52px;
   height: 22px;
   padding: 0 4px;
@@ -6913,17 +6923,21 @@ button.pdf-outline-twist:hover {
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
-.gal-speed-input:focus {
+.gal-speed-input:focus,
+.gal-width-input:focus {
   outline: none;
   border-color: var(--accent);
 }
 /* The spin buttons would only crowd a 52px box; the arrow keys still step the number. */
 .gal-speed-input::-webkit-inner-spin-button,
-.gal-speed-input::-webkit-outer-spin-button {
+.gal-speed-input::-webkit-outer-spin-button,
+.gal-width-input::-webkit-inner-spin-button,
+.gal-width-input::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
-.gal-speed-unit {
+.gal-speed-unit,
+.gal-width-unit {
   color: var(--muted);
 }
 /* A small select in a toolbar. The shared `.select` is sized for dialogs — its 5px padding and

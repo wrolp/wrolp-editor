@@ -301,6 +301,9 @@ pub struct Settings {
   /// Seconds each picture stays on screen in the gallery slideshow. A short list of choices in
   /// the frontend, clamped here so a hand-edited file cannot make the timer absurd.
   pub gallery_interval: u32,
+  /// Pixels per second the stacked gallery's automatic scroll moves. Remembered as a setting
+  /// so the pace picked in one gallery outlives the tab and the restart.
+  pub gallery_scroll_speed: u32,
   /// Start the gallery slideshow over after the last picture instead of stopping on it.
   pub gallery_loop: bool,
   /// Whether the stacked gallery wraps vertically at its ends: scrolling up on the first
@@ -314,6 +317,13 @@ pub struct Settings {
   /// Whether the stacked view labels each picture with its number and name. On by default:
   /// the column is a long run of pictures, and the reader has to know which one they are on.
   pub gallery_stack_label: bool,
+  /// Last stacked-gallery scroll position per folder, in an opaque obfuscated blob written by
+  /// the frontend so settings.json does not spell out folder paths and reading positions. The
+  /// backend only bounds its size; `lib/stackPositions.ts` is the only reader.
+  pub gallery_stack_positions: String,
+  /// Width of each picture in the stacked gallery, as a percentage of the column (20 to 100).
+  /// Full width by default; narrower values let wide scans fit without changing their files.
+  pub gallery_stack_width: u32,
   /// Where that label sits: `tooltip-tl`/`tr`/`bl`/`br` show it on hover in a corner of the
   /// picture, `above-left`/`center`/`right` and `below-*` keep it as a caption line on the
   /// column. The settings file carries these names, so a stale one falls back to the default.
@@ -554,10 +564,13 @@ impl Default for Settings {
       toc_open: false,
       toc_width: 216.0,
       gallery_interval: GALLERY_INTERVAL_DEFAULT_SECONDS,
+      gallery_scroll_speed: GALLERY_SCROLL_SPEED_DEFAULT,
       gallery_loop: true,
       gallery_stack_loop: false,
       gallery_mode: GALLERY_MODE_DEFAULT.into(),
       gallery_stack_label: true,
+      gallery_stack_positions: String::new(),
+      gallery_stack_width: GALLERY_STACK_WIDTH_DEFAULT,
       gallery_stack_label_place: STACK_LABEL_PLACE_DEFAULT.into(),
       image_backdrop: IMAGE_BACKDROP_CHECKER.into(),
       ocr_auto: false,
@@ -671,6 +684,15 @@ const SIDES: [&str; 2] = ["left", "right"];
 /// A slideshow interval: long enough to look at the picture, short enough to feel like motion.
 const GALLERY_INTERVAL_DEFAULT_SECONDS: u32 = 5;
 const GALLERY_INTERVAL_MAX_SECONDS: u32 = 60;
+const GALLERY_SCROLL_SPEED_MIN: u32 = 10;
+const GALLERY_SCROLL_SPEED_MAX: u32 = 1000;
+const GALLERY_SCROLL_SPEED_DEFAULT: u32 = 40;
+/// Ceiling on the opaque stacked-gallery position blob, so a hand-edited settings.json cannot
+/// carry an arbitrarily large string. The frontend caps the entry count at 200 as well.
+const GALLERY_STACK_POSITIONS_MAX_BYTES: usize = 64 * 1024;
+const GALLERY_STACK_WIDTH_MIN: u32 = 20;
+const GALLERY_STACK_WIDTH_MAX: u32 = 100;
+const GALLERY_STACK_WIDTH_DEFAULT: u32 = 100;
 /// The gallery layouts the toolbar offers. A stale or hand-edited value reads as the stack,
 /// rather than leaving the gallery in a mode name the frontend does not render.
 const GALLERY_MODES: [&str; 4] = ["stack", "single", "slideshow", "grid"];
@@ -927,6 +949,15 @@ impl Settings {
       math_files: self.math_files,
       html_dark_files: self.html_dark_files,
       gallery_interval: self.gallery_interval.clamp(1, GALLERY_INTERVAL_MAX_SECONDS),
+      // Zero means the key was absent in an older settings file: fall back to the default
+      // rather than to the minimum, which would make an old install scroll too slowly once it
+      // changes the speed for the first time.
+      gallery_scroll_speed: if self.gallery_scroll_speed == 0 {
+        GALLERY_SCROLL_SPEED_DEFAULT
+      } else {
+        self.gallery_scroll_speed
+          .clamp(GALLERY_SCROLL_SPEED_MIN, GALLERY_SCROLL_SPEED_MAX)
+      },
       gallery_loop: self.gallery_loop,
       gallery_stack_loop: self.gallery_stack_loop,
       gallery_mode: if GALLERY_MODES.contains(&self.gallery_mode.as_str()) {
@@ -935,6 +966,20 @@ impl Settings {
         GALLERY_MODE_DEFAULT.into()
       },
       gallery_stack_label: self.gallery_stack_label,
+      gallery_stack_positions: if self.gallery_stack_positions.len()
+        > GALLERY_STACK_POSITIONS_MAX_BYTES
+      {
+        String::new()
+      } else {
+        self.gallery_stack_positions
+      },
+      // Zero means an older settings file had no width key: full width, not the minimum.
+      gallery_stack_width: if self.gallery_stack_width == 0 {
+        GALLERY_STACK_WIDTH_DEFAULT
+      } else {
+        self.gallery_stack_width
+          .clamp(GALLERY_STACK_WIDTH_MIN, GALLERY_STACK_WIDTH_MAX)
+      },
       // A place the frontend cannot draw would leave the label nowhere or in a corner nobody
       // asked for; anything unknown reads as the corner it has always used.
       gallery_stack_label_place: if STACK_LABEL_PLACES
@@ -4092,6 +4137,86 @@ mod tests {
       }
       .filled()
       .gallery_stack_loop
+    );
+  }
+
+  #[test]
+  fn gallery_stack_width_defaults_and_clamps() {
+    assert_eq!(Settings::default().gallery_stack_width, 100);
+    let partial: Settings =
+      serde_json::from_str("{\"fontSize\":16.0}").expect("parse partial settings");
+    assert_eq!(partial.filled().gallery_stack_width, 100);
+    assert_eq!(
+      Settings {
+        gallery_stack_width: 55,
+        ..Default::default()
+      }
+      .filled()
+      .gallery_stack_width,
+      55
+    );
+    assert_eq!(
+      Settings {
+        gallery_stack_width: 1,
+        ..Default::default()
+      }
+      .filled()
+      .gallery_stack_width,
+      20
+    );
+    assert_eq!(
+      Settings {
+        gallery_stack_width: 400,
+        ..Default::default()
+      }
+      .filled()
+      .gallery_stack_width,
+      100
+    );
+  }
+
+  #[test]
+  fn gallery_stack_positions_round_trip_and_bound_the_blob() {
+    let blob = "gsp1:c29tZS1vYnNjdXJlZC1ibG9i";
+    let filled = Settings {
+      gallery_stack_positions: blob.into(),
+      ..Default::default()
+    }
+    .filled();
+    assert_eq!(filled.gallery_stack_positions, blob);
+
+    let huge = "x".repeat(GALLERY_STACK_POSITIONS_MAX_BYTES + 1);
+    let filled = Settings {
+      gallery_stack_positions: huge,
+      ..Default::default()
+    }
+    .filled();
+    assert!(filled.gallery_stack_positions.is_empty());
+  }
+
+  #[test]
+  fn gallery_scroll_speed_defaults_and_round_trips() {
+    assert_eq!(Settings::default().gallery_scroll_speed, 40);
+    let partial: Settings =
+      serde_json::from_str("{\"fontSize\":16.0}").expect("parse partial settings");
+    assert_eq!(partial.filled().gallery_scroll_speed, 40);
+    assert_eq!(
+      Settings {
+        gallery_scroll_speed: 1000,
+        ..Default::default()
+      }
+      .filled()
+      .gallery_scroll_speed,
+      1000
+    );
+    assert_eq!(
+      Settings {
+        gallery_scroll_speed: 5000,
+        ..Default::default()
+      }
+      .filled()
+      .gallery_scroll_speed,
+      1000
     );
   }
 

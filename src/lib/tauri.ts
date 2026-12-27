@@ -406,6 +406,12 @@ export interface Settings {
   wordTocSide: string
   /** Seconds a gallery slideshow keeps one picture on screen, 1 to 60. */
   galleryInterval: number
+  /** Pixels per second the stacked gallery's automatic scroll moves, 10 to 1000. */
+  galleryScrollSpeed: number
+  /** Obfuscated stacked-gallery positions blob; decode with `decodeStackPositions`. */
+  galleryStackPositions: string
+  /** Width of each picture in the stacked gallery, as a percentage of the column (20 to 100). */
+  galleryStackWidth: number
   /** After the last picture, the slideshow starts over instead of stopping. */
   galleryLoop: boolean
   /**
