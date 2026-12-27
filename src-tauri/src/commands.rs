@@ -214,6 +214,10 @@ pub struct Settings {
   /// How many levels `expand_folders` opens: 1 is the folders directly under the root,
   /// 2 adds their children, and so on. Only read while `expand_folders` is on.
   pub expand_depth: u32,
+  /// Show how many files and subdirectories each folder row of the Explorer holds, as a file
+  /// icon and a folder icon with their numbers. On by default; off reads nothing extra and
+  /// leaves the rows showing names alone.
+  pub show_folder_counts: bool,
   /// File types that must not show the "Open with WROLP" verb, as extensions without the
   /// dot (`"png"`). Normalized on save, so what lands in settings.json is what is used.
   pub excluded_extensions: Vec<String>,
@@ -538,6 +542,7 @@ impl Default for Settings {
       sidebar_root: String::new(),
       expand_folders: false,
       expand_depth: 1,
+      show_folder_counts: true,
       excluded_extensions: Vec::new(),
       compact_mode: false,
       encoding: "auto".into(),
@@ -882,6 +887,7 @@ impl Settings {
       } else {
         self.expand_depth.min(8)
       },
+      show_folder_counts: self.show_folder_counts,
       // Normalized here rather than trusted: this list reaches the registry as key names.
       excluded_extensions: {
         let mut out: Vec<String> = Vec::new();
@@ -4347,6 +4353,8 @@ mod tests {
     // A name too long for the column was cut at the end before this was a choice; the new
     // default keeps both ends, and nobody who never opens the setting gets the old behaviour.
     assert_eq!(s.explorer_name_ellipsis, "middle");
+    // A file written before the folder counts switch existed shows them, as the feature did.
+    assert!(s.show_folder_counts);
     // And a file it saves keeps the whitespace it was written with until somebody asks otherwise.
     assert!(!s.trim_trailing_whitespace);
     assert!(!s.insert_final_newline);

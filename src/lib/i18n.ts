@@ -560,6 +560,9 @@ const EN: Table = {
   'settings.expandDepth': 'Levels to expand',
   'settings.expandFoldersDesc':
     'Off by default, so a folder opens showing only its top level. Applies when a folder is opened; refreshing keeps the folders you expanded or folded as they are.',
+  'settings.folderCounts': 'Show file and folder counts on Explorer folders',
+  'settings.folderCountsDesc':
+    'Each folder row shows how many files and subdirectories sit directly inside it, with a file icon and a folder icon beside their numbers. Off hides them and reads nothing extra from disk.',
   'settings.compactMode': 'Compact mode',
   'settings.compactModeDesc':
     'Tighten the title bar, tabs, sidebar rows and status bar. The editor font size is unchanged',
@@ -2927,6 +2930,9 @@ const ZH: Table = {
   'settings.expandDepth': '展开层数',
   'settings.expandFoldersDesc':
     '默认关闭，打开目录时只显示第一层。在打开目录时生效；刷新会保留你已展开或折叠的状态。',
+  'settings.folderCounts': '在资源管理器的文件夹行显示文件与目录数',
+  'settings.folderCountsDesc':
+    '每个文件夹行用文件图标、文件夹图标和数字标出它直接包含的文件和子目录数量。关闭后不显示，也不再读取这些计数。',
   'settings.compactMode': '紧凑模式',
   'settings.compactModeDesc':
     '收紧标题栏、标签栏、侧栏行与状态栏；编辑器字号不变',

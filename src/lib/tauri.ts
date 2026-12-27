@@ -297,6 +297,8 @@ export interface Settings {
   expandFolders: boolean
   /** Levels to expand while `expandFolders` is on: 1 is the folders under the root. */
   expandDepth: number
+  /** Show how many files and subdirectories each folder row of the Explorer holds. */
+  showFolderCounts: boolean
   /**
    * File types that must not show "Open with WROLP" in Explorer's context menu, as
    * extensions without the dot. Changing this rewrites the registry entries.

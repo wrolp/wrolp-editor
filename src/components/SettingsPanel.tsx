@@ -897,6 +897,12 @@ export default function SettingsPanel({
                 />
               </SettingField>
               <p className="muted">{t('settings.expandFoldersDesc')}</p>
+              <SettingCheck
+                label={t('settings.folderCounts')}
+                checked={settings.showFolderCounts}
+                onChange={(v) => onSaveSettings({ showFolderCounts: v })}
+              />
+              <p className="muted">{t('settings.folderCountsDesc')}</p>
             </div>
             <div className="setting-group">
               <h3>{t('settings.groupEditor')}</h3>

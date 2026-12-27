@@ -287,6 +287,8 @@ const DEFAULT_SETTINGS: Settings = {
   // goes, and costs one directory listing per level before anything is read.
   expandFolders: false,
   expandDepth: 1,
+  // Folder rows carry their file and subdirectory counts unless somebody turns them off.
+  showFolderCounts: true,
   // Nothing is excluded out of the box: the verb is registered per recognized type, so a
   // file the app cannot open has no menu to begin with.
   excludedExtensions: [],
@@ -4871,10 +4873,14 @@ export default function App() {
           // anything this build does not know falls back rather than reaching the tree.
           sort={parseExplorerSort(settings.explorerSort)}
           onSortChange={(next) => void saveSettings({ explorerSort: next })}
+          onShowFolderCountsChange={(next) =>
+            void saveSettings({ showFolderCounts: next })
+          }
           view={sidebarView}
           rootDir={rootDir}
           expandFolders={settings.expandFolders}
           expandDepth={settings.expandDepth}
+          showFolderCounts={settings.showFolderCounts}
           history={history}
           versionList={versionList}
           activeVersions={activeVersions}

@@ -317,6 +317,8 @@ interface TreeHandlers {
    * goes, and a deep tree costs a listing per level before anything is read.
    */
   expandLimit: number
+  /** Show how many files and subdirectories each folder row holds, as icon pairs. */
+  showFolderCounts: boolean
   /** Opens the Explorer context menu for a node. */
   onContextMenu: (target: NodeTarget, x: number, y: number) => void
   /** `pathKey` of the node whose name is being edited in place, or null. */
@@ -550,6 +552,7 @@ function FolderNode({
   onCreateEnd,
   onContextMenu: openMenu,
   expandLimit,
+  showFolderCounts,
   refreshed,
   refresh,
   selected,
@@ -636,8 +639,13 @@ function FolderNode({
 
   // The row's counts follow the same invalidation as the listing — anything that re-reads this
   // folder re-counts it too — and are read again on expand so a folder that changed while
-  // folded shows fresh numbers. A failed read simply leaves the row without counts.
+  // folded shows fresh numbers. A failed read simply leaves the row without counts. With the
+  // setting off no read is made at all: a row without counts costs the disk nothing.
   useEffect(() => {
+    if (!showFolderCounts) {
+      setCounts(null)
+      return
+    }
     let alive = true
     api
       .dirCounts(entry.path)
@@ -650,7 +658,7 @@ function FolderNode({
     return () => {
       alive = false
     }
-  }, [entry.path, token, collapsed])
+  }, [entry.path, token, collapsed, showFolderCounts])
 
   // The row's width goes to the folder name first, then to the counts, which give way in
   // stages: whole, then shortened with an ellipsis to whatever room the name leaves, and only
@@ -803,7 +811,7 @@ function FolderNode({
           }
           onCancel={onRenameEnd}
         />
-        {counts && (counts.files > 0 || counts.dirs > 0) && (
+        {showFolderCounts && counts && (counts.files > 0 || counts.dirs > 0) && (
           <span
             className="tree-counts"
             title={t('side.folderCounts', {
@@ -846,6 +854,7 @@ function FolderNode({
               entries={children}
               depth={depth + 1}
               expandLimit={expandLimit}
+              showFolderCounts={showFolderCounts}
               renaming={renaming}
               onRename={onRename}
               onRenameEnd={onRenameEnd}
@@ -996,6 +1005,8 @@ interface Props
   nameEllipsis: NameEllipsis
   /** Store a new row order for the files to remember; `sort` is what is on screen. */
   onSortChange: (sort: ExplorerSort) => void
+  /** Whether the folder rows show their file and subdirectory counts; toggled from the bar. */
+  onShowFolderCountsChange: (show: boolean) => void
   view: SidebarView
   rootDir: string | null
   history: HistoryEntry[]
@@ -2747,6 +2758,7 @@ export default function Sidebar(props: Props) {
                   onOpenPath={onOpenPath}
                   onCompare={onCompare}
                   expandLimit={expandLimit}
+                  showFolderCounts={props.showFolderCounts}
                   onError={onError}
                   renaming={renaming}
                   onRename={commitRename}
