@@ -4314,7 +4314,7 @@ body.tree-dragging * {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 3px 10px 3px 12px;
+  padding: 2px 10px 2px 12px;
   font-size: var(--sidebar-font, 12px);
   cursor: pointer;
 }
@@ -4510,8 +4510,11 @@ body.tree-dragging * {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
+  /* Kept under the 19px row height so the hover buttons never push a row taller than its
+     neighbours: the rows used to stand at 24~26px while the Git page's own file list reads
+     at 19px, and the hidden 20px buttons were what made them that tall. */
+  width: 18px;
+  height: 15px;
   border: none;
   border-radius: 4px;
   background: transparent;
