@@ -3117,6 +3117,13 @@ body.resizing .editor-host {
   background: var(--surface-2-hover);
   color: var(--text);
 }
+/* On while the folder counts are shown: an accent tint and glyph so the toggle reads as a
+   state, not only as a button. */
+.side-root-btn.on,
+.side-root-btn.on:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--accent-soft) 16%, transparent);
+  color: var(--accent-soft);
+}
 
 /* The one hover bubble: a name line, and a dimmed place or detail underneath when the hint
    has one. Drawn by `GlobalTip`, so every `title` and every two-line row hint looks the same. */

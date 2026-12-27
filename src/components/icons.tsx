@@ -357,6 +357,18 @@ export function IconSort({ size = 14 }: IconProps) {
   )
 }
 
+/** Counts: a hash, the sign for a number, for the Explorer's file and folder counts switch. */
+export function IconCounts({ size = 14 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={1.8}>
+      <line x1="10" y1="3" x2="8" y2="21" />
+      <line x1="16" y1="3" x2="14" y2="21" />
+      <line x1="4" y1="9" x2="20" y2="9" />
+      <line x1="3" y1="15" x2="19" y2="15" />
+    </svg>
+  )
+}
+
 export function IconFolder({ size = 14 }: IconProps) {
   return (
     <svg {...base(size)} strokeWidth={1.6}>

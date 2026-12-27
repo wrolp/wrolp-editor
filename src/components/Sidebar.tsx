@@ -16,6 +16,7 @@ import {
   IconBatchRename,
   IconChevron,
   IconCompare,
+  IconCounts,
   IconCopy,
   IconCut,
   IconExport,
@@ -2688,6 +2689,17 @@ export default function Sidebar(props: Props) {
               }}
             >
               <IconSort size={13} />
+            </button>
+            <button
+              className={`side-root-btn${props.showFolderCounts ? ' on' : ''}`}
+              title={t('side.folderCountsToggle')}
+              aria-label={t('side.folderCountsToggle')}
+              aria-pressed={props.showFolderCounts}
+              onClick={() =>
+                props.onShowFolderCountsChange(!props.showFolderCounts)
+              }
+            >
+              <IconCounts size={13} />
             </button>
           </div>
           {sortOpen && sortAt && (
