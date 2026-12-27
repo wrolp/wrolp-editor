@@ -58,13 +58,21 @@ export interface FileProperties {
   isDir: boolean
   /** Bytes on disk; 0 for a folder, whose size is what is inside it. */
   bytes: number
-  /** Entries directly inside a folder, or `null` for a file. */
-  entries: number | null
+  /** Files directly inside a folder, or `null` for a file or an unreadable folder. */
+  files: number | null
+  /** Subdirectories directly inside a folder, or `null` for a file or an unreadable folder. */
+  dirs: number | null
   /** ISO-8601 in UTC; shown in the reader's own timezone. */
   created: string | null
   modified: string | null
   readonly: boolean
   hidden: boolean
+}
+
+/** Files and subdirectories directly inside one folder. */
+export interface DirCounts {
+  files: number
+  dirs: number
 }
 
 /** One entry of a batch stat: a `null` stat is "gone", an error is "could not look". */
@@ -1287,6 +1295,8 @@ export const api = {
    */
   fileProperties: (path: string) =>
     invoke<FileProperties>('file_properties', { path }),
+  /** How many files and subdirectories a folder holds on disk, for its Explorer row. */
+  dirCounts: (path: string) => invoke<DirCounts>('dir_counts', { path }),
   /** Read one image a document references, as base64, under the asset-protocol scope. */
   readExportAsset: (path: string) =>
     invoke<string>('read_export_asset', { path }),

@@ -144,6 +144,7 @@ pub fn run() {
       commands::read_file_range,
       commands::open_in_system,
       commands::file_properties,
+      commands::dir_counts,
       commands::read_export_asset,
       commands::write_export,
       commands::stat_file,

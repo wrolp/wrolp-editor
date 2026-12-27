@@ -1591,10 +1591,12 @@ pub struct FileProperties {
   pub name: String,
   pub is_dir: bool,
   /// Bytes on disk. A folder has no size of its own, only the sizes of what is inside it, so
-  /// this is 0 there and `entries` carries the number instead.
+  /// this is 0 there and `files` / `dirs` carry the counts instead.
   pub bytes: u64,
-  /// Entries directly inside a folder; `None` for a file, or a folder that would not open.
-  pub entries: Option<usize>,
+  /// Files directly inside a folder; `None` for a file, or a folder that would not open.
+  pub files: Option<usize>,
+  /// Subdirectories directly inside a folder; `None` for a file, or a folder that would not open.
+  pub dirs: Option<usize>,
   /// ISO-8601 in UTC; the dialog prints them in the reader's own timezone.
   pub created: Option<String>,
   pub modified: Option<String>,
@@ -1603,10 +1605,38 @@ pub struct FileProperties {
   pub hidden: bool,
 }
 
+/// How many files and subdirectories sit directly inside one folder.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DirCounts {
+  pub files: usize,
+  pub dirs: usize,
+}
+
 /// A filesystem timestamp as an ISO-8601 instant, or `None` where the platform has no such time.
 fn iso_time(value: std::io::Result<std::time::SystemTime>) -> Option<String> {
   let time: chrono::DateTime<chrono::Utc> = value.ok()?.into();
   Some(time.to_rfc3339_opts(chrono::SecondsFormat::Secs, true))
+}
+
+/// Counts the entries directly inside a folder, classified the way `list_dir` classifies rows:
+/// a symlink to a folder is a subdirectory, everything else is a file.
+fn count_children(dir: &Path) -> std::io::Result<DirCounts> {
+  let mut files = 0usize;
+  let mut dirs = 0usize;
+  for item in std::fs::read_dir(dir)?.flatten() {
+    let is_sub = match item.file_type() {
+      Ok(t) if t.is_symlink() => item.metadata().map(|m| m.is_dir()).unwrap_or(false),
+      Ok(t) => t.is_dir(),
+      Err(_) => false,
+    };
+    if is_sub {
+      dirs += 1;
+    } else {
+      files += 1;
+    }
+  }
+  Ok(DirCounts { files, dirs })
 }
 
 /// Metadata for the Properties dialog. One call rather than several, because the dialog shows
@@ -1627,13 +1657,7 @@ pub fn file_properties(path: String) -> Result<FileProperties, String> {
     .map(|n| n.to_string_lossy().into_owned())
     // A drive root or a share has no final segment; its own spelling is its name.
     .unwrap_or_else(|| path.clone());
-  let entries = if is_dir {
-    std::fs::read_dir(&target)
-      .ok()
-      .map(|read| read.flatten().count())
-  } else {
-    None
-  };
+  let counts = if is_dir { count_children(&target).ok() } else { None };
   #[cfg(windows)]
   let hidden = {
     use std::os::windows::fs::MetadataExt;
@@ -1650,12 +1674,24 @@ pub fn file_properties(path: String) -> Result<FileProperties, String> {
     path: draft::strip_verbatim(&path),
     is_dir,
     bytes: if is_dir { 0 } else { meta.len() },
-    entries,
+    files: counts.as_ref().map(|c| c.files),
+    dirs: counts.as_ref().map(|c| c.dirs),
     created: iso_time(meta.created()),
     modified: iso_time(meta.modified()),
     readonly: meta.permissions().readonly(),
     hidden,
   })
+}
+
+/// Counts for one folder row of the Explorer tree, read from the disk without listing the
+/// folder's entries — the row shows them beside the name while the folder itself stays folded.
+#[tauri::command(async)]
+pub fn dir_counts(path: String) -> Result<DirCounts, String> {
+  let path = draft::io_path(&path);
+  if path.is_empty() {
+    return Err("path_empty".into());
+  }
+  count_children(Path::new(&path)).map_err(|e| format!("dir_read:{e}"))
 }
 
 /// Current mtime and size, for the check that asks whether another program wrote the file.
@@ -3321,7 +3357,8 @@ mod tests {
     let props = file_properties(file.to_string_lossy().into_owned()).expect("read properties");
     assert!(!props.is_dir);
     assert_eq!(props.bytes, 5);
-    assert_eq!(props.entries, None);
+    assert_eq!(props.files, None);
+    assert_eq!(props.dirs, None);
     assert_eq!(props.name, "wrolp-properties-test.txt");
     assert!(
       props.modified.is_some(),
@@ -3344,6 +3381,24 @@ mod tests {
         .starts_with("file_access:"),
       "a path that does not exist is a file_access error"
     );
+  }
+
+  #[test]
+  fn file_properties_counts_files_and_subdirectories_separately() {
+    let dir = std::env::temp_dir().join("wrolp-properties-counts-test");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("sub")).expect("make the subdirectory");
+    std::fs::write(dir.join("a.txt"), b"a").expect("write a");
+    std::fs::write(dir.join("b.txt"), b"bb").expect("write b");
+    let props = file_properties(dir.to_string_lossy().into_owned()).expect("read properties");
+    assert!(props.is_dir);
+    assert_eq!(props.files, Some(2));
+    assert_eq!(props.dirs, Some(1));
+    let counts = dir_counts(dir.to_string_lossy().into_owned()).expect("count children");
+    assert_eq!(counts.files, 2);
+    assert_eq!(counts.dirs, 1);
+    assert_eq!(dir_counts(String::new()).unwrap_err(), "path_empty");
+    let _ = std::fs::remove_dir_all(&dir);
   }
 
   /// The checks run before anything is launched, so they are exercisable without starting a

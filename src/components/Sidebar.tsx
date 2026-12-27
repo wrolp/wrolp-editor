@@ -71,6 +71,7 @@ import {
   type ExplorerSort
 } from '../lib/explorerSort'
 import type { NameEllipsis } from '../lib/nameEllipsis'
+import { textWidth } from '../lib/nameEllipsis'
 import NameText from './NameText'
 import { pathKey, type GitMark, type SidebarView } from '../lib/types'
 import { useMenuPlacement } from '../hooks/useMenuPlacement'
@@ -189,6 +190,29 @@ const SORT_LABELS: Record<ExplorerSort, string> = {
  * so the rows above stay clickable while the folder fills in.
  */
 const LEVEL_CHUNK = 200
+
+/**
+ * One ResizeObserver for the folder rows that decide whether their counts fit.
+ *
+ * A folder can show thousands of rows, and per-row observers are exactly the cost `NameText`'s
+ * shared observer exists to avoid. A row's width only moves when the sidebar is resized.
+ */
+const rowWidthWatchers = new Map<Element, () => void>()
+let rowWidthObserver: ResizeObserver | null = null
+
+function watchRowWidth(el: Element, onChange: () => void): () => void {
+  if (!rowWidthObserver) {
+    rowWidthObserver = new ResizeObserver((entries) => {
+      for (const entry of entries) rowWidthWatchers.get(entry.target)?.()
+    })
+  }
+  rowWidthWatchers.set(el, onChange)
+  rowWidthObserver.observe(el)
+  return () => {
+    rowWidthWatchers.delete(el)
+    rowWidthObserver?.unobserve(el)
+  }
+}
 
 /**
  * The name of a tree row, or the input that stands in for it while that row is renamed.
@@ -543,6 +567,15 @@ function FolderNode({
     token: number
     entries: FsEntry[]
   } | null>(null)
+  /**
+   * What sits directly inside this folder, for the counts on its row. Read from the disk rather
+   * than counted from `listing`: the listing hides ignored names such as `node_modules`, and the
+   * row has to say what the folder really holds, folded or not.
+   */
+  const [counts, setCounts] = useState<{ files: number; dirs: number } | null>(
+    null
+  )
+  const rowRef = useRef<HTMLDivElement>(null)
   // Two ways to be asked for the same listing again: a counter of this folder's own, and the
   // counter of a refresh aimed at a folder above it. The higher one wins, so a folder always
   // re-reads at the newest request that covers it and never falls back to a stale question.
@@ -591,6 +624,89 @@ function FolderNode({
     // handlers only report failures; they are not part of the fetch condition
   }, [collapsed, listing?.token, token, entry.name, entry.path])
 
+  // The row's counts follow the same invalidation as the listing — anything that re-reads this
+  // folder re-counts it too — and are read again on expand so a folder that changed while
+  // folded shows fresh numbers. A failed read simply leaves the row without counts.
+  useEffect(() => {
+    let alive = true
+    api
+      .dirCounts(entry.path)
+      .then((value) => {
+        if (alive) setCounts(value)
+      })
+      .catch(() => {
+        if (alive) setCounts(null)
+      })
+    return () => {
+      alive = false
+    }
+  }, [entry.path, token, collapsed])
+
+  const countsText = counts
+    ? t('side.folderCounts', { files: counts.files, dirs: counts.dirs })
+    : null
+
+  // The row's width goes to the folder name first, then to the counts, which give way in
+  // stages: whole, then shortened with an ellipsis to whatever room the name leaves, and only
+  // hidden when even the files number cannot be shown. Everything is written straight to the
+  // counts box — the fit is a property of the row's width, not a new value for React to
+  // render — and measured here rather than left to flexbox alone, because the name must keep
+  // its pixel of cut margin or NameText would shorten it to make room for the counts.
+  useLayoutEffect(() => {
+    const row = rowRef.current
+    const countsEl = row?.querySelector<HTMLElement>('.tree-counts') ?? null
+    if (!row || !countsEl) return
+    const sync = () => {
+      const nameEl = row.querySelector<HTMLElement>('.tn')
+      if (editing || !countsText || !nameEl) {
+        countsEl.classList.add('hidden')
+        countsEl.style.maxWidth = ''
+        return
+      }
+      const style = getComputedStyle(row)
+      const content =
+        row.getBoundingClientRect().width -
+        parseFloat(style.paddingLeft) -
+        parseFloat(style.paddingRight)
+      const gap = parseFloat(style.columnGap) || 0
+      // Everything that keeps its width whatever the row shows: chevron, icon, git badge.
+      let others = 0
+      let fixed = 0
+      for (const child of Array.from(row.children)) {
+        if (child === nameEl || child === countsEl) continue
+        others += child.getBoundingClientRect().width
+        fixed += 1
+      }
+      // RowName draws a folder without its trailing separator.
+      const nameW = textWidth(nameEl, entry.name.replace(/\/$/, ''))
+      const countsW = textWidth(countsEl, countsText)
+      // Room left for the counts once the whole name and every gap has been paid for. The two
+      // spare pixels cover NameText's cut margin: a name that only just fits must not lose a
+      // character to make room for the counts.
+      const room = content - others - gap * (fixed + 1) - nameW - 2
+      if (room >= countsW) {
+        countsEl.classList.remove('hidden')
+        countsEl.style.maxWidth = ''
+        return
+      }
+      // A shortened counts is worth a line only while its first number and the ellipsis fit;
+      // below that the row hides it and gives the width back to the name.
+      const lead = /^\d+/.exec(countsText)?.[0] ?? ''
+      const minCounts =
+        textWidth(countsEl, '…') + textWidth(countsEl, lead) + 2
+      if (room >= minCounts) {
+        countsEl.classList.remove('hidden')
+        countsEl.style.maxWidth = `${Math.floor(room)}px`
+        return
+      }
+      countsEl.classList.add('hidden')
+      countsEl.style.maxWidth = ''
+    }
+    sync()
+    return watchRowWidth(row, sync)
+    // `countsText` already changes when the numbers or the language do
+  }, [countsText, editing, entry.name])
+
   // The rows already read stay on screen while a newer listing is on its way. Blanking them
   // for a loading row would unmount every folder open inside, and a folder that mounts starts
   // folded — which is exactly the shape the refresh was supposed to keep. The order is applied
@@ -603,6 +719,7 @@ function FolderNode({
   return (
     <>
       <div
+        ref={rowRef}
         className={`tree-row folder${collapsed ? ' collapsed' : ''}${selected.has(key) ? ' sel' : ''}${
           folderIgnored ? ' ctx-ignored' : ''
         }`}
@@ -660,6 +777,7 @@ function FolderNode({
           }
           onCancel={onRenameEnd}
         />
+        {countsText && <span className="tree-counts">{countsText}</span>}
         {folderCount > 0 && (
           <span
             className="tree-git-count"

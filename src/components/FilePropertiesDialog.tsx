@@ -96,14 +96,17 @@ export default function FilePropertiesDialog({ path, onClose }: Props) {
               t('props.kind'),
               props.isDir ? t('props.folder') : t('props.file')
             )}
-            {row(
-              t('props.size'),
-              props.isDir
-                ? props.entries === null
-                  ? t('props.unknown')
-                  : t('props.items', { n: props.entries })
-                : sizeLabel(props.bytes)
-            )}
+            {props.isDir
+              ? row(
+                  t('props.contents'),
+                  props.files === null || props.dirs === null
+                    ? t('props.unknown')
+                    : t('props.folderContents', {
+                        files: props.files,
+                        dirs: props.dirs
+                      })
+                )
+              : row(t('props.size'), sizeLabel(props.bytes))}
             {row(
               t('props.created'),
               props.created ? formatWhen(props.created) : t('props.unknown')

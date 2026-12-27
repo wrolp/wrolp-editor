@@ -18,6 +18,26 @@ export const ELLIPSIS = '…'
 let meter: HTMLCanvasElement | null = null
 
 /**
+ * A context drawing in the font `el` is drawn in.
+ *
+ * Built from the longhands: a computed style does not always serialize `font` back out, and an
+ * unset font is measured in the browser's default rather than the row's.
+ */
+function contextFor(el: HTMLElement): CanvasRenderingContext2D | null {
+  if (!meter) meter = document.createElement('canvas')
+  const ctx = meter.getContext('2d')
+  if (!ctx) return null
+  const style = getComputedStyle(el)
+  ctx.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
+  return ctx
+}
+
+/** How wide `text` is drawn in `el`'s font, in pixels. */
+export function textWidth(el: HTMLElement, text: string): number {
+  return contextFor(el)?.measureText(text).width ?? 0
+}
+
+/**
  * `text` cut in the middle until it fits `width` pixels in the font `el` is drawn in.
  *
  * The width is taken from the element rather than worked out from the sidebar's width: the
@@ -33,13 +53,8 @@ export function cutMiddle(
   text: string,
   width: number
 ): string {
-  if (!meter) meter = document.createElement('canvas')
-  const ctx = meter.getContext('2d')
+  const ctx = contextFor(el)
   if (!ctx) return text
-  const style = getComputedStyle(el)
-  // Built from the longhands: a computed style does not always serialize `font` back out,
-  // and an unset font is measured in the browser's default rather than the row's.
-  ctx.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`
   const fits = (candidate: string) => ctx.measureText(candidate).width <= width
   if (fits(text)) return text
 

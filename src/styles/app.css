@@ -3547,6 +3547,22 @@ body.tree-dragging * {
   font-size: 10px;
   text-align: center;
 }
+/* How many files and subdirectories sit directly inside a folder row. Small and muted so the
+   name stays the row's subject. The name has first claim on the width: this box gives way
+   before the name does, shortening its text with an ellipsis, and FolderNode hides it only
+   when even the first number no longer fits beside the whole name. */
+.tree-counts {
+  flex: 0 1000 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.tree-counts.hidden {
+  display: none;
+}
 /* The field that stands in for a row's name while it is renamed. It takes the label's own
    flex box, so the row keeps its width and the tree does not shift under the edit. */
 .tree-row .tree-rename {
