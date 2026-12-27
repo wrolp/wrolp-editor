@@ -3537,20 +3537,25 @@ body.tree-dragging * {
 .tree-row.ctx-ignored .ti {
   opacity: 0.55;
 }
+/* The number of changed files under a folder sits on the accent rather than the quiet chip:
+   it is the one thing on a folder row that asks to be noticed, and the accent carries its own
+   light text in both themes (`--on-accent`). */
 .tree-git-count {
   flex: 0 0 auto;
   min-width: 16px;
   padding: 0 4px;
   border-radius: 8px;
-  background: var(--chip);
-  color: var(--muted);
+  background: var(--accent);
+  color: var(--on-accent);
   font-size: 10px;
+  font-weight: 700;
   text-align: center;
 }
-/* How many files and subdirectories sit directly inside a folder row. Small and muted so the
-   name stays the row's subject. The name has first claim on the width: this box gives way
-   before the name does, shortening its text with an ellipsis, and FolderNode hides it only
-   when even the first number no longer fits beside the whole name. */
+/* How many files and subdirectories sit directly inside a folder row: a file icon with its
+   count, then a folder icon with its count. Small and muted so the name stays the row's
+   subject. The name has first claim on the width: this box gives way before the name does,
+   shortening its text with an ellipsis, and FolderNode hides it only when even the file group
+   and the ellipsis no longer fit beside the whole name. */
 .tree-counts {
   flex: 0 1000 auto;
   min-width: 0;
@@ -3559,6 +3564,21 @@ body.tree-dragging * {
   color: var(--muted);
   font-size: 10.5px;
   white-space: nowrap;
+}
+.tree-counts svg {
+  vertical-align: -2px;
+  margin-right: 3px;
+}
+/* A two-digit slot, right-aligned, so the icons line up down the column instead of stepping
+   with each number's width; a three-digit count widens its own slot. */
+.tree-count-num {
+  display: inline-block;
+  min-width: 2ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.tree-count + .tree-count {
+  margin-left: 8px;
 }
 .tree-counts.hidden {
   display: none;

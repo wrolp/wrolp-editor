@@ -192,6 +192,16 @@ const SORT_LABELS: Record<ExplorerSort, string> = {
 const LEVEL_CHUNK = 200
 
 /**
+ * The geometry of the counts printed on a folder row, in pixels: the icon, the gap from the
+ * icon to its number, and the gap between the file and folder groups. Kept in step with
+ * `.tree-counts` in the stylesheet, because the row measures the counts to decide whether they
+ * fit before the browser lays them out.
+ */
+const COUNT_ICON = 12
+const COUNT_ICON_GAP = 3
+const COUNT_GROUP_GAP = 8
+
+/**
  * One ResizeObserver for the folder rows that decide whether their counts fit.
  *
  * A folder can show thousands of rows, and per-row observers are exactly the cost `NameText`'s
@@ -642,14 +652,10 @@ function FolderNode({
     }
   }, [entry.path, token, collapsed])
 
-  const countsText = counts
-    ? t('side.folderCounts', { files: counts.files, dirs: counts.dirs })
-    : null
-
   // The row's width goes to the folder name first, then to the counts, which give way in
   // stages: whole, then shortened with an ellipsis to whatever room the name leaves, and only
-  // hidden when even the files number cannot be shown. Everything is written straight to the
-  // counts box — the fit is a property of the row's width, not a new value for React to
+  // hidden when not even the file group and the ellipsis fit. Everything is written straight to
+  // the counts box — the fit is a property of the row's width, not a new value for React to
   // render — and measured here rather than left to flexbox alone, because the name must keep
   // its pixel of cut margin or NameText would shorten it to make room for the counts.
   useLayoutEffect(() => {
@@ -658,7 +664,7 @@ function FolderNode({
     if (!row || !countsEl) return
     const sync = () => {
       const nameEl = row.querySelector<HTMLElement>('.tn')
-      if (editing || !countsText || !nameEl) {
+      if (editing || !counts || !nameEl) {
         countsEl.classList.add('hidden')
         countsEl.style.maxWidth = ''
         return
@@ -679,7 +685,29 @@ function FolderNode({
       }
       // RowName draws a folder without its trailing separator.
       const nameW = textWidth(nameEl, entry.name.replace(/\/$/, ''))
-      const countsW = textWidth(countsEl, countsText)
+      // A zero count is left out, so a folder holding only files prints one group and a folder
+      // holding only subdirectories the other. Each number keeps a two-digit slot
+      // (`min-width: 2ch` in the stylesheet), so the icons line up down the column.
+      const numMin = textWidth(countsEl, '00')
+      const numWidth = (n: number) =>
+        Math.max(textWidth(countsEl, String(n)), numMin)
+      const fileGroup =
+        counts.files > 0
+          ? COUNT_ICON + COUNT_ICON_GAP + numWidth(counts.files)
+          : 0
+      const dirGroup =
+        counts.dirs > 0
+          ? COUNT_ICON + COUNT_ICON_GAP + numWidth(counts.dirs)
+          : 0
+      if (fileGroup === 0 && dirGroup === 0) {
+        countsEl.classList.add('hidden')
+        countsEl.style.maxWidth = ''
+        return
+      }
+      const countsW =
+        fileGroup +
+        dirGroup +
+        (fileGroup > 0 && dirGroup > 0 ? COUNT_GROUP_GAP : 0)
       // Room left for the counts once the whole name and every gap has been paid for. The two
       // spare pixels cover NameText's cut margin: a name that only just fits must not lose a
       // character to make room for the counts.
@@ -689,11 +717,10 @@ function FolderNode({
         countsEl.style.maxWidth = ''
         return
       }
-      // A shortened counts is worth a line only while its first number and the ellipsis fit;
-      // below that the row hides it and gives the width back to the name.
-      const lead = /^\d+/.exec(countsText)?.[0] ?? ''
-      const minCounts =
-        textWidth(countsEl, '…') + textWidth(countsEl, lead) + 2
+      // A shortened counts is worth a line only while its first visible group and the ellipsis
+      // fit; below that the row hides it and gives the width back to the name.
+      const firstGroup = fileGroup > 0 ? fileGroup : dirGroup
+      const minCounts = firstGroup + textWidth(countsEl, '…') + 2
       if (room >= minCounts) {
         countsEl.classList.remove('hidden')
         countsEl.style.maxWidth = `${Math.floor(room)}px`
@@ -704,8 +731,7 @@ function FolderNode({
     }
     sync()
     return watchRowWidth(row, sync)
-    // `countsText` already changes when the numbers or the language do
-  }, [countsText, editing, entry.name])
+  }, [counts, editing, entry.name])
 
   // The rows already read stay on screen while a newer listing is on its way. Blanking them
   // for a loading row would unmount every folder open inside, and a folder that mounts starts
@@ -777,7 +803,28 @@ function FolderNode({
           }
           onCancel={onRenameEnd}
         />
-        {countsText && <span className="tree-counts">{countsText}</span>}
+        {counts && (counts.files > 0 || counts.dirs > 0) && (
+          <span
+            className="tree-counts"
+            title={t('side.folderCounts', {
+              files: counts.files,
+              dirs: counts.dirs
+            })}
+          >
+            {counts.files > 0 && (
+              <span className="tree-count">
+                <IconFile size={COUNT_ICON} />
+                <span className="tree-count-num">{counts.files}</span>
+              </span>
+            )}
+            {counts.dirs > 0 && (
+              <span className="tree-count">
+                <IconFolder size={COUNT_ICON} />
+                <span className="tree-count-num">{counts.dirs}</span>
+              </span>
+            )}
+          </span>
+        )}
         {folderCount > 0 && (
           <span
             className="tree-git-count"
