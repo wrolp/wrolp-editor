@@ -3034,4 +3034,10 @@ fn a_push_follows_the_default_remote_over_the_branch_upstream() {
     .unwrap()
     .target();
   assert_eq!(primary_tip, Some(first));
+
+  // The push went to the default remote, so the ahead counter compares against that remote's
+  // copy of the branch and reads zero — the configured upstream on origin is still behind.
+  let head = status_of(&root(&work)).unwrap().repo.head;
+  assert_eq!(head.ahead, 0);
+  assert_eq!(head.behind, 0);
 }

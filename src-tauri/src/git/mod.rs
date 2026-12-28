@@ -371,16 +371,52 @@ fn upstream_of(repo: &Repository, branch_name: &str, info: &mut HeadInfo) {
   let Ok(branch) = repo.find_branch(branch_name, BranchType::Local) else {
     return;
   };
-  let Ok(upstream) = branch.upstream() else {
+  let configured = branch.upstream().ok();
+  if let Some(upstream) = &configured {
+    let full = upstream.get().name().ok().map(str::to_string);
+    info.upstream = full
+      .as_deref()
+      .and_then(|name| name.strip_prefix("refs/remotes/"))
+      .map(str::to_string)
+      .or_else(|| upstream.name().ok().flatten().map(str::to_string));
+  }
+  let Some(local) = branch.get().target() else {
     return;
   };
-  let full = upstream.get().name().ok().map(str::to_string);
-  info.upstream = full
-    .as_deref()
-    .and_then(|name| name.strip_prefix("refs/remotes/"))
-    .map(str::to_string)
-    .or_else(|| upstream.name().ok().flatten().map(str::to_string));
-  let (Some(local), Some(remote)) = (branch.get().target(), upstream.get().target()) else {
+  // Push follows the remembered default remote over the branch's upstream. The counter reads
+  // "still to push", so it compares against that remote's copy of the branch: the upstream's
+  // tracking ref is not the one a push to the default moves, and comparing there would leave
+  // the counter lit after the commits are already on the default remote.
+  let target = match remote::default_remote_of(repo) {
+    Some(name) => {
+      // Push keeps the upstream's branch name only when the upstream names this same remote;
+      // otherwise the branch goes out under its own name.
+      let branch_on_remote = configured
+        .as_ref()
+        .and_then(|upstream| {
+          let full = upstream.get().name().ok()?;
+          full
+            .strip_prefix(&format!("refs/remotes/{name}/"))
+            .map(str::to_string)
+        })
+        .unwrap_or_else(|| branch_name.to_string());
+      let tracking = format!("refs/remotes/{name}/{branch_on_remote}");
+      repo
+        .find_reference(&tracking)
+        .ok()
+        .and_then(|reference| reference.target())
+        .map(|remote| (local, remote))
+        .or_else(|| {
+          configured
+            .as_ref()
+            .and_then(|upstream| upstream.get().target().map(|remote| (local, remote)))
+        })
+    }
+    None => configured
+      .as_ref()
+      .and_then(|upstream| upstream.get().target().map(|remote| (local, remote))),
+  };
+  let Some((local, remote)) = target else {
     return;
   };
   if let Ok((ahead, behind)) = repo.graph_ahead_behind(local, remote) {

@@ -147,7 +147,7 @@ fn list_remotes(repo: &Repository) -> Result<Vec<RemoteInfo>, String> {
 }
 
 /// The remote this clone falls back to, when the setting names one that still exists.
-fn default_remote_of(repo: &Repository) -> Option<String> {
+pub(crate) fn default_remote_of(repo: &Repository) -> Option<String> {
   let name = stored_default_remote(repo)?;
   repo.find_remote(&name).is_ok().then_some(name)
 }
