@@ -4,9 +4,12 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties
+  type CSSProperties,
+  type MouseEvent as ReactMouseEvent
 } from 'react'
+import { writeText } from '@tauri-apps/plugin-clipboard-manager'
 import { t } from '../lib/i18n'
+import { useMenuPlacement } from '../hooks/useMenuPlacement'
 import { dateFormatFor, looksLikeDate } from '../lib/xlsxDates'
 import { api, errorMessage, type OfficeState } from '../lib/tauri'
 import type { OfficeKind } from '../lib/path'
@@ -1154,6 +1157,20 @@ export default function OfficeViewer({
   const [wordFolded, setWordFolded] = useState<ReadonlySet<string>>(() => new Set())
   /** Whether the contents column is out. A document with headings opens with it. */
   const [wordTocOpen, setWordTocOpen] = useState(false)
+  /**
+   * The Word page's own right-click menu: where it sits, and the words that were selected when
+   * it opened. The selection is copied into the state rather than read when Copy is clicked,
+   * because pressing a menu row clears the selection it was about to act on. Without a
+   * selection, the paragraph the pointer is in is what Copy takes.
+   */
+  const [wordMenu, setWordMenu] = useState<{
+    x: number
+    y: number
+    selection: string
+    block: string
+  } | null>(null)
+  const wordMenuRef = useRef<HTMLDivElement>(null)
+  const wordMenuAt = useMenuPlacement(wordMenu, wordMenuRef)
   /** A place to put back after a fit change moved the pages, set by the contents toggle. */
   const wordAim = useRef<{ page: number; ratio: number } | null>(null)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -1229,6 +1246,7 @@ export default function OfficeViewer({
     setWordToc([])
     setWordFolded(new Set())
     setWordTocOpen(false)
+    setWordMenu(null)
     wordAim.current = null
 
     // The view belongs to the file rather than to the tab: ask what it was before anything is
@@ -2305,6 +2323,76 @@ export default function OfficeViewer({
     })
   }
 
+  /**
+   * Right-clicking a Word page offers what a read-only page can do: copy the words that are
+   * selected, or the paragraph under the pointer when nothing is, and take the whole document
+   * in one selection. Nothing that would edit the file is offered, because nothing here can.
+   */
+  const openWordMenu = (event: ReactMouseEvent<HTMLDivElement>) => {
+    // The app draws every menu it shows, so the browser's own must not come up beside this one.
+    event.preventDefault()
+    const box = host.current
+    if (!box || loading || error) return
+    const selection = window.getSelection()
+    const picked =
+      selection &&
+      !selection.isCollapsed &&
+      box.contains(selection.anchorNode)
+        ? selection.toString()
+        : ''
+    const target = event.target as Element
+    // A right-click over a line copies that line without asking for a drag first, the way the
+    // Markdown preview's menu does.
+    const block =
+      target
+        .closest('p, li, td, th, blockquote, h1, h2, h3, h4, h5, h6')
+        ?.textContent ?? ''
+    setWordMenu({
+      x: event.clientX,
+      y: event.clientY,
+      selection: picked,
+      block: block.trim()
+    })
+  }
+
+  const runWordMenu = (action: 'copy' | 'selectAll') => {
+    const current = wordMenu
+    setWordMenu(null)
+    if (!current) return
+    if (action === 'selectAll') {
+      const box = host.current
+      if (!box) return
+      // Every page's words in one range: the gaps and shadows between the sheets contribute
+      // nothing, so what is copied is the text with its paragraph breaks.
+      const range = document.createRange()
+      range.selectNodeContents(box)
+      const selection = window.getSelection()
+      selection?.removeAllRanges()
+      selection?.addRange(range)
+      return
+    }
+    const text = current.selection || current.block
+    if (text) void writeText(text).catch(() => {})
+  }
+
+  useEffect(() => {
+    if (!wordMenu) return
+    const close = () => setWordMenu(null)
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close()
+    }
+    window.addEventListener('mousedown', close)
+    window.addEventListener('wheel', close, { passive: true })
+    window.addEventListener('blur', close)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('mousedown', close)
+      window.removeEventListener('wheel', close)
+      window.removeEventListener('blur', close)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [wordMenu])
+
   return (
     <div
       className={`office-view office-${kind}`}
@@ -2561,6 +2649,7 @@ export default function OfficeViewer({
         className="office-scroll"
         ref={scrollRef}
         onScroll={kind === 'word' ? trackWordPage : undefined}
+        onContextMenu={kind === 'word' ? openWordMenu : undefined}
       >
         {kind === 'sheet' && sheet && mode === 'records' ? (
           <div
@@ -2814,6 +2903,28 @@ export default function OfficeViewer({
               {name}
             </button>
           ))}
+        </div>
+      )}
+      {/* The Word page's right-click menu. Rendered beside the scroller rather than inside it:
+          the page content is the renderer's DOM, and a press on the menu must not reach it. */}
+      {wordMenu && (
+        <div
+          className="ctx-menu"
+          ref={wordMenuRef}
+          style={{ display: 'block', left: wordMenuAt.left, top: wordMenuAt.top }}
+          // The window listener that closes the menu on a press outside would fire before the
+          // row's own click and unmount it, so the press inside stops here.
+          onMouseDown={(event) => event.stopPropagation()}
+          onContextMenu={(event) => event.preventDefault()}
+        >
+          {(wordMenu.selection || wordMenu.block) && (
+            <div className="ctx-item" onClick={() => runWordMenu('copy')}>
+              {t('editor.copy')}
+            </div>
+          )}
+          <div className="ctx-item" onClick={() => runWordMenu('selectAll')}>
+            {t('editor.selectAll')}
+          </div>
         </div>
       )}
     </div>

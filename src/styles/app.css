@@ -9878,6 +9878,12 @@ select {
   background: var(--word-paper, #fff);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
 }
+/* The window turns selection off for a native feel, and a Word page is read to be quoted: the
+   paper opts back in, so a drag across it is a text selection and Ctrl+C copies it. */
+.office-word .office-doc {
+  user-select: text;
+  cursor: text;
+}
 /* The page options live behind one floating button: the page is the reading surface, and a
    permanent toolbar spends width on controls that are set once and then left alone. */
 .office-word-tools {
