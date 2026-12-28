@@ -1070,6 +1070,17 @@ export default function GitPanel({
 
   const manyRemotes = git.remotes.length > 1
 
+  /**
+   * The remote pickers list the stored default first, so the row a plain click falls back to is
+   * the first one read; the others keep the order the config gave them.
+   */
+  const orderedRemotes = useMemo(() => {
+    const preferred = git.remotes.filter((item) => item.isDefault)
+    return preferred.length
+      ? [...preferred, ...git.remotes.filter((item) => !item.isDefault)]
+      : git.remotes
+  }, [git.remotes])
+
   const doPull = async (target: string | null) => {
     const result = await git.pullRemote(target)
     if (!result) return
@@ -2866,7 +2877,7 @@ export default function GitPanel({
           {/* With several remotes the destination is asked here, at the moment of the push, and
               every row is that push; tags and force then follow the default the marker names. */}
           {manyRemotes &&
-            git.remotes.map((item) => (
+            orderedRemotes.map((item) => (
               <div
                 key={item.name}
                 className="ctx-item"
@@ -2930,7 +2941,7 @@ export default function GitPanel({
         >
           {/* The pull asks the same question at the same moment: which remote, with the stored
               default marked so it is recognisable before it is read twice. */}
-          {git.remotes.map((item) => (
+          {orderedRemotes.map((item) => (
             <div
               key={item.name}
               className="ctx-item"
