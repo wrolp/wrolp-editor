@@ -34,6 +34,7 @@ import {
 import { useMenuPlacement } from '../hooks/useMenuPlacement'
 import { api, errorMessage, openUrl } from '../lib/tauri'
 import { IconCollapse, IconOutline } from './icons'
+import OutlineRail from './OutlineRail'
 
 /**
  * Directories this window has already been granted to the asset protocol. Kept outside the
@@ -425,8 +426,6 @@ export default function MarkdownPreview({
   // same reason and so that a closed list costs no measuring at all.
   const showTocRef = useRef(showToc)
   showTocRef.current = showToc
-  const tocOpenRef = useRef(tocOpen)
-  tocOpenRef.current = tocOpen
   /** The column's width. Dragged live into the DOM; state only changes at the end of a drag. */
   const [tocWidth, setTocWidth] = useState(tocWidthProp)
   useEffect(() => setTocWidth(tocWidthProp), [tocWidthProp])
@@ -454,7 +453,9 @@ export default function MarkdownPreview({
   const updateActive = useCallback(() => {
     const pane = scrollRef.current
     const body = bodyRef.current
-    if (!showTocRef.current || !tocOpenRef.current || !pane || !body) return
+    // Also tracks while the column is folded: the collapsed rail shows the same highlight, so
+    // the section being read stays marked either way.
+    if (!showTocRef.current || !pane || !body) return
     // Same filter as `outline`: a heading with no text has no row to highlight, so it must
     // not win the position either. The raw index is kept because that is what a row stores.
     const headings = Array.from(
@@ -1126,6 +1127,24 @@ export default function MarkdownPreview({
   // scroll position is what tracks the editor, and a column inside it would move with that.
   const showOutline = showToc && outline.length > 0
 
+  // Folded, the outline becomes the shared rail of bars: one per heading, its length following
+  // the heading's depth, the section being read picked out in the accent. The name is a hover
+  // bubble, the click is the same jump the open column offers.
+  const outlineRail =
+    showOutline && !tocOpen ? (
+      <OutlineRail
+        label={t('preview.toc')}
+        side={tocSide}
+        items={outline.map((heading) => ({
+          key: heading.index,
+          label: heading.text,
+          indent: heading.indent,
+          onGo: () => jumpToHeading(heading.index)
+        }))}
+        activeKey={activeIndex}
+      />
+    ) : null
+
   const outlineColumn =
     showOutline && tocOpen ? (
       <nav
@@ -1177,6 +1196,7 @@ export default function MarkdownPreview({
       {tocSide === 'left' ? outlineColumn : null}
       {pane}
       {tocSide === 'right' ? outlineColumn : null}
+      {outlineRail}
       {/* The divider lives outside the scrolling column, against the wrapper: inside it, a long
           outline would scroll the handle out of reach with the entries. */}
       {showOutline && tocOpen && (

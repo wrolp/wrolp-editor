@@ -2,6 +2,7 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
@@ -19,6 +20,7 @@ import { t, translateError } from '../lib/i18n'
 import { api } from '../lib/tauri'
 import { stepFrom, zoomText } from '../lib/zoom'
 import { useMenuPlacement } from '../hooks/useMenuPlacement'
+import OutlineRail from './OutlineRail'
 import {
   IconBookmark,
   IconCollapse,
@@ -194,6 +196,26 @@ function toBookmarks(nodes: RawOutline): Bookmark[] {
       dest: node.dest ?? null,
       items: node.items ? toBookmarks(node.items) : []
     })
+  }
+  return out
+}
+
+/** One bookmark taken out of the tree, in the order the rail draws it, with its depth. */
+interface FlatBookmark {
+  title: string
+  dest: unknown
+  depth: number
+}
+
+/** The bookmark tree read out flat, depth-first, so the folded rail can list one bar each. */
+function flattenBookmarks(
+  items: Bookmark[],
+  depth = 0,
+  out: FlatBookmark[] = []
+): FlatBookmark[] {
+  for (const item of items) {
+    out.push({ title: item.title, dest: item.dest, depth })
+    flattenBookmarks(item.items, depth + 1, out)
   }
   return out
 }
@@ -1381,36 +1403,81 @@ export default function PdfViewer({
   }, [doc])
 
   /**
-   * Follow a bookmark to the page it names.
+   * The zero-based page a bookmark's destination lands on, or null when it names none the
+   * reader can reach.
    *
    * `dest` is either a name to look up or the explicit array pdf.js uses, and both end at a page
-   * number; the element for that page carries its number, so the jump is a scroll rather than a
-   * second render. A target that cannot be resolved leaves the reader where it is — a bookmark
-   * pointing outside the document is a broken link, not a broken reader.
+   * index; the rail uses this to know which bookmark the reader is in, and the jump uses it to
+   * find the page's element. A destination that cannot be resolved is a broken link, not a
+   * broken reader.
    */
-  const goToBookmark = useCallback(
-    async (dest: unknown) => {
-      if (!doc || dest === null) return
+  const pageOfBookmark = useCallback(
+    async (dest: unknown): Promise<number | null> => {
+      if (!doc || dest === null) return null
       try {
         const target =
           typeof dest === 'string' ? await doc.getDestination(dest) : dest
-        if (!Array.isArray(target) || target.length === 0) return
+        if (!Array.isArray(target) || target.length === 0) return null
         const first = target[0] as { num?: number } | number
-        const index =
-          typeof first === 'number'
-            ? first - 1
-            : await doc.getPageIndex(
-                first as Parameters<typeof doc.getPageIndex>[0]
-              )
-        hostRef.current
-          ?.querySelector<HTMLElement>(`[data-page="${index + 1}"]`)
-          ?.scrollIntoView({ block: 'start' })
+        return typeof first === 'number'
+          ? first - 1
+          : await doc.getPageIndex(
+              first as Parameters<typeof doc.getPageIndex>[0]
+            )
       } catch {
-        // Nothing to say: the column stays open where it was.
+        return null
       }
     },
     [doc]
   )
+
+  /** Follow a bookmark to the page it names. */
+  const goToBookmark = useCallback(
+    async (dest: unknown) => {
+      const index = await pageOfBookmark(dest)
+      if (index === null) return
+      // The element for that page carries its number, so the jump is a scroll rather than a
+      // second render.
+      hostRef.current
+        ?.querySelector<HTMLElement>(`[data-page="${index + 1}"]`)
+        ?.scrollIntoView({ block: 'start' })
+    },
+    [pageOfBookmark]
+  )
+
+  /**
+   * The bookmarks read out flat, in the order the folded rail draws them.
+   */
+  const flatOutline = useMemo(() => flattenBookmarks(outline), [outline])
+  /**
+   * The page each bookmark lands on, in that same order; null for one whose destination cannot
+   * be resolved. Looked up once per document, so the rail knows where the reader is without
+   * resolving a destination on every scroll.
+   */
+  const [bookmarkPages, setBookmarkPages] = useState<(number | null)[]>([])
+  useEffect(() => {
+    if (!doc || flatOutline.length === 0) {
+      setBookmarkPages([])
+      return
+    }
+    let live = true
+    void Promise.all(
+      flatOutline.map((item) => pageOfBookmark(item.dest))
+    ).then((pages) => {
+      if (live) setBookmarkPages(pages)
+    })
+    return () => {
+      live = false
+    }
+  }, [doc, flatOutline, pageOfBookmark])
+  /** The bookmark the reader is in: the last one whose page the view has reached. */
+  const activeBookmark = useMemo(() => {
+    let active: number | null = null
+    bookmarkPages.forEach((page, index) => {
+      if (page !== null && page + 1 <= currentPage) active = index
+    })
+    return active
+  }, [bookmarkPages, currentPage])
 
   /**
    * Take the pane to a page the status bar names.
@@ -1953,6 +2020,21 @@ export default function PdfViewer({
             onFold={toggleFold}
           />
         </nav>
+      )}
+      {/* Folded, the bookmarks stay within reach as a rail of bars: the title is the hover
+          bubble, the click is the same jump the column's rows make. */}
+      {!outlineOpen && flatOutline.length > 0 && (
+        <OutlineRail
+          label={t('pdf.outline')}
+          side={outlineSide}
+          items={flatOutline.map((item, index) => ({
+            key: index,
+            label: item.title,
+            indent: item.depth,
+            onGo: () => void goToBookmark(item.dest)
+          }))}
+          activeKey={activeBookmark}
+        />
       )}
     </div>
   )

@@ -10,6 +10,7 @@ import {
 import { writeText } from '@tauri-apps/plugin-clipboard-manager'
 import { t } from '../lib/i18n'
 import { useMenuPlacement } from '../hooks/useMenuPlacement'
+import OutlineRail from './OutlineRail'
 import { dateFormatFor, looksLikeDate } from '../lib/xlsxDates'
 import { api, errorMessage, type OfficeState } from '../lib/tauri'
 import type { OfficeKind } from '../lib/path'
@@ -487,6 +488,25 @@ function wordTocFolded(
     if (item.items.length > 0 && depth >= 2) out.push(key)
     out.push(...wordTocFolded(item.items, key, depth + 1))
   })
+  return out
+}
+
+/** One heading taken out of the contents tree, in the order the rail draws it, with its depth. */
+interface FlatWordHeading {
+  heading: WordHeading
+  depth: number
+}
+
+/** The contents tree read out flat, depth-first, so the folded rail can list one bar each. */
+function flattenWordToc(
+  items: WordTocNode[],
+  depth = 0,
+  out: FlatWordHeading[] = []
+): FlatWordHeading[] {
+  for (const item of items) {
+    out.push({ heading: item, depth })
+    flattenWordToc(item.items, depth + 1, out)
+  }
   return out
 }
 
@@ -1153,6 +1173,10 @@ export default function OfficeViewer({
   const [wordPage, setWordPage] = useState({ index: 0, total: 0 })
   /** The headings the document carries, nested; empty when it has none to list. */
   const [wordToc, setWordToc] = useState<WordTocNode[]>([])
+  /** The headings read out flat, in the order the folded rail draws them. */
+  const wordFlat = useMemo(() => flattenWordToc(wordToc), [wordToc])
+  /** The heading the reading mark has passed: the section the rail picks out. */
+  const [wordActive, setWordActive] = useState(0)
   /** The branches put away; a document opens with everything below the second level folded. */
   const [wordFolded, setWordFolded] = useState<ReadonlySet<string>>(() => new Set())
   /** Whether the contents column is out. A document with headings opens with it. */
@@ -1244,6 +1268,7 @@ export default function OfficeViewer({
     setWordTools(false)
     setWordPage({ index: 0, total: 0 })
     setWordToc([])
+    setWordActive(0)
     setWordFolded(new Set())
     setWordTocOpen(false)
     setWordMenu(null)
@@ -2057,8 +2082,23 @@ export default function OfficeViewer({
     }
   }
 
+  /** Which heading the reading mark has passed, so the folded rail can pick out the section. */
+  const readWordHeading = () => {
+    const scroller = scrollRef.current
+    if (!scroller || wordFlat.length === 0) return
+    const mark =
+      scroller.getBoundingClientRect().top + scroller.clientHeight * WORD_READ_MARK
+    let active = 0
+    for (let i = 0; i < wordFlat.length; i += 1) {
+      if (wordFlat[i].heading.element.getBoundingClientRect().top <= mark)
+        active = i
+    }
+    setWordActive((current) => (current === active ? current : active))
+  }
+
   /** Show the page the reading mark is on, and remember the place it is on. */
   const readWordPage = () => {
+    readWordHeading()
     const found = measureWordPlace()
     if (!found) {
       setWordPage((current) =>
@@ -2644,6 +2684,21 @@ export default function OfficeViewer({
             onFold={toggleWordTocFold}
           />
         </nav>
+      )}
+      {/* Folded, the contents stay within reach as a rail of bars: the heading's name is the
+          hover bubble, the click is the same jump the column's rows make. */}
+      {kind === 'word' && !wordTocOpen && wordFlat.length > 0 && (
+        <OutlineRail
+          label={t('office.toc')}
+          side={tocSide}
+          items={wordFlat.map((entry, index) => ({
+            key: index,
+            label: entry.heading.text,
+            indent: entry.depth,
+            onGo: () => goToWordHeading(entry.heading)
+          }))}
+          activeKey={wordActive}
+        />
       )}
       <div
         className="office-scroll"

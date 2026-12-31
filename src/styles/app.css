@@ -9293,6 +9293,78 @@ select {
   background: color-mix(in srgb, var(--accent-soft) 14%, transparent);
   color: var(--text-strong);
 }
+/* Folded, an outline becomes a narrow rail on the edge its column opened from: one short bar
+   per heading, its length stepping down with depth, right-aligned on the right edge and
+   left-aligned on the left so the longer top-level bars read as the spine of the list. The
+   rail itself takes no pointer events — only the bars do — so the page underneath stays
+   usable between them. One rail serves the markdown preview, the PDF bookmarks and the Word
+   contents column (`OutlineRail`), so all three fold the same way. */
+.outline-rail {
+  position: absolute;
+  top: 46px;
+  bottom: 12px;
+  right: 10px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  width: 34px;
+  padding: 2px 8px 2px 4px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  pointer-events: none;
+}
+.outline-rail::-webkit-scrollbar {
+  display: none;
+}
+.outline-rail.left {
+  left: 10px;
+  right: auto;
+  align-items: flex-start;
+  padding: 2px 4px 2px 8px;
+}
+.outline-rail button {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  width: 100%;
+  height: 14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.outline-rail.left button {
+  justify-content: flex-start;
+}
+.outline-rail .outline-rail-bar {
+  display: block;
+  width: max(8px, calc(22px - var(--toc-indent, 0) * 5px));
+  height: 3px;
+  border-radius: 2px;
+  background: var(--text-faint);
+  transition: background-color 120ms ease;
+}
+.outline-rail button:hover .outline-rail-bar {
+  background: var(--text);
+}
+.outline-rail button.active .outline-rail-bar,
+.outline-rail button.active:hover .outline-rail-bar {
+  background: var(--accent-soft);
+}
+/* The PDF viewer stacks its bookmark tab under its tools tab on the right, so the rail starts
+   below both; on the left the bookmark tab is alone in the corner and the default clearance
+   is already enough. */
+.pdf-view > .outline-rail.right {
+  top: 76px;
+}
+/* The Word pane keeps its page options and page chip in the bottom corners, so the rail stops
+   above them rather than running through them. */
+.office-word > .outline-rail {
+  bottom: 64px;
+}
 
 /* ---------- HTML preview ----------
    The pane does not scroll: the frame inside it does, because the document has its own
