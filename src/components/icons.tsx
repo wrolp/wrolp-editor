@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 interface IconProps {
   size?: number
 }
@@ -509,6 +511,58 @@ export function IconCopy({ size = 14 }: IconProps) {
       <rect x="9" y="9" width="12" height="12" rx="2" />
       <path d="M15 5.5A1.5 1.5 0 0 0 13.5 4h-9A1.5 1.5 0 0 0 3 5.5v9A1.5 1.5 0 0 0 4.5 16" />
     </svg>
+  )
+}
+
+/**
+ * Copying the four text variants starts from the same two sheets; the mark inside the front
+ * one says which text lands on the clipboard, so the rows read apart at a glance.
+ */
+function copySheets(children: ReactNode, size: number) {
+  return (
+    <svg {...base(size)} strokeWidth={1.7}>
+      <rect x="9" y="9" width="12" height="12" rx="2" />
+      <path d="M15 5.5A1.5 1.5 0 0 0 13.5 4h-9A1.5 1.5 0 0 0 3 5.5v9A1.5 1.5 0 0 0 4.5 16" />
+      {children}
+    </svg>
+  )
+}
+
+/** Copy name: the written line on the front sheet. */
+export function IconCopyName({ size = 14 }: IconProps) {
+  return copySheets(
+    <path d="M12 15h6" />,
+    size
+  )
+}
+
+/** Copy path: the slash of a path written on the front sheet. */
+export function IconCopyPath({ size = 14 }: IconProps) {
+  return copySheets(
+    <path d="M17.4 12.2l-4.8 5.6" />,
+    size
+  )
+}
+
+/** Copy relative path: the leading `./` of a path written on the front sheet. */
+export function IconCopyRelative({ size = 14 }: IconProps) {
+  return copySheets(
+    <>
+      <circle cx="11.7" cy="17.5" r="1" fill="currentColor" stroke="none" />
+      <path d="M17.6 12.2l-4.2 5" />
+    </>,
+    size
+  )
+}
+
+/** Copy parent folder path: the arrow going up, out of the front sheet. */
+export function IconCopyParent({ size = 14 }: IconProps) {
+  return copySheets(
+    <>
+      <path d="M15 18.2v-6" />
+      <polyline points="12.3 14.9 15 12.2 17.7 14.9" />
+    </>,
+    size
   )
 }
 

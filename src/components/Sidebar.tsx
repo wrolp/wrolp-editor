@@ -19,6 +19,10 @@ import {
   IconCompareSaved,
   IconCounts,
   IconCopy,
+  IconCopyName,
+  IconCopyParent,
+  IconCopyPath,
+  IconCopyRelative,
   IconCut,
   IconExport,
   IconExternal,
@@ -3530,8 +3534,8 @@ export default function Sidebar(props: Props) {
                   </div>
                 </>
               )}
-              {/* All four put text on the clipboard, so all four carry the same shape:
-                  what differs is the text, and that is what the label says. */}
+              {/* All four put text on the clipboard; the mark on the front sheet names which
+                  text, so the rows read apart without reaching for the label. */}
               <div
                 className="ctx-item"
                 onClick={() => {
@@ -3540,7 +3544,7 @@ export default function Sidebar(props: Props) {
                 }}
               >
                 <span className="ctx-icon">
-                  <IconCopy size={14} />
+                  <IconCopyName size={14} />
                 </span>
                 {t('side.menuCopyName')}
               </div>
@@ -3552,7 +3556,7 @@ export default function Sidebar(props: Props) {
                 }}
               >
                 <span className="ctx-icon">
-                  <IconCopy size={14} />
+                  <IconCopyPath size={14} />
                 </span>
                 {t('side.menuCopyPath')}
               </div>
@@ -3564,7 +3568,7 @@ export default function Sidebar(props: Props) {
                 }}
               >
                 <span className="ctx-icon">
-                  <IconCopy size={14} />
+                  <IconCopyRelative size={14} />
                 </span>
                 {t('side.menuCopyRelative')}
               </div>
@@ -3576,7 +3580,7 @@ export default function Sidebar(props: Props) {
                 }}
               >
                 <span className="ctx-icon">
-                  <IconCopy size={14} />
+                  <IconCopyParent size={14} />
                 </span>
                 {t('side.menuCopyParent')}
               </div>
