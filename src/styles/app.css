@@ -9674,16 +9674,15 @@ select {
   overflow-x: auto;
   position: relative;
 }
-/* A hover toolbar of zoom controls sits over the drawing's corner. It only appears on
-   hover so it never crowds a small diagram, and it is absolutely placed so it takes no
-   row of its own. Shown translucent rather than opaque, so the drawing under it still
-   reads instead of being covered by a solid plate. */
+/* A toolbar of zoom controls sits over the drawing's corner, absolutely placed so it takes no
+   row of its own. It stays visible but faded so it never crowds a small diagram, and the
+   drawing under it still reads; the pointer on the bar brings it up to full strength. */
 .md-diagram-zoom {
   position: absolute;
   top: 6px;
   right: 6px;
   z-index: 2;
-  display: none;
+  display: flex;
   align-items: center;
   gap: 2px;
   padding: 2px 4px;
@@ -9694,10 +9693,11 @@ select {
   color: var(--text);
   /* `opacity` rather than an alpha background: it carries background, border and the
      percentage label together, so nothing needs a per-theme translucent colour. */
-  opacity: 0.75;
+  opacity: 0.35;
+  transition: opacity 120ms ease;
 }
-.md-body div[data-diagram]:hover .md-diagram-zoom {
-  display: flex;
+.md-diagram-zoom:hover {
+  opacity: 1;
 }
 .md-dz {
   width: 22px;
@@ -9754,10 +9754,30 @@ select {
   text-align: center;
 }
 /* The source keeps the full width inside the centred column, and its own margin would only
-   push the drawing off centre. */
-.md-body div[data-diagram] > pre {
+   push the drawing off centre. It lives inside a folded `<details>`, so it is closed until
+   asked for. */
+.md-body div[data-diagram] > pre,
+.md-diagram-source > pre {
   margin: 0;
   width: 100%;
+}
+.md-diagram-source {
+  width: 100%;
+}
+.md-diagram-source > summary {
+  width: 100%;
+  padding: 4px 0;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: left;
+  user-select: none;
+}
+.md-diagram-source > summary:hover {
+  color: var(--text);
+}
+.md-diagram-source > pre {
+  margin-top: 4px;
 }
 .md-body div[data-diagram][data-diagram-error] {
   border-color: var(--danger-bg-2);

@@ -664,6 +664,18 @@ export default function MarkdownPreview({
             `</div>` +
             `<div class="md-diagram-stage">${svg}</div>`
         )
+        // The definition is folded under the drawing: the picture is what the reader is
+        // here for, and a long diagram source would otherwise push the next block a screen
+        // down. The `<details>` element folds and unfolds it without any further wiring.
+        const source = holder.querySelector<HTMLElement>(':scope > pre')
+        if (source) {
+          const details = document.createElement('details')
+          details.className = 'md-diagram-source'
+          const summary = document.createElement('summary')
+          summary.textContent = '源码'
+          details.append(summary, source)
+          holder.append(details)
+        }
       } else if (hit?.error) {
         holder.setAttribute('data-diagram-error', '')
         const note = document.createElement('div')
