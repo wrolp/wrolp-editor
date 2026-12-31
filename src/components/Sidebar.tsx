@@ -16,6 +16,7 @@ import {
   IconBatchRename,
   IconChevron,
   IconCompare,
+  IconCompareSaved,
   IconCounts,
   IconCopy,
   IconCut,
@@ -1124,6 +1125,8 @@ interface Props
   onOpenLocalSettings: (repoRoot: string) => void
   /** Show the git history of one tracked file in the Git page. */
   onShowHistory: (repoRoot: string, relPath: string) => void
+  /** Compare one changed file against its repository state, as the Source panel does on click. */
+  onGitDiff: (path: string) => void
   /**
    * The Source Control panel, mounted here so it shares the sidebar's width and scroll area.
    * It is passed as a node rather than as a dozen props: every one of its decisions is the
@@ -1186,7 +1189,8 @@ export default function Sidebar(props: Props) {
     onRestoreVersion,
     onGitLocalChanged,
     onOpenLocalSettings,
-    onShowHistory
+    onShowHistory,
+    onGitDiff
   } = props
   /**
    * The files with history that are not the one on screen. Compared by `pathKey` rather than by
@@ -2432,6 +2436,14 @@ export default function Sidebar(props: Props) {
     [entries, sort]
   )
 
+  // The row's repository mark decides whether it has a change worth comparing: an ignored path
+  // is not a change, and an unmarked path has nothing to show.
+  const menuGitMark = menu?.path
+    ? props.gitMarks.get(pathKey(menu.path))
+    : undefined
+  const menuGitChanged =
+    menuGitMark !== undefined && menuGitMark.tone !== 'ignored'
+
   if (!visible) return null
 
   return (
@@ -3211,6 +3223,24 @@ export default function Sidebar(props: Props) {
                     </span>
                     {t('cmp.menu')}
                   </div>
+                  {/* The same comparison the Source Control panel opens when its row is
+                      clicked, offered straight from the Explorer row for a path git reports
+                      as changed. Ignored paths are not changes and get no entry. */}
+                  {menuGitChanged && (
+                    <div
+                      className="ctx-item"
+                      onClick={() => {
+                        const target = menu.path
+                        setMenu(null)
+                        onGitDiff(target)
+                      }}
+                    >
+                      <span className="ctx-icon">
+                        <IconCompareSaved size={14} />
+                      </span>
+                      {t('side.menuGitDiff')}
+                    </div>
+                  )}
                   <div
                     className="ctx-item"
                     onClick={() => {

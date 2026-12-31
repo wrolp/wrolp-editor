@@ -1372,6 +1372,7 @@ const EN: Table = {
   'side.menuUnassume': 'Stop assuming unchanged',
   'side.menuLocalSettings': 'Local Git Settings…',
   'side.menuHistory': 'Show history',
+  'side.menuGitDiff': 'View changes',
   'side.localIgnoreDone':
     'Added "{name}" to .git/info/exclude — this machine only',
   'side.localUnignoreDone': 'Removed "{name}" from .git/info/exclude',
@@ -3267,6 +3268,7 @@ const ZH: Table = {
   'side.menuUnassume': '取消假设未修改',
   'side.menuLocalSettings': '本地 Git 设置…',
   'side.menuHistory': '显示历史',
+  'side.menuGitDiff': 'Git 比对',
   'side.localIgnoreDone':
     '已将「{name}」加入 .git/info/exclude（只在本机生效）',
   'side.localUnignoreDone': '已从 .git/info/exclude 移除「{name}」',

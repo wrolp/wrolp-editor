@@ -212,6 +212,12 @@ function gitTone(letter: string): GitMarkTone {
   return 'mod'
 }
 
+/** One status entry with the repository it came from, for opening its comparison. */
+interface GatheredGitFile {
+  root: string
+  file: GitStatusEntry
+}
+
 /**
  * The files every repository's status reports, one entry per path, with the nearest repository
  * winning when two of them cover the same file. The Explorer can only draw one mark per row.
@@ -220,8 +226,8 @@ function gatheredGitFiles(
   repos: { root: string; status: GitStatusView }[],
   repoRoots: string[],
   shownRoot: string
-): GitStatusEntry[] {
-  const byPath = new Map<string, GitStatusEntry>()
+): GatheredGitFile[] {
+  const byPath = new Map<string, GatheredGitFile>()
   // A parent repository can report files that belong to a nested repository as untracked.
   // Those files are the nested repository's business: keep only what the nearest listed
   // repository reports, so a clean nested repository does not colour its files in the Explorer.
@@ -239,7 +245,7 @@ function gatheredGitFiles(
     for (const file of status.files) {
       if (!isUnder(file.abs, shownRoot)) continue
       if (pathKey(nearestRoot(file.abs)) !== pathKey(root)) continue
-      byPath.set(pathKey(file.abs), file)
+      byPath.set(pathKey(file.abs), { root, file })
     }
   }
   return [...byPath.values()]
@@ -1298,14 +1304,21 @@ export default function App() {
     return list
   }, [repos.statusByRepo, selectedRepo, git.status])
 
+  const gitFiles = useMemo(
+    () =>
+      rootDir
+        ? gatheredGitFiles(
+            repoStatuses,
+            repos.rows.map((row) => row.root),
+            rootDir
+          )
+        : [],
+    [repoStatuses, repos.rows, rootDir]
+  )
+
   const gitMarks = useMemo(() => {
     const marks = new Map<string, GitMark>()
-    if (!rootDir) return marks
-    for (const file of gatheredGitFiles(
-      repoStatuses,
-      repos.rows.map((row) => row.root),
-      rootDir
-    )) {
+    for (const { file } of gitFiles) {
       const letter =
         file.kind === 'ignored'
           ? '!'
@@ -1319,17 +1332,13 @@ export default function App() {
       })
     }
     return marks
-  }, [repoStatuses, rootDir])
+  }, [gitFiles])
 
   const gitDirs = useMemo(() => {
     const counts = new Map<string, number>()
     if (!rootDir) return counts
     const rootKey = pathKey(rootDir)
-    for (const file of gatheredGitFiles(
-      repoStatuses,
-      repos.rows.map((row) => row.root),
-      rootDir
-    )) {
+    for (const { file } of gitFiles) {
       // An ignored path is not a change, so it does not count towards a folder's badge.
       if (file.kind === 'ignored') continue
       let dir = parentOf(file.abs)
@@ -1343,7 +1352,13 @@ export default function App() {
       }
     }
     return counts
-  }, [repoStatuses, rootDir])
+  }, [gitFiles, rootDir])
+
+  /** Changed paths by absolute path, so the Explorer's menu can diff the row it was opened on. */
+  const gitFileIndex = useMemo(
+    () => new Map(gitFiles.map((item) => [pathKey(item.file.abs), item])),
+    [gitFiles]
+  )
   /**
    * A local-only git change (exclude line, assume bit) does not touch the worktree, so the file
    * watcher has nothing to report. Refresh the panel when the change belongs to the repository
@@ -4102,6 +4117,29 @@ export default function App() {
     [git, selectedRepo, tabs, toast]
   )
 
+  /**
+   * Compare one Explorer row against its repository state, the same comparison a click on the
+   * row in the Source Control panel opens. A path that changed in the working tree is compared
+   * index → working tree; one that only reached the index is compared HEAD → index. A conflicted
+   * row opens the merge editor instead, its own comparison being the three sides rather than two.
+   */
+  const openExplorerGitDiff = useCallback(
+    async (path: string) => {
+      const hit = gitFileIndex.get(pathKey(path))
+      if (!hit) return
+      if (hit.file.kind === 'conflicted') {
+        await openGitMerge(hit.file)
+        return
+      }
+      await openGitDiff(
+        hit.file,
+        hit.file.workdir !== null ? 'workdir' : 'index',
+        hit.root
+      )
+    },
+    [gitFileIndex, openGitDiff, openGitMerge]
+  )
+
   const openGitCommitDiff = useCallback(
     async (
       commit: GitLogEntry,
@@ -4970,6 +5008,7 @@ export default function App() {
           onGitLocalChanged={refreshGitLocal}
           onOpenLocalSettings={setLocalSettingsRoot}
           onShowHistory={showFileHistory}
+          onGitDiff={(path) => void openExplorerGitDiff(path)}
           gitPanel={
             <GitPanel
               workspaceRoot={rootDir}
