@@ -1460,15 +1460,24 @@ async function renderMermaid(
     // arrive as a dark slab inside a light preview. "default" is mermaid light theme.
     theme: theme === 'light' ? 'default' : 'dark',
     htmlLabels: false,
+    // Mermaid 12 defaults the layout engine to ELK, and ELK ignores every `flowchart` spacing
+    // key below — its root spacing is hardcoded inside mermaid — while hanging each edge label
+    // at its edge's end, so the parallel edges of a hub-and-spoke graph pile their labels on
+    // one spot. Dagre reads these keys and spreads parallel labels apart, and it is what the
+    // sizes below were measured on, so pin the engine back to dagre (mermaid applies this
+    // globally, not per diagram type).
+    layout: 'dagre',
     flowchart: {
       htmlLabels: false,
       // Tighter than the defaults: a wide `flowchart LR` spends its width on the gaps between
-      // ranks, and 50px of empty space per rank adds up. Measured on a cyclic nine-node graph,
-      // 20/15 draws it 1262x226 where the defaults draw 1382x287 — the same drawing, 9% narrower
-      // and 21% shorter. ELK was measured too and drew it 1880 wide, so dagre stays.
+      // ranks, and 50px of empty space per rank adds up. But the rank gap is also where dagre
+      // draws edge labels, and it reserves no width for them: on a hub-and-spoke graph with
+      // three parallel edges into one node, the earlier 15/20 leaves wrapped three-line labels
+      // brushing the next rank's subgraph frame. 40/60 clears every label from nodes and
+      // frames on that graph while still drawing it narrower than ELK did.
       curve: 'linear',
-      nodeSpacing: 15,
-      rankSpacing: 20,
+      nodeSpacing: 40,
+      rankSpacing: 60,
       padding: 8
     }
   })
@@ -1492,7 +1501,7 @@ async function renderMermaid(
  * selector and mermaid looks its drawing up by id, so an id built from this string
  * fails outright. The id uses the plain fence.key, which is already an id-safe digest.
  */
-const RENDER_VERSION = 3
+const RENDER_VERSION = 4
 function cacheKey(key: string, theme: string): string {
   return (
     key +
