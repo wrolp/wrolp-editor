@@ -286,9 +286,9 @@ pub struct Settings {
   /// Same lifetime as `math_files`: kept across restarts, and a rename rewrites the key.
   pub html_dark_files: HashMap<String, bool>,
   /// The layout each previewable file was last left in, keyed by absolute path:
-  /// text | split | preview. A file with no entry follows `preview_layout`, so only explicit
-  /// choices are stored. A rename rewrites the key; an entry for a file since deleted is
-  /// harmless and is simply never read.
+  /// text | split | preview | wysiwyg. A file with no entry follows `preview_layout`, so only
+  /// explicit choices are stored. A rename rewrites the key; an entry for a file since deleted
+  /// is harmless and is simply never read.
   pub preview_modes: HashMap<String, String>,
   /// Which side the markdown outline takes in preview-only mode: left | right. Right by
   /// default, so the column does not sit against the Explorer.
@@ -674,11 +674,12 @@ const DOT_THEMES: [&str; 3] = ["auto", "dark", "light"];
 /// What startup does with a draft the file on disk does not have.
 const DRAFT_RESTORE: [&str; 2] = ["auto", "ask"];
 /// Preview layouts a file can open in. `auto` is the per-kind behaviour the frontend used
-/// to hardcode: markdown and SVG side by side, pictures as the picture.
-const PREVIEW_LAYOUT: [&str; 4] = ["auto", "text", "split", "preview"];
+/// to hardcode: markdown and SVG side by side, pictures as the picture. `wysiwyg` is the
+/// markdown-only layout that edits the rendered page in place.
+const PREVIEW_LAYOUT: [&str; 5] = ["auto", "text", "split", "preview", "wysiwyg"];
 /// Per-file layouts. `auto` is deliberately absent: an entry exists only because somebody
 /// picked a layout for that file, and the fallback stays in `preview_layout`.
-const PER_FILE_PREVIEW: [&str; 3] = ["text", "split", "preview"];
+const PER_FILE_PREVIEW: [&str; 4] = ["text", "split", "preview", "wysiwyg"];
 /// Widths the markdown preview body can take, as capped reading measures. The numbers
 /// themselves live in the stylesheet; this only names the three choices.
 const PREVIEW_WIDTH: [&str; 3] = ["narrow", "wide", "full"];

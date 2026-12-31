@@ -11356,3 +11356,73 @@ body.col-resizing * {
 .git-page-status-sep {
   color: var(--text-faint);
 }
+
+/* ---------- Markdown, edited in place ----------
+   The pane draws a document the way the preview does, one block at a time. A block that is not
+   being edited is exactly what the preview would render; clicking it swaps that block for a box
+   holding its text, and every keystroke goes back into the model. The rules below only add the
+   affordance and the box — the document's own typography is still `.md-body`'s. */
+.md-wysiwyg .md-body {
+  /* Room to scroll a last paragraph up to a readable line rather than to the very bottom. */
+  padding-bottom: 30vh;
+}
+.md-wysiwyg-block {
+  margin: 0 -8px;
+  padding: 0 8px;
+  border-radius: 5px;
+  cursor: text;
+}
+.md-wysiwyg-block:hover {
+  background: var(--surface-hover);
+}
+/* An empty paragraph is still somewhere to click into, so it keeps one line of height. */
+.md-wysiwyg-block:empty {
+  min-height: 1.7em;
+}
+/* The header of a markdown document, drawn as the code block it is. */
+.md-wysiwyg-matter {
+  margin: 0 0 1em;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-2);
+  font-size: 12.5px;
+  line-height: 1.55;
+  overflow-x: auto;
+}
+.md-wysiwyg-matter code {
+  font-family: Consolas, 'Cascadia Mono', 'Courier New', monospace;
+  white-space: pre;
+}
+/* The box that replaces a block. A textarea rather than a contenteditable: it cannot invent
+   markup, so what it hands back is the text of one block and nothing else. It draws no frame
+   of its own while idle — the block it replaced had none either — and the caret is what says
+   where typing goes; only focus adds the thinnest possible line, so the page does not shift. */
+.md-wysiwyg-input {
+  display: block;
+  box-sizing: border-box;
+  width: calc(100% + 24px);
+  /* The padding gives the text room away from the focus line; the negative margin and the
+     reduced bottom margin keep the first line where the rendered block had it, so opening a
+     block does not nudge the page. */
+  margin: -4px -12px calc(1em - 4px);
+  padding: 4px 12px;
+  border: none;
+  border-radius: 4px;
+  outline: none;
+  resize: none;
+  overflow: hidden;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+}
+.md-wysiwyg-input:focus {
+  box-shadow: 0 0 0 1px var(--accent-soft) inset;
+}
+/* An empty document has nothing to draw, so the pane says where to start. */
+.md-wysiwyg .md-body[data-placeholder]::before {
+  content: attr(data-placeholder);
+  display: block;
+  color: var(--text-faint);
+}

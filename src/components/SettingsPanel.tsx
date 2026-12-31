@@ -114,7 +114,7 @@ const WHITESPACE_MODES = [
 /** Where a name wider than its column or tab loses characters. Middle first: it is the default. */
 const NAME_ELLIPSIS = ['middle', 'end'] as const
 /** `auto` last: it is the fallback that decides by file type, not a layout of its own. */
-const PREVIEW_LAYOUTS = ['text', 'split', 'preview', 'auto'] as const
+const PREVIEW_LAYOUTS = ['text', 'split', 'wysiwyg', 'preview', 'auto'] as const
 const PREVIEW_WIDTHS = ['narrow', 'wide', 'full'] as const
 /** The palettes a Graphviz drawing can be drawn in. `auto` first: it is the default. */
 const DOT_THEMES = ['auto', 'light', 'dark'] as const

@@ -415,6 +415,18 @@ export function IconModePreview({ size = 16 }: IconProps) {
   )
 }
 
+/** Edit in place: a rendered page with a caret in it. */
+export function IconModeWysiwyg({ size = 16 }: IconProps) {
+  return (
+    <svg {...base(size)}>
+      <rect x="4" y="3" width="16" height="18" rx="2" />
+      <path d="M8 8h8M8 12h5" />
+      <path d="M8 17h3" />
+      <line x1="14" y1="16" x2="14" y2="20" />
+    </svg>
+  )
+}
+
 /** Bytes: a grid of cells, the shape a hex dump is recognised by. */
 export function IconHex({ size = 14 }: IconProps) {
   return (

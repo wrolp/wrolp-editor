@@ -600,6 +600,7 @@ const EN: Table = {
   'settings.layout.auto': 'Automatic (by file type)',
   'settings.layout.text': 'Editor only',
   'settings.layout.split': 'Editor and preview side by side',
+  'settings.layout.wysiwyg': 'Edit markdown in place',
   'settings.layout.preview': 'Preview only',
   'settings.previewWidth': 'Markdown preview width',
   'settings.previewWidthDesc':
@@ -1565,6 +1566,8 @@ const EN: Table = {
   'preview.hintDismiss': 'Dismiss',
   'preview.text': 'Editor only',
   'preview.split': 'Editor and preview side by side',
+  'preview.wysiwyg': 'Edit in place',
+  'preview.wysiwygEmpty': 'Click to start writing',
   'preview.preview': 'Preview only',
   'preview.toc': 'Contents',
   'preview.tocCollapse': 'Collapse the contents list',
@@ -2970,6 +2973,7 @@ const ZH: Table = {
   'settings.layout.auto': '自动（按文件类型）',
   'settings.layout.text': '只显示文本',
   'settings.layout.split': '左边文本，右边预览',
+  'settings.layout.wysiwyg': '在预览里直接编辑（Markdown）',
   'settings.layout.preview': '只显示预览',
   'settings.previewWidth': 'Markdown 预览宽度',
   'settings.previewWidthDesc':
@@ -3454,6 +3458,8 @@ const ZH: Table = {
   'preview.hintDismiss': '不再提示',
   'preview.text': '只显示文本',
   'preview.split': '左边文本，右边预览',
+  'preview.wysiwyg': '所见即所得',
+  'preview.wysiwygEmpty': '点击这里开始输入',
   'preview.preview': '只显示预览',
   'preview.toc': '目录',
   'preview.tocCollapse': '收起目录',

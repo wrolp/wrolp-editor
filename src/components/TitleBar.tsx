@@ -12,6 +12,7 @@ import {
   IconModePreview,
   IconModeSplit,
   IconModeText,
+  IconModeWysiwyg,
   IconOpenFolder,
   IconRestore,
   IconSettings,
@@ -23,11 +24,12 @@ import type { NameEllipsis } from '../lib/nameEllipsis'
 import { useMenuPlacement } from '../hooks/useMenuPlacement'
 
 /** How the editor and the markdown preview share the space. */
-export type PreviewMode = 'text' | 'split' | 'preview'
+export type PreviewMode = 'text' | 'split' | 'wysiwyg' | 'preview'
 
 const MODE_ICON = {
   text: IconModeText,
   split: IconModeSplit,
+  wysiwyg: IconModeWysiwyg,
   preview: IconModePreview
 } as const
 
@@ -40,6 +42,8 @@ interface Props {
   /** Current preview layout; null hides the control (not a markdown document). */
   previewMode: PreviewMode | null
   onPreviewMode: (mode: PreviewMode) => void
+  /** Whether the in-place editing layout is offered; markdown only. */
+  wysiwygAvailable: boolean
   /** CSV only: the table view or the text; null hides the control. */
   sheetMode: 'sheet' | 'text' | null
   onSheetMode: (mode: 'sheet' | 'text') => void
@@ -260,7 +264,10 @@ export default function TitleBar(props: Props) {
             aria-label={t('preview.label')}
             data-tauri-drag-region="false"
           >
-            {(['text', 'split', 'preview'] as const).map((mode) => {
+            {(props.wysiwygAvailable
+              ? (['text', 'split', 'wysiwyg', 'preview'] as const)
+              : (['text', 'split', 'preview'] as const)
+            ).map((mode) => {
               const Glyph = MODE_ICON[mode]
               const active = props.previewMode === mode
               return (

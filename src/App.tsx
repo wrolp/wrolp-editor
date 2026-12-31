@@ -20,6 +20,7 @@ import ExportProgress from './components/ExportProgress'
 import GitCloneDialog from './components/GitCloneDialog'
 import MergeView from './components/MergeView'
 import MarkdownPreview from './components/MarkdownPreview'
+import MarkdownWysiwyg from './components/MarkdownWysiwyg'
 import DotPreview from './components/DotPreview'
 import PaneErrorBoundary from './components/PaneErrorBoundary'
 import DraftRestoreDialog from './components/DraftRestoreDialog'
@@ -477,7 +478,12 @@ function storedPreviewModes(
 ): Record<string, PreviewMode> {
   const out: Record<string, PreviewMode> = {}
   for (const [path, mode] of Object.entries(map ?? {})) {
-    if (mode === 'text' || mode === 'split' || mode === 'preview')
+    if (
+      mode === 'text' ||
+      mode === 'split' ||
+      mode === 'preview' ||
+      mode === 'wysiwyg'
+    )
       out[path] = mode
   }
   return out
@@ -4403,6 +4409,10 @@ export default function App() {
       if (previewLayout === 'split' || previewLayout === 'preview')
         return previewLayout
       if (previewLayout === 'text') return 'text'
+      // Editing in place is a markdown-only layout: the other previewable kinds (DOT, SVG,
+      // HTML, pictures) have no block model to edit, so they keep the split they had.
+      if (previewLayout === 'wysiwyg')
+        return isMarkdown(path) || language === 'markdown' ? 'wysiwyg' : 'split'
       return 'split'
     },
     [previewLayout]
@@ -4415,7 +4425,7 @@ export default function App() {
   // A picture cannot opt out of the preview the way a document can: the bytes behind it are
   // not text, and "editor only" would put an editable-looking buffer in front of a photo.
   // A comparison is text and nothing else: it already has two panes of its own.
-  const previewMode: PreviewMode = hexOpen
+  const storedMode: PreviewMode = hexOpen
     ? 'text'
     : lockedToPicture
       ? 'preview'
@@ -4425,7 +4435,14 @@ export default function App() {
           (editorTab
             ? defaultModeFor(editorTab.path, editorTab.language)
             : 'text')
-  const showEditor = previewMode !== 'preview'
+  /**
+   * Editing in place is only offered for markdown, but the layout can also arrive from the
+   * global setting or a file saved under an older build — a file with no block model falls
+   * back to the split rather than to a pane that would draw nothing.
+   */
+  const previewMode: PreviewMode =
+    storedMode === 'wysiwyg' && previewKind !== 'markdown' ? 'split' : storedMode
+  const showEditor = previewMode !== 'preview' && previewMode !== 'wysiwyg'
   const showMerge = !!editorTab?.merge
   /** A commit owns the pane like a comparison: read-only, with the editor behind it hidden. */
   const showCommit = !!editorTab?.commit
@@ -4737,6 +4754,51 @@ export default function App() {
   }, [needsPreviewText, editorTab?.path, editorTab?.original, contentRev])
 
   /**
+   * Writes an edit made in the in-place pane into the buffer.
+   *
+   * The model stays the document: the change goes through Monaco as an ordinary edit, so the
+   * dirty mark, the draft, autosave and undo all behave as if it had been typed in the editor,
+   * and the in-place pane is only ever a view of that one string.
+   */
+  const replaceEditorRange = useCallback(
+    (start: number, end: number, text: string) => {
+      const handle = editorRef.current
+      if (!handle) return
+      const editor = handle.editor
+      const model = editor.getModel()
+      if (!model || model.isDisposed()) return
+      const from = model.getPositionAt(start)
+      const to = model.getPositionAt(end)
+      editor.executeEdits('markdown-wysiwyg', [
+        {
+          range: new handle.monaco.Range(
+            from.lineNumber,
+            from.column,
+            to.lineNumber,
+            to.column
+          ),
+          text,
+          forceMoveMarkers: true
+        }
+      ])
+    },
+    []
+  )
+
+  /** Opens one undo group per edited block, so undo steps a block at a time. */
+  const beginWysiwygEdit = useCallback(() => {
+    editorRef.current?.editor.pushUndoStop()
+  }, [])
+
+  const undoTyped = useCallback(() => {
+    editorRef.current?.editor.trigger('markdown-wysiwyg', 'undo', null)
+  }, [])
+
+  const redoTyped = useCallback(() => {
+    editorRef.current?.editor.trigger('markdown-wysiwyg', 'redo', null)
+  }, [])
+
+  /**
    * The CSV's live buffer, so its table shows what the editor holds rather than what was last
    * saved. The editor is mounted behind the table, which is why this reads the model.
    */
@@ -4825,6 +4887,7 @@ export default function App() {
             : null
         }
         onPreviewMode={setPreviewMode}
+        wysiwygAvailable={previewKind === 'markdown'}
         sheetMode={
           !showSettings && csvPath ? (csvTable ? 'sheet' : 'text') : null
         }
@@ -5028,7 +5091,7 @@ export default function App() {
           className={`editor-wrap${
             previewMode === 'split'
               ? ' split'
-              : previewMode === 'preview'
+              : previewMode === 'preview' || previewMode === 'wysiwyg'
                 ? ' preview-only'
                 : ''
           }`}
@@ -5424,7 +5487,36 @@ export default function App() {
             !showSettings &&
             !showGallery &&
             editorTab &&
-            previewKind === 'markdown' && (
+            previewKind === 'markdown' &&
+            previewMode === 'wysiwyg' && (
+              <MarkdownWysiwyg
+                key={editorTab.path}
+                // The live buffer, not the debounced preview copy: an edit made here is written
+                // back into the model, and reading a copy a beat behind would fight it.
+                text={previewText}
+                path={editorTab.path}
+                readOnly={
+                  !!editorTab.locked ||
+                  !!editorTab.readonly ||
+                  (!!archiveView && isUnder(editorTab.path, archiveView.dir))
+                }
+                mathRendering={mathRenderingOf(editorTab.path)}
+                width={settings.previewWidth}
+                onReplaceRange={replaceEditorRange}
+                onOpenPath={(path) => void tabs.openPath(path)}
+                onError={(message) => toast(message)}
+                onBeginEdit={beginWysiwygEdit}
+                onUndo={undoTyped}
+                onRedo={redoTyped}
+              />
+            )}
+
+          {showPreview &&
+            !showSettings &&
+            !showGallery &&
+            editorTab &&
+            previewKind === 'markdown' &&
+            previewMode !== 'wysiwyg' && (
               <MarkdownPreview
                 text={docText}
                 path={editorTab.path}
