@@ -2,8 +2,10 @@ import katex, { type KatexOptions } from 'katex'
 import {
   Marked,
   type MarkedExtension,
+  type Token,
   type TokenizerAndRendererExtension,
-  type Tokens
+  type Tokens,
+  type TokensList
 } from 'marked'
 
 /**
@@ -316,5 +318,127 @@ const mathExtension: MarkedExtension = {
   extensions: [mathBlock, mathInline]
 }
 
-/** The parser every markdown surface uses, with LaTeX/KaTeX rendering installed. */
-export const markdown = new Marked(mathExtension)
+/**
+ * Emphasis that sits against CJK text and punctuation.
+ *
+ * Chinese, Japanese and Korean are written without spaces between words, so a phrase such as
+ * `与**\`iot-platform\` 的实际落地范围**：` puts each delimiter run between a letter on one side
+ * and punctuation on the other. CommonMark's flanking rules assume space-separated words: an
+ * opening run followed by punctuation only opens after whitespace or punctuation, and a closing
+ * run preceded by punctuation only closes before whitespace, punctuation or the end. `marked`
+ * applies both rules literally, so those pairs came out as plain asterisks. The tokeniser below
+ * takes over the runs the standard rules reject and pairs them itself; everything else falls
+ * through to the built-in rules unchanged.
+ */
+const CJK_CHAR = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u
+const PUNCT_CHAR = /[\p{P}\p{S}]/u
+
+/** The character immediately before the current inline position, from the tokens already read. */
+function previousChar(tokens: Token[] | TokensList): string | undefined {
+  const last = tokens[tokens.length - 1]
+  return last?.raw ? last.raw[last.raw.length - 1] : undefined
+}
+
+/** Step over one backtick run, skipping a code span it opens; a lone run is literal text. */
+function pastBackticks(src: string, start: number): number {
+  let opening = 0
+  while (src[start + opening] === '`') opening++
+  let from = start + opening
+  while (from < src.length) {
+    const at = src.indexOf('`', from)
+    if (at < 0) return start + opening
+    let closing = 0
+    while (src[at + closing] === '`') closing++
+    if (closing === opening) return at + closing
+    from = at + closing
+  }
+  return start + opening
+}
+
+/**
+ * Index of the run that closes this one, or -1 when there is none.
+ *
+ * Only a run of the same character and the same length can close it, so a single `*` or `***`
+ * inside is another emphasis and is skipped whole. A run inside a code span is text, which is
+ * what lets the reported phrase — bold text wrapping an inline code chip — close properly. The
+ * closing run may not follow whitespace, or `**a **` would pair.
+ */
+function closingRun(src: string, ch: string, want: number, from: number): number {
+  for (let i = from; i < src.length; ) {
+    const at = src[i]
+    if (at === '\\') {
+      i += 2
+      continue
+    }
+    if (at === '`') {
+      i = pastBackticks(src, i)
+      continue
+    }
+    if (at !== ch) {
+      i++
+      continue
+    }
+    let len = 0
+    while (src[i + len] === ch) len++
+    if (len === want && i > from && !/\s/.test(src[i - 1])) return i
+    i += len
+  }
+  return -1
+}
+
+const cjkEmphasis: TokenizerAndRendererExtension = {
+  name: 'cjkEmphasis',
+  level: 'inline',
+  tokenizer(src, tokens) {
+    const ch = src[0]
+    if (ch !== '*' && ch !== '~') return
+    let run = 0
+    while (src[run] === ch) run++
+    // GFM also accepts a single `~` as strikethrough, which turns the tildes of a written range
+    // — `VM-1~VM-19、T1~T10` — into a struck-through span between them. Strikethrough here
+    // needs `~~`; a lone tilde stays plain text.
+    if (ch === '~' && run === 1) return { type: 'text', raw: '~', text: '~' }
+    // `***` is left to the built-in rules, which split odd counts between em and strong.
+    if (run > 2 || (ch === '~' && run !== 2)) return
+    const next = src[run]
+    if (next === undefined || /\s/.test(next)) return
+    const prev = previousChar(tokens)
+    // A run after a non-CJK letter is an intraword `*`, which the standard rules reject on
+    // purpose; leave it to them. Anything else (CJK text, whitespace, punctuation, block start)
+    // can open a pair that the flanking rules wrongly split.
+    if (
+      prev !== undefined &&
+      !CJK_CHAR.test(prev) &&
+      !PUNCT_CHAR.test(prev) &&
+      !/\s/.test(prev)
+    )
+      return
+    const close = closingRun(src, ch, run, run)
+    if (close < 0) return
+    const openBlocked = CJK_CHAR.test(prev ?? '') && PUNCT_CHAR.test(next)
+    const closeNext = src[close + run]
+    const closeBlocked =
+      PUNCT_CHAR.test(src[close - 1]) &&
+      closeNext !== undefined &&
+      !PUNCT_CHAR.test(closeNext) &&
+      !/\s/.test(closeNext)
+    // Both halves are already paired by the built-in rules: hand it back untouched.
+    if (!openBlocked && !closeBlocked) return
+    const inner = src.slice(run, close)
+    if (!inner.trim()) return
+    const type = ch === '~' ? 'del' : run === 2 ? 'strong' : 'em'
+    return {
+      type,
+      raw: src.slice(0, close + run),
+      text: inner,
+      tokens: this.lexer.inlineTokens(inner)
+    }
+  }
+}
+
+const cjkEmphasisExtension: MarkedExtension = {
+  extensions: [cjkEmphasis]
+}
+
+/** The parser every markdown surface uses, with LaTeX/KaTeX rendering and CJK emphasis installed. */
+export const markdown = new Marked(mathExtension, cjkEmphasisExtension)
