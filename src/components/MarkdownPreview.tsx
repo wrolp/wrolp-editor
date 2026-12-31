@@ -21,6 +21,7 @@ import {
   SANITIZE,
   SVG_SANITIZE
 } from '../lib/markdownHtml'
+import { frontmatterTableHtml, splitFrontmatter } from '../lib/frontmatter'
 import {
   LOCAL_ASSET_SELECTOR,
   NOT_A_LOCAL_PATH,
@@ -94,18 +95,6 @@ interface Props {
  * script-execution vector — and with `csp: null` in tauri.conf.json there is no CSP
  * backstop either.
  */
-/**
- * The editable front matter of a note is not document prose. The editor shows it (it is real
- * text, and the only way to edit it by hand), while the preview hides a header it can recognize
- * as a note's: `pinned`/`tags`/`due` between two `---` lines.
- */
-function withoutNoteHeader(text: string): string {
-  const header = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text)
-  if (!header) return text
-  if (!/^(?:pinned|tags|due)\s*:/m.test(header[1])) return text
-  return text.slice(header[0].length)
-}
-
 export default function MarkdownPreview({
   text,
   path,
@@ -184,7 +173,10 @@ export default function MarkdownPreview({
   const [resolved, setResolved] = useState(0)
 
   /** Every fence in the document, collected without rendering any of it. */
-  const displayText = useMemo(() => withoutNoteHeader(text), [text])
+  const { body: displayText, entries: frontmatterEntries } = useMemo(
+    () => splitFrontmatter(text),
+    [text]
+  )
   const fences = useMemo(() => {
     const found: {
       key: string
@@ -321,7 +313,9 @@ export default function MarkdownPreview({
       return `<pre><code${cls}>${escapeHtml(source)}</code></pre>\n`
     }
     // `async: false` keeps this a plain string; marked would otherwise hand back a promise.
-    const raw = withMathRendering(mathRendering, () =>
+    // A document header goes in ahead of the prose as its table — generated markup, but the
+    // only text in it is escaped header values, so it rides the sanitizer like the rest.
+    const prose = withMathRendering(mathRendering, () =>
       markdown.parse(displayText, {
         async: false,
         gfm: true,
@@ -329,6 +323,9 @@ export default function MarkdownPreview({
         renderer
       })
     ) as string
+    const raw = frontmatterEntries
+      ? frontmatterTableHtml(frontmatterEntries) + prose
+      : prose
     // A hand-written `<svg>` cannot go through the pass below — its allow-list has no SVG in it,
     // which is why the drawing used to arrive as an empty paragraph — so each one is set aside
     // here and put back by the effect after the sanitized HTML is in the DOM, through
@@ -346,7 +343,7 @@ export default function MarkdownPreview({
     inlineSvgRef.current = found
     svgBlockRef.current = svgBlocks
     return DOMPurify.sanitize(withHoles, SANITIZE)
-  }, [displayText, resolved, theme, mathRendering])
+  }, [displayText, frontmatterEntries, resolved, theme, mathRendering])
 
   /**
    * Folders the document points embedded assets into, resolved to absolute paths. `..` is allowed

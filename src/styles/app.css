@@ -9529,6 +9529,42 @@ select {
   padding: 0;
   background: none;
 }
+/* ---------- Front matter ----------
+ *
+ * A document header is drawn as a two-column table: the key on the left in bold, the value on
+ * the right, with list values as bullets and `related` paths as links that open the referenced
+ * document. The shared `.md-body table` rules supply the grid and borders; only the spacing,
+ * key column and list rhythm are overridden here.
+ */
+.md-body table.md-frontmatter {
+  margin: 0 0 1.4em;
+  border: 1px solid var(--border);
+}
+.md-body table.md-frontmatter td {
+  padding: 14px 16px;
+  vertical-align: top;
+}
+.md-body table.md-frontmatter td.fm-key {
+  width: 20%;
+  font-weight: 600;
+  color: var(--text-strong);
+  white-space: nowrap;
+}
+.md-body table.md-frontmatter ul {
+  margin: 0;
+  padding-left: 1.4em;
+}
+.md-body table.md-frontmatter li + li {
+  margin-top: 0.5em;
+}
+.md-body table.md-frontmatter a.fm-ref {
+  color: var(--text);
+  text-decoration: none;
+}
+.md-body table.md-frontmatter a.fm-ref:hover {
+  color: var(--link);
+  text-decoration: underline;
+}
 /* ---------- Math ----------
    KaTeX supplies the glyphs, spacing and fonts; these rules only decide how a formula sits in
    the document. A display formula can be wider than the reading column, so its wrapper scrolls
