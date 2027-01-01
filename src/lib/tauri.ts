@@ -1349,6 +1349,8 @@ export const api = {
     }),
   /** Hand a file to the OS's default application. Validated on the backend, not via scope. */
   openInSystem: (path: string) => invoke<void>('open_in_system', { path }),
+  /** Open the OS sound settings, where a program's output device is chosen. */
+  openSoundSettings: () => invoke<void>('open_sound_settings'),
   /**
    * Metadata for the Properties dialog: size, timestamps and the two attributes a reader may
    * need. Folders report the number of entries instead of a byte count.

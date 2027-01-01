@@ -6635,6 +6635,942 @@ button.pdf-outline-twist:hover {
   padding: 24px;
   color: var(--muted);
 }
+/* ---------- Video ----------
+   A video fills its pane the way a PDF does: the webview's own media element draws the
+   picture, and this pane only draws the controls over it. The stage stays dark in both themes
+   because that is what a video is seen against; the controls fade out while playback runs and
+   the pointer rests, then come back on movement. */
+.video-view {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  --video-list-width: 260px;
+  /* clip (not hidden): an overflow-hidden box is still a scroll container, and focus or
+     scrollIntoView can give it a scrollLeft that skews children's getBoundingClientRect(). */
+  overflow: clip;
+  background: #0b0d10;
+  color: #f2f4f7;
+  outline: none;
+  user-select: none;
+}
+.video-view:fullscreen {
+  background: #000;
+}
+.video-view[data-controls="hidden"] {
+  cursor: none;
+}
+/* The picture and its controls. The playlist is its sibling, so a pinned list takes an edge of
+   the pane away from the stage rather than covering it. It is also the container the controls
+   measure themselves against: a pinned list, a narrow window or a detached window all change
+   the stage's width, which a viewport query would never see. */
+.video-stage {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: clip;
+  container-type: inline-size;
+  container-name: video-stage;
+}
+.video-view[data-list="pinned"][data-side="left"] .video-stage {
+  left: var(--video-list-width);
+}
+.video-view[data-list="pinned"][data-side="right"] .video-stage {
+  right: var(--video-list-width);
+}
+.video-el {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+}
+/* mpv draws in a native child window above the webview, so the page can stay opaque. This
+   backfills every rounding gap around the native surface and keeps seams from showing the
+   desktop; failed/loading states paint the same backdrop. */
+html.video-open,
+body.video-open {
+  background: #0b0d10;
+}
+body.video-open .video-window,
+body.video-open .video-view,
+body.video-open .video-view:fullscreen,
+body.video-open .video-el {
+  background: #0b0d10;
+}
+body.video-open .video-view.failed {
+  background: #0b0d10;
+}
+/* The native video surface stops above this strip only while the controls are shown; when
+   they hide, the picture takes the whole stage, so the plate must step out of the way. */
+.video-controls-backplate {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  height: 68px;
+  background: #0b0d10;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+.video-view[data-controls="hidden"] .video-controls-backplate {
+  opacity: 0;
+}
+.video-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 12px;
+  pointer-events: none;
+}
+/* The ring that says the stream is filling in: a small spin over the picture, not a plate
+   that would hide the frame that has already arrived. */
+.video-spinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 36px;
+  height: 36px;
+  margin: -18px 0 0 -18px;
+  border: 3px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #fff;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: video-spin 0.8s linear infinite;
+}
+@keyframes video-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.video-big-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  padding: 0 0 0 4px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  cursor: pointer;
+  transition: background 120ms ease, transform 120ms ease;
+}
+.video-big-play:hover {
+  background: rgba(0, 0, 0, 0.78);
+  transform: scale(1.05);
+}
+.video-big-play:focus-visible {
+  outline: 2px solid #4c8dff;
+  outline-offset: 2px;
+}
+.video-error {
+  max-width: 52ch;
+  padding: 24px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.88);
+  line-height: 1.7;
+}
+.video-error-title {
+  font-size: 13px;
+}
+.video-error-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+/* What the pane says when a file's picture plays but its audio track never decodes. */
+.video-note {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  max-width: 90%;
+  transform: translateX(-50%);
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.8);
+  color: #fff;
+  font-size: 12px;
+}
+.video-note-detail {
+  font: 11px/1.4 var(--mono, ui-monospace, monospace);
+  opacity: 0.85;
+}
+.video-controls {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 2;
+  padding: 28px 14px 10px;
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.82),
+    rgba(0, 0, 0, 0)
+  );
+  transition: opacity 160ms ease;
+}
+.video-view[data-controls="hidden"] .video-controls {
+  opacity: 0;
+  pointer-events: none;
+}
+.video-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.video-ctl {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #f2f4f7;
+  cursor: pointer;
+}
+.video-ctl:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+/* A toggle that is on (the single-video loop) reads in the accent rather than the plain ink. */
+.video-ctl.on,
+.video-ctl.on:hover {
+  background: rgba(76, 141, 255, 0.22);
+  color: #7fb0ff;
+}
+.video-ctl:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.video-ctl:disabled:hover {
+  background: transparent;
+}
+.video-ctl:focus-visible {
+  outline: 2px solid #4c8dff;
+  outline-offset: 1px;
+}
+/* The native tooltip opens into the area covered by mpv's child window. These stay inside
+   the strip reserved above the controls, so they are never hidden behind the video surface. */
+.video-ctl,
+.video-tip,
+.video-rate-btn {
+  position: relative;
+}
+.video-tip {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
+.video-controls [data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  z-index: 5;
+  padding: 2px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 4px;
+  background: #141821;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  color: #f2f4f7;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-50%);
+  transition: opacity 120ms ease;
+}
+.video-controls [data-tip]:hover::after,
+.video-controls [data-tip]:focus-visible::after,
+.video-controls [data-tip]:focus-within::after {
+  opacity: 1;
+  visibility: visible;
+}
+.video-controls [data-tip][data-tip-align='left']::after {
+  right: auto;
+  left: 0;
+  transform: none;
+}
+.video-controls [data-tip][data-tip-align='right']::after {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+.video-rate-wrap {
+  position: relative;
+  flex: 0 0 auto;
+}
+.video-rate-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #f2f4f7;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.video-rate-btn:hover,
+.video-rate-btn.open {
+  background: rgba(255, 255, 255, 0.16);
+}
+/* mpv leaves a strip above the controls clear for this menu while it is open. */
+.video-rate-menu {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 10;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(48px, 1fr));
+  gap: 3px;
+  width: 116px;
+  padding: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  background: #161922;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  transform: translateX(-50%);
+}
+.video-rate-item {
+  height: 26px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #f2f4f7;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.video-rate-item:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.video-rate-item.active {
+  background: rgba(76, 141, 255, 0.2);
+  color: #7fb0ff;
+}
+.video-rate-item:focus-visible {
+  outline: 2px solid #4c8dff;
+  outline-offset: -2px;
+}
+.video-time {
+  flex: 0 0 auto;
+  min-width: 86px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.85);
+}
+/* Both sliders are drawn by hand: the native track cannot show the played and buffered parts
+   of a timeline, and the default accent would sit at odds with the dark stage. */
+.video-seek,
+.video-volume {
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+.video-seek {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.video-volume {
+  flex: 0 0 auto;
+  width: 72px;
+}
+/* A/V sync is a compact ms readout button; clicking it opens a vertical trim popup above,
+   inside the strip mpv's native surface leaves clear while the popup is open. */
+.video-sync-wrap {
+  position: relative;
+  flex: 0 0 auto;
+}
+.video-sync-btn {
+  width: 56px;
+}
+.video-sync-btn.active {
+  color: #7fb0ff;
+  border-color: rgba(76, 141, 255, 0.45);
+}
+.video-sync-pop {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  background: #161922;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  transform: translateX(-50%);
+}
+.video-sync-pop-value {
+  color: #f2f4f7;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.video-sync-slider-box {
+  position: relative;
+  width: 28px;
+  height: 104px;
+  border-radius: 4px;
+}
+.video-sync-slider-box:focus-within {
+  outline: 1px solid rgba(76, 141, 255, 0.6);
+}
+.video-sync-vertical {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 96px;
+  height: 18px;
+  margin: -9px 0 0 -48px;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transform: rotate(-90deg);
+}
+.video-sync-vertical::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    rgba(255, 255, 255, 0.22) 0 var(--sync-fill-start, 50%),
+    #4c8dff var(--sync-fill-start, 50%) var(--sync-fill-end, 50%),
+    rgba(255, 255, 255, 0.22) var(--sync-fill-end, 50%) 100%
+  );
+}
+.video-sync-vertical::-webkit-slider-thumb {
+  width: 10px;
+  height: 10px;
+  margin-top: -3.5px;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  -webkit-appearance: none;
+}
+.video-sync-reset {
+  padding: 1px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #f2f4f7;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.video-sync-reset:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.video-seek::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    #4c8dff 0 var(--video-played, 0%),
+    rgba(255, 255, 255, 0.45) var(--video-played, 0%)
+      var(--video-buffered, 0%),
+    rgba(255, 255, 255, 0.18) var(--video-buffered, 0%) 100%
+  );
+}
+.video-seek::-webkit-slider-thumb {
+  width: 12px;
+  height: 12px;
+  margin-top: -4px;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  -webkit-appearance: none;
+}
+.video-volume::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    #4c8dff 0 var(--video-volume, 100%),
+    rgba(255, 255, 255, 0.22) var(--video-volume, 100%) 100%
+  );
+}
+.video-volume::-webkit-slider-thumb {
+  width: 10px;
+  height: 10px;
+  margin-top: -3.5px;
+  border: none;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  -webkit-appearance: none;
+}
+.video-seek:focus-visible,
+.video-volume:focus-visible {
+  outline: 2px solid #4c8dff;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+/* A narrow stage drops the volume slider, then the speed, so the timeline keeps enough room to
+   be dragged. The stage is what is measured, not the window: a pinned playlist makes a wide
+   window's stage narrow. */
+.video-seek {
+  min-width: 40px;
+}
+@container video-stage (max-width: 560px) {
+  .video-volume {
+    display: none;
+  }
+  .video-time {
+    min-width: 70px;
+  }
+}
+@container video-stage (max-width: 360px) {
+  .video-rate-wrap {
+    display: none;
+  }
+  .video-row {
+    gap: 6px;
+  }
+}
+/* ---------- Video playlist ----------
+   A column on the edge the reader chose. Pinned, it takes that edge of the pane; hidden, it
+   slides out of sight and the strip along the edge offers a button to open it on click, so a
+   small window never spends its width on a list. */
+.video-list-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 4;
+  width: 20px;
+  cursor: default;
+}
+.video-list-expand {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 44px;
+  margin-top: -22px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(22, 25, 32, 0.92);
+  color: rgba(242, 244, 247, 0.88);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease, background 120ms ease;
+}
+.video-list-expand:hover {
+  background: rgba(45, 50, 62, 0.96);
+  color: #fff;
+}
+.video-list-expand svg {
+  transition: transform 140ms ease;
+}
+.video-view[data-side="left"] .video-list-expand {
+  border-left: 0;
+  border-radius: 0 7px 7px 0;
+}
+.video-view[data-side="left"] .video-list-expand svg {
+  transform: rotate(-90deg);
+}
+.video-view[data-side="right"] .video-list-expand {
+  right: 0;
+  left: auto;
+  border-right: 0;
+  border-radius: 7px 0 0 7px;
+}
+.video-view[data-side="right"] .video-list-expand svg {
+  transform: rotate(90deg);
+}
+.video-view[data-list="hidden"] .video-list-zone:hover .video-list-expand,
+.video-view[data-list="hover"] .video-list-expand,
+.video-list-expand:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+.video-view[data-list="hover"][data-side="left"] .video-list-expand svg {
+  transform: rotate(90deg);
+}
+.video-view[data-list="hover"][data-side="right"] .video-list-expand svg {
+  transform: rotate(-90deg);
+}
+/* Open list: the collapse button sits just outside the playlist's inner edge, its right
+   edge flush with the playlist's left edge (for a right playlist). mpv leaves a matching
+   extra 20px outside the playlist so the native surface never covers the button. */
+.video-view[data-side="left"] .video-list-zone {
+  left: 0;
+}
+.video-view[data-side="right"] .video-list-zone {
+  right: 0;
+}
+.video-view[data-list="hover"][data-side="left"] .video-list-zone {
+  left: var(--video-list-width);
+}
+.video-view[data-list="hover"][data-side="right"] .video-list-zone {
+  right: var(--video-list-width);
+}
+.video-view[data-list="hover"][data-side="left"] .video-list-expand {
+  border-left: 0;
+  border-radius: 0 7px 7px 0;
+}
+.video-view[data-list="hover"][data-side="right"] .video-list-expand {
+  border-right: 0;
+  border-radius: 7px 0 0 7px;
+}
+.video-view[data-list="pinned"] .video-list-zone {
+  display: none;
+}
+.video-playlist {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  width: var(--video-list-width);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 12px;
+  transition: transform 160ms ease, opacity 140ms ease;
+}
+.video-view[data-side="left"] .video-playlist {
+  left: 0;
+  border-right: 1px solid var(--border);
+}
+.video-view[data-side="right"] .video-playlist {
+  right: 0;
+  border-left: 1px solid var(--border);
+}
+.video-view[data-list="hidden"] .video-playlist {
+  opacity: 0;
+  pointer-events: none;
+}
+.video-view[data-list="hidden"][data-side="left"] .video-playlist {
+  transform: translateX(-100%);
+}
+.video-view[data-list="hidden"][data-side="right"] .video-playlist {
+  transform: translateX(100%);
+}
+.video-view[data-list="hidden"][data-side="left"] .video-controls {
+  padding-left: 26px;
+}
+.video-view[data-list="hidden"][data-side="right"] .video-controls {
+  padding-right: 26px;
+}
+.video-view[data-list="hover"] .video-playlist {
+  box-shadow: 0 0 24px rgba(0, 0, 0, 0.45);
+}
+/* A hidden list that is only showing because the pointer reached its edge lies over the
+   picture, so the controls step clear of it rather than hiding behind it. */
+.video-view[data-list="hover"][data-side="left"] .video-controls {
+  padding-left: calc(var(--video-list-width) + 14px);
+}
+.video-view[data-list="hover"][data-side="right"] .video-controls {
+  padding-right: calc(var(--video-list-width) + 14px);
+}
+.video-playlist-head,
+.video-playlist-tools,
+.video-playlist-lists {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.video-playlist-lists .video-select {
+  flex: 1 1 auto;
+}
+.video-playlist-lists .video-ctl {
+  width: 26px;
+  height: 26px;
+}
+.video-playlist-editor {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.video-list-name-input {
+  width: 100%;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--accent);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+}
+.video-playlist-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.video-select {
+  flex: 1 1 120px;
+  min-width: 0;
+  height: 22px;
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 11px;
+}
+.video-playlist-rows {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 4px;
+  overflow-y: auto;
+}
+.video-row-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 6px 0 2px;
+  border-radius: 5px;
+}
+.video-row-item:hover {
+  background: var(--surface-hover);
+}
+.video-row-item.active {
+  position: relative;
+  background: var(--surface-active);
+  box-shadow: inset 2px 0 0 var(--accent);
+  color: var(--text-strong);
+}
+/* A drag's target is a seam between rows, drawn as an insertion line rather than an outline
+   around some other row. `drop-before` marks the top seam of a row; `drop-after` the bottom
+   seam of the last row (gap N). */
+.video-row-item.drop-before,
+.video-row-item.drop-after {
+  position: relative;
+}
+.video-row-item.drop-before::before,
+.video-row-item.drop-after::after {
+  content: '';
+  position: absolute;
+  right: 4px;
+  left: 4px;
+  z-index: 2;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.video-row-item.drop-before::before {
+  top: -1px;
+}
+.video-row-item.drop-after::after {
+  bottom: -1px;
+}
+.video-row-item.dragging {
+  opacity: 0.6;
+}
+/* A video that has been played keeps its row; its name is what goes dim, so it reads apart
+   from one that has never been opened. */
+.video-row-item.played .video-row-name {
+  color: var(--text-faint);
+}
+/* Playing item's name wins over the watched grey, so a re-played file still stands out. */
+.video-row-item.active .video-row-name {
+  color: var(--accent);
+  font-weight: 600;
+}
+/* A row whose file is gone: the name is struck through in the danger colour, and clicking it
+   says so rather than opening nothing. */
+.video-row-item.missing .video-row-name {
+  color: var(--danger);
+  text-decoration: line-through;
+}
+.video-row-remove {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  opacity: 0;
+}
+.video-row-item:hover .video-row-remove,
+.video-row-remove:focus-visible {
+  opacity: 1;
+}
+.video-row-remove:hover {
+  background: var(--surface-hover);
+  color: var(--danger);
+}
+.video-row-grip {
+  flex: 0 0 auto;
+  padding: 0 4px;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+}
+.video-row-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.video-row-flag {
+  flex: 0 0 auto;
+  color: var(--muted);
+  font-size: 11px;
+}
+.video-playlist-empty {
+  padding: 12px 8px;
+  color: var(--muted);
+}
+/* The pane a video leaves behind while it plays in a window of its own. */
+
+/* ---------- Audio ----------
+   An audio file has no picture, so the pane is a card on the same dark ground the video uses:
+   the track's name, a large speaker mark, and the controls underneath. */
+/* The audio pane while another tab is on screen: hidden, still mounted, still playing. */
+.audio-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.audio-view {
+  background: #0b0d10;
+  color: #f2f4f7;
+  outline: none;
+  user-select: none;
+}
+.audio-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: min(560px, calc(100% - 32px));
+  padding: 20px 24px 22px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: #14171c;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+}
+.audio-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.audio-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.audio-art {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.85);
+}
+.audio-waiting {
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 12px;
+}
+.audio-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+/* A window that holds nothing but a video: the player fills it, and a sentence from the
+   player (a failed hand-off to the system player) sits over the picture for a few seconds. */
+.video-window {
+  position: fixed;
+  inset: 0;
+  background: #0b0d10;
+}
+.video-window-notice {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 6;
+  transform: translateX(-50%);
+  padding: 6px 12px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.82);
+  color: #fff;
+  font-size: 12px;
+}
 /* What a crashed pane keeps behind "Details": the renderer's own stack. It is folded away
    because the sentence above is what a reader needs, and the lines below are for a report. */
 .pane-error-more {
@@ -8828,7 +9764,8 @@ select {
    without this the platform's heavy bar with arrow buttons stood out inside the modal. */
 .modal.local-git,
 .local-git-list,
-.save-dir-list {
+.save-dir-list,
+.video-playlist-rows {
   scrollbar-width: thin;
   scrollbar-color: var(--scroll-thumb) transparent;
 }
@@ -8865,7 +9802,8 @@ select {
 .ai-edit-answer::-webkit-scrollbar,
 .modal.local-git::-webkit-scrollbar,
 .local-git-list::-webkit-scrollbar,
-.save-dir-list::-webkit-scrollbar {
+.save-dir-list::-webkit-scrollbar,
+.video-playlist-rows::-webkit-scrollbar {
   width: var(--scroll-size);
   height: var(--scroll-size);
 }
@@ -8916,7 +9854,8 @@ select {
 .ai-edit-answer::-webkit-scrollbar-track,
 .modal.local-git::-webkit-scrollbar-track,
 .local-git-list::-webkit-scrollbar-track,
-.save-dir-list::-webkit-scrollbar-track {
+.save-dir-list::-webkit-scrollbar-track,
+.video-playlist-rows::-webkit-scrollbar-track {
   background: transparent;
 }
 .sidebar::-webkit-scrollbar-thumb,
@@ -8952,7 +9891,8 @@ select {
 .ai-edit-answer::-webkit-scrollbar-thumb,
 .modal.local-git::-webkit-scrollbar-thumb,
 .local-git-list::-webkit-scrollbar-thumb,
-.save-dir-list::-webkit-scrollbar-thumb {
+.save-dir-list::-webkit-scrollbar-thumb,
+.video-playlist-rows::-webkit-scrollbar-thumb {
   background: var(--scroll-thumb);
   border: 2px solid transparent;
   background-clip: padding-box;
@@ -8993,7 +9933,8 @@ select {
 .ai-edit-answer:hover::-webkit-scrollbar-thumb,
 .modal.local-git:hover::-webkit-scrollbar-thumb,
 .local-git-list:hover::-webkit-scrollbar-thumb,
-.save-dir-list:hover::-webkit-scrollbar-thumb {
+.save-dir-list:hover::-webkit-scrollbar-thumb,
+.video-playlist-rows:hover::-webkit-scrollbar-thumb {
   background-color: var(--scroll-thumb-hover);
 }
 

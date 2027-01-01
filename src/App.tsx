@@ -21,6 +21,8 @@ import GitCloneDialog from './components/GitCloneDialog'
 import MergeView from './components/MergeView'
 import MarkdownPreview from './components/MarkdownPreview'
 import MarkdownWysiwyg from './components/MarkdownWysiwyg'
+import VideoPreview from './components/VideoPreview'
+import AudioPreview from './components/AudioPreview'
 import DotPreview from './components/DotPreview'
 import PaneErrorBoundary from './components/PaneErrorBoundary'
 import DraftRestoreDialog from './components/DraftRestoreDialog'
@@ -116,6 +118,7 @@ import { parseExplorerSort } from './lib/explorerSort'
 import { parseConflicts } from './lib/mergeConflicts'
 import {
   basename,
+  isAudio,
   isBitmapImage,
   isCsv,
   isDot,
@@ -127,6 +130,7 @@ import {
   isSvg,
   isUnder,
   isUntitled,
+  isVideo,
   langOf,
   modelUri,
   officeKind,
@@ -4541,10 +4545,93 @@ export default function App() {
     isCsv(tabs.fileTab.path)
       ? tabs.fileTab.path
       : null
+  /**
+   * A video file on screen: like a PDF it is drawn from its own bytes rather than edited as
+   * text, so the editor is hidden and the player's pane takes its place. `hexOpen` keeps the
+   * hex dump reachable when the reader asked for it.
+   */
+  const videoPath =
+    tabs.fileTab &&
+    !showDiff &&
+    !showMerge &&
+    !showCommit &&
+    !showGitPage &&
+    !hexOpen &&
+    isVideo(tabs.fileTab.path)
+      ? tabs.fileTab.path
+      : null
+  /** An audio file on screen, played by its own pane the way a video is. */
+  const audioPath =
+    tabs.fileTab &&
+    !showDiff &&
+    !showMerge &&
+    !showCommit &&
+    !showGitPage &&
+    !hexOpen &&
+    isAudio(tabs.fileTab.path)
+      ? tabs.fileTab.path
+      : null
+  /**
+   * The audio tab whose player stays mounted while another tab is on screen, so opening a
+   * different file or the Settings page does not stop the track that was playing. The entry
+   * follows whichever audio tab is on screen, and is dropped once that tab closes.
+   */
+  const [pinnedAudio, setPinnedAudio] = useState<{
+    id: number
+    path: string
+  } | null>(null)
+  useEffect(() => {
+    const tab = tabs.fileTab
+    if (!audioPath || !tab) return
+    setPinnedAudio((current) =>
+      current && current.id === tab.id && current.path === audioPath
+        ? current
+        : { id: tab.id, path: audioPath }
+    )
+  }, [audioPath, tabs.fileTab])
+  useEffect(() => {
+    if (pinnedAudio && !tabs.tabs.some((tab) => tab.id === pinnedAudio.id))
+      setPinnedAudio(null)
+  }, [pinnedAudio, tabs.tabs])
+  /**
+   * Where a media player's "next track" goes. The playlist never opens a new tab: the tab
+   * that is playing changes the file it draws in place, keeping its id, its place in the
+   * strip and — while fullscreen — the fullscreen container. A second tab that already holds
+   * the next file is closed rather than left as a duplicate.
+   */
+  const handleMediaSelect = useCallback(
+    (currentId: number | null, next: string) => {
+      const existing = tabs.tabs.find(
+        (tab) =>
+          isFileTab(tab) &&
+          !tab.hex &&
+          pathKey(tab.path) === pathKey(next) &&
+          tab.id !== currentId
+      )
+      if (currentId == null) {
+        void tabs.openPath(next)
+        return
+      }
+      void tabs.retargetMedia(currentId, next)
+      // The audio player's pane reads its file from this record, so a background advance
+      // has to move it along with the tab.
+      setPinnedAudio((current) =>
+        current && current.id === currentId ? { ...current, path: next } : current
+      )
+      if (existing) requestClose(existing.id)
+    },
+    [tabs, requestClose]
+  )
   const [csvAsText, setCsvAsText] = useState<Record<string, boolean>>({})
   const csvTable = csvPath && !csvAsText[csvPath] ? csvPath : null
   const showUnopenable =
-    !!tabs.fileTab?.unopenable && !isPdf && !officeView && !csvTable && !hexOpen
+    !!tabs.fileTab?.unopenable &&
+    !isPdf &&
+    !officeView &&
+    !videoPath &&
+    !audioPath &&
+    !csvTable &&
+    !hexOpen
   /** The PDF on screen, when there is one; the status bar's page box belongs to it alone. */
   const pdfPath = isPdf ? (tabs.fileTab?.path ?? null) : null
   const onPdfPage = useCallback(
@@ -5156,6 +5243,8 @@ export default function App() {
                   hexOpen ||
                   isPdf ||
                   officeView ||
+                  videoPath ||
+                  audioPath ||
                   csvTable
                     ? 'none'
                     : 'block'
@@ -5303,6 +5392,60 @@ export default function App() {
                 />
               </Suspense>
             </PaneErrorBoundary>
+          )}
+
+          {/* A video takes the pane the way a PDF does: the media element is the only view of
+              it that means anything, and the tab behind it holds no text to edit. */}
+          {videoPath && !showSettings && !showGallery && (
+            <PaneErrorBoundary>
+              <VideoPreview
+                path={videoPath}
+                onNotice={toast}
+                onSelect={(next) =>
+                  handleMediaSelect(tabs.fileTab?.id ?? null, next)
+                }
+                missingMode={
+                  settings.videoMissing === 'mark' ? 'mark' : 'remove'
+                }
+                onClose={() => {
+                  const tab = tabs.fileTab
+                  if (tab) requestClose(tab.id)
+                }}
+              />
+            </PaneErrorBoundary>
+          )}
+
+          {/* An audio file takes the pane the way a video does: the track is played by its own
+              pane rather than read as text. The pane stays mounted while another tab is on
+              screen — just hidden — so opening a different file does not stop the sound. */}
+          {pinnedAudio && (
+            <div
+              className="audio-bg"
+              style={{
+                display:
+                  audioPath &&
+                  tabs.fileTab?.id === pinnedAudio.id &&
+                  !showSettings &&
+                  !showGallery
+                    ? 'block'
+                    : 'none'
+              }}
+            >
+              <PaneErrorBoundary>
+                <AudioPreview
+                  key={pinnedAudio.id}
+                  path={pinnedAudio.path}
+                  onNotice={toast}
+                  onSelect={(next) =>
+                    handleMediaSelect(pinnedAudio.id, next)
+                  }
+                  missingMode={
+                    settings.videoMissing === 'mark' ? 'mark' : 'remove'
+                  }
+                  onClose={() => requestClose(pinnedAudio.id)}
+                />
+              </PaneErrorBoundary>
+            </div>
           )}
 
           {/* A Word document, a spreadsheet or a slide deck takes the pane the same way a PDF

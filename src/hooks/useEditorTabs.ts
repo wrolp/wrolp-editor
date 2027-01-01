@@ -922,6 +922,37 @@ export function useEditorTabs({
   )
 
   /**
+   * Point an existing media tab (video, audio) at another file of the same kind, in place.
+   *
+   * The playlist's next/previous and its auto-advance use this instead of `openPath`, so
+   * stepping through a folder never stacks a new tab per file: the same tab changes the file
+   * it draws, keeping its id, its place in the strip, and — for a detached or background
+   * player — the media element that is already playing.
+   */
+  const retargetMedia = useCallback((id: number, nextPath: string) => {
+    if (!isDrawnDoc(nextPath)) return
+    setTabs((prev) =>
+      prev.map((tab) => {
+        if (tab.id !== id || !isFileTab(tab) || tab.hex) return tab
+        const next: Tab = {
+          ...tab,
+          path: nextPath,
+          name: basename(nextPath),
+          language: langOf(nextPath),
+          original: '',
+          dirty: false,
+          isBinary: true,
+          encoding: '',
+          bom: false,
+          bytes: null,
+          unopenable: undefined
+        }
+        return next
+      })
+    )
+  }, [])
+
+  /**
    * Show a file's bytes as a hex dump in a tab of its own.
    *
    * The tab is keyed by the real path so it sits with the file it belongs to, but it is not a
@@ -3619,6 +3650,8 @@ export function useEditorTabs({
       checkDisk,
       answerStale,
       openPath,
+      /** Point an existing media tab at another media file, in place. */
+      retargetMedia,
       /** Show a file's bytes as a hex dump in its own tab. */
       openHex,
       openCompare,
@@ -3691,6 +3724,7 @@ export function useEditorTabs({
       checkDisk,
       answerStale,
       openPath,
+      retargetMedia,
       openHex,
       openCompare,
       showCompare,

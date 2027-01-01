@@ -1602,6 +1602,27 @@ pub fn open_in_system(path: String) -> Result<(), String> {
   tauri_plugin_opener::open_path(&file, None::<&str>).map_err(|e| format!("open_system:{e}"))
 }
 
+/// Open the OS sound settings, where a program's output device is chosen.
+///
+/// The player can only route sound to a device the webview has been granted, and the setting
+/// that decides which device a program speaks through lives in the system UI, so the pane
+/// offers a way straight there instead of telling the reader to find it.
+#[tauri::command(async)]
+pub fn open_sound_settings() -> Result<(), String> {
+  #[cfg(windows)]
+  {
+    crate::hidden_command("cmd")
+      .args(["/c", "start", "", "ms-settings:sound"])
+      .spawn()
+      .map_err(|e| format!("sound_settings:{e}"))?;
+    Ok(())
+  }
+  #[cfg(not(windows))]
+  {
+    Err("sound_settings_unsupported".into())
+  }
+}
+
 /// What the Explorer's Properties dialog shows: the few facts a reader asks of a file.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]

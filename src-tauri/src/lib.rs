@@ -146,6 +146,7 @@ pub fn run() {
       commands::open_file,
       commands::read_file_range,
       commands::open_in_system,
+      commands::open_sound_settings,
       commands::file_properties,
       commands::dir_counts,
       commands::read_export_asset,

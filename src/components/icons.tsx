@@ -301,6 +301,114 @@ export function IconClose({ size = 16 }: IconProps) {
   )
 }
 
+/** Play: the filled triangle the video controls use for resuming. */
+export function IconPlay({ size = 14 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={0}>
+      <path d="M7 4.5v15l12-7.5L7 4.5z" fill="currentColor" />
+    </svg>
+  )
+}
+
+/** Pause: two solid bars, the shape that means the playback is holding its place. */
+export function IconPause({ size = 14 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={0}>
+      <rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor" />
+      <rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor" />
+    </svg>
+  )
+}
+
+/** Volume: the speaker with its waves, for the sound that is playing. */
+export function IconVolume({ size = 14 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={1.7}>
+      <path d="M4 9.5h3l4.5-3.5v12L7 14.5H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z" />
+      <path d="M15 9.2a4 4 0 0 1 0 5.6" />
+      <path d="M17.8 6.5a8.2 8.2 0 0 1 0 11" />
+    </svg>
+  )
+}
+
+/** Muted: the same speaker with the sound crossed out. */
+export function IconMute({ size = 14 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={1.7}>
+      <path d="M4 9.5h3l4.5-3.5v12L7 14.5H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z" />
+      <line x1="15.5" y1="9.5" x2="20.5" y2="14.5" />
+      <line x1="20.5" y1="9.5" x2="15.5" y2="14.5" />
+    </svg>
+  )
+}
+
+/** Fullscreen: four corners opening outwards towards the edges of the screen. */
+export function IconFullscreen({ size = 14 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={1.8}>
+      <path d="M4 9V4h5" />
+      <path d="M15 4h5v5" />
+      <path d="M20 15v5h-5" />
+      <path d="M9 20H4v-5" />
+    </svg>
+  )
+}
+
+/** Exit fullscreen: the same corners folding back in. */
+export function IconExitFullscreen({ size = 14 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={1.8}>
+      <path d="M9 4v5H4" />
+      <path d="M20 9h-5V4" />
+      <path d="M15 20v-5h5" />
+      <path d="M4 15h5v5" />
+    </svg>
+  )
+}
+
+/** Previous video: a bar and a triangle pointing back, the mark players use for stepping back. */
+export function IconPrev({ size = 14 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={0}>
+      <rect x="5" y="5.5" width="2.4" height="13" rx="1.1" fill="currentColor" />
+      <path d="M19 5.5v13l-9.6-6.5L19 5.5z" fill="currentColor" />
+    </svg>
+  )
+}
+
+/** Next video: the same mark facing the other way. */
+export function IconNext({ size = 14 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={0}>
+      <rect x="16.6" y="5.5" width="2.4" height="13" rx="1.1" fill="currentColor" />
+      <path d="M5 5.5v13l9.6-6.5L5 5.5z" fill="currentColor" />
+    </svg>
+  )
+}
+
+/** Loop: two arrows chasing each other round, the mark that means "again from the start". */
+export function IconLoop({ size = 14 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={1.8}>
+      <path d="M4 12a8 8 0 0 1 13.7-5.7L20 8.5" />
+      <path d="M20 4v4.5h-4.5" />
+      <path d="M20 12a8 8 0 0 1-13.7 5.7L4 15.5" />
+      <path d="M4 20v-4.5h4.5" />
+    </svg>
+  )
+}
+
+/** Detach: a pane leaving for a window of its own. */
+export function IconDetach({ size = 14 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={1.7}>
+      <path d="M14 4h6v6" />
+      <line x1="20" y1="4" x2="12" y2="12" />
+      <path d="M18 13.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5.5" />
+    </svg>
+  )
+}
+
 export function IconGoUp({ size = 14 }: IconProps) {
   return (
     <svg {...base(size)} strokeWidth={1.8}>
