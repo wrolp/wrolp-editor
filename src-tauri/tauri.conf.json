@@ -18,6 +18,7 @@
         "minWidth": 720,
         "minHeight": 420,
         "decorations": false,
+        "transparent": true,
         "center": true,
         "visible": false,
         "resizable": true
@@ -51,7 +52,8 @@
     "shortDescription": "WROLP Editor",
     "longDescription": "A simple local text editor: open files from the Explorer context menu, with automatic caching and restore of unsaved drafts.",
     "resources": {
-      "../LICENSE": "LICENSE"
+      "../LICENSE": "LICENSE",
+      "lib/*": "lib/"
     },
     "icon": [
       "icons/32x32.png",

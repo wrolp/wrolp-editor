@@ -63,6 +63,8 @@ sevenz-rust = { version = "0.6", default-features = false }
 # Thumbnails for archive pictures: the grid decodes a 256-pixel copy instead of a dozen
 # full-size photographs at once. Only the decoders the gallery can show are compiled in.
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "gif", "webp", "bmp", "tiff", "ico"] }
+tauri-plugin-libmpv = "0.3.2"
+raw-window-handle = "0.6.2"
 
 [dev-dependencies]
 sevenz-rust = { version = "0.6", default-features = false, features = ["compress"] }

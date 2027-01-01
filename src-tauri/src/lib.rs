@@ -20,6 +20,7 @@ mod pdf_position;
 mod rename;
 mod unlock;
 mod versioning;
+mod video_surface;
 mod window;
 
 use tauri::{DragDropEvent, Emitter, Manager, WindowEvent};
@@ -102,6 +103,7 @@ pub fn run() {
   #[cfg(windows)]
   wait_for_previous_instance();
   let mut builder = tauri::Builder::default()
+    .plugin(tauri_plugin_libmpv::init())
     .plugin(tauri_plugin_dialog::init())
     .plugin(tauri_plugin_opener::init())
     // Only read by the editor's own paste, which cannot reach the web clipboard here.
@@ -186,6 +188,11 @@ pub fn run() {
       archive_passwords::archive_move_password_rule,
       archive_passwords::archive_test_password_rule,
       commands::allow_asset_dir,
+      video_surface::video_surface_create,
+      video_surface::video_surface_set_rect,
+      video_surface::video_surface_install_click,
+      video_surface::video_surface_uninstall_click,
+      video_surface::video_surface_destroy,
       commands::render_diagram,
       commands::get_file_settings,
       commands::save_file_settings,

@@ -1,4 +1,5 @@
 node_modules
+src-tauri/lib/libmpv-2.dll
 src-tauri/target
 src-tauri/gen
 # `tauri icon` also writes mobile sets, but only the desktop icons are shipped
