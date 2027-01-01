@@ -20,6 +20,7 @@ mod pdf_position;
 mod rename;
 mod unlock;
 mod versioning;
+mod video_state;
 mod video_surface;
 mod window;
 
@@ -239,6 +240,19 @@ pub fn run() {
       office_state::save_office_state,
       pdf_position::get_pdf_position,
       pdf_position::save_pdf_position,
+      video_state::video_state_get,
+      video_state::video_progress_save,
+      video_state::video_order_save,
+      video_state::video_prefs_save,
+      video_state::video_playlist_add,
+      video_state::video_playlist_remove,
+      video_state::video_playlist_forget,
+      video_state::video_named_list_create,
+      video_state::video_named_list_rename,
+      video_state::video_named_list_delete,
+      video_state::video_named_list_items,
+      video_state::video_playlist_add_to,
+      video_state::video_playlist_remove_from,
       commands::get_window_state,
       commands::save_window_state,
       commands::plan_window_placement,

@@ -538,12 +538,18 @@ const EXT_GLYPH: Record<string, string> = {
   m4a: 'audio',
   aac: 'audio',
   ogg: 'audio',
+  oga: 'audio',
+  opus: 'audio',
   mp4: 'video',
+  m4v: 'video',
   mkv: 'video',
   mov: 'video',
   avi: 'video',
   webm: 'video',
+  ogv: 'video',
   flv: 'video',
+  wmv: 'video',
+  '3gp': 'video',
   zip: 'archive',
   rar: 'archive',
   '7z': 'archive',
@@ -745,9 +751,49 @@ export function isOfficeDoc(path: string): boolean {
   return officeKind(path) !== null
 }
 
+/**
+ * A video container. Not text, and not drawn by an app renderer either: the webview's own
+ * media element plays it from the asset protocol, so the pane only owns the controls.
+ */
+const VIDEO_EXT = new Set([
+  'mp4',
+  'm4v',
+  'webm',
+  'mov',
+  'ogv',
+  'mkv',
+  'avi',
+  'flv',
+  'wmv',
+  '3gp'
+])
+
+export function isVideo(path: string): boolean {
+  return VIDEO_EXT.has(extOf(path).toLowerCase())
+}
+
+/**
+ * An audio file. Not text, and not drawn by an app renderer either: the webview's audio
+ * element plays it from the asset protocol, and the pane owns only the controls.
+ */
+const AUDIO_EXT = new Set([
+  'mp3',
+  'wav',
+  'flac',
+  'm4a',
+  'aac',
+  'ogg',
+  'oga',
+  'opus'
+])
+
+export function isAudio(path: string): boolean {
+  return AUDIO_EXT.has(extOf(path).toLowerCase())
+}
+
 /** Anything the app draws instead of editing: the same "no text buffer" answer as a picture. */
 export function isDrawnDoc(path: string): boolean {
-  return isPdf(path) || isOfficeDoc(path)
+  return isPdf(path) || isOfficeDoc(path) || isVideo(path) || isAudio(path)
 }
 
 /**

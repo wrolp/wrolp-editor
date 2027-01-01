@@ -14,6 +14,7 @@ use crate::office_state;
 use crate::pdf_position;
 use crate::unlock::{self, UnlockStore};
 use crate::versioning;
+use crate::video_state;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -459,6 +460,8 @@ pub(crate) fn rekey_state(app: &AppHandle, old: &str, new: &str) -> Result<(), S
   // So does the view an Office document was last left in: its sheet, its record view and the
   // record inside it are properties of that document.
   office_state::rekey_prefix(app, old, new)?;
+  // A video's place and the hand-made order of its folder belong to the file as well.
+  video_state::rekey_prefix(app, old, new)?;
   // Each version history stands for one path, recorded in the repository's own metadata, so a
   // rename walks the store instead of reading a single commit.
   versioning::rekey_prefix(&versioning::base_dir(app)?, old, new)?;

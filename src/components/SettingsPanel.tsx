@@ -118,6 +118,8 @@ const PREVIEW_LAYOUTS = ['text', 'split', 'wysiwyg', 'preview', 'auto'] as const
 const PREVIEW_WIDTHS = ['narrow', 'wide', 'full'] as const
 /** The palettes a Graphviz drawing can be drawn in. `auto` first: it is the default. */
 const DOT_THEMES = ['auto', 'light', 'dark'] as const
+/** What the video playlist does with a file that is no longer on disk. */
+const VIDEO_MISSING = ['remove', 'mark'] as const
 /** Sides a navigation column can take; the markdown outline and the PDF's bookmarks both pick
  * from this list. Right first: it is the default, and it keeps the column off the Explorer's
  * edge. */
@@ -1094,6 +1096,22 @@ export default function SettingsPanel({
                 </select>
               </SettingField>
               <p className="muted">{t('settings.dotThemeDesc')}</p>
+              <SettingField label={t('settings.videoMissing')}>
+                <select
+                  className="select"
+                  value={settings.videoMissing}
+                  onChange={(e) =>
+                    onSaveSettings({ videoMissing: e.target.value })
+                  }
+                >
+                  {VIDEO_MISSING.map((mode) => (
+                    <option key={mode} value={mode}>
+                      {t(`settings.videoMissing.${mode}`)}
+                    </option>
+                  ))}
+                </select>
+              </SettingField>
+              <p className="muted">{t('settings.videoMissingDesc')}</p>
               <SettingField label={t('settings.tocSide')}>
                 <select
                   className="select"

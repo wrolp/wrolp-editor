@@ -325,6 +325,11 @@ export interface Settings {
    * follows the app theme; the other two pin the drawing's colours.
    */
   dotTheme: string
+  /**
+   * What the video playlist does with a file that is no longer on disk: `remove` takes it off
+   * the list, `mark` keeps the row and highlights it.
+   */
+  videoMissing: string
   /** Columns per indentation level, 1..8. */
   tabSize: number
   /** Insert spaces rather than a tab character. */
@@ -1147,6 +1152,59 @@ export interface PdfPosition {
   page: number
   /** 0 for the top of the page, 1 for its bottom. */
   ratio: number
+}
+
+/** One video's place: where it was left, how long it is, and whether it was watched to the end. */
+export interface VideoProgress {
+  /** Seconds from the start; 0 when it has not been started. */
+  position: number
+  /** Seconds the file is long, as the player measured it. */
+  duration: number
+  /** True once the video reached its end, which greys its name in the playlist. */
+  played: boolean
+}
+
+/** How the video player itself is set up. */
+export interface VideoPrefs {
+  /** `one` replays the same video, `sequence` plays the next one and stops, `list` wraps round. */
+  loopMode: string
+  /** Which edge the playlist takes: `left` or `right`. */
+  side: string
+  /** True when the playlist stays hidden until the pointer reaches its edge. */
+  hidden: boolean
+  /** `manual`, `name`, `mtime`, `size`, `played` or `progress`. */
+  sortKey: string
+  /** True when that sort runs from the largest to the smallest. */
+  sortDesc: boolean
+  /** The audio output device the player sends sound to; empty is the system default. */
+  sinkId: string
+  /** True when the audio player repeats its track instead of stopping at the end. */
+  audioLoop: boolean
+  /** Manual A/V trim in milliseconds; positive shows the picture earlier. */
+  syncOffsetMs: number
+  /** The named playlist currently shown; empty or absent selects the default list. */
+  activePlaylist?: string
+}
+
+export interface NamedPlaylist {
+  id: string
+  name: string
+  paths: string[]
+}
+
+/** Everything the player remembers, keyed by the backend's normalized paths. */
+export interface VideoStore {
+  version: number
+  items: Record<string, VideoProgress>
+  /** A folder's hand-made order: the normalized folder path, then its videos in order. */
+  orders: Record<string, string[]>
+  /** Videos added to the playlist from the Explorer, which no folder's listing holds. */
+  added: string[]
+  /** Videos taken off a folder's list: the normalized folder path, then its removed files. */
+  removed: Record<string, string[]>
+  /** Named playlists built by hand; absent on older stores. */
+  playlists?: NamedPlaylist[]
+  prefs: VideoPrefs
 }
 
 /**
@@ -1994,6 +2052,51 @@ export const api = {
     invoke<PdfPosition | null>('get_pdf_position', { path }),
   savePdfPosition: (path: string, page: number, ratio: number) =>
     invoke<void>('save_pdf_position', { path, page, ratio }),
+  /** Everything the video player remembers: places, hand-made orders and its own settings. */
+  videoState: () => invoke<VideoStore>('video_state_get'),
+  /** Replace one video's place; a place of zero on a video never watched forgets it. */
+  videoProgressSave: (
+    path: string,
+    position: number,
+    duration: number,
+    played: boolean
+  ) =>
+    invoke<void>('video_progress_save', {
+      path,
+      position,
+      duration,
+      played
+    }),
+  /** Replace a folder's hand-made order; an empty list forgets it. */
+  videoOrderSave: (dir: string, order: string[]) =>
+    invoke<void>('video_order_save', { dir, order }),
+  videoPrefsSave: (prefs: VideoPrefs) =>
+    invoke<void>('video_prefs_save', { prefs }),
+  /** Put one video on the playlist; false when it was already there. */
+  videoPlaylistAdd: (path: string) =>
+    invoke<boolean>('video_playlist_add', { path }),
+  /** Take one video off the playlist; `dir` names the folder whose listing still holds it. */
+  videoPlaylistRemove: (path: string, dir: string) =>
+    invoke<void>('video_playlist_remove', { path, dir }),
+  /** Forget paths that are no longer on disk. */
+  videoPlaylistForget: (paths: string[]) =>
+    invoke<void>('video_playlist_forget', { paths }),
+  /** Create a named playlist; resolves its new id. */
+  videoNamedListCreate: (name: string) =>
+    invoke<string>('video_named_list_create', { name }),
+  videoNamedListRename: (id: string, name: string) =>
+    invoke<void>('video_named_list_rename', { id, name }),
+  videoNamedListDelete: (id: string) =>
+    invoke<void>('video_named_list_delete', { id }),
+  /** Replace a named playlist's paths (also used for manual order and row removal). */
+  videoNamedListItems: (id: string, paths: string[]) =>
+    invoke<void>('video_named_list_items', { id, paths }),
+  /** Add many paths to a list (empty id = default list); resolves how many were new. */
+  videoPlaylistAddMany: (id: string, paths: string[]) =>
+    invoke<number>('video_playlist_add_to', { id, paths }),
+  /** Remove many paths from a list (empty id = default list). */
+  videoPlaylistRemoveMany: (id: string, paths: string[]) =>
+    invoke<void>('video_playlist_remove_from', { id, paths }),
   transferTabs: (store: GroupStore, transfer: TabTransfer) =>
     invoke<GroupStore>('transfer_tabs', { store, transfer }),
   getWindowState: () => invoke<WindowState | null>('get_window_state'),

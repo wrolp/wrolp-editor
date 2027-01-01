@@ -372,6 +372,9 @@ pub struct Settings {
   /// the app theme, so a drawing does not arrive as a white sheet on a dark window; the other
   /// two pin it, for a reader who wants the graph's colours independent of the chrome.
   pub dot_theme: String,
+  /// What the video playlist does with a file that is no longer on disk: remove | mark.
+  /// `remove` takes it off the list; `mark` keeps the row and highlights it.
+  pub video_missing: String,
   /// Minutes an encrypted file stays unlocked without being touched. 0 means never lock
   /// automatically, which is a deliberate choice rather than a missing value, so it is
   /// kept as written.
@@ -587,6 +590,7 @@ impl Default for Settings {
       word_toc_side: "left".into(),
       theme: "system".into(),
       dot_theme: "auto".into(),
+      video_missing: "remove".into(),
       encrypt_idle_minutes: ENCRYPT_IDLE_DEFAULT_MINUTES,
       versioning_enabled: false,
       versioning_show_limit: VERSIONING_DEFAULT_SHOW_LIMIT,
@@ -671,6 +675,8 @@ const THEMES: [&str; 3] = ["system", "dark", "light"];
 /// Palettes a DOT drawing can be drawn in. `auto` is resolved to one of the other two by the
 /// frontend, which is the only place that knows the app's own theme.
 const DOT_THEMES: [&str; 3] = ["auto", "dark", "light"];
+/// What the video playlist does with a file that is no longer on disk.
+const VIDEO_MISSING: [&str; 2] = ["remove", "mark"];
 /// What startup does with a draft the file on disk does not have.
 const DRAFT_RESTORE: [&str; 2] = ["auto", "ask"];
 /// Preview layouts a file can open in. `auto` is the per-kind behaviour the frontend used
@@ -1063,6 +1069,13 @@ impl Settings {
         self.dot_theme.clone()
       } else {
         "auto".into()
+      },
+      // An unknown value has no behaviour to resolve, so `remove` is the safe reading: a row
+      // for a file that is gone says nothing the reader can act on.
+      video_missing: if VIDEO_MISSING.contains(&self.video_missing.as_str()) {
+        self.video_missing.clone()
+      } else {
+        "remove".into()
       },
       // 0 is "never lock" and must survive as written; only the upper end is clamped, since
       // a huge value there is a typo rather than an intention.

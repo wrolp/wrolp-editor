@@ -311,6 +311,7 @@ const DEFAULT_SETTINGS: Settings = {
   // A drawing is read against the window it sits in, so it follows the app theme by default
   // instead of arriving as a white sheet on a dark pane.
   dotTheme: 'auto',
+  videoMissing: 'remove',
   tabSize: 2,
   insertSpaces: true,
   detectIndentation: true,
