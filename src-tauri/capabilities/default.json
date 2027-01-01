@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Capability for the main window and the sticky boards it opens",
-  "windows": ["main", "sticky-*"],
+  "description": "Capability for the main window, the sticky boards it opens and the windows a video is detached into",
+  "windows": ["main", "sticky-*", "video-*"],
   "permissions": [
     "core:default",
     "core:app:allow-version",

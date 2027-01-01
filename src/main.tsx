@@ -2,6 +2,7 @@ import ReactDOM from 'react-dom/client'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import App from './App'
 import StickyBoard from './components/StickyBoard'
+import VideoWindow from './components/VideoWindow'
 import { SelectOverlay } from './components/SelectOverlay'
 import 'katex/dist/katex.min.css'
 import './styles/app.css'
@@ -40,6 +41,8 @@ if (label.startsWith('sticky-')) {
 ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
   label.startsWith('sticky-') ? (
     <StickyBoard label={label} />
+  ) : label.startsWith('video-') ? (
+    <VideoWindow />
   ) : (
     <>
       <App />

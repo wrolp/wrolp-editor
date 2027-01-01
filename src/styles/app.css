@@ -7487,7 +7487,104 @@ body.video-open .video-view.failed {
   color: var(--muted);
 }
 /* The pane a video leaves behind while it plays in a window of its own. */
-
+.video-detached {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  background: var(--bg);
+  color: var(--muted);
+  text-align: center;
+}
+.video-detached-actions {
+  display: flex;
+  gap: 10px;
+}
+/* The remote control bar on the placeholder pane: looks like the player's own dark control
+   strip, and its hints go through the main window's GlobalTip (no native surface here). */
+.detached-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(780px, 100%);
+  margin-top: 4px;
+  gap: 8px;
+  text-align: left;
+}
+.detached-video-bar {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #141821;
+  color: #f2f4f7;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+}
+.detached-video-bar .video-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.detached-video-bar .video-rate-select {
+  flex: 0 0 auto;
+  width: 58px;
+  height: 26px;
+  padding: 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.detached-playlist {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--text);
+}
+.detached-playlist-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 600;
+}
+.detached-playlist-count {
+  color: var(--muted);
+  font-weight: 400;
+}
+.detached-playlist-title {
+  min-width: 0;
+}
+.detached-playlist-sort {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+}
+.detached-sort-select {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 112px;
+  height: 24px;
+}
+.detached-sort-btn {
+  width: 26px;
+  height: 26px;
+}
+.detached-sort-btn svg {
+  transition: transform 140ms ease;
+}
+.detached-sort-btn.desc svg {
+  transform: scaleY(-1);
+}
+.detached-playlist .video-playlist-rows {
+  max-height: 260px;
+}
 /* ---------- Audio ----------
    An audio file has no picture, so the pane is a card on the same dark ground the video uses:
    the track's name, a large speaker mark, and the controls underneath. */

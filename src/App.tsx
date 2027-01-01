@@ -11,6 +11,7 @@ import {
   type CSSProperties
 } from 'react'
 import { getCurrentWindow } from '@tauri-apps/api/window'
+import { WebviewWindow } from '@tauri-apps/api/webviewWindow'
 import ImagePreview from './components/ImagePreview'
 import ImageGallery, { type ImageGalleryHandle } from './components/ImageGallery'
 import HtmlPreview from './components/HtmlPreview'
@@ -22,6 +23,7 @@ import MergeView from './components/MergeView'
 import MarkdownPreview from './components/MarkdownPreview'
 import MarkdownWysiwyg from './components/MarkdownWysiwyg'
 import VideoPreview from './components/VideoPreview'
+import DetachedVideoControls from './components/DetachedVideoControls'
 import AudioPreview from './components/AudioPreview'
 import DotPreview from './components/DotPreview'
 import PaneErrorBoundary from './components/PaneErrorBoundary'
@@ -4594,6 +4596,45 @@ export default function App() {
       setPinnedAudio(null)
   }, [pinnedAudio, tabs.tabs])
   /**
+   * Videos playing in a window of their own, by path. The pane keeps its tab and says where
+   * the video went rather than playing it twice: two players on one file would double the
+   * sound and fight over the same place in the store.
+   */
+  const [detached, setDetached] = useState<
+    Record<number, { label: string; path: string }>
+  >({})
+  const detachedRef = useRef(detached)
+  detachedRef.current = detached
+  const detachVideo = useCallback(
+    (tabId: number, path: string) => {
+      const label = `video-${Date.now().toString(36)}`
+      const opened = new WebviewWindow(label, {
+        title: basename(path),
+        width: 980,
+        height: 620,
+        minWidth: 480,
+        minHeight: 320,
+        transparent: true,
+        url: `index.html?video=${encodeURIComponent(path)}`,
+        focus: true
+      })
+      setDetached((current) => ({ ...current, [tabId]: { label, path } }))
+      opened.once('tauri://error', (event) => {
+        setDetached((current) => {
+          const next = { ...current }
+          delete next[tabId]
+          return next
+        })
+        toast(errorMessage(String(event.payload)), 'error')
+      })
+    },
+    [toast]
+  )
+  const detachedLabel =
+    videoPath && tabs.fileTab
+      ? detached[tabs.fileTab.id]?.label
+      : undefined
+  /**
    * Where a media player's "next track" goes. The playlist never opens a new tab: the tab
    * that is playing changes the file it draws in place, keeping its id, its place in the
    * strip and — while fullscreen — the fullscreen container. A second tab that already holds
@@ -4622,6 +4663,48 @@ export default function App() {
     },
     [tabs, requestClose]
   )
+  const mediaSelectRef = useRef(handleMediaSelect)
+  mediaSelectRef.current = handleMediaSelect
+  // A detached window reports each video it switches to (and the last one on close), so the
+  // tab it belongs to always names what is actually playing in that window.
+  useEffect(() => {
+    const apply = (label: string, nextPath: string | null, closed: boolean) => {
+      const found = Object.entries(detachedRef.current).find(
+        ([, item]) => item.label === label
+      )
+      if (closed) {
+        setDetached((current) => {
+          const next = { ...current }
+          for (const [key, value] of Object.entries(next))
+            if (value.label === label) delete next[Number(key)]
+          return next
+        })
+      } else if (found && nextPath) {
+        const tabId = Number(found[0])
+        setDetached((current) =>
+          current[tabId]
+            ? { ...current, [tabId]: { ...current[tabId], path: nextPath } }
+            : current
+        )
+      }
+      if (found && nextPath)
+        mediaSelectRef.current(Number(found[0]), nextPath)
+    }
+    const unClosed = listen<{ label: string; path: string | null }>(
+      'video-window-closed',
+      (event) =>
+        apply(event.payload.label, event.payload.path, true)
+    )
+    const unPath = listen<{ label: string; path: string | null }>(
+      'video-window-path',
+      (event) =>
+        apply(event.payload.label, event.payload.path, false)
+    )
+    return () => {
+      void unClosed.then((off) => off()).catch(() => {})
+      void unPath.then((off) => off()).catch(() => {})
+    }
+  }, [])
   const [csvAsText, setCsvAsText] = useState<Record<string, boolean>>({})
   const csvTable = csvPath && !csvAsText[csvPath] ? csvPath : null
   const showUnopenable =
@@ -5398,20 +5481,53 @@ export default function App() {
               it that means anything, and the tab behind it holds no text to edit. */}
           {videoPath && !showSettings && !showGallery && (
             <PaneErrorBoundary>
-              <VideoPreview
-                path={videoPath}
-                onNotice={toast}
-                onSelect={(next) =>
-                  handleMediaSelect(tabs.fileTab?.id ?? null, next)
-                }
-                missingMode={
-                  settings.videoMissing === 'mark' ? 'mark' : 'remove'
-                }
-                onClose={() => {
-                  const tab = tabs.fileTab
-                  if (tab) requestClose(tab.id)
-                }}
-              />
+              {detachedLabel ? (
+                <div className="video-detached">
+                  <div>{t('video.detached')}</div>
+                  <div className="video-detached-actions">
+                    <button
+                      className="btn"
+                      onClick={() =>
+                        void WebviewWindow.getByLabel(detachedLabel)
+                          .then((opened) => opened?.setFocus())
+                          .catch(() => {})
+                      }
+                    >
+                      {t('video.detachedFocus')}
+                    </button>
+                    <button
+                      className="btn"
+                      onClick={() =>
+                        void WebviewWindow.getByLabel(detachedLabel)
+                          .then((opened) => opened?.close())
+                          .catch(() => {})
+                      }
+                    >
+                      {t('video.detachedReturn')}
+                    </button>
+                  </div>
+                  <DetachedVideoControls label={detachedLabel} />
+                </div>
+              ) : (
+                <VideoPreview
+                  path={videoPath}
+                  onNotice={toast}
+                  onSelect={(next) =>
+                    handleMediaSelect(tabs.fileTab?.id ?? null, next)
+                  }
+                  onDetach={() => {
+                    const tab = tabs.fileTab
+                    if (tab) detachVideo(tab.id, videoPath)
+                  }}
+                  missingMode={
+                    settings.videoMissing === 'mark' ? 'mark' : 'remove'
+                  }
+                  onClose={() => {
+                    const tab = tabs.fileTab
+                    if (tab) requestClose(tab.id)
+                  }}
+                />
+              )}
             </PaneErrorBoundary>
           )}
 
