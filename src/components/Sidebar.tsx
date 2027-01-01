@@ -15,6 +15,7 @@ import { formatWhen, t } from '../lib/i18n'
 import {
   IconBatchRename,
   IconChevron,
+  IconClose,
   IconCompare,
   IconCompareSaved,
   IconCounts,
@@ -43,6 +44,7 @@ import {
   IconOpenFolder,
   IconPaste,
   IconPencil,
+  IconPlus,
   IconReload,
   IconReveal,
   IconRevert,
@@ -70,7 +72,7 @@ import {
   type VersionEntry,
   type VersionSummary
 } from '../lib/tauri'
-import { basename, isPreviewableImage, isUnder, isUntitled } from '../lib/path'
+import { basename, isAudio, isPreviewableImage, isUnder, isUntitled, isVideo } from '../lib/path'
 import {
   EXPLORER_SORTS,
   sortEntries,
@@ -2448,6 +2450,132 @@ export default function Sidebar(props: Props) {
   const menuGitChanged =
     menuGitMark !== undefined && menuGitMark.tone !== 'ignored'
 
+  /** Put media files on the active video playlist (or default list); audio joins the default list. */
+  const addToPlaylist = async (paths: string[]) => {
+    if (paths.length === 0) return
+    try {
+      const store = await api.videoState().catch(() => null)
+      const activeNamed = store
+        ? (store.playlists ?? []).find(
+            (item) => item.id === (store.prefs.activePlaylist ?? '')
+          )
+        : undefined
+      const videos = paths.filter(isVideo)
+      const audios = paths.filter((path) => !isVideo(path))
+
+      if (videos.length > 0) {
+        const addedCount = await api.videoPlaylistAddMany(
+          activeNamed?.id ?? '',
+          videos
+        )
+        const skipped = videos.length - addedCount
+        if (addedCount > 0) {
+          const suffix =
+            skipped > 0 ? t('video.playlistBatchSkipped', { n: skipped }) : ''
+          if (activeNamed)
+            onError(
+              t('video.playlistBatchAddedTo', {
+                n: addedCount,
+                list: activeNamed.name
+              }) + suffix
+            )
+          else if (videos.length === 1)
+            onError(t('video.playlistAdded', { name: basename(videos[0]) }))
+          else onError(t('video.playlistBatchAdded', { n: addedCount }) + suffix)
+        } else if (videos.length === 1) {
+          onError(t('video.playlistAlready', { name: basename(videos[0]) }))
+        } else {
+          onError(t('video.playlistAlreadyBatch', { n: videos.length }))
+        }
+      }
+
+      if (audios.length > 0) {
+        let audioAdded = 0
+        for (const path of audios) {
+          try {
+            if (await api.videoPlaylistAdd(path)) audioAdded++
+          } catch {
+            /* counted below as skipped */
+          }
+        }
+        if (videos.length === 0) {
+          if (audioAdded > 0) {
+            const skipped = audios.length - audioAdded
+            const suffix =
+              skipped > 0 ? t('video.playlistBatchSkipped', { n: skipped }) : ''
+            onError(
+              (audios.length === 1
+                ? t('video.playlistAdded', { name: basename(audios[0]) })
+                : t('video.playlistBatchAdded', { n: audioAdded })) + suffix
+            )
+          } else if (audios.length === 1) {
+            onError(t('video.playlistAlready', { name: basename(audios[0]) }))
+          } else {
+            onError(t('video.playlistAlreadyBatch', { n: audios.length }))
+          }
+        }
+      }
+    } catch (e) {
+      onError(errorMessage(e))
+    }
+  }
+
+  /** Take media files off the active playlist (or default list when none selected). */
+  const removeFromPlaylist = async (paths: string[]) => {
+    if (paths.length === 0) return
+    try {
+      const store = await api.videoState().catch(() => null)
+      const activeNamed = store
+        ? (store.playlists ?? []).find(
+            (item) => item.id === (store.prefs.activePlaylist ?? '')
+          )
+        : undefined
+      if (activeNamed) {
+        await api.videoPlaylistRemoveMany(activeNamed.id, paths)
+        onError(
+          paths.length === 1
+            ? t('video.playlistRemoved', { name: basename(paths[0]) })
+            : t('video.playlistRemovedBatch', { n: paths.length })
+        )
+        return
+      }
+      if (paths.length === 1) {
+        const path = paths[0]
+        await api.videoPlaylistRemove(path, parentOf(path))
+        onError(t('video.playlistRemoved', { name: basename(path) }))
+        return
+      }
+      // Sequential on default list: each removal rewrites the same store file.
+      let removedCount = 0
+      let failed = 0
+      for (const path of paths) {
+        try {
+          await api.videoPlaylistRemove(path, parentOf(path))
+          removedCount++
+        } catch {
+          failed++
+        }
+      }
+      if (removedCount > 0)
+        onError(t('video.playlistRemovedBatch', { n: removedCount }))
+      if (failed > 0) onError(t('video.playlistRemoveFailed', { n: failed }))
+    } catch (e) {
+      onError(errorMessage(e))
+    }
+  }
+
+  /** Media paths the playlist menu item acts on: the selection when right-click landed inside it. */
+  const menuPlaylistPaths =
+    menu && !menu.isDir
+      ? selected.size > 1 && selected.has(pathKey(menu.path))
+        ? [...selected.values()]
+            .filter((item) => !item.isDir && (isVideo(item.path) || isAudio(item.path)))
+            .map((item) => item.path)
+        : isVideo(menu.path) || isAudio(menu.path)
+          ? [menu.path]
+          : []
+      : []
+
   if (!visible) return null
 
   return (
@@ -3215,6 +3343,46 @@ export default function Sidebar(props: Props) {
                         </div>
                       </>
                     )}
+                  {/* Media files can join the player's playlist from here, one at a time or a
+                      Ctrl/Shift multi-selection acted on together. */}
+                  {menuPlaylistPaths.length > 0 ? (
+                    <div
+                      className="ctx-item"
+                      onClick={() => {
+                        const targets = menuPlaylistPaths
+                        setMenu(null)
+                        void addToPlaylist(targets)
+                      }}
+                    >
+                      <span className="ctx-icon">
+                        <IconPlus size={14} />
+                      </span>
+                      {menuPlaylistPaths.length > 1
+                        ? t('side.menuAddToPlaylistN', {
+                            n: menuPlaylistPaths.length
+                          })
+                        : t('side.menuAddToPlaylist')}
+                    </div>
+                  ) : null}
+                  {menuPlaylistPaths.length > 0 ? (
+                    <div
+                      className="ctx-item"
+                      onClick={() => {
+                        const targets = menuPlaylistPaths
+                        setMenu(null)
+                        void removeFromPlaylist(targets)
+                      }}
+                    >
+                      <span className="ctx-icon">
+                        <IconClose size={14} />
+                      </span>
+                      {menuPlaylistPaths.length > 1
+                        ? t('side.menuRemoveFromPlaylistN', {
+                            n: menuPlaylistPaths.length
+                          })
+                        : t('video.remove')}
+                    </div>
+                  ) : null}
                   <div
                     className="ctx-item"
                     onClick={() => {
