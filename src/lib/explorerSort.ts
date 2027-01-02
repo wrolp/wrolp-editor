@@ -1,6 +1,9 @@
 // The Explorer's row orders: the keys the sort menu offers, and the comparison the tree
-// draws with. The name comparison mirrors `name_order::natural_cmp` on the backend, so a
-// folder reads in the same order whatever ties the listing was read in.
+// draws with. The name comparison keeps the backend listing's shape (`name_order::natural_cmp`:
+// stem first, extension as a tie-break, digit runs by value) but reads the characters in the
+// system locale's collation — the same reading the playlist's `localeCompare` takes — so a
+// Chinese Windows sorts Han names by pinyin (北京 before 上海) where the raw code-point order
+// the backend lists with does not.
 
 import type { FsEntry } from './tauri'
 
@@ -73,9 +76,11 @@ function compareWithin(a: FsEntry, b: FsEntry, key: ExplorerSortKey): number {
 }
 
 /**
- * Compare two names the way the backend listing reads them: stems first, extensions only as
- * a tie-break, digit runs by value — `IMG_2` before `IMG_10` — and everything else
- * case-insensitively by character.
+ * Compare two names the way a reader goes down the list: stems first, extensions only as a
+ * tie-break, digit runs by value — `IMG_2` before `IMG_10` — and the characters in the
+ * system locale's collation, so a Chinese Windows reads Han names in pinyin order (阿波罗
+ * before 北京). What the collation calls equal — `A.png` and `a.png` — keeps the order the
+ * listing arrived in.
  */
 export function naturalCompare(left: string, right: string): number {
   const [leftStem, leftExt] = splitName(left)
@@ -97,37 +102,55 @@ function extOf(name: string): string {
   return splitName(name)[1]
 }
 
+/**
+ * The name collator: the runtime's own locale — the same reading the playlist's
+ * `localeCompare(undefined)` takes — so both lists order names the same way whatever the UI
+ * language is set to. `numeric` keeps digit runs by value — `IMG_2` before `IMG_10` — and
+ * `base` keeps the reading case-blind, the way the old lowercase compare did.
+ */
+const nameCollator = new Intl.Collator(undefined, {
+  numeric: true,
+  sensitivity: 'base'
+})
+
+/**
+ * Text in the system locale's collation: pinyin on a Chinese Windows (北京大学 before 上海),
+ * digit runs by value, case-blind. What the collation calls equal falls through to the
+ * spelled digit runs, then to the listing's own order.
+ */
 function compareText(left: string, right: string): number {
-  const a = Array.from(left.toLowerCase())
-  const b = Array.from(right.toLowerCase())
+  const byLocale = nameCollator.compare(left, right)
+  if (byLocale) return byLocale
+  // Numeric collation counts `02` and `2` as the same value, but the spellings still keep an
+  // order of their own — the fewer leading zeros, the earlier — instead of leaving every tie
+  // to whatever the listing happened to read.
+  return spelledDigitRuns(left, right)
+}
+
+/** The order digit runs spell in when the collation calls two names equal. */
+function spelledDigitRuns(left: string, right: string): number {
+  const a = Array.from(left)
+  const b = Array.from(right)
   let i = 0
   let j = 0
   while (i < a.length && j < b.length) {
-    const ca = a[i]
-    const cb = b[j]
-    if (isDigit(ca) && isDigit(cb)) {
+    if (isDigit(a[i]) && isDigit(b[j])) {
       const aStart = i
       const bStart = j
       while (i < a.length && isDigit(a[i])) i++
       while (j < b.length && isDigit(b[j])) j++
-      const aRun = a.slice(aStart, i).join('')
-      const bRun = b.slice(bStart, j).join('')
-      const aNum = aRun.replace(/^0+/, '') || '0'
-      const bNum = bRun.replace(/^0+/, '') || '0'
-      // Value first without parsing — a run of thirty digits still orders — then the
-      // spelling, so `02` and `2` have a stable order of their own.
-      const byValue =
-        aNum.length - bNum.length || (aNum < bNum ? -1 : aNum > bNum ? 1 : 0)
-      if (byValue) return byValue
-      if (aRun.length !== bRun.length) return aRun.length - bRun.length
-    } else {
-      const order = ca.codePointAt(0)! - cb.codePointAt(0)!
-      if (order) return order
+      const bySpelling = i - aStart - (j - bStart)
+      if (bySpelling) return bySpelling
+    } else if (a[i] === b[j]) {
       i++
       j++
+    } else {
+      // The names differ somewhere the collation does not read — `A` against `a` — and the
+      // listing's order is as good a tie-break as any.
+      return 0
     }
   }
-  return a.length - b.length
+  return 0
 }
 
 function isDigit(ch: string): boolean {
