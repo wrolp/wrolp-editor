@@ -17,7 +17,7 @@ use crate::rename::{check_name, rekey_state, under, NameError, Renamed};
 use serde::Serialize;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use tauri::AppHandle;
+use tauri::{AppHandle, Emitter};
 
 /// Extension given to a new file typed without one.
 ///
@@ -1086,6 +1086,9 @@ pub fn remove_entry(app: AppHandle, path: String, recycle: bool) -> Result<(), S
   // skipped on the next start, which is the same thing that happens to a file deleted on the
   // command line while the app was closed.
   let _ = drop_state(&app, &target);
+  // Any open video playlist holds rows for the folder or the added list; tell every window so
+  // the removed file leaves the list right away instead of waiting for the periodic stat check.
+  let _ = app.emit("entry-removed", target);
   Ok(())
 }
 

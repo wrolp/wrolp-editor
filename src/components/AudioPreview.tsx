@@ -148,6 +148,7 @@ export default function AudioPreview({
   const pruned = useRef('')
   const lastLoopMode = useRef<VideoLoopMode>('sequence')
   const [src, setSrc] = useState<string | null>(null)
+  const [diskVersion, setDiskVersion] = useState(0)
   const [failed, setFailed] = useState(false)
   const [ready, setReady] = useState(false)
   const [playing, setPlaying] = useState(false)
@@ -242,6 +243,13 @@ export default function AudioPreview({
   }, [])
 
   useEffect(() => {
+    const un = listen('entry-removed', () => setDiskVersion((v) => v + 1))
+    return () => {
+      void un.then((off) => off()).catch(() => {})
+    }
+  }, [])
+
+  useEffect(() => {
     let live = true
     api
       .listDir(dir)
@@ -254,7 +262,7 @@ export default function AudioPreview({
     return () => {
       live = false
     }
-  }, [dir])
+  }, [dir, diskVersion])
 
   const loadStore = useCallback(() => {
     api
@@ -420,7 +428,7 @@ export default function AudioPreview({
       live = false
       window.clearInterval(id)
     }
-  }, [listedKey])
+  }, [listedKey, diskVersion])
 
   useEffect(() => {
     if (missingMode !== 'remove') return
