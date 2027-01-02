@@ -126,6 +126,8 @@ const IDLE_CONTROLS_MS = 2200
 const MISSING_CHECK_MS = 15000
 /** How often a playing video's place is written to the store. */
 const PROGRESS_EVERY_MS = 5000
+/** How close to the end the next video is queued in mpv's playlist to be opened and cached ahead. */
+const PREFETCH_LEAD_SECONDS = 20
 /** What the player is set up like before the store has answered. */
 const DEFAULT_PREFS: VideoPrefs = {
   loopMode: 'sequence',
@@ -235,7 +237,12 @@ export default function VideoPreview({
   const playingRef = useRef(false)
   const resumePending = useRef(true)
   const loadedPath = useRef('')
+  /** The next video appended to mpv's playlist for prefetching, empty when none is queued. */
+  const prefetchRef = useRef('')
+  /** Set once the finished video's place has been written at the end of the file. */
+  const endSavedRef = useRef(false)
   const eventHandler = useRef<(event: MpvEvent) => void>(() => {})
+  const [diskVersion, setDiskVersion] = useState(0)
   const [mpvReady, setMpvReady] = useState(false)
   const [ready, setReady] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -297,6 +304,15 @@ export default function VideoPreview({
     }
   }, [])
 
+  // A delete from the Explorer leaves a row in the playlist until the periodic stat check
+  // notices it; the backend announces the delete so both the listing and the check run now.
+  useEffect(() => {
+    const un = listen('entry-removed', () => setDiskVersion((v) => v + 1))
+    return () => {
+      void un.then((off) => off()).catch(() => {})
+    }
+  }, [])
+
   /** The folder's videos, for the playlist beside the picture. */
   useEffect(() => {
     let live = true
@@ -311,7 +327,7 @@ export default function VideoPreview({
     return () => {
       live = false
     }
-  }, [dir])
+  }, [dir, diskVersion])
 
   const loadStore = useCallback(() => {
     api
@@ -444,6 +460,13 @@ export default function VideoPreview({
     [items, missingMode]
   )
 
+  /** The video that will follow the current one, or '' when the list stops or the next is gone. */
+  const expectedNext = useMemo(() => {
+    const next = nextPath(visibleItems, path, loopMode)
+    if (!next || next === path) return ''
+    return missingKeys.has(pathKey(next)) ? '' : next
+  }, [visibleItems, path, loopMode, missingKeys])
+
   // Adding files to the playlist grows the list: scroll to the end to show the new rows.
   // Length-only check keeps sorting, stepping and removals from jumping the scrollbar.
   const prevAddedCount = useRef<{ scope: string; length: number } | null>(null)
@@ -518,7 +541,7 @@ export default function VideoPreview({
       live = false
       window.clearInterval(id)
     }
-  }, [listedKey])
+  }, [listedKey, diskVersion])
 
   const pruned = useRef('')
   useEffect(() => {
@@ -1004,11 +1027,16 @@ export default function VideoPreview({
     playingRef.current = false
     setPlaying(false)
     setWaiting(false)
-    saveProgress(true)
-    const next = nextPath(visibleItems, pathRef.current, loopMode)
+    if (!endSavedRef.current) {
+      endSavedRef.current = true
+      saveProgress(true)
+    }
+    const current = pathRef.current
+    const next = nextPath(visibleItems, current, loopMode)
     if (next === null) return
-    if (next === pathRef.current) {
+    if (next === current) {
       endedRef.current = false
+      endSavedRef.current = false
       positionRef.current = 0
       paintTimeline(0, durationRef.current)
       void command('seek', [0, 'absolute'])
@@ -1019,8 +1047,29 @@ export default function VideoPreview({
       return
     }
     autoPlayNext = true
+    // The next video is already queued in mpv's playlist: mpv moves on to it by itself at
+    // the end of the file, and the file-loaded handler brings the path over.
+    if (prefetchRef.current && pathKey(prefetchRef.current) === pathKey(next)) return
     onSelect(next)
   }, [loopMode, onSelect, paintTimeline, saveProgress, visibleItems])
+
+  /** Near the end, queue the next video in mpv's playlist so mpv opens and caches it ahead. */
+  const prefetchNext = (position: number) => {
+    if (!mpvReady || failed) return
+    const total = durationRef.current
+    if (!(total > 0) || total - position > PREFETCH_LEAD_SECONDS) return
+    if (prefetchRef.current) return
+    const current = pathRef.current
+    if (!loadedPath.current || pathKey(loadedPath.current) !== pathKey(current))
+      return
+    const next = nextPath(visibleItems, current, loopMode)
+    if (!next || next === current) return
+    if (missingKeys.has(pathKey(next))) return
+    prefetchRef.current = next
+    void command('loadfile', [next, 'append']).catch(() => {
+      if (prefetchRef.current === next) prefetchRef.current = ''
+    })
+  }
 
   // When mounted inside a detached window, mirror playback state to the main window's tab
   // and execute commands from the remote bar drawn there.
@@ -1402,6 +1451,7 @@ export default function VideoPreview({
             positionRef.current = event.data
             if (!scrubbing.current)
               paintTimeline(event.data, durationRef.current)
+            prefetchNext(event.data)
           }
           break
         case 'duration':
@@ -1417,7 +1467,13 @@ export default function VideoPreview({
           setWaiting(Boolean(event.data))
           break
         case 'eof-reached':
-          if (event.data && !endedRef.current) onEnded()
+          if (
+            event.data &&
+            !endedRef.current &&
+            (durationRef.current <= 0 ||
+              positionRef.current >= durationRef.current - 1)
+          )
+            onEnded()
           break
         case 'volume':
           if (typeof event.data === 'number' && Number.isFinite(event.data))
@@ -1436,11 +1492,35 @@ export default function VideoPreview({
       return
     }
     if (event.event === 'file-loaded') {
-      const current = pathRef.current
       void (async () => {
         try {
           const loaded = await getProperty<string>('path', 'string')
-          if (loaded && pathKey(loaded) !== pathKey(current)) return
+          let current = pathRef.current
+          let adopted = false
+          if (loaded && pathKey(loaded) !== pathKey(current)) {
+            // mpv moved on to the next playlist entry by itself: the one queued for prefetch.
+            if (
+              !prefetchRef.current ||
+              pathKey(loaded) !== pathKey(prefetchRef.current)
+            )
+              return
+            prefetchRef.current = ''
+            adopted = true
+            current = loaded
+            loadedPath.current = loaded
+            endedRef.current = false
+            endSavedRef.current = false
+            resumePending.current = true
+            positionRef.current = 0
+            durationRef.current = 0
+            readyRef.current = false
+            autoPlayNext = false
+            setFailed(false)
+            setDuration(0)
+            setWaiting(true)
+            paintTimeline(0, 0)
+            onSelect(loaded)
+          }
           const value = await getProperty<number>('duration', 'double')
           const total =
             typeof value === 'number' && Number.isFinite(value) ? value : 0
@@ -1470,7 +1550,7 @@ export default function VideoPreview({
             !active.closest('input, textarea, select, button, [contenteditable]')
           )
             hostRef.current?.focus({ preventScroll: true })
-          const play = autoPlayNext
+          const play = adopted || autoPlayNext
           autoPlayNext = false
           await setProperty('pause', !play)
           playingRef.current = play
@@ -1483,20 +1563,31 @@ export default function VideoPreview({
       })()
       return
     }
-    if (event.event === 'end-file' && event.reason === 'error') {
-      setFailed(true)
-      setReady(false)
-      setWaiting(false)
-      playingRef.current = false
-      setPlaying(false)
-      const hwnd = surfaceRef.current
-      surfaceRef.current = 0
-      void (async () => {
-        if (hwnd)
-          await invoke('video_surface_uninstall_click', { hwnd }).catch(() => {})
-        await destroy().catch(() => {})
-        if (hwnd) await invoke('video_surface_destroy', { hwnd }).catch(() => {})
-      })()
+    if (event.event === 'end-file') {
+      if (event.reason === 'eof') {
+        // mpv moves straight on to a queued next entry without stopping, so the finished
+        // video's place is recorded here before the next one takes over.
+        if (!endSavedRef.current) {
+          endSavedRef.current = true
+          saveProgress(true)
+        }
+      } else if (event.reason === 'error') {
+        prefetchRef.current = ''
+        setFailed(true)
+        setReady(false)
+        setWaiting(false)
+        playingRef.current = false
+        setPlaying(false)
+        const hwnd = surfaceRef.current
+        surfaceRef.current = 0
+        void (async () => {
+          if (hwnd)
+            await invoke('video_surface_uninstall_click', { hwnd }).catch(() => {})
+          await destroy().catch(() => {})
+          if (hwnd) await invoke('video_surface_destroy', { hwnd }).catch(() => {})
+        })()
+      }
+      return
     }
     if (event.event === 'playback-restart') setWaiting(false)
   }
@@ -1545,6 +1636,9 @@ export default function VideoPreview({
             hwdec: 'auto-safe',
             'keep-open': 'yes',
             'force-window': 'yes',
+            // Open and cache the queued next playlist entry in the background so the
+            // hand-off at the end of the current file is smooth.
+            'prefetch-playlist': 'yes',
             // The app owns keyboard and mouse controls; mpv only renders the video.
             'input-default-bindings': 'no',
             'input-vo-keyboard': 'no',
@@ -1633,9 +1727,14 @@ export default function VideoPreview({
 
   useEffect(() => {
     if (!mpvReady || !store) return
-    if (loadedPath.current === path) return
+    if (loadedPath.current && pathKey(loadedPath.current) === pathKey(path)) {
+      loadedPath.current = path
+      return
+    }
     loadedPath.current = path
     endedRef.current = false
+    endSavedRef.current = false
+    prefetchRef.current = ''
     resumePending.current = true
     positionRef.current = 0
     durationRef.current = 0
@@ -1653,6 +1752,16 @@ export default function VideoPreview({
       onNotice(errorMessage(e))
     })
   }, [mpvReady, store, path, onNotice, paintTimeline])
+
+  // A queued prefetch that is no longer the next video (sort, order, loop mode or a vanished
+  // file changed it) is dropped from mpv's playlist so it cannot take over at the end.
+  useEffect(() => {
+    const queued = prefetchRef.current
+    if (!queued) return
+    if (expectedNext && pathKey(expectedNext) === pathKey(queued)) return
+    prefetchRef.current = ''
+    void command('playlist-clear', []).catch(() => {})
+  }, [expectedNext, path])
 
   // The active file's own watched state must not trigger a reload when the store ticks.
   useEffect(() => {
