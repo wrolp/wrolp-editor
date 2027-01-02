@@ -901,15 +901,20 @@ export default function AndroidCastPanel({
             </div>
           </div>
         )}
-        <label className="android-cast-toggle">
-          <input
-            type="checkbox"
-            checked={Boolean(state?.audioOnPc)}
-            disabled={!state}
-            onChange={(event) => send('audioOnPc', event.target.checked ? 1 : 0)}
-          />
-          <span>{t('androidCast.audioOnPc')}</span>
-        </label>
+        <div className="android-cast-audio">
+          <label className="android-cast-toggle">
+            <input
+              type="checkbox"
+              checked={Boolean(state?.audioOnPc)}
+              disabled={!state}
+              onChange={(event) => send('audioOnPc', event.target.checked ? 1 : 0)}
+            />
+            <span>{t('androidCast.audioOnPc')}</span>
+          </label>
+          <div className="android-cast-audio-note">
+            {t('androidCast.audioOnPcNote')}
+          </div>
+        </div>
         <div className="android-cast-config">
           <label className="android-cast-field">
             <span>{t('androidCast.port')}</span>

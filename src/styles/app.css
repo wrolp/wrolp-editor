@@ -7621,6 +7621,17 @@ body.video-open .video-view.failed {
 .android-cast-playlist .video-playlist-rows {
   min-height: 0;
 }
+.android-cast-audio {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+.android-cast-audio-note {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
 .android-cast-toggle {
   display: inline-flex;
   align-items: center;
