@@ -11,6 +11,7 @@ import { beginRowDrag } from '../lib/playlistDrag'
 import { pathKey } from '../lib/types'
 import { VIDEO_SORT_KEYS } from '../lib/videoPlaylist'
 import {
+  SEEK_STEP,
   SPEEDS,
   sendDetachedCommand,
   type DetachedAction,
@@ -113,6 +114,31 @@ export default function DetachedVideoControls({
   const cmd = (action: DetachedAction, value?: number, path?: string) => {
     void sendDetachedCommand(label, action, value, path)
   }
+
+  // Left/Right skip through the video the way they do in the player itself. This page has no
+  // focusable host of its own, so the listener sits on the window; a control that owns the
+  // arrow keys natively (a slider, the rate menu) keeps them, and the seek bar deliberately
+  // does not — it is the same rule the player's own key handler applies.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+      if (event.defaultPrevented) return
+      const target = event.target as HTMLElement | null
+      if (
+        target?.closest(
+          'input:not(.video-seek), textarea, select, [contenteditable]'
+        )
+      )
+        return
+      event.preventDefault()
+      cmd(
+        'seekBy',
+        event.key === 'ArrowLeft' ? -SEEK_STEP : SEEK_STEP
+      )
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [label])
 
   const duration = state?.duration ?? 0
   const position = scrub ?? state?.position ?? 0
@@ -320,7 +346,7 @@ export default function DetachedVideoControls({
                 key={item.path}
 
                 className={`video-row-item${pathKey(item.path) === pathKey(currentPath ?? '') ? ' active' : ''}${
-                  item.played ? ' played' : ''
+                  item.watched ? ' played' : ''
                 }${item.missing ? ' missing' : ''}${
                   drag?.path === item.path ? ' dragging' : ''
                 }${

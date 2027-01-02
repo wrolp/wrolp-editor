@@ -40,6 +40,7 @@ import { subscribeShelter } from '../lib/videoShelter'
 import { beginRowDrag } from '../lib/playlistDrag'
 import {
   SPEEDS,
+  SEEK_STEP,
   type DetachedCommand,
   type DetachedPlaybackState
 } from '../lib/detachedVideo'
@@ -75,6 +76,7 @@ import {
   IconPause,
   IconPlay,
   IconPrev,
+  IconPushpin,
   IconSettings,
   IconSort,
   IconSwap,
@@ -95,6 +97,10 @@ interface Props {
   missingMode: 'remove' | 'mark'
   /** Set in a window of its own: the label of this window, for the main tab's remote controls. */
   remoteLabel?: string
+  /** Set in a window of its own: whether that window is pinned above others. */
+  pinned?: boolean
+  /** Set in a window of its own: toggle the pin; absent where there is no window to pin. */
+  onTogglePinned?: () => void
 }
 
 interface StateEvent {
@@ -108,8 +114,7 @@ interface AudioDeviceOption {
   label: string
 }
 
-/** Seconds a Left/Right press skips, and the amount Up/Down changes the volume by. */
-const SEEK_STEP = 5
+/** How much an Up/Down press changes the volume by, while playback skips by `SEEK_STEP`. */
 const VOLUME_STEP = 0.05
 /** How long the controls stay up while nothing moves over a playing video. */
 const IDLE_CONTROLS_MS = 2200
@@ -187,7 +192,9 @@ export default function VideoPreview({
   onDetach,
   onClose,
   missingMode,
-  remoteLabel
+  remoteLabel,
+  pinned,
+  onTogglePinned
 }: Props) {
   const hostRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
@@ -1015,6 +1022,7 @@ export default function VideoPreview({
   const remoteRef = useRef<{
     togglePlay: () => void
     seekTo: (next: number) => void
+    seekBy: (delta: number) => void
     changeVolume: (next: number) => void
     toggleMute: () => void
     toggleOneLoop: () => void
@@ -1030,6 +1038,7 @@ export default function VideoPreview({
   remoteRef.current = {
     togglePlay,
     seekTo,
+    seekBy,
     changeVolume,
     toggleMute,
     toggleOneLoop,
@@ -1064,6 +1073,7 @@ export default function VideoPreview({
                 path: item.path,
                 name: item.name,
                 played: Boolean(item.progress?.played),
+                watched: wasWatched(item.progress),
                 missing: Boolean(item.missing)
               }))
             }
@@ -1078,7 +1088,9 @@ export default function VideoPreview({
       visibleItems
         .map(
           (item) =>
-            `${item.path}\u0001${item.name}\u0001${item.missing ? 1 : 0}`
+            `${item.path}\u0001${item.name}\u0001${item.missing ? 1 : 0}\u0001${
+              wasWatched(item.progress) ? 1 : 0
+            }\u0001${item.progress?.played ? 1 : 0}`
         )
         .join('\u0002'),
     [visibleItems, activeList]
@@ -1107,6 +1119,12 @@ export default function VideoPreview({
         case 'seek':
           if (typeof cmd.value === 'number') {
             actions.seekTo(cmd.value)
+            actions.publish(false)
+          }
+          break
+        case 'seekBy':
+          if (typeof cmd.value === 'number') {
+            actions.seekBy(cmd.value)
             actions.publish(false)
           }
           break
@@ -1984,6 +2002,22 @@ export default function VideoPreview({
                       onClick={onDetach}
                     >
                       <IconDetach size={15} />
+                    </button>
+                  )}
+                  {onTogglePinned && (
+                    <button
+                      type="button"
+                      className={`video-ctl${pinned ? ' on' : ''}`}
+                      data-tip={t('video.pinOnTop')}
+                      data-tip-align="right"
+                      aria-label={t('video.pinOnTop')}
+                      aria-pressed={Boolean(pinned)}
+                      onClick={() => {
+                        onTogglePinned()
+                        pokeControls()
+                      }}
+                    >
+                      <IconPushpin size={15} />
                     </button>
                   )}
                   <button

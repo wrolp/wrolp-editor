@@ -20,6 +20,7 @@ export default function VideoWindow() {
   )
   const [notice, setNotice] = useState<string | null>(null)
   const [missingMode, setMissingMode] = useState<'remove' | 'mark'>('remove')
+  const [pinned, setPinned] = useState(false)
   const current = useRef<string | null>(path)
   current.current = path
 
@@ -57,6 +58,16 @@ export default function VideoWindow() {
     }).catch(() => {})
   }, [path])
 
+  // The pin belongs to this window alone: each detached window starts unpinned, and the
+  // choice lasts for as long as the window stays open, across videos from the playlist.
+  const togglePinned = () => {
+    const next = !pinned
+    void getCurrentWindow()
+      .setAlwaysOnTop(next)
+      .then(() => setPinned(next))
+      .catch(() => {})
+  }
+
   useEffect(() => {
     if (!notice) return
     const id = window.setTimeout(() => setNotice(null), 4000)
@@ -82,6 +93,8 @@ export default function VideoWindow() {
         onClose={() => void getCurrentWindow().close()}
         missingMode={missingMode}
         remoteLabel={getCurrentWindow().label}
+        pinned={pinned}
+        onTogglePinned={togglePinned}
       />
     </div>
   )
