@@ -33,10 +33,44 @@ const RATE_ADJUST_MIN = 0.35
 const RATE_RELEASE_MIN = 0.1
 /** Seconds of drift the rate correction closes per second of playback (the catch-up speed). */
 const RATE_WINDOW = 12
-/** The drift correction is never bent by more than this fraction. */
-const RATE_MAX_DELTA = 0.02
+/**
+ * The drift correction is never bent by more than this fraction. With pitch correction off the
+ * bend is plain resampling, so it moves the pitch as well: 1% is about a sixth of a semitone and
+ * stays under the ear, while a wider bend is heard as the voice wandering. Closing a gap then
+ * takes longer, which is why the seek and wait limits above are what really hold the audio to
+ * the phone.
+ */
+const RATE_MAX_DELTA = 0.01
+/**
+ * Smallest change in the effective rate worth writing to mpv. Every write re-runs mpv's audio
+ * resampler setup, and a stream of tiny writes is heard as a faint roughness, so a correction
+ * that would move the rate by less than this is left alone.
+ */
+const SPEED_WRITE_MIN = 0.002
 /** While paused, positions are exact, so a smaller mismatch is worth a silent seek. */
 const PAUSE_ALIGN_LIMIT = 0.3
+/**
+ * The phone's position is only a clock while it moves. A snapshot that repeats an old position
+ * means the phone stalled to buffer, or its reports are not reaching the desktop; chasing such a
+ * position drags the audio backwards and replays what was just heard, so after this long without
+ * a moving position the computer stops correcting at all and simply keeps playing.
+ */
+const STALE_AFTER = 1.5
+/**
+ * How far the phone's reported position may fall back before it counts as a deliberate seek
+ * rather than the ordinary lag of a report that arrived late. Anything smaller is report
+ * latency, and rewinding to it is what makes the audio repeat a phrase it has already played.
+ */
+const BACKWARD_TOLERANCE = 1.0
+/** While the computer waits for the phone to catch up, resume once the gap is this small. */
+const HOLD_RELEASE = 0.15
+/**
+ * Waiting for the phone is bounded only so a phone that keeps reporting a position it never
+ * advances past cannot silence the audio for good; a real gap closes at one second per second,
+ * so the cap is generous. A phone that stops reporting at all is released by the stale clock
+ * above long before this runs out.
+ */
+const HOLD_MAX = 12
 
 interface Engine {
   ready: boolean
@@ -55,6 +89,16 @@ interface Engine {
   volume: number
   mute: boolean
   paused: boolean
+  /** The phone's reported position at the last snapshot that moved it. */
+  phonePos: number
+  /** When that position last moved, in `performance.now()` milliseconds. */
+  phoneAt: number
+  /** Whether any phone position has been seen for the loaded file. */
+  phoneSeen: boolean
+  /** True while the audio waits for the phone to catch up instead of rewinding to it. */
+  holding: boolean
+  /** When the current wait started, in `performance.now()` milliseconds. */
+  holdSince: number
   chain: Promise<void>
 }
 
@@ -72,6 +116,11 @@ function freshEngine(): Engine {
     volume: -1,
     mute: false,
     paused: true,
+    phonePos: 0,
+    phoneAt: 0,
+    phoneSeen: false,
+    holding: false,
+    holdSince: 0,
     chain: Promise.resolve()
   }
 }
@@ -86,8 +135,13 @@ function clampVolume(volume: number): number {
   return Math.round(Math.min(1, Math.max(0, volume)) * 100)
 }
 
-function shouldPlay(state: AndroidCastState): boolean {
-  return state.playing && !state.ended && state.ready
+/**
+ * Whether the phone's clock is moving. `playing` is what the desktop asked for; the audio must
+ * follow what the phone is really doing, or it runs ahead during a stall and then has to rewind
+ * — which is heard as a phrase being played twice.
+ */
+function phoneAdvancing(state: AndroidCastState): boolean {
+  return state.playing && !state.ended && state.ready && !state.buffering
 }
 
 function enqueue(engine: Engine, task: () => Promise<void>) {
@@ -111,29 +165,69 @@ function followState(engine: Engine, state: AndroidCastState | null) {
       engine.factor = 1
       engine.speed = -1
       engine.volume = -1
+      engine.holding = false
+      engine.phoneSeen = false
+      engine.phonePos = 0
+      engine.phoneAt = reportAt
       await setProperty('pause', true).catch(() => {})
       await command('loadfile', [state.path, 'replace'])
       return
     }
     if (!engine.loaded) return
-    const play = shouldPlay(state)
-    if (play) {
+    const now = performance.now()
+    const wanted = state.playing && !state.ended && state.ready
+    const advancing = phoneAdvancing(state)
+    // A position that falls back this far is a seek somebody asked for; a smaller fallback is
+    // only a late report, and following it is what replays a phrase the audio already played.
+    const jumpedBack =
+      engine.phoneSeen && state.position < engine.phonePos - BACKWARD_TOLERANCE
+    if (!engine.phoneSeen || state.position > engine.phonePos || jumpedBack) {
+      engine.phoneSeen = true
+      engine.phonePos = state.position
+      engine.phoneAt = reportAt
+    }
+    const stale = reportAt - engine.phoneAt > STALE_AFTER
+
+    if (advancing) {
       // A report is a moment in the past; the phone has advanced since it was taken, so the
       // comparison is against the projected "now" position, at the phone's own rate.
-      const elapsed = Math.max(0, (performance.now() - reportAt) / 1000)
-      const phonePos = Math.max(0, state.position + elapsed * state.rate)
-      const drift = engine.position - phonePos
-      if (Math.abs(drift) > DRIFT_SEEK_LIMIT) {
-        // A real detour (missed reports, a track change): snap to the phone outright.
-        engine.position = phonePos
+      const elapsed = Math.max(0, (now - reportAt) / 1000)
+      const phoneNow = Math.max(0, state.position + elapsed * state.rate)
+      const drift = engine.position - phoneNow
+      if (jumpedBack) {
+        // Somebody seeked backwards on purpose: follow it, replay included.
+        engine.holding = false
         engine.factor = 1
+        engine.position = phoneNow
+        await command('seek', [engine.position, 'absolute']).catch(() => {})
+      } else if (stale) {
+        // No clock to follow (stalled or dropped reports): leave the audio where it is rather
+        // than rewinding or skipping it to a position the phone reported long ago.
+        engine.holding = false
+        engine.factor = 1
+      } else if (drift > DRIFT_SEEK_LIMIT) {
+        // The audio ran ahead of the phone. Rewinding would replay what was just heard, so wait
+        // for the phone to come back instead; the sound stops rather than repeats.
+        if (!engine.holding) {
+          engine.holding = true
+          engine.holdSince = now
+        }
+        engine.factor = 1
+      } else if (drift < -DRIFT_SEEK_LIMIT) {
+        // The audio fell far behind: skipping forwards is the only way back in step.
+        engine.holding = false
+        engine.factor = 1
+        engine.position = phoneNow
         await command('seek', [engine.position, 'absolute']).catch(() => {})
       } else {
+        if (engine.holding && drift <= HOLD_RELEASE) engine.holding = false
         // Hysteresis: start correcting only past the outer band and return to exact speed
         // inside the inner one, so the speed stays at 1.0 most of the time instead of holding
         // a permanent small offset that keeps a time-stretch filter running.
         const band =
-          Math.abs(engine.factor - 1) > 0.001 ? RATE_RELEASE_MIN : RATE_ADJUST_MIN
+          Math.abs(engine.factor - 1) > 0.001
+            ? RATE_RELEASE_MIN
+            : RATE_ADJUST_MIN
         if (Math.abs(drift) > band) {
           engine.factor = Math.max(
             1 - RATE_MAX_DELTA,
@@ -143,14 +237,23 @@ function followState(engine: Engine, state: AndroidCastState | null) {
           engine.factor = 1
         }
       }
-    } else {
-      // Paused positions are exact on both sides; a quiet seek settles any mismatch.
-      const drift = engine.position - Math.max(0, state.position)
-      if (Math.abs(drift) > PAUSE_ALIGN_LIMIT) {
-        engine.position = Math.max(0, state.position)
-        await command('seek', [engine.position, 'absolute']).catch(() => {})
+      if (engine.holding && now - engine.holdSince > HOLD_MAX) {
+        engine.holding = false
       }
+    } else {
+      engine.holding = false
       engine.factor = 1
+      if (!wanted) {
+        // Really paused: both positions are exact and stay put, so a quiet seek settles any
+        // mismatch without being heard.
+        const drift = engine.position - Math.max(0, state.position)
+        if (Math.abs(drift) > PAUSE_ALIGN_LIMIT) {
+          engine.position = Math.max(0, state.position)
+          await command('seek', [engine.position, 'absolute']).catch(() => {})
+        }
+      }
+      // Otherwise the phone is merely stalled (buffering, or not playing yet): the audio pauses
+      // where it is and is never dragged back to the frozen position.
     }
     // The effective rate is the cast rate bent by the drift factor; one write covers both a
     // user rate change and the drift correction.
@@ -159,18 +262,19 @@ function followState(engine: Engine, state: AndroidCastState | null) {
       engine.baseRate = base
       engine.factor = 1
     }
-    // At normal speed the drift bend is at most 2%: resampling (no scaletempo) avoids the
-    // stretched feel and low-frequency artifacts of mpv's pitch-preserving time stretch.
-    // An explicit non-1x rate keeps pitch correction so 0.5x does not drop an octave.
+    // At normal speed the drift bend stays within RATE_MAX_DELTA: resampling (no scaletempo)
+    // avoids the stretched feel and low-frequency artifacts of mpv's pitch-preserving time
+    // stretch. An explicit non-1x rate keeps pitch correction so 0.5x does not drop an octave.
     const pitchCorrect = Math.abs(base - 1) > 0.001
     if (engine.pitchCorrect !== pitchCorrect) {
       engine.pitchCorrect = pitchCorrect
-      await setProperty('audio-pitch-correction', pitchCorrect ? 'yes' : 'no').catch(
-        () => {}
-      )
+      await setProperty(
+        'audio-pitch-correction',
+        pitchCorrect ? 'yes' : 'no'
+      ).catch(() => {})
     }
     const speed = base * engine.factor
-    if (Math.abs(engine.speed - speed) > 0.001) {
+    if (Math.abs(engine.speed - speed) > SPEED_WRITE_MIN) {
       engine.speed = speed
       await setProperty('speed', speed).catch(() => {})
     }
@@ -184,12 +288,91 @@ function followState(engine: Engine, state: AndroidCastState | null) {
       engine.mute = mute
       await setProperty('mute', mute).catch(() => {})
     }
-    const paused = !play
+    const paused = !advancing || engine.holding
     if (engine.paused !== paused) {
       engine.paused = paused
       await setProperty('pause', paused).catch(() => {})
     }
   })
+}
+
+/**
+ * Resampler settings asked for once the engine is up. mpv's own defaults (filter size 16, no
+ * interpolation between the polyphase entries) are tuned for speed; the drift correction above
+ * bends the rate, which means the audio is resampled rather than passed through, so the better
+ * filter is what keeps that bend from sounding coarse. Each one is applied on its own and a
+ * failure is ignored: an older libmpv that does not know an option must not cost the audio.
+ */
+const QUALITY_OPTIONS: readonly (readonly [
+  string,
+  string | number | boolean
+])[] = [
+  // FFmpeg's own defaults for the same resampler.
+  ['audio-resample-filter-size', 32],
+  ['audio-resample-linear', true],
+  // Keep a surround track from clipping when it is folded down to the computer's speakers.
+  ['audio-normalize-downmix', true]
+]
+
+async function applyQualityOptions() {
+  for (const [name, value] of QUALITY_OPTIONS) {
+    await setProperty(name, value).catch(() => {})
+  }
+}
+
+/**
+ * Only one mpv may live per window, and the plugin silently ignores an init that arrives while
+ * another instance is still registered for it. The video pane tears its player down when a cast
+ * begins, but that teardown runs in the background — an init that lands inside it leaves the
+ * audio owning no player at all, so no sound plays until the checkbox is tapped again. Claim the
+ * slot deliberately instead: wait for the old instance to disappear, then make sure ours really
+ * exists, asking again if the init was swallowed.
+ */
+const MPV_FREE_TIMEOUT = 4000
+const MPV_INIT_RETRIES = 3
+const MPV_INIT_RETRY_DELAY = 250
+
+/** Whether an mpv instance is registered for this window. */
+function mpvClaimed(): Promise<boolean> {
+  return getProperty<string>('mpv-version', 'string').then(
+    () => true,
+    () => false
+  )
+}
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms))
+}
+
+async function claimMpv(): Promise<boolean> {
+  const deadline = performance.now() + MPV_FREE_TIMEOUT
+  // Wait for whatever mpv still holds this window (a video pane that is being torn down,
+  // or our own previous engine) to disappear before asking for the slot.
+  while (performance.now() < deadline && (await mpvClaimed())) {
+    await wait(100)
+  }
+  for (let attempt = 0; attempt <= MPV_INIT_RETRIES; attempt++) {
+    await init({
+      initialOptions: {
+        // The plugin skips window embedding when the video output is off, so this mpv
+        // stays headless even though the window is showing the cast panel.
+        vid: 'no',
+        vo: 'null',
+        'audio-display': 'no',
+        'keep-open': 'yes',
+        'force-window': 'no',
+        'input-default-bindings': 'no',
+        'input-vo-keyboard': 'no',
+        'audio-pitch-correction': 'no',
+        pause: 'yes'
+      },
+      observedProperties: OBSERVED_PROPERTIES
+    })
+    await applyQualityOptions()
+    if (await mpvClaimed()) return true
+    await wait(MPV_INIT_RETRY_DELAY)
+  }
+  return false
 }
 
 /** Seek to the phone's place and apply the settling state once mpv has opened the file. */
@@ -212,11 +395,16 @@ function applyFileLoaded(
     engine.pitchCorrect = Math.abs(engine.baseRate - 1) > 0.001
     engine.volume = clampVolume(latest.volume)
     engine.mute = Boolean(latest.muted)
-    engine.paused = !shouldPlay(latest)
+    engine.paused = !phoneAdvancing(latest)
+    engine.holding = false
+    engine.phoneSeen = true
+    engine.phonePos = Math.max(0, latest.position)
+    engine.phoneAt = performance.now()
     await command('seek', [engine.position, 'absolute']).catch(() => {})
-    await setProperty('audio-pitch-correction', engine.pitchCorrect ? 'yes' : 'no').catch(
-      () => {}
-    )
+    await setProperty(
+      'audio-pitch-correction',
+      engine.pitchCorrect ? 'yes' : 'no'
+    ).catch(() => {})
     await setProperty('speed', engine.speed).catch(() => {})
     await setProperty('volume', engine.volume).catch(() => {})
     await setProperty('mute', engine.mute).catch(() => {})
@@ -232,8 +420,18 @@ function applyFileLoaded(
  * latency is tolerated with the speed left at exactly 1.0; only sustained clock drift triggers
  * a short, bounded speed correction, with pitch correction off so mpv never runs its
  * time-stretching filter on ordinary-speed audio (that filter draws out the sound and muddies
- * the bass). A seek is reserved for drift past the seek limit (missed reports, a track change),
- * and a paused report is settled with a silent seek because a paused position is exact.
+ * the bass).
+ *
+ * The audio is never rewound to a position the phone has merely stopped reporting: a seek
+ * backwards replays what was just heard, which is far more disturbing than a short silence. So
+ * the audio only seeks backwards for a real backward seek (a scrub or a replay), pauses where it
+ * is while the phone buffers or its reports go quiet, waits for the phone when it has run ahead,
+ * and still seeks forwards when it has fallen far behind.
+ *
+ * Sound quality is kept by three things: the drift bend is small enough to stay under the ear,
+ * the rate is only written to mpv when the change is worth the resampler restart it causes, and
+ * mpv's resampler is asked for its higher-quality settings because that bend resamples the audio
+ * instead of passing it through.
  */
 export function useCastAudio(state: AndroidCastState | null) {
   const stateRef = useRef(state)
@@ -262,30 +460,15 @@ export function useCastAudio(state: AndroidCastState | null) {
     }
     const start = async () => {
       try {
-        // A previous engine may still be tearing down; the plugin ignores an init that races
-        // an existing instance for the same window, which would leave this side attached to
-        // the wrong mpv.
+        // A previous engine may still be tearing down; claimMpv waits for that and for the
+        // video pane's player, then makes sure the init actually produced a player.
         await destroyRef.current
-        await init({
-          initialOptions: {
-            // The plugin skips window embedding when the video output is off, so this mpv
-            // stays headless even though the window is showing the cast panel.
-            vid: 'no',
-            vo: 'null',
-            'audio-display': 'no',
-            'keep-open': 'yes',
-            'force-window': 'no',
-            'input-default-bindings': 'no',
-            'input-vo-keyboard': 'no',
-            'audio-pitch-correction': 'no',
-            pause: 'yes'
-          },
-          observedProperties: OBSERVED_PROPERTIES
-        })
+        const claimed = await claimMpv()
         if (!live) {
           await destroy().catch(() => {})
           return
         }
+        if (!claimed) return
         unlisten = await listenEvents(handleEvent)
         if (!live) {
           unlisten()
@@ -306,6 +489,8 @@ export function useCastAudio(state: AndroidCastState | null) {
       engine.token = ''
       engine.expectedPath = ''
       engine.loaded = false
+      engine.holding = false
+      engine.phoneSeen = false
       if (unlisten) unlisten()
       unlisten = null
       destroyRef.current = destroy().catch(() => {})
