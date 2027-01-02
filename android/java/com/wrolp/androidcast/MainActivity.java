@@ -106,7 +106,8 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
   private boolean playlistOpen = false;
   private String playlistSignature = "";
 
-  private ExoPlayer player;  private boolean surfaceReady = false;
+  private ExoPlayer player;
+  private boolean surfaceReady = false;
   private boolean prepared = false;
   private String loadedToken = null;
   private CastClient.State currentState;
@@ -1002,6 +1003,15 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
       loadMedia(state);
       return;
     }
+    if (!prepared && player != null && !errorText.isEmpty()
+        && errorReloadRev != state.rev && surfaceReady) {
+      // The player errored out (IDLE) and cannot follow anything; a dead player must be
+      // rebuilt instead of staying stuck until the track changes. Once per revision: if the
+      // rebuild fails again, the next retry waits for the desktop to bump the revision.
+      errorReloadRev = (int) state.rev;
+      loadMedia(state);
+      return;
+    }
     if (prepared) {
       applyDesired(state);
     }
@@ -1013,6 +1023,10 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
   private static final long SEEK_THRESHOLD_MS = 1500;
   /** Whether the just-prepared media has had its initial position/rate applied. */
   private boolean initialApplied = false;
+  /** The revision for which an errored-out player was last rebuilt. */
+  private int errorReloadRev = -1;
+  /** The last known media position while the player was usable, for error reports. */
+  private int lastKnownPositionMs = 0;
 
   private void loadMedia(CastClient.State state) {
     if (!surfaceReady || surfaceHolder == null) return;
@@ -1020,6 +1034,8 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
     loadedToken = state.token;
     appliedRev = -1;
     initialApplied = false;
+    errorReloadRev = -1;
+    lastKnownPositionMs = 0;
     errorText = "";
     buffering = false;
     endedLocal = false;
@@ -1302,6 +1318,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
         }
         if (!scrubbing) {
           int position = (int) Math.max(0L, player.getCurrentPosition());
+          lastKnownPositionMs = position;
           seekBar.setMax(Math.max(1, durationMs));
           seekBar.setProgress(Math.max(0, Math.min(durationMs, position)));
           timeView.setText(formatTime(position) + " / " + formatTime(durationMs));
@@ -1314,7 +1331,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
   private void reportNow() {
     if (client == null || currentState == null || !currentState.active) return;
     boolean playing = false;
-    double position = 0.0;
+    double position = lastKnownPositionMs / 1000.0;
     double duration = durationMs / 1000.0;
     boolean ready = false;
     if (player != null && prepared) {
@@ -1322,6 +1339,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
         ready = true;
         playing = player.isPlaying();
         position = player.getCurrentPosition() / 1000.0;
+        lastKnownPositionMs = (int) Math.max(0L, player.getCurrentPosition());
         if (durationMs <= 0) {
           long reportedDuration = player.getDuration();
           if (reportedDuration > 0 && reportedDuration != C.TIME_UNSET) {
