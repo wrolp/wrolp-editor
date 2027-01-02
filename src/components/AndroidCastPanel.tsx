@@ -93,6 +93,25 @@ export default function AndroidCastPanel({
 }) {
   const [state, setState] = useState<AndroidCastState | null>(null)
   const [scrub, setScrub] = useState<number | null>(null)
+  /**
+   * The newest snapshot seen, by session and revision. Snapshots reach the panel over two
+   * channels that can cross in flight — state events and command responses — and an event
+   * emitted before a seek can land after the seek's own response, pulling the bar back to
+   * the old position. Anything older than what is already shown is ignored.
+   */
+  const newestRef = useRef<{ session: number; rev: number } | null>(null)
+  const applyState = useCallback((next: AndroidCastState) => {
+    const seen = newestRef.current
+    if (
+      seen &&
+      (next.session < seen.session ||
+        (next.session === seen.session && next.rev < seen.rev))
+    ) {
+      return
+    }
+    newestRef.current = { session: next.session, rev: next.rev }
+    setState(next)
+  }, [])
   const [busy, setBusy] = useState(false)
   const [portDraft, setPortDraft] = useState('')
   const [pinDraft, setPinDraft] = useState('')
@@ -185,13 +204,13 @@ export default function AndroidCastPanel({
         onStopRef.current()
         return
       }
-      setState(payload)
+      applyState(payload)
     })
     api
       .androidCastState()
       .then((next) => {
         if (!live) return
-        if (next?.active) setState(next)
+        if (next?.active) applyState(next)
         else onStopRef.current()
       })
       .catch(() => {})
@@ -199,7 +218,7 @@ export default function AndroidCastPanel({
       live = false
       void un.then((off) => off()).catch(() => {})
     }
-  }, [])
+  }, [applyState])
 
   const serverPort = state?.port
   const serverPin = state?.pin
@@ -420,7 +439,7 @@ export default function AndroidCastPanel({
     pushingRef.current = true
     api
       .androidCastPlaylist(desiredItems)
-      .then((next) => setState(next))
+      .then((next) => applyState(next))
       .catch((error) =>
         onNotice(t('androidCast.sendFailed', { detail: errorMessage(error) }))
       )
@@ -456,7 +475,7 @@ export default function AndroidCastPanel({
   const send = (action: string, value?: number, itemPath?: string) => {
     api
       .androidCastCommand(action, value, itemPath)
-      .then((next) => setState(next))
+      .then((next) => applyState(next))
       .catch((error) =>
         onNotice(t('androidCast.sendFailed', { detail: errorMessage(error) }))
       )
@@ -467,7 +486,7 @@ export default function AndroidCastPanel({
     setBusy(true)
     api
       .androidCastPrepare()
-      .then((next) => setState(next))
+      .then((next) => applyState(next))
       .catch((error) =>
         onNotice(t('androidCast.sendFailed', { detail: errorMessage(error) }))
       )
@@ -495,7 +514,7 @@ export default function AndroidCastPanel({
     setConfigBusy(true)
     api
       .androidCastConfig(port, pin)
-      .then((next) => setState(next))
+      .then((next) => applyState(next))
       .catch((error) =>
         onNotice(t('androidCast.configFailed', { detail: errorMessage(error) }))
       )
@@ -595,6 +614,38 @@ export default function AndroidCastPanel({
   const position = scrub ?? state?.position ?? 0
   const clamped = duration > 0 ? Math.min(Math.max(position, 0), duration) : 0
   const played = duration > 0 ? (clamped / duration) * 100 : 0
+  /**
+   * The seek bar is uncontrolled on purpose. Reports arrive twice a second and each one
+   * re-renders the panel; a controlled `value` written back on those renders yanks the
+   * native thumb out of the drag, so the bar is painted from the cast state only while the
+   * user is not holding it, and the browser owns the thumb during a drag.
+   */
+  const seekRef = useRef<HTMLInputElement>(null)
+  const scrubbing = useRef(false)
+  const shownPosition =
+    duration > 0 ? Math.min(Math.max(state?.position ?? 0, 0), duration) : 0
+  useEffect(() => {
+    if (scrubbing.current) return
+    const bar = seekRef.current
+    if (bar) bar.value = String(shownPosition)
+  }, [shownPosition, duration])
+
+  /** Commit a seek and hold the thumb where it was let go until the response lands. */
+  const commitSeek = (value: number) => {
+    setScrub(value)
+    api
+      .androidCastCommand('seek', value)
+      .then((next) => {
+        applyState(next)
+        scrubbing.current = false
+        setScrub(null)
+      })
+      .catch((error) => {
+        scrubbing.current = false
+        setScrub(null)
+        onNotice(t('androidCast.sendFailed', { detail: errorMessage(error) }))
+      })
+  }
   const connected = Boolean(state?.connected)
   const oneItem = (state?.playlist.length ?? 0) <= 1
   const adb = state?.adb
@@ -653,12 +704,13 @@ export default function AndroidCastPanel({
               {formatTime(clamped)} / {formatTime(duration)}
             </span>
             <input
+              ref={seekRef}
               className="video-seek"
               type="range"
               min={0}
               max={duration || 0}
               step={0.01}
-              value={clamped}
+              defaultValue={0}
               aria-label={t('video.seek')}
               disabled={!state || duration <= 0}
               style={
@@ -668,18 +720,33 @@ export default function AndroidCastPanel({
                 } as CSSProperties
               }
               onChange={(event) => setScrub(Number(event.target.value))}
+              onPointerDown={(event) => {
+                scrubbing.current = true
+                // Capture the pointer so the release still arrives when the thumb is dragged
+                // past the bar's edge (the left end, the start of the video) instead of
+                // being lost to whatever sits beside the bar.
+                try {
+                  event.currentTarget.setPointerCapture(event.pointerId)
+                } catch {
+                  // The pointer was already released; the window still ends the gesture.
+                }
+              }}
               onPointerUp={(event) => {
-                send('seek', Number(event.currentTarget.value))
+                commitSeek(Number(event.currentTarget.value))
+              }}
+              onPointerCancel={() => {
+                scrubbing.current = false
                 setScrub(null)
+                if (seekRef.current) {
+                  seekRef.current.value = String(shownPosition)
+                }
               }}
               onKeyUp={(event) => {
-                send('seek', Number(event.currentTarget.value))
-                setScrub(null)
+                commitSeek(Number(event.currentTarget.value))
               }}
               onBlur={(event) => {
                 if (scrub !== null) {
-                  send('seek', Number(event.currentTarget.value))
-                  setScrub(null)
+                  commitSeek(Number(event.currentTarget.value))
                 }
               }}
             />
