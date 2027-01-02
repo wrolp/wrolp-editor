@@ -4680,6 +4680,17 @@ export default function App() {
       void api.androidCastStop().catch(() => {})
     }
   }, [androidCast, tabs.tabs])
+  // The phone moves between episodes on its own (auto-advance) or through the cast pane, so
+  // the tab that owns the cast follows the file actually playing: its label and the cast
+  // pane's path then name the current episode instead of the one the cast started with.
+  useEffect(() => {
+    if (!androidCast || !castState?.active || !castState.path) return
+    if (pathKey(castState.path) === pathKey(androidCast.path)) return
+    setAndroidCast((current) =>
+      current ? { ...current, path: castState.path } : current
+    )
+    tabs.retargetMedia(androidCast.tabId, castState.path)
+  }, [androidCast, castState, tabs.retargetMedia])
   const detachVideo = useCallback(
     (tabId: number, path: string) => {
       const label = `video-${Date.now().toString(36)}`
