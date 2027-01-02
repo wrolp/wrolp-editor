@@ -41,6 +41,18 @@ const ANDROID_PACKAGE: &str = "com.wrolp.androidcast";
 const ANDROID_ACTIVITY: &str = "com.wrolp.androidcast.MainActivity";
 /// A phone that has not polled or reported for this long is shown as disconnected.
 const ALIVE_MS: u64 = 2500;
+
+/// Record a sign of life from the phone. A phone that reappears after a quiet
+/// spell has restarted its process, and with it the report sequence counter, so
+/// the monotonic report guard must start over — otherwise every report carries
+/// a sequence number below the last one seen and is dropped as out of order,
+/// freezing the panel on a stale snapshot while the phone keeps playing.
+fn note_phone_seen(inner: &mut Shared) {
+  if inner.last_seen_ms != 0 && now_ms().saturating_sub(inner.last_seen_ms) >= ALIVE_MS {
+    inner.last_seq = 0;
+  }
+  inner.last_seen_ms = now_ms();
+}
 /// What a discovery probe carries; anything else arriving on the UDP socket is ignored.
 const DISCOVERY_PROBE: &[u8] = b"WROLP-CAST-DISCOVER";
 /// Request header carrying the PIN; the phone sends it on every API, event and video request.
@@ -720,7 +732,7 @@ fn stream_events(
       let allowed = pin_matches(&inner.state.pin, pin);
       if inner.state.active && allowed {
         // An open event stream is itself a sign of life, same as a poll used to be.
-        inner.last_seen_ms = now_ms();
+        note_phone_seen(&mut inner);
       }
       let snap = snapshot(&inner);
       (
@@ -815,7 +827,7 @@ fn handle_connection(stream: TcpStream, shared: Arc<Mutex<Shared>>) -> std::io::
           Err(_) => return respond_json(&mut writer, 500, br#"{"error":"state"}"#),
         };
         if inner.state.active {
-          inner.last_seen_ms = now_ms();
+          note_phone_seen(&mut inner);
         }
         let snap = snapshot(&inner);
         serde_json::to_vec(&snap).unwrap_or_else(|_| b"{}".to_vec())
@@ -830,7 +842,7 @@ fn handle_connection(stream: TcpStream, shared: Arc<Mutex<Shared>>) -> std::io::
           Err(_) => return respond_json(&mut writer, 500, br#"{"error":"state"}"#),
         };
         if inner.state.active {
-          inner.last_seen_ms = now_ms();
+          note_phone_seen(&mut inner);
           // Reports ride separate connections and can arrive out of order; a lower sequence
           // number is an older snapshot and must not overwrite a newer one.
           if payload.seq > 0 && payload.seq <= inner.last_seq {

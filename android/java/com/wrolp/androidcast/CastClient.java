@@ -71,7 +71,11 @@ public class CastClient {
   private volatile String baseUrl;
   private volatile String pin = "";
   private final AtomicBoolean running = new AtomicBoolean(false);
-  private final AtomicLong reportSeq = new AtomicLong();
+  // Seeded from the wall clock so a restarted app never re-uses low sequence
+  // numbers: the desktop drops reports as out-of-order when their seq is not
+  // above the highest one it has seen, and a process restart would otherwise
+  // make every report look ancient and silently freeze the desktop panel.
+  private final AtomicLong reportSeq = new AtomicLong(System.currentTimeMillis());
   private final ExecutorService posts = Executors.newCachedThreadPool();
   private Thread thread;
   private volatile boolean connected = false;
@@ -225,8 +229,7 @@ public class CastClient {
     posts.execute(() -> {
       try {
         JSONObject body = new JSONObject();
-        body.put("seq", reportSeq.incrementAndGet());
-        body.put("rev", rev);
+        body.put("seq", reportSeq.incrementAndGet());        body.put("rev", rev);
         body.put("playing", playing);
         body.put("position", position);
         body.put("duration", duration);
