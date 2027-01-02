@@ -1112,7 +1112,7 @@ interface Props
    * Deletes a file, or a folder and everything in it. The prompt is asked here rather than
    * in the tree, and the caller is only reached once the user has answered it.
    */
-  onDelete: (target: NodeTarget) => Promise<boolean>
+  onDelete: (target: NodeTarget, recycle: boolean) => Promise<boolean>
   /**
    * Renames the entries the tree has selected, as one batch. Every name is checked before
    * anything moves, so a refused one leaves the disk as it was. Resolves false then, which
@@ -2117,11 +2117,12 @@ export default function Sidebar(props: Props) {
   /**
    * Carry out a delete the user has confirmed. The prompt is the only thing standing
    * between the menu and this, which is why nothing else calls the caller's delete.
+   * `recycle` is the answer picked in the prompt: Recycle Bin or straight off disk.
    */
-  const confirmDelete = async () => {
+  const confirmDelete = async (recycle: boolean) => {
     const target = deleting
     if (!target) return
-    const gone = await props.onDelete(target)
+    const gone = await props.onDelete(target, recycle)
     setDeleting(null)
     // Only a delete that happened needs the folder re-read: a refused one left the listing
     // the tree already holds correct.
@@ -3871,7 +3872,7 @@ export default function Sidebar(props: Props) {
         <DeleteEntryDialog
           name={deleting.name.replace(/\/$/, '')}
           isDir={deleting.isDir}
-          onDelete={() => void confirmDelete()}
+          onDelete={(recycle) => void confirmDelete(recycle)}
           onCancel={() => setDeleting(null)}
         />
       )}

@@ -317,12 +317,14 @@ const EN: Table = {
     'Reloading replaces them with the text now on disk, and drops the draft kept for them.',
   'reload.confirm': 'Reload and discard',
 
-  'del.title': 'Delete permanently?',
-  'del.body': '"{name}" will be deleted from disk.',
+  'del.title': 'Delete "{name}"?',
+  'del.body': 'Choose whether it goes to the Recycle Bin or is deleted permanently.',
   'del.folderNote':
-    'Everything inside the folder goes with it, and nothing is moved to the Recycle Bin — this cannot be undone from here.',
+    'Everything inside the folder goes with it. Moving it to the Recycle Bin can be undone there; deleting permanently cannot be undone from here.',
   'del.fileNote':
-    'The file does not go to the Recycle Bin, so this cannot be undone from here. Edits you never saved are kept as a draft and offered back if the same path opens again.',
+    'Moving to the Recycle Bin can be undone there; deleting permanently cannot be undone from here. Edits you never saved are kept as a draft and offered back if the same path opens again.',
+  'del.recycle': 'Move to Recycle Bin',
+  'del.permanent': 'Delete permanently',
   'del.confirm': 'Delete',
 
   'stale.title': 'Changed on disk',
@@ -1933,6 +1935,8 @@ const EN: Table = {
   'err.remove_not_found': 'There is nothing there to delete: {detail}',
   'err.remove_refused': 'System and profile folders are not deleted from here',
   'err.remove_failed': 'Delete failed: {detail}',
+  'err.remove_recycle_failed': 'Move to Recycle Bin failed: {detail}',
+  'err.remove_recycle_unsupported': 'The Recycle Bin is not available on this system',
   'err.copy_not_found': 'There is nothing there to copy: {detail}',
   'err.copy_no_target': 'There is no such folder to paste into',
   'err.copy_refused':
@@ -2786,12 +2790,14 @@ const ZH: Table = {
     '重新加载会用磁盘上的内容替换这些编辑，并为它们保留的草稿也会一并丢弃。',
   'reload.confirm': '重新加载并丢弃',
 
-  'del.title': '永久删除？',
-  'del.body': '「{name}」将从磁盘上删除。',
+  'del.title': '删除「{name}」？',
+  'del.body': '请选择移到回收站还是永久删除。',
   'del.folderNote':
-    '文件夹里的全部内容会一并删除。删除不会进入回收站，无法在此撤销。',
+    '文件夹里的全部内容会一并处理：移到回收站可再找回，永久删除无法在此撤销。',
   'del.fileNote':
-    '文件不会进入回收站，无法在此撤销。没保存过的编辑仍会留成草稿，同一路径再次打开时会再提示恢复。',
+    '移到回收站可再找回，永久删除无法在此撤销。没保存过的编辑仍会留成草稿，同一路径再次打开时会提示恢复。',
+  'del.recycle': '移到回收站',
+  'del.permanent': '永久删除',
   'del.confirm': '删除',
 
   'stale.title': '文件在磁盘上被改过了',
@@ -3877,6 +3883,8 @@ const ZH: Table = {
   'err.remove_not_found': '要删除的目标已不存在：{detail}',
   'err.remove_refused': '系统目录与用户主目录不提供删除',
   'err.remove_failed': '删除失败：{detail}',
+  'err.remove_recycle_failed': '移到回收站失败：{detail}',
+  'err.remove_recycle_unsupported': '当前系统不支持移到回收站',
   'err.copy_not_found': '要复制的目标已不存在：{detail}',
   'err.copy_no_target': '没有这个文件夹可以粘贴进去',
   'err.copy_refused': '系统目录与用户主目录不提供粘贴',

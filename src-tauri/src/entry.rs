@@ -992,12 +992,64 @@ pub fn keep_file(
   })
 }
 
+/// Hand an entry to the shell's Recycle Bin.
+///
+/// `SHFileOperationW` with `FOF_ALLOWUNDO` is the call that makes a delete recoverable from
+/// Explorer without another dependency. It takes files and folders alike, and a folder goes
+/// into the bin with its whole subtree.
+#[cfg(windows)]
+fn send_to_recycle_bin(path: &str) -> Result<(), String> {
+  use windows::core::PCWSTR;
+  use std::os::windows::ffi::OsStrExt;
+  use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED};
+  use windows::Win32::UI::Shell::{
+    SHFileOperationW, SHFILEOPSTRUCTW, FO_DELETE, FOF_ALLOWUNDO, FOF_NOCONFIRMATION,
+    FOF_NOERRORUI, FOF_SILENT,
+  };
+  // A verbatim prefix is a Win32 file-API spelling; the shell does not take it.
+  let plain = draft::strip_verbatim(path);
+  let mut from: Vec<u16> = std::ffi::OsStr::new(&plain).encode_wide().collect();
+  // `pFrom` is a list terminated by two NULs, not one.
+  from.extend([0, 0]);
+  let flags = (FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT).0 as u16;
+  unsafe {
+    // Shell file operations want COM on the calling thread, and a command pool thread may
+    // have none yet. A thread already initialised in another mode is left as it is.
+    let init = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+    let mut op = SHFILEOPSTRUCTW {
+      wFunc: FO_DELETE,
+      pFrom: PCWSTR(from.as_ptr()),
+      pTo: PCWSTR::null(),
+      fFlags: flags,
+      ..Default::default()
+    };
+    let code = SHFileOperationW(&mut op);
+    if init.is_ok() {
+      CoUninitialize();
+    }
+    if code != 0 {
+      return Err(format!("remove_recycle_failed:{code}"));
+    }
+    if op.fAnyOperationsAborted.as_bool() {
+      return Err("remove_recycle_failed:aborted".into());
+    }
+  }
+  Ok(())
+}
+
+#[cfg(not(windows))]
+fn send_to_recycle_bin(_path: &str) -> Result<(), String> {
+  Err("remove_recycle_unsupported".into())
+}
+
 /// Delete a file, or a folder and everything in it.
 ///
-/// Nothing is moved and nothing is copied, so this cannot be taken back from inside the app
-/// and does not reach the Recycle Bin. That is the whole reason the frontend asks first.
+/// `recycle` picks the way out: true hands the entry to the system Recycle Bin, where it can
+/// be restored; false erases it straight off disk with no path back from inside the app.
+/// Both are only reached after the frontend has asked, which is the whole guard between a
+/// stray click and a recursive delete.
 #[tauri::command(async)]
-pub fn remove_entry(app: AppHandle, path: String) -> Result<(), String> {
+pub fn remove_entry(app: AppHandle, path: String, recycle: bool) -> Result<(), String> {
   crate::archive::refuse_if_cached(&app, &path)?;
   let target = draft::normalize_path(&path);
   if target.is_empty() {
@@ -1012,7 +1064,10 @@ pub fn remove_entry(app: AppHandle, path: String) -> Result<(), String> {
   if refused_by_scope(entry, &protected_roots()) {
     return Err("remove_refused".into());
   }
-  if link.file_type().is_symlink() {
+  if recycle {
+    // The spelling the filesystem reported, not the lowercased identity.
+    send_to_recycle_bin(&draft::io_path(&path))?;
+  } else if link.file_type().is_symlink() {
     // Removed as the link it is, never followed. On Windows a link to a folder has to go
     // through RemoveDirectory, which is what makes the two branches necessary.
     if follows.is_dir() {

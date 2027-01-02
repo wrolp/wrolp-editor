@@ -1496,7 +1496,8 @@ export const api = {
    * caller is expected to have asked the user first. Unsaved work is not thrown away with
    * the entry — the drafts stay, and are offered again if the same path ever comes back.
    */
-  removeEntry: (path: string) => invoke<void>('remove_entry', { path }),
+  removeEntry: (path: string, recycle = true) =>
+    invoke<void>('remove_entry', { path, recycle }),
   getDraft: (path: string) => invoke<Draft | null>('get_draft', { path }),
   /** `null` means nothing was written because the file is encrypted and locked. Drafting
    * runs in the background, so that is an answer rather than an error. */

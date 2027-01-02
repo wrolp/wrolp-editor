@@ -9696,6 +9696,25 @@ select {
 .btn.primary:hover {
   background: var(--accent-soft);
 }
+.del-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 14px;
+}
+.del-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text);
+  cursor: pointer;
+}
+.del-mode input {
+  accent-color: var(--accent);
+  margin: 0;
+  cursor: pointer;
+}
 
 /* ---------- Toast ---------- */
 /* A PDF export can take a while on its first run — every picture is a separate backend read —

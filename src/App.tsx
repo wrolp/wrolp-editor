@@ -2724,6 +2724,9 @@ export default function App() {
    * Delete a file, or a folder and everything in it. Only reached once the prompt has been
    * answered, which is the only thing standing between a stray click and a recursive delete.
    *
+   * `recycle` is the prompt's answer: true moves the entry to the system Recycle Bin where it
+   * can be restored, false erases it straight off disk.
+   *
    * A tab showing a deleted file is left open: its text lives in the editor, not in the
    * file, so closing it would throw away work the delete did not touch. Saving it writes the
    * file again, which is the one surprise here and the same one every editor has. The tab
@@ -2731,13 +2734,16 @@ export default function App() {
    * stored tab for it is skipped on the next start rather than refused.
    */
   const deleteEntry = useCallback(
-    async (target: {
-      path: string
-      name: string
-      isDir: boolean
-    }): Promise<boolean> => {
+    async (
+      target: {
+        path: string
+        name: string
+        isDir: boolean
+      },
+      recycle: boolean
+    ): Promise<boolean> => {
       try {
-        await api.removeEntry(target.path)
+        await api.removeEntry(target.path, recycle)
         toast(
           t('side.deleted', { name: target.name.replace(/\/$/, '') }),
           'success'
