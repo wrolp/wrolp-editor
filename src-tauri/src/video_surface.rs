@@ -11,24 +11,31 @@ use tauri::{AppHandle, Emitter, WebviewWindow};
 
 #[cfg(windows)]
 static CLICK_APP: std::sync::Mutex<Option<AppHandle>> = std::sync::Mutex::new(None);
+/// Live video surfaces (HWNDs) currently interested in mouse reports. The process installs
+/// ONE `WH_MOUSE_LL` hook for the whole set, never one hook per surface.
 #[cfg(windows)]
 static CLICK_HOOKS: std::sync::LazyLock<
-  std::sync::Mutex<std::collections::HashMap<isize, isize>>,
-> = std::sync::LazyLock::new(|| std::sync::Mutex::new(std::collections::HashMap::new()));
+  std::sync::Mutex<std::collections::BTreeSet<isize>>,
+> = std::sync::LazyLock::new(|| std::sync::Mutex::new(std::collections::BTreeSet::new()));
+#[cfg(windows)]
+static HOOK_HANDLE: std::sync::atomic::AtomicIsize =
+  std::sync::atomic::AtomicIsize::new(0);
+/// Raw `(kind, screen_x, screen_y)` mouse reports queued by the hook for a worker thread:
+/// kind 0 = move (throttled), kind 1 = left button up.
+#[cfg(windows)]
+static MOUSE_TX: std::sync::OnceLock<std::sync::mpsc::Sender<(u8, i32, i32)>> =
+  std::sync::OnceLock::new();
+#[cfg(windows)]
+static MOUSE_DISPATCHER: std::sync::Once = std::sync::Once::new();
+#[cfg(windows)]
+static LAST_MOVE_QUEUED_MS: std::sync::atomic::AtomicU64 =
+  std::sync::atomic::AtomicU64::new(0);
 #[cfg(windows)]
 static LAST_CLICKS: std::sync::LazyLock<
   std::sync::Mutex<
     std::collections::HashMap<isize, (std::time::Instant, i32, i32)>,
   >,
 > = std::sync::LazyLock::new(|| std::sync::Mutex::new(std::collections::HashMap::new()));
-#[cfg(windows)]
-static LAST_MOVE_EMIT: std::sync::LazyLock<
-  std::sync::Mutex<std::time::Instant>,
-> = std::sync::LazyLock::new(|| {
-  std::sync::Mutex::new(
-    std::time::Instant::now() - std::time::Duration::from_millis(200),
-  )
-});
 
 #[cfg(windows)]
 static CURSOR_WATCHER: std::sync::Once = std::sync::Once::new();
@@ -69,7 +76,7 @@ fn surface_at_point(
     return None;
   }
   if let Ok(hooks) = CLICK_HOOKS.lock() {
-    for &surface in hooks.keys() {
+    for &surface in hooks.iter() {
       let hwnd = HWND(surface as *mut c_void);
       let owned =
         under.0 as isize == surface || unsafe { IsChild(hwnd, under) }.as_bool();
@@ -134,122 +141,127 @@ fn ensure_cursor_watcher() {
   });
 }
 
+/// Background consumer for raw mouse events. All hit-testing, double-click pairing and
+/// Tauri `emit` calls run here, NEVER inside the `WH_MOUSE_LL` callback. Windows silently
+/// removes low-level hooks whose callbacks exceed `LowLevelHooksTimeout` (a few hundred ms),
+/// and doing IPC/window work inside the hook is what used to get our hook unhooked silently.
+#[cfg(windows)]
+fn ensure_mouse_dispatcher() {
+  MOUSE_DISPATCHER.call_once(move || {
+    let (tx, rx) = std::sync::mpsc::channel::<(u8, i32, i32)>();
+    let _ = MOUSE_TX.set(tx);
+    std::thread::spawn(move || {
+      use windows::Win32::Foundation::{HWND, POINT, RECT};
+      use windows::Win32::Graphics::Gdi::ScreenToClient;
+      use windows::Win32::UI::WindowsAndMessaging::{GetClientRect, GetSystemMetrics, SM_CXDOUBLECLK, SM_CYDOUBLECLK};
+
+      for (kind, x, y) in rx {
+        let point = POINT { x, y };
+        let Some(surface) = surface_at_point(point) else {
+          continue;
+        };
+        let app = match CLICK_APP.lock() {
+          Ok(slot) => match slot.as_ref() {
+            Some(app) => app.clone(),
+            None => continue
+          },
+          Err(_) => continue
+        };
+        if kind == 0 {
+          let hwnd = HWND(surface as *mut std::ffi::c_void);
+          let mut client = point;
+          let _ = unsafe { ScreenToClient(hwnd, &mut client) };
+          let mut rect = RECT::default();
+          let _ = unsafe { GetClientRect(hwnd, &mut rect) };
+          let _ = app.emit(
+            "video-surface-move",
+            serde_json::json!({
+              "hwnd": surface,
+              "x": client.x,
+              "y": client.y,
+              "width": rect.right - rect.left,
+              "height": rect.bottom - rect.top
+            }),
+          );
+          continue;
+        }
+
+        // Low-level hooks see two button-ups rather than WM_LBUTTONDBLCLK; pair them by time
+        // and tolerance. The two clicks still toggle play/pause twice (net unchanged), and
+        // the second also emits `video-surface-dblclick` to toggle fullscreen.
+        let now = std::time::Instant::now();
+        const DOUBLE_CLICK_MS: u128 = 500;
+        let tol_x = unsafe { GetSystemMetrics(SM_CXDOUBLECLK) }.max(4) / 2;
+        let tol_y = unsafe { GetSystemMetrics(SM_CYDOUBLECLK) }.max(4) / 2;
+        let mut is_double = false;
+        if let Ok(mut last) = LAST_CLICKS.lock() {
+          if let Some(&(when, lx, ly)) = last.get(&surface) {
+            if now.duration_since(when).as_millis() <= DOUBLE_CLICK_MS
+              && (x - lx).abs() <= tol_x
+              && (y - ly).abs() <= tol_y
+            {
+              last.remove(&surface);
+              is_double = true;
+            }
+          }
+          if !is_double {
+            last.insert(surface, (now, x, y));
+          }
+        }
+        let _ = app.emit("video-surface-click", serde_json::json!({ "hwnd": surface }));
+        if is_double {
+          let _ = app.emit("video-surface-dblclick", serde_json::json!({ "hwnd": surface }));
+        }
+      }
+    });
+  });
+}
+
+/// The `WH_MOUSE_LL` callback itself: microseconds only, lock-free queueing, then next hook.
+/// No Win32 window queries, no mutexes, no `app.emit` in here.
 #[cfg(windows)]
 unsafe extern "system" fn video_mouse_hook(
   code: i32,
   wparam: windows::Win32::Foundation::WPARAM,
   lparam: windows::Win32::Foundation::LPARAM,
 ) -> windows::Win32::Foundation::LRESULT {
-  use std::ffi::c_void;
-  use windows::Win32::Foundation::{HWND, POINT, RECT};
-  use windows::Win32::Graphics::Gdi::ScreenToClient;
+  use std::sync::atomic::Ordering;
   use windows::Win32::UI::WindowsAndMessaging::{
-    CallNextHookEx, GetClientRect, GetSystemMetrics, MSLLHOOKSTRUCT,
-    SM_CXDOUBLECLK, SM_CYDOUBLECLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE
+    CallNextHookEx, MSLLHOOKSTRUCT, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE
   };
 
-  if code >= 0
-    && (wparam.0 == WM_MOUSEMOVE as usize
-      || wparam.0 == WM_LBUTTONDOWN as usize
-      || wparam.0 == WM_LBUTTONUP as usize)
-  {
-    LAST_MOUSE_MS.store(now_ms(), std::sync::atomic::Ordering::Relaxed);
-  }
-
-  // The native surface swallows mouse moves over the video; forward a throttled position so
-  // moving over the picture wakes the controls and resting in the bottom band holds them up.
-  if code >= 0 && wparam.0 == WM_MOUSEMOVE as usize {
-    let now = std::time::Instant::now();
-    let mut emit_move = false;
-    if let Ok(mut last) = LAST_MOVE_EMIT.lock() {
-      if now.duration_since(*last).as_millis() >= 80 {
-        *last = now;
-        emit_move = true;
-      }
+  if code >= 0 {
+    let msg = wparam.0;
+    if msg == WM_MOUSEMOVE as usize || msg == WM_LBUTTONDOWN as usize || msg == WM_LBUTTONUP as usize {
+      LAST_MOUSE_MS.store(now_ms(), Ordering::Relaxed);
     }
-    if emit_move {
+    if let Some(tx) = MOUSE_TX.get() {
       let info = &*(lparam.0 as *const MSLLHOOKSTRUCT);
-      let point = POINT {
-        x: info.pt.x,
-        y: info.pt.y
-      };
-      if let Some(surface) = surface_at_point(point) {
-        let hwnd = HWND(surface as *mut c_void);
-        let mut client = point;
-        let _ = unsafe { ScreenToClient(hwnd, &mut client) };
-        let mut rect = RECT::default();
-        let _ = unsafe { GetClientRect(hwnd, &mut rect) };
-        if let Ok(app) = CLICK_APP.lock() {
-          if let Some(app) = app.as_ref() {
-            let _ = app.emit(
-              "video-surface-move",
-              serde_json::json!({
-                "hwnd": surface,
-                "x": client.x,
-                "y": client.y,
-                "width": rect.right - rect.left,
-                "height": rect.bottom - rect.top
-              }),
-            );
-          }
+      if msg == WM_MOUSEMOVE as usize {
+        // Lock-free 80ms throttle on raw moves.
+        let now = now_ms();
+        let prev = LAST_MOVE_QUEUED_MS.load(Ordering::Relaxed);
+        if now.saturating_sub(prev) >= 80
+          && LAST_MOVE_QUEUED_MS
+            .compare_exchange(prev, now, Ordering::Relaxed, Ordering::Relaxed)
+            .is_ok()
+        {
+          let _ = tx.send((0, info.pt.x, info.pt.y));
         }
+      } else if msg == WM_LBUTTONUP as usize {
+        let _ = tx.send((1, info.pt.x, info.pt.y));
       }
     }
   }
-
-  if code >= 0 && wparam.0 == WM_LBUTTONUP as usize {
-    let info = &*(lparam.0 as *const MSLLHOOKSTRUCT);
-    let point = POINT {
-      x: info.pt.x,
-      y: info.pt.y
-    };
-    if let Some(surface) = surface_at_point(point) {
-      // Low-level hooks see two button-ups rather than WM_LBUTTONDBLCLK; pair them here by
-      // the system's double-click time and tolerance. The two clicks still report through
-      // `video-surface-click` and cancel each other out, so double-click only toggles fullscreen.
-      let now = std::time::Instant::now();
-      // Windows' default double-click time; custom values only ever tighten or relax it slightly.
-      const DOUBLE_CLICK_MS: u128 = 500;
-      let tol_x = unsafe { GetSystemMetrics(SM_CXDOUBLECLK) }.max(4) / 2;
-      let tol_y = unsafe { GetSystemMetrics(SM_CYDOUBLECLK) }.max(4) / 2;
-      let mut is_double = false;
-      if let Ok(mut last) = LAST_CLICKS.lock() {
-        if let Some(&(when, x, y)) = last.get(&surface) {
-          if now.duration_since(when).as_millis() <= DOUBLE_CLICK_MS
-            && (point.x - x).abs() <= tol_x
-            && (point.y - y).abs() <= tol_y
-          {
-            last.remove(&surface);
-            is_double = true;
-          }
-        }
-        if !is_double {
-          last.insert(surface, (now, point.x, point.y));
-        }
-      }
-      if let Ok(app) = CLICK_APP.lock() {
-        if let Some(app) = app.as_ref() {
-          let _ = app.emit(
-            "video-surface-click",
-            serde_json::json!({ "hwnd": surface })
-          );
-          if is_double {
-            let _ = app.emit(
-              "video-surface-dblclick",
-              serde_json::json!({ "hwnd": surface })
-            );
-          }
-        }
-      }
-    }
-  }
-  CallNextHookEx(None, code, wparam, lparam)
+  unsafe { CallNextHookEx(None, code, wparam, lparam) }
 }
 
 #[cfg(windows)]
 fn install_click_hook(app: AppHandle, surface: isize) -> Result<(), String> {
   use windows::Win32::UI::WindowsAndMessaging::{SetWindowsHookExW, WH_MOUSE_LL};
+  use std::sync::atomic::Ordering;
 
+  ensure_mouse_dispatcher();
   let (sender, receiver) = std::sync::mpsc::channel();
   let main_app = app.clone();
   main_app
@@ -258,16 +270,18 @@ fn install_click_hook(app: AppHandle, surface: isize) -> Result<(), String> {
         if let Ok(mut app_slot) = CLICK_APP.lock() {
           *app_slot = Some(app);
         }
+        let mut first_install = false;
         if let Ok(mut hooks) = CLICK_HOOKS.lock() {
-          if !hooks.contains_key(&surface) {
-            let hook =
-              unsafe { SetWindowsHookExW(WH_MOUSE_LL, Some(video_mouse_hook), None, 0) }
-                .map_err(|e| format!("install_mouse_hook:{e}"))?;
-            hooks.insert(surface, hook.0 as isize);
-          }
-          LAST_MOUSE_MS.store(now_ms(), std::sync::atomic::Ordering::Relaxed);
-          ensure_cursor_watcher();
+          hooks.insert(surface);
+          first_install = hooks.len() == 1 && HOOK_HANDLE.load(Ordering::Relaxed) == 0;
         }
+        if first_install {
+          let hook = unsafe { SetWindowsHookExW(WH_MOUSE_LL, Some(video_mouse_hook), None, 0) }
+            .map_err(|e| format!("install_mouse_hook:{e}"))?;
+          HOOK_HANDLE.store(hook.0 as isize, Ordering::Relaxed);
+        }
+        LAST_MOUSE_MS.store(now_ms(), Ordering::Relaxed);
+        ensure_cursor_watcher();
         Ok(())
       })();
       let _ = sender.send(result);
@@ -279,26 +293,35 @@ fn install_click_hook(app: AppHandle, surface: isize) -> Result<(), String> {
 #[cfg(windows)]
 fn uninstall_click_hook(app: AppHandle, surface: isize) -> Result<(), String> {
   use std::ffi::c_void;
+  use std::sync::atomic::Ordering;
   use windows::Win32::UI::WindowsAndMessaging::{HHOOK, UnhookWindowsHookEx};
 
   let (sender, receiver) = std::sync::mpsc::channel();
   app
     .run_on_main_thread(move || {
       let result = (|| -> Result<(), String> {
-        if let Ok(mut hooks) = CLICK_HOOKS.lock() {
-          if let Some(hook) = hooks.remove(&surface) {
-            unsafe { UnhookWindowsHookEx(HHOOK(hook as *mut c_void)) }
-              .map_err(|e| format!("uninstall_mouse_hook:{e}"))?;
+        let now_empty = match CLICK_HOOKS.lock() {
+          Ok(mut hooks) => {
+            hooks.remove(&surface);
+            hooks.is_empty()
           }
-        }
+          Err(_) => false
+        };
         if let Ok(mut last) = LAST_CLICKS.lock() {
           last.remove(&surface);
         }
-        if CLICK_HOOKS.lock().map(|h| h.is_empty()).unwrap_or(false) {
+        // Only drop the process-wide hook once NO surface is left. A stale cleanup for a
+        // recycled HWND can therefore never unhook another player's live hook.
+        if now_empty {
+          let raw = HOOK_HANDLE.swap(0, Ordering::Relaxed);
+          if raw != 0 {
+            unsafe { UnhookWindowsHookEx(HHOOK(raw as *mut c_void)) }
+              .map_err(|e| format!("uninstall_mouse_hook:{e}"))?;
+          }
           if let Ok(mut app_slot) = CLICK_APP.lock() {
             *app_slot = None;
           }
-          if CURSOR_HIDDEN.swap(false, std::sync::atomic::Ordering::Relaxed) {
+          if CURSOR_HIDDEN.swap(false, Ordering::Relaxed) {
             restore_cursor_shape();
           }
         }

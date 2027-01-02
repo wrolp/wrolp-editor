@@ -217,6 +217,9 @@ export default function VideoPreview({
   const durationRef = useRef(0)
   const readyRef = useRef(false)
   const endedRef = useRef(false)
+  // Mirrors the `playing` state synchronously: surface double clicks fire two click
+  // events before React re-renders, so togglePlay must read the live value, not state.
+  const playingRef = useRef(false)
   const resumePending = useRef(true)
   const loadedPath = useRef('')
   const eventHandler = useRef<(event: MpvEvent) => void>(() => {})
@@ -883,7 +886,9 @@ export default function VideoPreview({
 
   const togglePlay = useCallback(() => {
     if (!mpvReady || !ready || failed) return
-    if (playing) {
+    const nowPlaying = playingRef.current
+    playingRef.current = !nowPlaying
+    if (nowPlaying) {
       setPlaying(false)
       setWaiting(false)
       void setProperty('pause', true).catch(() => {})
@@ -897,10 +902,11 @@ export default function VideoPreview({
     }
     setPlaying(true)
     void setProperty('pause', false).catch((e) => {
+      playingRef.current = false
       setPlaying(false)
       onNotice(errorMessage(e))
     })
-  }, [failed, mpvReady, onNotice, playing, ready, saveProgress])
+  }, [failed, mpvReady, onNotice, ready, saveProgress])
 
   const seekTo = useCallback(
     (next: number) => {
@@ -982,6 +988,7 @@ export default function VideoPreview({
   /** What the end of a video does: the same one again, the next one, or nothing. */
   const onEnded = useCallback(() => {
     endedRef.current = true
+    playingRef.current = false
     setPlaying(false)
     setWaiting(false)
     saveProgress(true)
@@ -994,6 +1001,7 @@ export default function VideoPreview({
       void command('seek', [0, 'absolute'])
         .then(() => setProperty('pause', false))
         .catch(() => {})
+      playingRef.current = true
       setPlaying(true)
       return
     }
@@ -1343,6 +1351,7 @@ export default function VideoPreview({
     if (event.event === 'property-change') {
       switch (event.name) {
         case 'pause':
+          playingRef.current = !event.data
           setPlaying(!event.data)
           if (!event.data) setWaiting(false)
           break
@@ -1422,6 +1431,7 @@ export default function VideoPreview({
           const play = autoPlayNext
           autoPlayNext = false
           await setProperty('pause', !play)
+          playingRef.current = play
           if (play) setPlaying(true)
         } catch (e) {
           setFailed(true)
@@ -1435,6 +1445,7 @@ export default function VideoPreview({
       setFailed(true)
       setReady(false)
       setWaiting(false)
+      playingRef.current = false
       setPlaying(false)
       const hwnd = surfaceRef.current
       surfaceRef.current = 0
@@ -1590,6 +1601,7 @@ export default function VideoPreview({
     setReady(false)
     setFailed(false)
     setDuration(0)
+    playingRef.current = false
     setPlaying(false)
     setWaiting(true)
     paintTimeline(0, 0)
