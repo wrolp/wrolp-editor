@@ -36,6 +36,7 @@ import {
   type VideoStore
 } from '../lib/tauri'
 import { basename, isVideo } from '../lib/path'
+import { subscribeShelter } from '../lib/videoShelter'
 import { beginRowDrag } from '../lib/playlistDrag'
 import {
   SPEEDS,
@@ -1263,6 +1264,24 @@ export default function VideoPreview({
 
   const soundLevel = muted ? 0 : volume
   const silent = muted || volume === 0
+
+  // Any webview layer that has to sit over the picture — the sidebar's menus, a dialog, the
+  // tab strip's panels — cannot: the native child window is composited above the webview
+  // whatever CSS says. While one is open the surface hides outright, and the picture is back
+  // the moment the layer closes. The player's own popups take the narrower road below, where
+  // the rectangle shrinks instead, because they live inside the picture.
+  useEffect(() => {
+    if (!mpvReady) return
+    return subscribeShelter((open) => {
+      const hwnd = surfaceRef.current
+      if (hwnd) {
+        void invoke('video_surface_set_visible', {
+          hwnd,
+          visible: !open
+        }).catch(() => {})
+      }
+    })
+  }, [mpvReady])
 
   // Position mpv's native video surface over exactly the stage, leaving the playlist and
   // every other pane to be painted by the webview.

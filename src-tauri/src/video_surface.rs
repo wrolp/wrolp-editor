@@ -408,6 +408,24 @@ fn set_rect(hwnd: isize, x: i32, y: i32, width: i32, height: i32) -> Result<(), 
   .map_err(|e| format!("set_rect:{e}"))
 }
 
+/// DWM composites a child window above the whole webview, so a webview layer that has to
+/// sit over the picture — a sidebar menu, a dialog — can only win by the surface stepping
+/// out of the way. Hiding is the one move that works from any geometry; the caller brings
+/// the window back once the layer closes, and the rect it had before still stands.
+#[cfg(windows)]
+fn set_visible(hwnd: isize, visible: bool) -> Result<(), String> {
+  use windows::Win32::Foundation::HWND;
+  use windows::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_HIDE, SW_SHOW};
+
+  unsafe {
+    let _ = ShowWindow(
+      HWND(hwnd as *mut std::ffi::c_void),
+      if visible { SW_SHOW } else { SW_HIDE }
+    );
+  }
+  Ok(())
+}
+
 #[cfg(windows)]
 fn destroy_window(hwnd: isize) -> Result<(), String> {
   use windows::Win32::Foundation::HWND;
@@ -445,6 +463,19 @@ pub fn video_surface_set_rect(
   #[cfg(not(windows))]
   {
     let _ = (hwnd, x, y, width, height);
+    Err("video_surface_windows_only".into())
+  }
+}
+
+#[tauri::command]
+pub fn video_surface_set_visible(hwnd: isize, visible: bool) -> Result<(), String> {
+  #[cfg(windows)]
+  {
+    set_visible(hwnd, visible)
+  }
+  #[cfg(not(windows))]
+  {
+    let _ = (hwnd, visible);
     Err("video_surface_windows_only".into())
   }
 }

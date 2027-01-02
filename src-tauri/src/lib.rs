@@ -192,6 +192,7 @@ pub fn run() {
       commands::allow_asset_dir,
       video_surface::video_surface_create,
       video_surface::video_surface_set_rect,
+      video_surface::video_surface_set_visible,
       video_surface::video_surface_install_click,
       video_surface::video_surface_uninstall_click,
       video_surface::video_surface_destroy,

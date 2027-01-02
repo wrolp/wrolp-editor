@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { t } from '../lib/i18n'
 import { copyText } from '../lib/tauri'
+import { shelterHold } from '../lib/videoShelter'
 
 /**
  * What a message is about, which is what decides its colour. `info` is the neutral default:
@@ -30,6 +31,15 @@ export default function Toast({
   /** What the last double-click did, shown for a moment after the message. */
   const [note, setNote] = useState<'copied' | 'failed' | null>(null)
   const noteTimer = useRef<number | undefined>(undefined)
+
+  // A failure has to be read even while the video picture is playing: an error or warning
+  // toast holds the native surface aside while visible, the way a menu does. Info and
+  // success notes are not worth blacking the picture out for.
+  const needsThePictureAside = visible && (kind === 'error' || kind === 'warn')
+  useEffect(() => {
+    if (!needsThePictureAside) return
+    return shelterHold()
+  }, [needsThePictureAside])
 
   // A new message is a new sentence; the note belongs to the one that was copied.
   useEffect(() => {
