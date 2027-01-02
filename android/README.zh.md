@@ -20,6 +20,8 @@ ANDROID_HOME="$HOME/Android/Sdk" JAVA_HOME="$JAVA_HOME" node build.mjs
 
 产物：`build/WrolpCast-debug.apk`。
 
+首次构建时 `build.mjs` 会自动运行 `fetch-libs.mjs`，从 Google Maven / Maven Central 下载 Media3 ExoPlayer 及其依赖到 `libs/`（已加入 `.gitignore`）；之后离线可重复构建。
+
 ## 安装与连接
 
 ```bash
@@ -60,5 +62,5 @@ adb shell am start -n com.wrolp.androidcast/.MainActivity
 
 ## 说明
 
-- 使用系统 `MediaPlayer`，无第三方依赖，最低 Android 6.0（API 23）。
+- 播放内核为 Media3 ExoPlayer（依赖由 `fetch-libs.mjs` 自动下载）：视频渲染严格跟随音频时钟，解码跟不上时丢帧追齐，不会出现声音快于画面；倍速、暂停、seek 均由它维持同步。最低 Android 6.0（API 23）。
 - 常见 H.264/AAC MP4（建议 faststart）可直接播放；特殊编码/容器取决于设备解码能力。

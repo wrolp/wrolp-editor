@@ -7,9 +7,6 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
-import android.media.AudioManager;
-import android.media.MediaPlayer;
-import android.media.PlaybackParams;
 import android.net.ConnectivityManager;
 import android.net.LinkAddress;
 import android.net.LinkProperties;
@@ -48,22 +45,29 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import java.io.IOException;
-import java.net.Inet4Address;
-import java.net.InetAddress;
+import androidx.media3.common.AudioAttributes;
+import androidx.media3.common.C;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
+import androidx.media3.common.VideoSize;
+import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
+
+import java.net.Inet4Address;import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 /**
  * The Android end of the USB video cast.
  *
- * The phone polls the desktop over the adb-reverse tunnel, plays the HTTP video URL with the
- * framework MediaPlayer, applies the desktop's play/pause/seek/volume/rate/playlist commands,
+ * The phone polls the desktop over the adb-reverse tunnel, plays the HTTP video URL with
+ * Media3 ExoPlayer, applies the desktop's play/pause/seek/volume/rate/playlist commands,
  * and reports its real state back. Its own controls send the same commands to the desktop so
  * both screens stay in step.
  */
@@ -102,8 +106,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
   private boolean playlistOpen = false;
   private String playlistSignature = "";
 
-  private MediaPlayer player;
-  private boolean surfaceReady = false;
+  private ExoPlayer player;  private boolean surfaceReady = false;
   private boolean prepared = false;
   private String loadedToken = null;
   private CastClient.State currentState;
@@ -524,7 +527,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
           height > 0 ? height : ViewGroup.LayoutParams.MATCH_PARENT,
           Gravity.CENTER);
     }
-    // Auto: fit the video's native aspect ratio inside the window (MediaPlayer would stretch
+    // Auto: fit the video's native aspect ratio inside the window (a player stretches
     // the frame to whatever surface it gets, so the surface itself has to take the ratio).
     int rootW = root != null ? root.getWidth() : 0;
     int rootH = root != null ? root.getHeight() : 0;
@@ -639,7 +642,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
         float level = progress / 100f;
         if (player != null && prepared) {
           try {
-            player.setVolume(level, level);
+            player.setVolume(level);
           } catch (Exception ignored) {
           }
         }
@@ -675,7 +678,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
           endedLocal = false;
           player.seekTo(0);
         }
-        player.start();
+        player.play();
         if (client != null) client.control("play", null);
       }
     } catch (Exception error) {
@@ -1017,89 +1020,111 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
     durationMs = 0;
     currentRate = (float) Math.max(0.25, Math.min(12.0, state.rate));
     try {
-      final MediaPlayer next = new MediaPlayer();
+      // ExoPlayer keeps the picture on the audio clock (late frames are dropped
+      // instead of letting sound run ahead), which the framework MediaPlayer
+      // does not do and which showed as audio outpacing the video.
+      final ExoPlayer next = new ExoPlayer.Builder(MainActivity.this)
+          .setMediaSourceFactory(new DefaultMediaSourceFactory(httpDataSourceFactory()))
+          .build();
       player = next;
-      next.setAudioStreamType(AudioManager.STREAM_MUSIC);
-      next.setSurface(surfaceHolder.getSurface());
-      next.setOnPreparedListener(mp -> {
-        if (player != mp) return;
-        prepared = true;
-        durationMs = Math.max(0, mp.getDuration());
-        videoNativeWidth = mp.getVideoWidth();
-        videoNativeHeight = mp.getVideoHeight();
-        // Fit the surface to the video's own aspect ratio (deferred so the root has laid out).
-        surfaceView.post(this::applySurfaceSize);
-        CastClient.State desired = currentState != null ? currentState : state;
-        applyInitial(desired);
-        updatePlayButton();
-        updateStatusText();
-        updateProgressUi();
-        reportNow();
-        scheduleHideControls();
-      });
-      next.setOnCompletionListener(mp -> {
-        if (player != mp) return;
-        endedLocal = true;
-        buffering = false;
-        updatePlayButton();
-        updateStatusText();
-        // The report below carries the ended state and its revision; the desktop decides
-        // whether to replay, advance or stop, so no separate pause command is sent here.
-        // No showControls: advancing to the next track should not pop the control overlay up.
-        reportNow();
-      });
-      next.setOnVideoSizeChangedListener((mp, w, h) -> {
-        if (player != mp || w <= 0 || h <= 0) return;
-        videoNativeWidth = w;
-        videoNativeHeight = h;
-        surfaceView.post(this::applySurfaceSize);
-      });
-      next.setOnBufferingUpdateListener((mp, percent) -> {
-        // Buffered percent is not used for the UI; onInfo reports actual stalls.
-      });
-      next.setOnInfoListener((mp, what, extra) -> {
-        if (player != mp) return false;
-        if (what == MediaPlayer.MEDIA_INFO_BUFFERING_START) {
-          buffering = true;
-          updateStatusText();
-          reportNow();
-        } else if (what == MediaPlayer.MEDIA_INFO_BUFFERING_END) {
-          buffering = false;
-          updateStatusText();
+      next.setAudioAttributes(
+          new AudioAttributes.Builder()
+              .setUsage(C.USAGE_MEDIA)
+              .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+              .build(),
+          false);
+      next.setVideoSurface(surfaceHolder.getSurface());
+      next.addListener(new Player.Listener() {
+        @Override
+        public void onPlaybackStateChanged(int playbackState) {
+          if (player != next) return;
+          if (playbackState == Player.STATE_READY) {
+            prepared = true;
+            buffering = false;
+            long duration = next.getDuration();
+            if (duration > 0 && duration != C.TIME_UNSET) {
+              durationMs = (int) Math.min(duration, Integer.MAX_VALUE);
+            }
+            // The video size arrives through onVideoSizeChanged before READY;
+            // fit the surface to it (deferred so the root has laid out).
+            surfaceView.post(MainActivity.this::applySurfaceSize);
+            CastClient.State desired = currentState != null ? currentState : state;
+            applyInitial(desired);
+            updatePlayButton();
+            updateStatusText();
+            updateProgressUi();
+            reportNow();
+            scheduleHideControls();
+          } else if (playbackState == Player.STATE_ENDED) {
+            endedLocal = true;
+            buffering = false;
+            // The report below carries the ended state and its revision; the desktop
+            // decides whether to replay, advance or stop, so no separate pause command
+            // is sent here. No showControls: advancing to the next track should not
+            // pop the control overlay up.
+            updatePlayButton();
+            updateStatusText();
+            reportNow();
+          } else {
+            boolean stalled = playbackState == Player.STATE_BUFFERING;
+            if (buffering != stalled) {
+              buffering = stalled;
+              updateStatusText();
+              reportNow();
+            }
+            if (playbackState == Player.STATE_IDLE) prepared = false;
+          }
+        }
+
+        @Override
+        public void onVideoSizeChanged(VideoSize videoSize) {
+          if (player != next || videoSize.width <= 0 || videoSize.height <= 0) return;
+          videoNativeWidth = videoSize.width;
+          videoNativeHeight = videoSize.height;
+          surfaceView.post(MainActivity.this::applySurfaceSize);
+        }
+
+        @Override
+        public void onPositionDiscontinuity(Player.PositionInfo oldPosition,
+                                            Player.PositionInfo newPosition, int reason) {
+          if (player != next) return;
+          // A seek finished (ours or a revision the desktop pushed): refresh and report.
+          updateProgressUi();
           reportNow();
         }
-        return false;
+
+        @Override
+        public void onPlayerError(PlaybackException error) {
+          if (player != next) return;
+          errorText = String.valueOf(error.getErrorCodeName());
+          prepared = false;
+          buffering = false;
+          updateStatusText();
+          updatePlayButton();
+          reportNow();
+        }
       });
-      next.setOnErrorListener((mp, what, extra) -> {
-        if (player != mp) return true;
-        errorText = "Error code " + what + " / " + extra;
-        prepared = false;
-        buffering = false;
-        updateStatusText();
-        updatePlayButton();
-        reportNow();
-        return true;
-      });
-      next.setOnSeekCompleteListener(mp -> {
-        if (player != mp) return;
-        updateProgressUi();
-        reportNow();
-      });
-      Map<String, String> headers = new HashMap<>();
-      String pin = currentPin();
-      if (!pin.isEmpty()) headers.put("X-Cast-Pin", pin);
-      next.setDataSource(
-          MainActivity.this,
-          Uri.parse(client.getBaseUrl() + state.videoUrl),
-          headers);
-      next.prepareAsync();
-    } catch (IOException | IllegalStateException error) {
+      next.setMediaItem(MediaItem.fromUri(
+          Uri.parse(client.getBaseUrl() + state.videoUrl)));
+      // The PIN rides the HTTP headers of every request the data source makes.
+      next.prepare();
+    } catch (Exception error) {
       errorText = String.valueOf(error.getMessage());
       prepared = false;
       updateStatusText();
       updatePlayButton();
       reportNow();
     }
+  }
+
+  /** Progressive HTTP source carrying the pairing PIN header on every request. */
+  private DefaultHttpDataSource.Factory httpDataSourceFactory() {
+    Map<String, String> headers = new HashMap<>();
+    String pin = currentPin();
+    if (!pin.isEmpty()) headers.put("X-Cast-Pin", pin);
+    return new DefaultHttpDataSource.Factory()
+        .setDefaultRequestProperties(headers)
+        .setAllowCrossProtocolRedirects(true);
   }
 
   /** The phone's own output level: zero while the desktop is playing the audio track. */
@@ -1112,12 +1137,12 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
     if (player == null || !prepared) return;
     try {
       float volume = outputVolume(state);
-      player.setVolume(volume, volume);
+      player.setVolume(volume);
       if (state.position > 0.5) {
         player.seekTo((int) Math.round(state.position * 1000.0));
       }
       if (state.playing && !state.ended) {
-        player.start();
+        player.play();
       }
       applyRate((float) Math.max(0.25, Math.min(12.0, state.rate)), state.playing);
       if (!state.playing && player.isPlaying()) player.pause();
@@ -1132,7 +1157,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
     if (player == null || !prepared) return;
     try {
       float volume = outputVolume(state);
-      player.setVolume(volume, volume);
+      player.setVolume(volume);
       float targetRate = (float) Math.max(0.25, Math.min(12.0, state.rate));
       if (Math.abs(targetRate - currentRate) > 0.001f) {
         applyRate(targetRate, state.playing);
@@ -1149,7 +1174,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
           endedLocal = false;
           player.seekTo(0);
         }
-        if (!player.isPlaying()) player.start();
+        if (!player.isPlaying()) player.play();
       } else if (player.isPlaying()) {
         player.pause();
       }
@@ -1168,11 +1193,10 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
 
   private void applyRate(float rate, boolean shouldPlay) {
     if (player == null || !prepared) return;
-    if (Build.VERSION.SDK_INT < 23) return;
     try {
-      PlaybackParams params = player.getPlaybackParams();
-      params.setSpeed(rate);
-      player.setPlaybackParams(params);
+      // ExoPlayer resamples the audio and drops video frames as needed, so the
+      // picture stays on the audio clock at any speed.
+      player.setPlaybackSpeed(rate);
       if (!shouldPlay && player.isPlaying()) player.pause();
       currentRate = rate;
     } catch (Exception ignored) {
@@ -1183,10 +1207,6 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
   private void releasePlayer() {
     prepared = false;
     if (player != null) {
-      try {
-        player.reset();
-      } catch (Exception ignored) {
-      }
       try {
         player.release();
       } catch (Exception ignored) {
@@ -1259,10 +1279,12 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
   private void updateProgressUi() {
     if (player != null && prepared) {
       try {
-        int duration = player.getDuration();
-        if (duration > 0) durationMs = duration;
+        long duration = player.getDuration();
+        if (duration > 0 && duration != C.TIME_UNSET) {
+          durationMs = (int) Math.min(duration, Integer.MAX_VALUE);
+        }
         if (!scrubbing) {
-          int position = Math.max(0, player.getCurrentPosition());
+          int position = (int) Math.max(0L, player.getCurrentPosition());
           seekBar.setMax(Math.max(1, durationMs));
           seekBar.setProgress(Math.max(0, Math.min(durationMs, position)));
           timeView.setText(formatTime(position) + " / " + formatTime(durationMs));
@@ -1283,7 +1305,12 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
         ready = true;
         playing = player.isPlaying();
         position = player.getCurrentPosition() / 1000.0;
-        if (durationMs <= 0) durationMs = player.getDuration();
+        if (durationMs <= 0) {
+          long reportedDuration = player.getDuration();
+          if (reportedDuration > 0 && reportedDuration != C.TIME_UNSET) {
+            durationMs = (int) Math.min(reportedDuration, Integer.MAX_VALUE);
+          }
+        }
         duration = durationMs / 1000.0;
       } catch (Exception ignored) {
       }

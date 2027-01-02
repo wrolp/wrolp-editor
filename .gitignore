@@ -25,3 +25,5 @@ coverage/
 
 # Android client build output
 android/build/
+# Third-party dependencies fetched by android/fetch-libs.mjs
+android/libs/

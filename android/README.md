@@ -30,6 +30,8 @@ ANDROID_HOME="$HOME/Android/Sdk" JAVA_HOME="$JAVA_HOME" node build.mjs
 
 Output: `build/WrolpCast-debug.apk`.
 
+On the first build, `build.mjs` runs `fetch-libs.mjs` automatically, which downloads Media3 ExoPlayer and its dependencies from Google Maven / Maven Central into `libs/` (git-ignored); later builds repeat offline.
+
 ## Install and connect
 
 ```bash
@@ -71,5 +73,5 @@ Every endpoint except `/apk` requires the header `X-Cast-Pin: <pin>`; requests w
 
 ## Notes
 
-- Uses the system `MediaPlayer` with no third-party dependencies; minimum Android 6.0 (API 23).
+- Playback runs on Media3 ExoPlayer (dependencies fetched by `fetch-libs.mjs`): video rendering strictly follows the audio clock, dropping late frames instead of letting sound run ahead of the picture; rate changes, pauses and seeks stay in sync. Minimum Android 6.0 (API 23).
 - Common H.264/AAC MP4 files (preferably with faststart) play directly; other codecs/containers depend on the device decoder.

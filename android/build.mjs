@@ -110,6 +110,78 @@ const androidJar = path.join(platform, 'android.jar')
 fs.rmSync(buildDir, { recursive: true, force: true })
 fs.mkdirSync(buildDir, { recursive: true })
 
+// Third-party dependencies (Media3 ExoPlayer for audio-clock A/V sync).
+run(process.execPath, [path.join(androidDir, 'fetch-libs.mjs')])
+const libsDir = path.join(androidDir, 'libs')
+
+/**
+ * The resolver walks POMs breadth-first, so one artifact can be downloaded in
+ * several versions (declared transitively at different depths). Dexing two
+ * versions of the same classes together fails, so keep only the highest
+ * version of each artifact. The versionless-compatibility `listenablefuture`
+ * marker jar would duplicate classes guava already contains, so it is dropped.
+ */
+function thirdPartyJars() {
+  const versionless = /[^0-9]/g
+  const compare = (a, b) => {
+    const pa = a.split('.')
+    const pb = b.split('.')
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+      const na = parseInt(pa[i], 10) || 0
+      const nb = parseInt(pb[i], 10) || 0
+      if (na !== nb) return na - nb
+      const sa = (pa[i] || '').replace(versionless, '')
+      const sb = (pb[i] || '').replace(versionless, '')
+      if (sa !== sb) return sa < sb ? -1 : 1
+    }
+    return 0
+  }
+  const best = new Map()
+  for (const name of fs.readdirSync(libsDir)) {
+    if (!name.endsWith('.jar') && !name.endsWith('.aar')) continue
+    if (!/^(media3-|guava-|failureaccess-|kotlin-stdlib|annotation|annotations-|exifinterface-)/.test(name)) {
+      continue
+    }
+    if (name.startsWith('listenablefuture-')) continue
+    const match = name.match(/^(.+?)-([\d].+)\.(jar|aar)$/)
+    if (!match) continue
+    const [, artifact, version, ext] = match
+    const current = best.get(artifact)
+    if (!current || compare(version, current.version) > 0) {
+      best.set(artifact, { version, ext, file: path.join(libsDir, name) })
+    }
+  }
+  return [...best.values()]
+}
+
+// Library classes: plain jars are used directly; an AAR carries its classes in
+// an embedded classes.jar, unpacked with the JDK jar tool into the build dir.
+function libraryClassJars(entry) {
+  if (entry.ext === 'jar') return [entry.file]
+  const out = path.join(
+      buildDir, 'libs',
+      `${path.basename(entry.file, `.${entry.ext}`)}-classes.jar`)
+  if (!fs.existsSync(out)) {
+    fs.mkdirSync(path.dirname(out), { recursive: true })
+    const work = path.join(buildDir, 'libs', 'unpack')
+    fs.mkdirSync(work, { recursive: true })
+    fs.copyFileSync(entry.file, path.join(work, 'lib.aar'))
+    const savedCwd = process.cwd()
+    process.chdir(work)
+    try {
+      run(jar, ['xf', 'lib.aar', 'classes.jar'])
+      fs.renameSync(path.join(work, 'classes.jar'), out)
+    } finally {
+      process.chdir(savedCwd)
+      fs.rmSync(work, { recursive: true, force: true })
+    }
+  }
+  return [out]
+}
+
+const libJars = thirdPartyJars().flatMap(libraryClassJars)
+fs.mkdirSync(buildDir, { recursive: true })
+
 function run(command, args, options = {}) {
   console.log(`> ${path.basename(command)} ${args.join(' ')}`)
   execFileSync(command, args, { stdio: 'inherit', ...options })
@@ -136,7 +208,7 @@ run(aapt2, [
   path.join(buildDir, 'gen')
 ])
 
-// 2. Compile Java sources against the Android framework.
+// 2. Compile Java sources against the Android framework and the libraries.
 const sources = [
   ...walk(path.join(androidDir, 'java'), '.java'),
   ...walk(path.join(buildDir, 'gen'), '.java')
@@ -151,7 +223,7 @@ run(javac, [
   '8',
   '-Xlint:-options',
   '-classpath',
-  androidJar,
+  [androidJar, ...libJars].join(path.delimiter),
   '-d',
   path.join(buildDir, 'classes'),
   ...sources
@@ -165,7 +237,8 @@ run(jar, [
   '.'
 ])
 
-// 3. Dex the classes and put classes.dex into the APK.
+// 3. Dex the app classes together with the libraries and put every dex file
+// (automatic multidex, min-api 23) into the APK.
 fs.mkdirSync(path.join(buildDir, 'dex'), { recursive: true })
 run(java, [
   '-cp',
@@ -178,16 +251,20 @@ run(java, [
   '23',
   '--output',
   path.join(buildDir, 'dex'),
-  path.join(buildDir, 'classes.jar')
+  path.join(buildDir, 'classes.jar'),
+  ...libJars
 ])
-run(jar, [
-  '--update',
-  '--file',
-  path.join(buildDir, 'base.apk'),
-  '-C',
-  path.join(buildDir, 'dex'),
-  'classes.dex'
-])
+for (const dex of fs.readdirSync(path.join(buildDir, 'dex'))) {
+  if (!dex.endsWith('.dex')) continue
+  run(jar, [
+    '--update',
+    '--file',
+    path.join(buildDir, 'base.apk'),
+    '-C',
+    path.join(buildDir, 'dex'),
+    dex
+  ])
+}
 
 // 4. Align and sign with the debug key.
 run(zipalign, [
