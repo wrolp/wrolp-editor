@@ -148,6 +148,7 @@ import {
   decodeStackPositions,
   encodeStackPositions
 } from './lib/stackPositions'
+import { progressMap, resumePosition } from './lib/videoPlaylist'
 import {
   LINE_ENDINGS,
   activeGitDiffRowKey,
@@ -620,6 +621,12 @@ const TOAST_MS = 4000
  * decisions.
  */
 const TOAST_LINGER_MS = 2500
+/**
+ * How often the casting phone's place is written to the video store while it plays. The same
+ * pace as the desktop player's own progress saves, so an interrupted cast loses no more than
+ * the player itself would.
+ */
+const CAST_PROGRESS_EVERY_MS = 5000
 
 /**
  * Width of the tab menu's flyout, in pixels. Kept in step with `.ctx-flyout` in the
@@ -4624,18 +4631,92 @@ export default function App() {
    * follow it even while another tab is on screen (the cast panel unmounts on a tab switch).
    */
   const [castState, setCastState] = useState<AndroidCastState | null>(null)
+  /**
+   * The cast's progress recorder. During a cast the phone is the clock, so the per-video
+   * place in the player's store is fed from its reports: saved every few seconds while it
+   * plays, right away when the episode changes, when a video finishes and when the session
+   * stops. A finished video then counts as watched and an unfinished one resumes where it
+   * was left — the same store the desktop player reads and writes.
+   */
+  const castPlaceRef = useRef<{
+    path: string
+    position: number
+    duration: number
+    played: boolean
+    savedAt: number
+    savedKey: string
+  } | null>(null)
   useEffect(() => {
     let live = true
+    const flush = (
+      place: NonNullable<typeof castPlaceRef.current>,
+      force: boolean
+    ) => {
+      if (!place.path || !(place.duration > 0)) return
+      const key = `${place.position}:${place.played}`
+      if (
+        !force &&
+        (place.savedKey === key ||
+          Date.now() - place.savedAt < CAST_PROGRESS_EVERY_MS)
+      ) {
+        return
+      }
+      place.savedAt = Date.now()
+      place.savedKey = key
+      void api
+        .videoProgressSave(place.path, place.position, place.duration, place.played)
+        .catch(() => {})
+    }
+    /** After the phone moves to another episode, resume it at its saved place, like the player. */
+    const resumeNewEpisode = (target: string) => {
+      void api
+        .videoState()
+        .then((videoStore) => {
+          const progress = progressMap(videoStore).get(pathKey(target)) ?? null
+          const start = resumePosition(progress, progress?.duration ?? 0)
+          if (start > 0) return api.androidCastCommand('seek', start)
+          return null
+        })
+        .catch(() => {})
+    }
     const un = listen<AndroidCastState>('android-cast-state', (event) => {
       if (!live) return
       const payload = event.payload
       if (!payload?.active) {
+        if (castPlaceRef.current) flush(castPlaceRef.current, true)
+        castPlaceRef.current = null
         setAndroidCast(null)
         setCastState(null)
         return
       }
+      const prev = castPlaceRef.current
+      if (prev && prev.path && pathKey(prev.path) !== pathKey(payload.path)) {
+        // The phone moved on (auto-advance, next/prev, or a pick in the pane): record where
+        // the old episode stopped before the new one's clock takes over.
+        flush(prev, true)
+        resumeNewEpisode(payload.path)
+      }
+      const duration = payload.duration > 0 ? payload.duration : 0
+      const played =
+        payload.ended || (duration > 0 && payload.position / duration >= 0.95)
+      const samePath = Boolean(prev && pathKey(prev.path) === pathKey(payload.path))
+      const next = {
+        path: payload.path,
+        position: payload.ended && duration > 0 ? duration : payload.position,
+        duration,
+        played,
+        savedAt: samePath && prev ? prev.savedAt : 0,
+        savedKey: samePath && prev ? prev.savedKey : ''
+      }
+      castPlaceRef.current = next
+      const finishedNow = played && !(samePath && prev?.played)
+      flush(next, finishedNow)
       setCastState(payload)
     })
+    const onPageHide = () => {
+      if (castPlaceRef.current) flush(castPlaceRef.current, true)
+    }
+    window.addEventListener('pagehide', onPageHide)
     api
       .androidCastState()
       .then((next) => {
@@ -4644,6 +4725,7 @@ export default function App() {
       .catch(() => {})
     return () => {
       live = false
+      window.removeEventListener('pagehide', onPageHide)
       void un.then((off) => off()).catch(() => {})
     }
   }, [])
