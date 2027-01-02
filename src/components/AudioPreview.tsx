@@ -917,7 +917,7 @@ export default function AudioPreview({
         <button
           type="button"
           className="video-list-expand"
-          title={listOpen ? t('video.playlistHide') : t('video.playlistShow')}
+          data-tip-skip
           aria-label={listOpen ? t('video.playlistHide') : t('video.playlistShow')}
           onClick={() => setListOpen((open) => !open)}
         >
