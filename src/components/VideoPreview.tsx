@@ -31,6 +31,7 @@ import {
   errorMessage,
   type FileStat,
   type FsEntry,
+  type CastPlaylistItem,
   type VideoPrefs,
   type VideoProgress,
   type VideoStore
@@ -75,6 +76,7 @@ import {
   IconNext,
   IconPause,
   IconPlay,
+  IconPhonePlay,
   IconPrev,
   IconPushpin,
   IconSettings,
@@ -91,6 +93,8 @@ interface Props {
   onSelect: (path: string) => void
   /** Move this video into a window of its own; absent in a window that already is one. */
   onDetach?: () => void
+  /** Play this video on an Android device (USB or local network); absent in a detached window. */
+  onUsbCast?: (playlist: CastPlaylistItem[], position: number) => void
   /** Close the video: its tab in the main window, the window itself in a detached one. */
   onClose?: () => void
   /** What a row whose file is gone does: leave the list, or stay and be highlighted. */
@@ -190,6 +194,7 @@ export default function VideoPreview({
   onNotice,
   onSelect,
   onDetach,
+  onUsbCast,
   onClose,
   missingMode,
   remoteLabel,
@@ -2002,6 +2007,28 @@ export default function VideoPreview({
                       onClick={onDetach}
                     >
                       <IconDetach size={15} />
+                    </button>
+                  )}
+                  {onUsbCast && (
+                    <button
+                      type="button"
+                      className="video-ctl"
+                      data-tip={t('video.usbCast')}
+                      data-tip-align="right"
+                      aria-label={t('video.usbCast')}
+                      onClick={() =>
+                        onUsbCast(
+                          visibleItems.map((item) => ({
+                            path: item.path,
+                            name: item.name,
+                            mtime: item.mtime,
+                            bytes: item.bytes
+                          })),
+                          positionRef.current
+                        )
+                      }
+                    >
+                      <IconPhonePlay size={15} />
                     </button>
                   )}
                   {onTogglePinned && (

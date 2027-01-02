@@ -7519,6 +7519,162 @@ body.video-open .video-view.failed {
   display: flex;
   gap: 10px;
 }
+/* The pane a video leaves behind while it plays on an Android device (USB or local network). */
+.android-cast {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  padding: 24px;
+  background: var(--bg);
+  color: var(--text);
+  overflow-y: auto;
+}
+.android-cast-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(820px, 100%);
+  min-height: 0;
+  max-height: 100%;
+  text-align: left;
+}
+.android-cast-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.android-cast-title {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.android-cast-status {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.android-cast-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.android-cast-dot.on {
+  background: #34c759;
+}
+.android-cast-bar {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #141821;
+  color: #f2f4f7;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+}
+/* The rate labels are fixed strings (0.5x..12x), so the select keeps the detached bar's
+   fixed width instead of growing into the slack the row leaves beside them. */
+.android-cast-bar .video-rate-select {
+  flex: 0 0 auto;
+  width: 64px;
+  height: 26px;
+  padding: 0 20px 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+}
+/* The playlist is the part that gives up height when the window is short: it shrinks inside
+   the pane's own space and scrolls its rows, so the outer pane only shows a scrollbar once the
+   window cannot hold even the smallest usable list plus the controls around it. */
+.android-cast-playlist {
+  flex: 0 1 auto;
+  min-height: 120px;
+}
+.android-cast-playlist .video-playlist-rows {
+  min-height: 0;
+}
+.android-cast-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  font-size: 12px;
+  color: var(--text);
+  cursor: pointer;
+  user-select: none;
+}
+.android-cast-toggle input {
+  accent-color: var(--accent);
+  margin: 0;
+  cursor: pointer;
+}
+/* Listening port and pairing PIN: read from the phone while the cast pane waits. */
+.android-cast-config {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.android-cast-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+}
+.android-cast-input {
+  width: 76px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.android-cast-field + .android-cast-field .android-cast-input {
+  width: 86px;
+  letter-spacing: 0.08em;
+}
+.android-cast-input:disabled {
+  opacity: 0.5;
+}
+.android-cast-url {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.android-cast-detail {
+  min-height: 18px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.android-cast-actions {
+  display: flex;
+  gap: 10px;
+}
+.android-cast-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.android-cast-adb {
+  color: var(--muted);
+  font-size: 11px;
+  word-break: break-word;
+}
+.android-cast-adb.warn {
+  color: #d99a2b;
+}
 /* The remote control bar on the placeholder pane: looks like the player's own dark control
    strip, and its hints go through the main window's GlobalTip (no native surface here). */
 .detached-panel {

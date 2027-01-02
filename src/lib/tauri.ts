@@ -1192,6 +1192,60 @@ export interface NamedPlaylist {
   paths: string[]
 }
 
+/** One entry of the playlist sent to the Android cast client. */
+export interface CastPlaylistItem {
+  path: string
+  name: string
+  /** Last write time in epoch milliseconds; absent on older sessions. */
+  mtime?: number
+  /** File size in bytes; absent on older sessions. */
+  bytes?: number
+  /** Played to the end on the phone during this cast session. */
+  watched?: boolean
+}
+
+/** What the desktop's adb setup found when it looked for a phone. */
+export interface AdbStatus {
+  available: boolean
+  devices: number
+  serial: string
+  reversed: boolean
+  launched: boolean
+  message: string
+}
+
+/** Live state of a video playing on an Android device (USB or local network). */
+export interface AndroidCastState {
+  active: boolean
+  session: number
+  rev: number
+  token: string
+  videoUrl: string
+  path: string
+  title: string
+  playlist: CastPlaylistItem[]
+  index: number
+  playing: boolean
+  audioOnPc: boolean
+  position: number
+  volume: number
+  muted: boolean
+  rate: number
+  reportPlaying: boolean
+  duration: number
+  ready: boolean
+  buffering: boolean
+  ended: boolean
+  error: string
+  connected: boolean
+  port: number
+  host: string
+  deviceUrl: string
+  /** Pairing code the phone must send as its `X-Cast-Pin` header. */
+  pin: string
+  adb: AdbStatus
+}
+
 /** Everything the player remembers, keyed by the backend's normalized paths. */
 export interface VideoStore {
   version: number
@@ -2075,6 +2129,36 @@ export const api = {
     invoke<void>('video_order_save', { dir, order }),
   videoPrefsSave: (prefs: VideoPrefs) =>
     invoke<void>('video_prefs_save', { prefs }),
+  /** Start playing a video on an Android device (USB via adb reverse, or local discovery). */
+  androidCastStart: (
+    path: string,
+    playlist: CastPlaylistItem[],
+    position?: number
+  ) =>
+    invoke<AndroidCastState>('android_cast_start', {
+      path,
+      playlist,
+      position: position ?? null
+    }),
+  /** Send one playback command to the casting session. */
+  androidCastCommand: (action: string, value?: number, path?: string) =>
+    invoke<AndroidCastState>('android_cast_command', {
+      action,
+      value: value ?? null,
+      path: path ?? null
+    }),
+  /** Replace the cast playlist with the player's current playlist (order included). */
+  androidCastPlaylist: (items: CastPlaylistItem[]) =>
+    invoke<AndroidCastState>('android_cast_playlist', { items }),
+  /** Re-run the adb reverse setup and try to launch the Android client. */
+  androidCastPrepare: () => invoke<AndroidCastState>('android_cast_prepare'),
+  /** Change the cast server's listening port and pairing PIN. */
+  androidCastConfig: (port: number, pin: string) =>
+    invoke<AndroidCastState>('android_cast_config', { port, pin }),
+  /** The active casting session, or null when nothing is being cast. */
+  androidCastState: () =>
+    invoke<AndroidCastState | null>('android_cast_state'),
+  androidCastStop: () => invoke<void>('android_cast_stop'),
   /** Put one video on the playlist; false when it was already there. */
   videoPlaylistAdd: (path: string) =>
     invoke<boolean>('video_playlist_add', { path }),

@@ -22,3 +22,6 @@ blob-report/
 coverage/
 
 .tmp*
+
+# Android client build output
+android/build/

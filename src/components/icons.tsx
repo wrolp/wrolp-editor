@@ -398,6 +398,24 @@ export function IconLoop({ size = 14 }: IconProps) {
   )
 }
 
+/**
+ * A phone with a play mark: play this video on an Android device over USB or the local network.
+ *
+ * The phone sits in the same optical box as its neighbours in the control bar (3.4..20.6,
+ * not the full 2.5..21.5 a taller handset would take) and stays wide enough — 12.8 of 24 —
+ * that it does not read as a slim bar beside the equally sturdy icons around it. The play
+ * mark is filled like the player's own transport glyphs: a stroked triangle inside a 7px-wide
+ * outline closed up into a hollow smudge at this size.
+ */
+export function IconPhonePlay({ size = 15 }: IconProps) {
+  return (
+    <svg {...base(size)} strokeWidth={1.7}>
+      <rect x="5.6" y="3.4" width="12.8" height="17.2" rx="2.9" />
+      <path d="M9.9 8.6l6.3 3.4-6.3 3.4z" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
 /** Detach: a pane leaving for a window of its own. */
 export function IconDetach({ size = 14 }: IconProps) {
   return (

@@ -24,6 +24,7 @@ import MarkdownPreview from './components/MarkdownPreview'
 import MarkdownWysiwyg from './components/MarkdownWysiwyg'
 import VideoPreview from './components/VideoPreview'
 import DetachedVideoControls from './components/DetachedVideoControls'
+import AndroidCastPanel from './components/AndroidCastPanel'
 import AudioPreview from './components/AudioPreview'
 import DotPreview from './components/DotPreview'
 import PaneErrorBoundary from './components/PaneErrorBoundary'
@@ -98,6 +99,7 @@ import {
 import { createPortal } from 'react-dom'
 import AiChatPanel from './components/AiChatPanel'
 import AiInlineEditPanel from './components/AiInlineEditPanel'
+import { useCastAudio } from './hooks/useCastAudio'
 import { useDraft } from './hooks/useDraft'
 import {
   useAiChat,
@@ -178,6 +180,7 @@ import {
   pickFolder,
   pickSaveAs,
   revealItemInDir,
+  type AndroidCastState,
   type FileSettings,
   type FolderHistoryEntry,
   type GitCommitFile,
@@ -4611,6 +4614,72 @@ export default function App() {
   >({})
   const detachedRef = useRef(detached)
   detachedRef.current = detached
+  /** The tab whose video is playing on an Android device, while it is. */
+  const [androidCast, setAndroidCast] = useState<{
+    tabId: number
+    path: string
+  } | null>(null)
+  /**
+   * The phone's live cast state, kept above the tab panes so the computer's audio track can
+   * follow it even while another tab is on screen (the cast panel unmounts on a tab switch).
+   */
+  const [castState, setCastState] = useState<AndroidCastState | null>(null)
+  useEffect(() => {
+    let live = true
+    const un = listen<AndroidCastState>('android-cast-state', (event) => {
+      if (!live) return
+      const payload = event.payload
+      if (!payload?.active) {
+        setAndroidCast(null)
+        setCastState(null)
+        return
+      }
+      setCastState(payload)
+    })
+    api
+      .androidCastState()
+      .then((next) => {
+        if (live && next?.active) setCastState(next)
+      })
+      .catch(() => {})
+    return () => {
+      live = false
+      void un.then((off) => off()).catch(() => {})
+    }
+  }, [])
+  useCastAudio(androidCast ? castState : null)
+  const startAndroidCast = useCallback(
+    (
+      tabId: number,
+      path: string,
+      playlist: { path: string; name: string }[],
+      position: number
+    ) => {
+      api
+        .androidCastStart(path, playlist, position)
+        .then((next) => {
+          setAndroidCast({ tabId, path })
+          setCastState(next)
+        })
+        .catch((error) =>
+          toast(errorMessage(error), 'error')
+        )
+    },
+    [toast]
+  )
+  const stopAndroidCast = useCallback(() => {
+    setAndroidCast(null)
+    setCastState(null)
+  }, [])
+  // Closing the tab that was casting ends the phone session too; the phone should not keep
+  // playing a file the reader has already closed.
+  useEffect(() => {
+    if (!androidCast) return
+    if (!tabs.tabs.some((tab) => tab.id === androidCast.tabId)) {
+      setAndroidCast(null)
+      void api.androidCastStop().catch(() => {})
+    }
+  }, [androidCast, tabs.tabs])
   const detachVideo = useCallback(
     (tabId: number, path: string) => {
       const label = `video-${Date.now().toString(36)}`
@@ -5487,7 +5556,13 @@ export default function App() {
               it that means anything, and the tab behind it holds no text to edit. */}
           {videoPath && !showSettings && !showGallery && (
             <PaneErrorBoundary>
-              {detachedLabel ? (
+              {androidCast ? (
+                <AndroidCastPanel
+                  path={androidCast.path}
+                  onStop={stopAndroidCast}
+                  onNotice={(message) => toast(message, 'error')}
+                />
+              ) : detachedLabel ? (
                 <div className="video-detached">
                   <div>{t('video.detached')}</div>
                   <div className="video-detached-actions">
@@ -5524,6 +5599,16 @@ export default function App() {
                   onDetach={() => {
                     const tab = tabs.fileTab
                     if (tab) detachVideo(tab.id, videoPath)
+                  }}
+                  onUsbCast={(playlist, position) => {
+                    const tab = tabs.fileTab
+                    if (tab)
+                      startAndroidCast(
+                        tab.id,
+                        videoPath,
+                        playlist,
+                        position
+                      )
                   }}
                   missingMode={
                     settings.videoMissing === 'mark' ? 'mark' : 'remove'

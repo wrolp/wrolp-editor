@@ -1,4 +1,5 @@
 mod ai;
+mod android_cast;
 mod archive;
 mod archive_passwords;
 mod backup;
@@ -342,7 +343,14 @@ pub fn run() {
       commands::remove_window_border,
       commands::sticky_backdrop,
       ai::ai_sessions,
-      ai::ai_save_sessions
+      ai::ai_save_sessions,
+      android_cast::android_cast_start,
+      android_cast::android_cast_command,
+      android_cast::android_cast_playlist,
+      android_cast::android_cast_prepare,
+      android_cast::android_cast_config,
+      android_cast::android_cast_state,
+      android_cast::android_cast_stop
     ]);
 
   #[cfg(windows)]
