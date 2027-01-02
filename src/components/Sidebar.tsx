@@ -11,6 +11,7 @@ import {
   type ReactNode
 } from 'react'
 import { getCurrentWindow } from '@tauri-apps/api/window'
+import { createPortal } from 'react-dom'
 import { formatWhen, t } from '../lib/i18n'
 import {
   IconBatchRename,
@@ -482,11 +483,23 @@ function FileRow({
       // The row's own path: a keyboard cut follows the last row pressed, and this is how
       // that press is turned back into the node it landed in.
       data-path={entry.path}
+      // What a marquee selection records the row as: the same target a click would select.
+      data-name={entry.name}
       // A file drop over this row belongs in the folder holding it.
       data-dir={parentOf(entry.path)}
       // A row can be dragged into a folder elsewhere in the tree. While its name is being
       // edited the press belongs to the field, or selecting the text would move the file.
-      onPointerDown={editing ? undefined : (e) => onRowPress(target, e)}
+      // A press on the row's own empty area (right of the name, not on its icon or text)
+      // belongs to the marquee selection instead: the rows span the whole sidebar, so that
+      // tail is the only blank space a mid-list drag can start from.
+      onPointerDown={
+        editing
+          ? undefined
+          : (e) => {
+              if (e.target === e.currentTarget) return
+              onRowPress(target, e)
+            }
+      }
       style={indent(depth)}
       // A click inside the row is the edit taking or losing the focus, not a request to
       // open the file the row happens to name.
@@ -771,10 +784,22 @@ function FolderNode({
         data-tip-detail={entry.path}
         // The row's own path, as for a file row: what Ctrl+X names.
         data-path={entry.path}
+        // What a marquee selection records the row as: the same target a click would select.
+        data-name={entry.name}
         // A file drop over a folder row belongs inside that folder.
         data-dir={entry.path.replace(/[\\/]+$/, '')}
         // A folder drags into another folder, taking everything in it along.
-        onPointerDown={editing ? undefined : (e) => onRowPress(target, e)}
+        onPointerDown={
+          editing
+            ? undefined
+            : (e) => {
+                // A press on the row's own empty area belongs to the marquee selection, as
+                // on a file row: the rows span the whole sidebar, so that tail is the only
+                // blank space a mid-list drag can start from.
+                if (e.target === e.currentTarget) return
+                onRowPress(target, e)
+              }
+        }
         style={indent(depth)}
         onClick={
           editing
@@ -1869,6 +1894,126 @@ export default function Sidebar(props: Props) {
   }, [])
 
   /**
+   * The marquee selection: pressing on the blank space around the rows and dragging draws a
+   * rectangle, and every row it touches joins the selection — the way the Windows Explorer
+   * file list selects. A plain drag replaces the selection; holding Ctrl adds to it.
+   *
+   * The gesture lives on the tree container, not on the rows: rows keep their click-to-open
+   * and drag-to-move gestures, and a press on one of them never reaches this handler. The
+   * row rectangles are read once when the drag actually starts, so a pointer move only does
+   * cheap comparisons instead of a layout read per row.
+   */
+  const [marquee, setMarquee] = useState<{
+    left: number
+    top: number
+    width: number
+    height: number
+  } | null>(null)
+  const marqueePress = useRef<{
+    tree: HTMLElement
+    x: number
+    y: number
+    pointerId: number
+    /** The selection the marquee adds to: the current one with Ctrl held, empty otherwise. */
+    base: Map<string, NodeTarget>
+    rows: { row: HTMLElement; rect: DOMRect }[]
+    active: boolean
+    /** The selected keys as last painted, so an unchanged set skips the re-render. */
+    keys: string
+  } | null>(null)
+
+  const marqueeMove = (e: PointerEvent) => {
+    const press = marqueePress.current
+    if (!press) return
+    if (!press.active) {
+      if (
+        Math.abs(e.clientX - press.x) < DRAG_THRESHOLD &&
+        Math.abs(e.clientY - press.y) < DRAG_THRESHOLD
+      ) {
+        return
+      }
+      press.active = true
+      document.body.classList.add('tree-marquee')
+      press.rows = Array.from(
+        press.tree.querySelectorAll<HTMLElement>('.tree-row[data-path]')
+      ).map((row) => ({ row, rect: row.getBoundingClientRect() }))
+      try {
+        press.tree.setPointerCapture(press.pointerId)
+      } catch {
+        // The tree was re-rendered while pressed; the window still sees the release.
+      }
+    }
+    const left = Math.min(press.x, e.clientX)
+    const top = Math.min(press.y, e.clientY)
+    const right = Math.max(press.x, e.clientX)
+    const bottom = Math.max(press.y, e.clientY)
+    setMarquee({ left, top, width: right - left, height: bottom - top })
+    const next = new Map(press.base)
+    for (const { row, rect } of press.rows) {
+      if (
+        rect.right <= left ||
+        rect.left >= right ||
+        rect.bottom <= top ||
+        rect.top >= bottom
+      ) {
+        continue
+      }
+      const path = row.dataset.path
+      if (!path) continue
+      next.set(pathKey(path), {
+        path,
+        name: row.dataset.name ?? path,
+        isDir: row.classList.contains('folder')
+      })
+    }
+    const keys = [...next.keys()].join('\n')
+    if (keys === press.keys) return
+    press.keys = keys
+    setSelected(next)
+  }
+
+  const marqueeEnd = () => {
+    const press = marqueePress.current
+    marqueePress.current = null
+    document.body.classList.remove('tree-marquee')
+    if (!press) return
+    if (!press.active) return
+    setMarquee(null)
+    setAnchor(null)
+    // The release is followed by a click on the tree, which clears the selection; the
+    // selection the marquee just made must survive it.
+    suppressClick.current = Date.now()
+  }
+
+  const marqueeCancel = () => {
+    const press = marqueePress.current
+    marqueePress.current = null
+    document.body.classList.remove('tree-marquee')
+    setMarquee(null)
+    if (press?.active) setSelected(press.base)
+  }
+
+  const marqueeHandlers = { move: marqueeMove, end: marqueeEnd, cancel: marqueeCancel }
+  const marqueeHandlersRef = useRef(marqueeHandlers)
+  marqueeHandlersRef.current = marqueeHandlers
+
+  useEffect(() => {
+    const move = (e: PointerEvent) => marqueeHandlersRef.current.move(e)
+    const end = () => marqueeHandlersRef.current.end()
+    const cancel = () => marqueeHandlersRef.current.cancel()
+    window.addEventListener('pointermove', move, true)
+    window.addEventListener('pointerup', end, true)
+    window.addEventListener('pointercancel', cancel, true)
+    window.addEventListener('blur', cancel)
+    return () => {
+      window.removeEventListener('pointermove', move, true)
+      window.removeEventListener('pointerup', end, true)
+      window.removeEventListener('pointercancel', cancel, true)
+      window.removeEventListener('blur', cancel)
+    }
+  }, [])
+
+  /**
    * The two gestures that bring files in from Windows Explorer. Both are window-level, not
    * DOM events: WebView2 hands a file drop to Tauri rather than to the page, and the system
    * clipboard is read by the backend. A ref keeps each listener registered once while still
@@ -2897,7 +3042,44 @@ export default function Sidebar(props: Props) {
           {/* The handler the tree used to carry now sits on the whole view, so the blank
             space below the rows is covered by the same one: the round trip to the root
             folder's own row is the only way to create anything in it. */}
-          <div className="tree" onClick={clearSelection}>
+          {marquee &&
+            createPortal(
+              <div
+                className="marquee-box"
+                style={{
+                  left: marquee.left,
+                  top: marquee.top,
+                  width: marquee.width,
+                  height: marquee.height
+                }}
+              />,
+              document.body
+            )}
+          <div
+            className="tree"
+            onClick={clearSelection}
+            onPointerDown={(e) => {
+              if (e.button !== 0) return
+              const target = e.target as HTMLElement
+              // Blank space starts a marquee. The empty tail of a row counts as blank, since
+              // rows span the whole sidebar and the area below the list is the only other
+              // place to start from; a press on a row's content keeps its click and
+              // drag-to-move gestures, and inputs keep their text editing.
+              if (target.closest('input, textarea, select, button')) return
+              const row = target.closest('.tree-row')
+              if (row && (row !== target || !(row as HTMLElement).dataset.path)) return
+              marqueePress.current = {
+                tree: e.currentTarget,
+                x: e.clientX,
+                y: e.clientY,
+                pointerId: e.pointerId,
+                base: e.ctrlKey || e.metaKey ? new Map(selected) : new Map(),
+                rows: [],
+                active: false,
+                keys: ''
+              }
+            }}
+          >
             {rootDir === null ? (
               <div className="empty">{t('side.noFolder')}</div>
             ) : (

@@ -3472,6 +3472,25 @@ body.tree-dragging * {
   cursor: grabbing !important;
   user-select: none;
 }
+/* Dragging over the blank space of the tree selects the rows the rectangle touches. The rows
+   are painted by their own `.sel` state, so the box is only the gesture's feedback, and
+   nothing under the pointer may start selecting text while it is drawn. */
+body.tree-marquee,
+body.tree-marquee * {
+  user-select: none;
+}
+body.tree-marquee .tree,
+body.tree-marquee .tree * {
+  cursor: crosshair;
+}
+.marquee-box {
+  position: fixed;
+  z-index: 120;
+  border: 1px solid var(--accent-soft);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent-soft) 16%, transparent);
+  pointer-events: none;
+}
 .tree-row .chev {
   flex: 0 0 12px;
   width: 12px;
