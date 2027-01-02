@@ -7329,6 +7329,12 @@ body.video-open .video-view.failed {
 }
 .video-playlist-lists .video-select {
   flex: 1 1 auto;
+  height: 26px;
+  border-radius: 6px;
+  background-color: var(--surface-3);
+}
+.video-playlist-lists .video-select:hover {
+  background-color: var(--surface-2-hover);
 }
 .video-playlist-lists .video-ctl {
   width: 26px;
@@ -7360,12 +7366,19 @@ body.video-open .video-view.failed {
   flex: 1 1 120px;
   min-width: 0;
   height: 22px;
-  padding: 0 4px;
+  /* Right padding leaves room for the shared select chevron image; background-color (never
+     the shorthand) keeps that SVG background image intact. */
+  padding: 0 24px 0 8px;
   border: 1px solid var(--border);
   border-radius: 5px;
-  background: var(--surface);
+  background-color: var(--surface);
   color: var(--text);
   font-size: 11px;
+}
+.video-select:focus,
+.video-select:focus-visible {
+  outline: none;
+  border-color: var(--accent-soft);
 }
 .video-playlist-rows {
   flex: 1 1 auto;
@@ -7494,12 +7507,13 @@ body.video-open .video-view.failed {
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   gap: 10px;
   padding: 24px;
   background: var(--bg);
   color: var(--muted);
   text-align: center;
+  overflow-y: auto;
 }
 .video-detached-actions {
   display: flex;
@@ -7513,6 +7527,8 @@ body.video-open .video-view.failed {
   width: min(780px, 100%);
   margin-top: 4px;
   gap: 8px;
+  min-height: 0;
+  max-height: 100%;
   text-align: left;
 }
 .detached-video-bar {
@@ -7531,13 +7547,16 @@ body.video-open .video-view.failed {
 }
 .detached-video-bar .video-rate-select {
   flex: 0 0 auto;
-  width: 58px;
+  width: 64px;
   height: 26px;
-  padding: 0 4px;
+  padding: 0 20px 0 6px;
   font-size: 11px;
   font-weight: 600;
 }
 .detached-playlist {
+  display: flex;
+  flex-direction: column;
+  min-height: 120px;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 10px;
@@ -7546,6 +7565,7 @@ body.video-open .video-view.failed {
 }
 .detached-playlist-head {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: space-between;
   padding: 6px 10px;
@@ -7572,6 +7592,9 @@ body.video-open .video-view.failed {
   min-width: 112px;
   height: 24px;
 }
+.detached-loop-select {
+  min-width: 136px;
+}
 .detached-sort-btn {
   width: 26px;
   height: 26px;
@@ -7583,7 +7606,7 @@ body.video-open .video-view.failed {
   transform: scaleY(-1);
 }
 .detached-playlist .video-playlist-rows {
-  max-height: 260px;
+  min-height: 0;
 }
 /* ---------- Audio ----------
    An audio file has no picture, so the pane is a card on the same dark ground the video uses:
@@ -9881,7 +9904,11 @@ select {
 .modal.local-git,
 .local-git-list,
 .save-dir-list,
-.video-playlist-rows {
+.video-playlist-rows,
+/* The cast pane and the detached-player placeholder scroll when the window is shorter than
+   their controls; without this they drew the platform's heavy gutter. */
+.video-detached,
+.android-cast {
   scrollbar-width: thin;
   scrollbar-color: var(--scroll-thumb) transparent;
 }
@@ -9919,6 +9946,8 @@ select {
 .modal.local-git::-webkit-scrollbar,
 .local-git-list::-webkit-scrollbar,
 .save-dir-list::-webkit-scrollbar,
+.video-detached::-webkit-scrollbar,
+.android-cast::-webkit-scrollbar,
 .video-playlist-rows::-webkit-scrollbar {
   width: var(--scroll-size);
   height: var(--scroll-size);
@@ -9971,6 +10000,8 @@ select {
 .modal.local-git::-webkit-scrollbar-track,
 .local-git-list::-webkit-scrollbar-track,
 .save-dir-list::-webkit-scrollbar-track,
+.video-detached::-webkit-scrollbar-track,
+.android-cast::-webkit-scrollbar-track,
 .video-playlist-rows::-webkit-scrollbar-track {
   background: transparent;
 }
@@ -10008,6 +10039,8 @@ select {
 .modal.local-git::-webkit-scrollbar-thumb,
 .local-git-list::-webkit-scrollbar-thumb,
 .save-dir-list::-webkit-scrollbar-thumb,
+.video-detached::-webkit-scrollbar-thumb,
+.android-cast::-webkit-scrollbar-thumb,
 .video-playlist-rows::-webkit-scrollbar-thumb {
   background: var(--scroll-thumb);
   border: 2px solid transparent;
@@ -10050,6 +10083,8 @@ select {
 .modal.local-git:hover::-webkit-scrollbar-thumb,
 .local-git-list:hover::-webkit-scrollbar-thumb,
 .save-dir-list:hover::-webkit-scrollbar-thumb,
+.video-detached:hover::-webkit-scrollbar-thumb,
+.android-cast:hover::-webkit-scrollbar-thumb,
 .video-playlist-rows:hover::-webkit-scrollbar-thumb {
   background-color: var(--scroll-thumb-hover);
 }
