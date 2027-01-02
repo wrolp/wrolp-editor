@@ -1009,11 +1009,17 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
     updatePlayButton();
   }
 
+  /** Smallest seek worth following: anything smaller is only report latency. */
+  private static final long SEEK_THRESHOLD_MS = 1500;
+  /** Whether the just-prepared media has had its initial position/rate applied. */
+  private boolean initialApplied = false;
+
   private void loadMedia(CastClient.State state) {
     if (!surfaceReady || surfaceHolder == null) return;
     releasePlayer();
     loadedToken = state.token;
     appliedRev = -1;
+    initialApplied = false;
     errorText = "";
     buffering = false;
     endedLocal = false;
@@ -1048,8 +1054,14 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
             // The video size arrives through onVideoSizeChanged before READY;
             // fit the surface to it (deferred so the root has laid out).
             surfaceView.post(MainActivity.this::applySurfaceSize);
-            CastClient.State desired = currentState != null ? currentState : state;
-            applyInitial(desired);
+            // The initial application runs once per load: a seek inside it puts the player
+            // through BUFFERING and READY again, and re-running it there would seek back to
+            // the desktop's (possibly stale) position on every READY forever.
+            if (!initialApplied) {
+              initialApplied = true;
+              CastClient.State desired = currentState != null ? currentState : state;
+              applyInitial(desired);
+            }
             updatePlayButton();
             updateStatusText();
             updateProgressUi();
@@ -1180,10 +1192,15 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback {
       }
       if (!scrubbing && appliedRev != state.rev) {
         // A new revision is a desktop command (a seek, a loop replay, a track change) and is
-        // followed exactly. An unchanged revision is only report latency — the desktop's
-        // position is the phone's own from up to a second ago, so "correcting" the phone to
-        // it would rewind playback and replay a segment of audio on the computer.
-        player.seekTo((int) Math.round(state.position * 1000.0));
+        // followed exactly. But a target within SEEK_THRESHOLD_MS of where the phone already
+        // is is only report latency — the desktop's position is the phone's own from up to a
+        // second ago, and seeking to it would rewind playback and could re-seek on every
+        // READY, so such small corrections are skipped and the revision just adopted.
+        long target = (long) Math.round(state.position * 1000.0);
+        long current = player.getCurrentPosition();
+        if (Math.abs(target - current) > SEEK_THRESHOLD_MS) {
+          player.seekTo(target);
+        }
       }
       appliedRev = state.rev;
     } catch (Exception error) {
