@@ -21,7 +21,7 @@ import {
   type VideoStore
 } from '../lib/tauri'
 import { basename, isVideo } from '../lib/path'
-import { SPEEDS } from '../lib/detachedVideo'
+import { SEEK_STEP, SPEEDS } from '../lib/detachedVideo'
 import { beginRowDrag } from '../lib/playlistDrag'
 import {
   VIDEO_LOOP_MODES,
@@ -98,6 +98,7 @@ export default function AndroidCastPanel({
   const [pinDraft, setPinDraft] = useState('')
   const [configBusy, setConfigBusy] = useState(false)
   const [store, setStore] = useState<VideoStore | null>(null)
+  const [diskVersion, setDiskVersion] = useState(0)
   const [entries, setEntries] = useState<FsEntry[]>([])
   const [addedStats, setAddedStats] = useState<FileStat[]>([])
   const [entriesReady, setEntriesReady] = useState(false)
@@ -144,6 +145,36 @@ export default function AndroidCastPanel({
     },
     []
   )
+
+  // The cast pane owns the keyboard while casting (the desktop's own video pane is torn
+  // down): Left/Right step the phone's playback by the same five seconds the embedded
+  // player skips by.
+  const stateRef = useRef(state)
+  stateRef.current = state
+  const sendRef = useRef<(action: string, value?: number) => void>(() => {})
+  useEffect(() => {
+    if (!state?.active) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+      const current = stateRef.current
+      if (!current) return
+      const target = event.target as HTMLElement
+      if (
+        target.closest('input, textarea, select, [contenteditable]')
+      )
+        return
+      event.preventDefault()
+      const step = event.key === 'ArrowRight' ? SEEK_STEP : -SEEK_STEP
+      const base = current.position
+      const bounded =
+        current.duration > 0
+          ? Math.min(Math.max(base + step, 0), current.duration - 0.25)
+          : Math.max(base + step, 0)
+      sendRef.current('seek', bounded)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [state?.active])
 
   useEffect(() => {
     let live = true
@@ -215,6 +246,14 @@ export default function AndroidCastPanel({
 
   const dir = useMemo(() => dirOf(path), [path])
   const dirKey = pathKey(dir)
+  // A delete from the Explorer must leave the cast list and the phone's copy right away, not
+  // wait for the next store tick or a directory change to re-check the files.
+  useEffect(() => {
+    const un = listen('entry-removed', () => setDiskVersion((v) => v + 1))
+    return () => {
+      void un.then((off) => off()).catch(() => {})
+    }
+  }, [])
   useEffect(() => {
     let live = true
     setEntriesReady(false)
@@ -233,7 +272,7 @@ export default function AndroidCastPanel({
     return () => {
       live = false
     }
-  }, [dir])
+  }, [dir, diskVersion])
 
   const prefs = store?.prefs
   const sortKey = known<VideoSortKey>(VIDEO_SORT_KEYS, prefs?.sortKey ?? 'name', 'name')
@@ -300,7 +339,7 @@ export default function AndroidCastPanel({
     return () => {
       live = false
     }
-  }, [listedKey])
+  }, [listedKey, diskVersion])
 
   const order = useMemo(() => {
     if (activeList) return activeList.paths
@@ -422,6 +461,7 @@ export default function AndroidCastPanel({
         onNotice(t('androidCast.sendFailed', { detail: errorMessage(error) }))
       )
   }
+  sendRef.current = send
 
   const prepare = () => {
     setBusy(true)
